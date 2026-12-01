@@ -97,7 +97,7 @@ module CardParser =
             elif reader.TryKeyword "layout" then
                 if chromeBoard.Value.IsSome then
                     raise (DashSpecParseException($"Card '{cardId}': duplicate filters layout block."))
-                chromeBoard.Value <- Some(LayoutModuleParser.parseBoard reader)
+                chromeBoard.Value <- Some(LayoutProjector.parseBoard reader)
             elif reader.TryKeyword "apply" then
                 reader.Expect TokenKind.Eq
                 let mode = reader.ReadIdent()
@@ -321,7 +321,7 @@ module CardParser =
             reader.SkipNewlines()
             if BlockSyntax.isBlockEnd reader "layout" None then ()
             elif reader.TryKeyword "place" then
-                placement <- Some(LayoutModuleParser.parsePlacement reader)
+                placement <- Some(LayoutProjector.parsePlacement reader)
                 reader.SkipNewlines()
             elif reader.TryKeyword "use" then
                 if reader.RawKind = TokenKind.Eq then reader.Advance()
@@ -329,7 +329,7 @@ module CardParser =
                 board <- Some(resolveCardLayoutPreset cardId presetId includes)
                 reader.SkipNewlines()
             else
-                board <- Some(LayoutModuleParser.parseBoardRows reader (Some "layout") None)
+                board <- Some(LayoutProjector.parseBoardRows reader (Some "layout") None)
                 reader.SkipNewlines()
         BlockSyntax.expectBlockEnd reader "layout" None
         placement, board
@@ -603,7 +603,7 @@ module CardParser =
             reader.SkipNewlines()
 
         let onPlace () =
-            placement.Value <- Some(LayoutModuleParser.parsePlacement reader)
+            placement.Value <- Some(LayoutProjector.parsePlacement reader)
             reader.SkipNewlines()
 
         let onLayout () =
@@ -637,7 +637,7 @@ module CardParser =
             let tooltipId = reader.ReadIdent()
             if String.IsNullOrWhiteSpace tooltipId then
                 raise (DashSpecParseException($"Card '{id}': inline tooltip requires an id."))
-            inlineTooltips.[tooltipId] <- TooltipModuleParser.parseInline reader tooltipId
+            inlineTooltips.[tooltipId] <- TooltipProjector.parseInline reader tooltipId
             reader.SkipNewlines()
 
         let onTransform () =
@@ -839,7 +839,7 @@ module CardParser =
         // all" check lives in that phase (ReportScopeDataFlowApplicator).
         let scopeFlowAvailable =
             includes
-            |> Option.bind (fun state -> state.DashflowModule)
+            |> Option.bind (fun state -> state.DataFlowModule)
             |> Option.isSome
 
         if dataSource.Value.IsNone

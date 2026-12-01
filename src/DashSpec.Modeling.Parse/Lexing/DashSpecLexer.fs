@@ -78,7 +78,14 @@ module DashSpecLexer =
             i <- i + 2
             skipToEndOfLine text &i
             let kind = if isDoc then TokenKind.DocComment else TokenKind.LineComment
-            Some { Kind = kind; Value = text.[start..i - 1]; Start = start; Length = i - start }
+            let rawSlice = text.[start..i - 1]
+            let value =
+                if isDoc then
+                    let afterSlashes = if rawSlice.Length >= 3 then rawSlice.[3..] else ""
+                    if afterSlashes.Length > 0 && afterSlashes.[0] = ' ' then afterSlashes.[1..] else afterSlashes
+                else
+                    rawSlice
+            Some { Kind = kind; Value = value; Start = start; Length = i - start }
 
     let private tryReadBlockComment (text: string) (i: byref<int>) (atLineStart: byref<bool>) =
         if i + 1 >= text.Length || text.[i + 1] <> '*' then None
@@ -145,6 +152,57 @@ module DashSpecLexer =
         if finished then token
         else raise (DashSpecUnclosedTokenException("Unterminated multiline string literal (\"\"\").", start))
 
+    let private readFencedBlock (text: string) (i: byref<int>) start =
+        let mutable lineStart = start
+        while lineStart > 0 && text.[lineStart - 1] <> '\n' && text.[lineStart - 1] <> '\r' do
+            lineStart <- lineStart - 1
+        let baseIndent = start - lineStart
+
+        let mutable fenceLen = 0
+        while i + fenceLen < text.Length && text.[i + fenceLen] = '`' do
+            fenceLen <- fenceLen + 1
+        let fence = System.String('`', fenceLen)
+        i <- i + fenceLen
+        let sb = StringBuilder(fence)
+        let mutable finished = false
+        let mutable token = Unchecked.defaultof<Token>
+        let mutable atNewline = false
+        let mutable skippedIndent = 0
+
+        while i < text.Length && not finished do
+            if i + fenceLen <= text.Length
+               && String.CompareOrdinal(text, i, fence, 0, fenceLen) = 0
+               && (i + fenceLen = text.Length || text.[i + fenceLen] <> '`') then
+                sb.Append(fence) |> ignore
+                i <- i + fenceLen
+                token <-
+                    { Kind = TokenKind.Raw
+                      Value = sb.ToString()
+                      Start = start
+                      Length = i - start }
+                finished <- true
+            elif text.[i] = '\r' then
+                sb.Append('\n') |> ignore
+                i <- i + 1
+                if i < text.Length && text.[i] = '\n' then i <- i + 1
+                atNewline <- true
+                skippedIndent <- 0
+            elif text.[i] = '\n' then
+                sb.Append('\n') |> ignore
+                i <- i + 1
+                atNewline <- true
+                skippedIndent <- 0
+            elif atNewline && skippedIndent < baseIndent && (text.[i] = ' ' || text.[i] = '\t') then
+                skippedIndent <- skippedIndent + 1
+                i <- i + 1
+            else
+                atNewline <- false
+                sb.Append(text.[i]) |> ignore
+                i <- i + 1
+
+        if finished then token
+        else raise (DashSpecUnclosedTokenException($"Unterminated fenced block ({fence}).", start))
+
     let private readHexColor (text: string) (i: byref<int>) start =
         i <- i + 1
         let hexStart = i
@@ -154,6 +212,82 @@ module DashSpecLexer =
         if hexLen <> 3 && hexLen <> 6 then
             raise (DashSpecUnexpectedTokenException($"Invalid hex color at position {start}. Use #rgb or #rrggbb (not at line start as comment — use // or /* */).", start))
         { Kind = TokenKind.HexColor; Value = text.[start..i - 1]; Start = start; Length = i - start }
+
+    let private readComposedOperator (text: string) (i: byref<int>) (start: int) (initialAtom: OperatorAtom) : Token =
+        let mutable current = Operator.Atom initialAtom
+        let mutable len = 1
+        i <- i + 1
+        let mutable composing = true
+
+        while composing && i < text.Length do
+            match OperatorAtom.tryOfChar text.[i] with
+            | Some nextAtom ->
+                match Operator.tryCompose current nextAtom with
+                | Some composed ->
+                    current <- composed
+                    len <- len + 1
+                    i <- i + 1
+                | None ->
+                    composing <- false
+            | None ->
+                composing <- false
+
+        match Operator.tryToTokenKind current with
+        | Some kind ->
+            { Kind = kind
+              Value = Operator.format current
+              Start = start
+              Length = len }
+        | None when Operator.isMinusChain current ->
+            raise (
+                DashSpecUnexpectedTokenException(
+                    $"Invalid '-' at position {start}. Use -Nd for relative days or -+> for flow links.",
+                    start
+                ))
+        | None ->
+            raise (DashSpecUnexpectedTokenException($"Unexpected operator '{Operator.format current}' at position {start}.", start))
+
+    let splitDotSegments (raw: string) : string[] =
+        if String.IsNullOrWhiteSpace raw then
+            [||]
+        else
+            raw.Trim().Split('.', StringSplitOptions.RemoveEmptyEntries ||| StringSplitOptions.TrimEntries)
+
+    let splitTableRowCells (rawRow: string) : string[] =
+        rawRow.Split('|', StringSplitOptions.RemoveEmptyEntries ||| StringSplitOptions.TrimEntries)
+
+    let splitCommaValues (rawCell: string) : string[] =
+        if String.IsNullOrWhiteSpace rawCell || rawCell = "-" then
+            [||]
+        else
+            rawCell.Split(',', StringSplitOptions.RemoveEmptyEntries ||| StringSplitOptions.TrimEntries)
+
+    /// Substitute `@text(<key>)` placeholders in a doc-comment string using a text resolver.
+    let substituteTextPlaceholders (tryResolveText: string -> string option) (input: string) : string =
+        if String.IsNullOrWhiteSpace input || not (input.Contains("@text(", StringComparison.OrdinalIgnoreCase)) then
+            input
+        else
+            let sb = StringBuilder()
+            let mutable i = 0
+            while i < input.Length do
+                if i + 6 < input.Length && String.Compare(input, i, "@text(", 0, 6, StringComparison.OrdinalIgnoreCase) = 0 then
+                    let keyStart = i + 6
+                    let mutable closeIdx = keyStart
+                    while closeIdx < input.Length && input.[closeIdx] <> ')' && input.[closeIdx] <> '\n' && input.[closeIdx] <> '\r' do
+                        closeIdx <- closeIdx + 1
+                    if closeIdx < input.Length && input.[closeIdx] = ')' then
+                        let key = input.[keyStart .. closeIdx - 1].Trim()
+                        match tryResolveText key with
+                        | Some resolved -> sb.Append(resolved) |> ignore
+                        | None -> sb.Append(input.[i .. closeIdx]) |> ignore
+                        i <- closeIdx + 1
+                    else
+                        sb.Append(input.[i]) |> ignore
+                        i <- i + 1
+                else
+                    sb.Append(input.[i]) |> ignore
+                    i <- i + 1
+            sb.ToString()
 
     let tokenize (text: string) : IReadOnlyList<Token> =
         let tokens = ResizeArray<Token>()
@@ -182,114 +316,83 @@ module DashSpecLexer =
                         tokens.Add comment
                         i <- ii
                     | None ->
-                        tokens.Add({ Kind = TokenKind.Slash; Value = "/"; Start = i; Length = 1 })
-                        i <- i + 1
+                        tokens.Add(readComposedOperator text &i i OperatorAtom.Slash)
                         atLineStart <- false
             else
                 let start = i
                 match text.[i] with
-                | '@' -> tokens.Add({ Kind = TokenKind.At; Value = "@"; Start = start; Length = 1 }); i <- i + 1; atLineStart <- false
-                | '!' -> tokens.Add({ Kind = TokenKind.Bang; Value = "!"; Start = start; Length = 1 }); i <- i + 1; atLineStart <- false
-                | '{' -> tokens.Add({ Kind = TokenKind.LBrace; Value = "{"; Start = start; Length = 1 }); i <- i + 1; atLineStart <- false
-                | '}' -> tokens.Add({ Kind = TokenKind.RBrace; Value = "}"; Start = start; Length = 1 }); i <- i + 1; atLineStart <- false
-                | '=' -> tokens.Add({ Kind = TokenKind.Eq; Value = "="; Start = start; Length = 1 }); i <- i + 1; atLineStart <- false
-                | '.' ->
-                    if i + 1 < text.Length && text.[i + 1] = '.' then
-                        tokens.Add({ Kind = TokenKind.DotDot; Value = ".."; Start = start; Length = 2 }); i <- i + 2; atLineStart <- false
-                    else
-                        tokens.Add({ Kind = TokenKind.Dot; Value = "."; Start = start; Length = 1 })
+                | '-' when i + 1 < text.Length && Char.IsDigit text.[i + 1] ->
+                    let relStart = i
+                    i <- i + 1
+                    while i < text.Length && (Char.IsDigit text.[i] || text.[i] = 'd' || text.[i] = 'D') do
                         i <- i + 1
-                        atLineStart <- false
-                | '-' ->
-                    if i + 1 < text.Length && Char.IsDigit text.[i + 1] then
-                        let relStart = i
-                        i <- i + 1
-                        while i < text.Length && (Char.IsDigit text.[i] || text.[i] = 'd' || text.[i] = 'D') do
-                            i <- i + 1
-                        tokens.Add({ Kind = TokenKind.RelativeDay; Value = text.[relStart..i - 1]; Start = relStart; Length = i - relStart })
-                        atLineStart <- false
-                    else
-                        let arrowStart = i
-                        let mutable j = i
-                        while j < text.Length && text.[j] = '-' do
-                            j <- j + 1
-
-                        if j < text.Length && text.[j] = '>' && j > arrowStart then
-                            let len = j - arrowStart + 1
-                            tokens.Add(
-                                { Kind = TokenKind.FlowArrow
-                                  Value = text.[arrowStart..j]
-                                  Start = arrowStart
-                                  Length = len })
-                            i <- j + 1
-                            atLineStart <- false
+                    tokens.Add({ Kind = TokenKind.RelativeDay; Value = text.[relStart..i - 1]; Start = relStart; Length = i - relStart })
+                    atLineStart <- false
+                | '[' when i + 1 < text.Length && text.[i + 1] = '[' ->
+                    let mutable j = i + 2
+                    let mutable foundEnd = false
+                    while j < text.Length && not foundEnd do
+                        if text.[j] = ']' && j + 1 < text.Length && text.[j + 1] = ']' then
+                            j <- j + 2
+                            foundEnd <- true
                         else
-                            raise (
-                                DashSpecUnexpectedTokenException(
-                                    $"Invalid '-' at position {arrowStart}. Use -Nd for relative days or -+> for flow links.",
-                                    arrowStart
-                                ))
-                | ',' -> tokens.Add({ Kind = TokenKind.Comma; Value = ","; Start = start; Length = 1 }); i <- i + 1; atLineStart <- false
-                | ':' -> tokens.Add({ Kind = TokenKind.Colon; Value = ":"; Start = start; Length = 1 }); i <- i + 1; atLineStart <- false
+                            j <- j + 1
+                    if j >= text.Length then raise (DashSpecUnclosedTokenException("Unterminated [[ raw block.", start))
+                    tokens.Add({ Kind = TokenKind.Raw; Value = text.[start..j - 1].Trim(); Start = start; Length = j - start })
+                    i <- j
+                    atLineStart <- false
                 | '"' ->
                     let tok =
                         if i + 2 < text.Length && text.[i + 1] = '"' && text.[i + 2] = '"' then readMultilineString text &i start
                         else readString text &i start
-                    tokens.Add tok; atLineStart <- false
-                | '#' -> tokens.Add(readHexColor text &i start); atLineStart <- false
-                | '[' ->
-                    if i + 1 < text.Length && text.[i + 1] = ']' then
-                        tokens.Add({ Kind = TokenKind.EmptyCell; Value = "[]"; Start = start; Length = 2 }); i <- i + 2; atLineStart <- false
-                    elif i + 1 < text.Length && text.[i + 1] = '[' then
-                        let mutable j = i + 2
-                        let mutable foundEnd = false
-                        while j < text.Length && not foundEnd do
-                            if text.[j] = ']' && j + 1 < text.Length && text.[j + 1] = ']' then
-                                j <- j + 2
-                                foundEnd <- true
-                            else
-                                j <- j + 1
-                        if j >= text.Length then raise (DashSpecUnclosedTokenException("Unterminated [[ raw block.", start))
-                        tokens.Add({ Kind = TokenKind.Raw; Value = text.[start..j - 1].Trim(); Start = start; Length = j - start })
-                        i <- j; atLineStart <- false
-                    else
-                        tokens.Add({ Kind = TokenKind.LBracket; Value = "["; Start = start; Length = 1 }); i <- i + 1; atLineStart <- false
-                | ']' -> tokens.Add({ Kind = TokenKind.RBracket; Value = "]"; Start = start; Length = 1 }); i <- i + 1; atLineStart <- false
-                | '(' -> tokens.Add({ Kind = TokenKind.LParen; Value = "("; Start = start; Length = 1 }); i <- i + 1; atLineStart <- false
-                | ')' -> tokens.Add({ Kind = TokenKind.RParen; Value = ")"; Start = start; Length = 1 }); i <- i + 1; atLineStart <- false
-                | c when isIdentStart c ->
-                    i <- i + 1
-                    while i < text.Length && isIdentPart text.[i] do i <- i + 1
+                    tokens.Add tok
+                    atLineStart <- false
+                | '`' when i + 2 < text.Length && text.[i + 1] = '`' && text.[i + 2] = '`' ->
+                    tokens.Add(readFencedBlock text &i start)
+                    atLineStart <- false
+                | '#' ->
+                    tokens.Add(readHexColor text &i start)
+                    atLineStart <- false
+                | c ->
+                    match OperatorAtom.tryOfChar c with
+                    | Some atom ->
+                        tokens.Add(readComposedOperator text &i start atom)
+                        atLineStart <- false
+                    | None when isIdentStart c ->
+                        i <- i + 1
+                        while i < text.Length && isIdentPart text.[i] do i <- i + 1
 
-                    let mutable value = text.[start..i - 1]
-                    let mutable kind = TokenKind.Ident
+                        let mutable value = text.[start..i - 1]
+                        let mutable kind = TokenKind.Ident
 
-                    if String.Equals(value, "UTC", StringComparison.OrdinalIgnoreCase) then
-                        kind <- TokenKind.TimeShift
+                        if String.Equals(value, "UTC", StringComparison.OrdinalIgnoreCase) then
+                            kind <- TokenKind.TimeShift
 
-                        if i < text.Length then
-                            match text.[i] with
-                            | '+' | '-' ->
-                                i <- i + 1
-
-                                while i < text.Length && (Char.IsDigit text.[i] || text.[i] = ':') do
+                            if i < text.Length then
+                                match text.[i] with
+                                | '+' | '-' ->
                                     i <- i + 1
 
-                                value <- text.[start..i - 1]
-                            | _ -> ()
-                    elif tryConsumeIanaPath text start &i value then
-                        kind <- TokenKind.IanaZone
-                        value <- text.[start..i - 1]
+                                    while i < text.Length && (Char.IsDigit text.[i] || text.[i] = ':') do
+                                        i <- i + 1
 
-                    tokens.Add({ Kind = kind; Value = value; Start = start; Length = i - start })
-                    atLineStart <- false
-                | '|' ->
-                    let start = i
-                    while i < text.Length && text.[i] <> '\n' && text.[i] <> '\r' do
-                        i <- i + 1
-                    tokens.Add({ Kind = TokenKind.TableRow; Value = text.[start..i - 1].Trim(); Start = start; Length = i - start })
-                    atLineStart <- false
-                | c -> raise (DashSpecUnexpectedTokenException($"Unexpected character '{c}' at position {i}.", i))
+                                    value <- text.[start..i - 1]
+                                | _ -> ()
+                        elif tryConsumeIanaPath text start &i value then
+                            kind <- TokenKind.IanaZone
+                            value <- text.[start..i - 1]
+
+                        tokens.Add({ Kind = kind; Value = value; Start = start; Length = i - start })
+                        atLineStart <- false
+                    | None when c = '|' ->
+                        let start = i
+                        while i < text.Length && text.[i] <> '\n' && text.[i] <> '\r' do
+                            i <- i + 1
+                        let rawRow = text.[start..i - 1].Trim()
+                        tokens.Add({ Kind = TokenKind.TableRow; Value = rawRow; Start = start; Length = i - start })
+                        atLineStart <- false
+                    | None ->
+                        raise (DashSpecUnexpectedTokenException($"Unexpected character '{c}' at position {i}.", i))
         tokens.Add({ Kind = TokenKind.Eof; Value = ""; Start = text.Length; Length = 0 })
         tokens :> IReadOnlyList<Token>
 

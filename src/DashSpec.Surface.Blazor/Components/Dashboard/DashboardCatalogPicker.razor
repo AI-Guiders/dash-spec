@@ -1,17 +1,18 @@
 @namespace DashSpec.Surface.Blazor.Components.Dashboard
 
 @using DashSpec.Surface.Blazor.Services.Presentation
+@inject DashboardLocalizer Loc
 
 @if (Entries.Count > 1)
 {
     <label class="dash-catalog @(Inline ? "dash-catalog-inline" : null)">
         @if (!Inline || ShowLabel)
         {
-            <span class="filter-inline-label">@CatalogLabel</span>
+            <span class="filter-inline-label">@(string.IsNullOrWhiteSpace(CatalogLabel) ? Loc.T("dashboard.catalog_label") : CatalogLabel)</span>
         }
 
         <select class="dash-catalog-select"
-                aria-label="Выбор отчёта"
+                aria-label="@Loc.T("dashboard.catalog_picker_aria")"
                 disabled="@Busy"
                 value="@SelectValue"
                 @key="@SelectValue"
@@ -69,7 +70,7 @@
 
     [Parameter] public bool ShowLabel { get; set; }
 
-    [Parameter] public string CatalogLabel { get; set; } = "Отчёт";
+    [Parameter] public string? CatalogLabel { get; set; }
 
     [Parameter] public EventCallback<string> OnSelect { get; set; }
 

@@ -74,7 +74,7 @@ end heatmap
         Directory.CreateDirectory dir |> ignore
         try
             writeTempDiagram dir
-            let document = DocumentModuleParser.parseDocumentDefault specText (Some dir)
+            let document = DocumentProjector.parseDocumentDefault specText (Some dir)
             let card = document.Cards.[0]
 
             Assert.Equal(2, card.ClickHandlers.Count)
@@ -104,7 +104,7 @@ end heatmap
         Directory.CreateDirectory dir |> ignore
         try
             writeTempDiagram dir
-            let document = DocumentModuleParser.parseDocumentDefault specText (Some dir)
+            let document = DocumentProjector.parseDocumentDefault specText (Some dir)
             let card = document.Cards.[0]
 
             let slots = card.DiagramSlots
@@ -168,7 +168,7 @@ end section switch_slot
         Directory.CreateDirectory dir |> ignore
         try
             writeTempDiagram dir
-            let document = DocumentModuleParser.parseDocumentDefault switchSlotSpec (Some dir)
+            let document = DocumentProjector.parseDocumentDefault switchSlotSpec (Some dir)
             let card = document.Cards.[0]
 
             Assert.True(card.DiagramSlots.ContainsKey("drill"))

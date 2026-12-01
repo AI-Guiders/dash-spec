@@ -3,6 +3,7 @@ using System.Threading.Channels;
 using DashSpec.Abstractions.Connectors;
 using DashSpec.Abstractions.Data;
 using DashSpec.Abstractions.Query;
+using DashSpec.Connector.WitDb;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using OutWit.Database.AdoNet;
@@ -104,43 +105,43 @@ public sealed class HostTelemetryStore : BackgroundService
         SelfMonitoringSpecText = reportCompiler.ReadEmbeddedUnit("stdlib/monitoring/self_monitoring.ds");
         SelfMonitoringSpecPath = Path.Combine(dir, "self_monitoring.ds");
 
-        using var conn = new WitDbConnection(_connectionString);
-        conn.Open();
+        WitDbSharedConnections.Execute(_connectionString, conn =>
+        {
+            ExecuteDdl(conn, """
+                CREATE TABLE IF NOT EXISTS query_telemetry (
+                    TimestampUtc DATETIME NOT NULL,
+                    ConnectorId TEXT NOT NULL,
+                    Kind TEXT NOT NULL,
+                    DurationMs INTEGER NOT NULL,
+                    RowCount INTEGER NOT NULL,
+                    Status TEXT NOT NULL,
+                    SqlPreview TEXT NOT NULL,
+                    ErrorMessage TEXT NOT NULL
+                );
+                """);
 
-        ExecuteDdl(conn, """
-            CREATE TABLE IF NOT EXISTS query_telemetry (
-                TimestampUtc DATETIME NOT NULL,
-                ConnectorId TEXT NOT NULL,
-                Kind TEXT NOT NULL,
-                DurationMs INTEGER NOT NULL,
-                RowCount INTEGER NOT NULL,
-                Status TEXT NOT NULL,
-                SqlPreview TEXT NOT NULL,
-                ErrorMessage TEXT NOT NULL
-            );
-            """);
+            ExecuteDdl(conn, """
+                CREATE TABLE IF NOT EXISTS host_metrics (
+                    TimestampUtc DATETIME NOT NULL,
+                    WorkingSetMb REAL NOT NULL,
+                    ManagedHeapMb REAL NOT NULL,
+                    GcGen0 INTEGER NOT NULL,
+                    GcGen1 INTEGER NOT NULL,
+                    GcGen2 INTEGER NOT NULL,
+                    ThreadPoolThreads INTEGER NOT NULL
+                );
+                """);
 
-        ExecuteDdl(conn, """
-            CREATE TABLE IF NOT EXISTS host_metrics (
-                TimestampUtc DATETIME NOT NULL,
-                WorkingSetMb REAL NOT NULL,
-                ManagedHeapMb REAL NOT NULL,
-                GcGen0 INTEGER NOT NULL,
-                GcGen1 INTEGER NOT NULL,
-                GcGen2 INTEGER NOT NULL,
-                ThreadPoolThreads INTEGER NOT NULL
-            );
-            """);
-
-        ExecuteDdl(conn, """
-            CREATE TABLE IF NOT EXISTS host_logs (
-                TimestampUtc DATETIME NOT NULL,
-                Level TEXT NOT NULL,
-                Category TEXT NOT NULL,
-                Message TEXT NOT NULL,
-                ExceptionText TEXT NOT NULL
-            );
-            """);
+            ExecuteDdl(conn, """
+                CREATE TABLE IF NOT EXISTS host_logs (
+                    TimestampUtc DATETIME NOT NULL,
+                    Level TEXT NOT NULL,
+                    Category TEXT NOT NULL,
+                    Message TEXT NOT NULL,
+                    ExceptionText TEXT NOT NULL
+                );
+                """);
+        });
 
         CaptureMetricSample();
     }
@@ -311,62 +312,62 @@ public sealed class HostTelemetryStore : BackgroundService
 
         try
         {
-            using var conn = new WitDbConnection(_connectionString);
-            conn.Open();
-
-            foreach (var item in batch)
+            WitDbSharedConnections.Execute(_connectionString, conn =>
             {
-                switch (item)
+                foreach (var item in batch)
                 {
-                    case QueryTelemetryEntry q:
+                    switch (item)
                     {
-                        using var cmd = new WitDbCommand("""
-                            INSERT INTO query_telemetry (TimestampUtc, ConnectorId, Kind, DurationMs, RowCount, Status, SqlPreview, ErrorMessage)
-                            VALUES (@ts, @conn, @kind, @dur, @rows, @status, @sql, @err);
-                            """, conn);
-                        cmd.Parameters.Add(new WitDbParameter("@ts", q.TimestampUtc));
-                        cmd.Parameters.Add(new WitDbParameter("@conn", q.ConnectorId));
-                        cmd.Parameters.Add(new WitDbParameter("@kind", q.Kind));
-                        cmd.Parameters.Add(new WitDbParameter("@dur", q.DurationMs));
-                        cmd.Parameters.Add(new WitDbParameter("@rows", q.RowCount));
-                        cmd.Parameters.Add(new WitDbParameter("@status", q.Success ? "OK" : "ERROR"));
-                        cmd.Parameters.Add(new WitDbParameter("@sql", q.SqlPreview));
-                        cmd.Parameters.Add(new WitDbParameter("@err", q.ErrorMessage ?? string.Empty));
-                        cmd.ExecuteNonQuery();
-                        break;
-                    }
-                    case HostMetricSample m:
-                    {
-                        using var cmd = new WitDbCommand("""
-                            INSERT INTO host_metrics (TimestampUtc, WorkingSetMb, ManagedHeapMb, GcGen0, GcGen1, GcGen2, ThreadPoolThreads)
-                            VALUES (@ts, @ws, @heap, @g0, @g1, @g2, @tp);
-                            """, conn);
-                        cmd.Parameters.Add(new WitDbParameter("@ts", m.TimestampUtc));
-                        cmd.Parameters.Add(new WitDbParameter("@ws", m.WorkingSetMb));
-                        cmd.Parameters.Add(new WitDbParameter("@heap", m.ManagedHeapMb));
-                        cmd.Parameters.Add(new WitDbParameter("@g0", m.GcGen0));
-                        cmd.Parameters.Add(new WitDbParameter("@g1", m.GcGen1));
-                        cmd.Parameters.Add(new WitDbParameter("@g2", m.GcGen2));
-                        cmd.Parameters.Add(new WitDbParameter("@tp", m.ThreadPoolThreads));
-                        cmd.ExecuteNonQuery();
-                        break;
-                    }
-                    case HostLogEntry l:
-                    {
-                        using var cmd = new WitDbCommand("""
-                            INSERT INTO host_logs (TimestampUtc, Level, Category, Message, ExceptionText)
-                            VALUES (@ts, @lvl, @cat, @msg, @ex);
-                            """, conn);
-                        cmd.Parameters.Add(new WitDbParameter("@ts", l.TimestampUtc));
-                        cmd.Parameters.Add(new WitDbParameter("@lvl", l.Level));
-                        cmd.Parameters.Add(new WitDbParameter("@cat", l.Category));
-                        cmd.Parameters.Add(new WitDbParameter("@msg", l.Message));
-                        cmd.Parameters.Add(new WitDbParameter("@ex", l.ExceptionText ?? string.Empty));
-                        cmd.ExecuteNonQuery();
-                        break;
+                        case QueryTelemetryEntry q:
+                        {
+                            using var cmd = new WitDbCommand("""
+                                INSERT INTO query_telemetry (TimestampUtc, ConnectorId, Kind, DurationMs, RowCount, Status, SqlPreview, ErrorMessage)
+                                VALUES (@ts, @conn, @kind, @dur, @rows, @status, @sql, @err);
+                                """, conn);
+                            cmd.Parameters.Add(new WitDbParameter("@ts", q.TimestampUtc));
+                            cmd.Parameters.Add(new WitDbParameter("@conn", q.ConnectorId));
+                            cmd.Parameters.Add(new WitDbParameter("@kind", q.Kind));
+                            cmd.Parameters.Add(new WitDbParameter("@dur", q.DurationMs));
+                            cmd.Parameters.Add(new WitDbParameter("@rows", q.RowCount));
+                            cmd.Parameters.Add(new WitDbParameter("@status", q.Success ? "OK" : "ERROR"));
+                            cmd.Parameters.Add(new WitDbParameter("@sql", q.SqlPreview));
+                            cmd.Parameters.Add(new WitDbParameter("@err", q.ErrorMessage ?? string.Empty));
+                            cmd.ExecuteNonQuery();
+                            break;
+                        }
+                        case HostMetricSample m:
+                        {
+                            using var cmd = new WitDbCommand("""
+                                INSERT INTO host_metrics (TimestampUtc, WorkingSetMb, ManagedHeapMb, GcGen0, GcGen1, GcGen2, ThreadPoolThreads)
+                                VALUES (@ts, @ws, @heap, @g0, @g1, @g2, @tp);
+                                """, conn);
+                            cmd.Parameters.Add(new WitDbParameter("@ts", m.TimestampUtc));
+                            cmd.Parameters.Add(new WitDbParameter("@ws", m.WorkingSetMb));
+                            cmd.Parameters.Add(new WitDbParameter("@heap", m.ManagedHeapMb));
+                            cmd.Parameters.Add(new WitDbParameter("@g0", m.GcGen0));
+                            cmd.Parameters.Add(new WitDbParameter("@g1", m.GcGen1));
+                            cmd.Parameters.Add(new WitDbParameter("@g2", m.GcGen2));
+                            cmd.Parameters.Add(new WitDbParameter("@tp", m.ThreadPoolThreads));
+                            cmd.ExecuteNonQuery();
+                            break;
+                        }
+                        case HostLogEntry l:
+                        {
+                            using var cmd = new WitDbCommand("""
+                                INSERT INTO host_logs (TimestampUtc, Level, Category, Message, ExceptionText)
+                                VALUES (@ts, @lvl, @cat, @msg, @ex);
+                                """, conn);
+                            cmd.Parameters.Add(new WitDbParameter("@ts", l.TimestampUtc));
+                            cmd.Parameters.Add(new WitDbParameter("@lvl", l.Level));
+                            cmd.Parameters.Add(new WitDbParameter("@cat", l.Category));
+                            cmd.Parameters.Add(new WitDbParameter("@msg", l.Message));
+                            cmd.Parameters.Add(new WitDbParameter("@ex", l.ExceptionText ?? string.Empty));
+                            cmd.ExecuteNonQuery();
+                            break;
+                        }
                     }
                 }
-            }
+            });
         }
         catch
         {

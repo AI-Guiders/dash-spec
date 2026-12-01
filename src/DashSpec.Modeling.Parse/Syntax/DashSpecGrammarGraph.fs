@@ -225,16 +225,8 @@ module DashSpecGrammarGraph =
             | DashSpecBlockKeyword.Page ->
                 match parent with
                 | GrammarScope.Module DashSpecModuleKind.Documentation ->
-                    [ kw "title" "Chapter title"
-                      kw "symbols" "symbols = units | transforms | presentations | templates | types | hotkeys | monitoring | rules | workspace | all"
-                      kw "role" "Filter units by role: declaration | consumer | root"
-                      kw "locality" "Filter transforms by locality: database | runtime"
-                      kw "severity" "Filter rules by severity: error | warning | info"
-                      kw "kind" "Filter symbols by module/symbol kind"
-                      kw "namespace" "Filter symbols by namespace prefix"
-                      kw "group_by" "Group symbols by: role | locality | severity | kind | namespace | none"
-                      kw "report" "Embed live .ds report entry"
-                      kw "section" "Nested documentation section block" ]
+                    (kw "section" "Nested documentation section block")
+                    :: schemaProps PropertySchemas.documentationPage "documentation.page"
                 | _ ->
                     [ kw "title" "Page title"
                       kw "layout" "Page layout board"
@@ -317,15 +309,7 @@ module DashSpecGrammarGraph =
                 | GrammarScope.Block(DashSpecBlockKeyword.Cards, _, _) ->
                     schemaProps PropertySchemas.cardsChrome "cards.chrome"
                 | GrammarScope.Module DashSpecModuleKind.Template ->
-                    [ kw "scroll" "Scroll mode (independent | page)"
-                      kw "article_style" "Article layout flow (prose | cards)"
-                      kw "tree_width" "Left navigation tree width in px (doc)"
-                      kw "toc_width" "Right On-This-Page outline width in px (doc)"
-                      kw "sidebar_width" "Left report sidebar width in px (report)"
-                      kw "breadcrumbs" "Show breadcrumb trail (true | false)"
-                      kw "search" "Show symbol search box (true | false)"
-                      kw "toc" "Show right On-This-Page outline (true | false)"
-                      kw "expand_all" "Expand all chapters initially (true | false)" ]
+                    schemaProps PropertySchemas.templateChrome "template.chrome"
                 | _ ->
                     (kw "use" "use <presentation_preset>")
                     :: schemaProps (PropertySchemas.presentation ()) "chrome"
@@ -869,7 +853,8 @@ module DashSpecGrammarGraph =
                && last.Span.Start < clamped
                && clamped <= last.Span.End then
                 let len = max 0 (min (clamped - last.Span.Start) last.Text.Length)
-                List.rev revRest, last.Text.Substring(0, len)
+                let prefix = if len <= 0 then "" else last.Text.[0 .. len - 1]
+                List.rev revRest, prefix
             else
                 lineTokens, ""
 

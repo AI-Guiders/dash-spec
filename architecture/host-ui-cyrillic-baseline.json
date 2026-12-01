@@ -1,19 +1,10 @@
 {
-  "comment": "ADR-0077: lines containing Cyrillic per viewer UI .razor (repo-relative paths). Count may only shrink when migrating to DashboardLocalizer; growing requires operator sign-off and baseline update in the same PR.",
+  "comment": "ADR-0077 / ADR-0140: lines containing Cyrillic per viewer UI .razor (repo-relative paths). Zero inline Cyrillic across all Surface.Blazor and Host .razor files.",
   "scanRoots": [
     "src/DashSpec.Surface.Blazor/Components/Dashboard",
     "src/DashSpec.Surface.Blazor/Components/Pages",
     "src/DashSpec.Surface.Blazor/Components/Layout",
     "src/DashSpec.Host/Components/Pages"
   ],
-  "files": {
-    "src/DashSpec.Surface.Blazor/Components/Dashboard/CardSelectionDetail.razor": 1,
-    "src/DashSpec.Surface.Blazor/Components/Dashboard/DashboardCatalogPicker.razor": 2,
-    "src/DashSpec.Surface.Blazor/Components/Dashboard/DashboardFiltersSection.razor": 6,
-    "src/DashSpec.Surface.Blazor/Components/Dashboard/DashboardPagePicker.razor": 1,
-    "src/DashSpec.Surface.Blazor/Components/Dashboard/DashboardTabBar.razor": 1,
-    "src/DashSpec.Surface.Blazor/Components/Dashboard/DashboardToolbar.razor": 2,
-    "src/DashSpec.Host/Components/Pages/Admin.razor": 1,
-    "src/DashSpec.Surface.Blazor/Components/Pages/Spec.razor": 8
-  }
+  "files": {}
 }

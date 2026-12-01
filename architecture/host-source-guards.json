@@ -1,6 +1,6 @@
 {
   "$schema": "./host-source-guards.schema.json",
-  "comment": "ADR-0076: regex guards on viewer UI sources (Surface.Blazor + Host admin shell); shrink allowlist as composer/view lands.",
+  "comment": "ADR-0076 / ADR-0140: regex guards on viewer UI sources (Surface.Blazor + Host); zero allowlisted violations.",
   "scopes": [
     {
       "id": "report-nav-heuristic",
@@ -13,33 +13,20 @@
         {
           "id": "ARCH-0074-TABS-COUNT",
           "pattern": "Document\\.Tabs\\.Count\\s*>\\s*1",
-          "message": "Do not hide report tab bar via Tabs.Count; use composed NavigationBand.Show (ADR-0074)."
+          "message": "Do not hide report tab bar via Tabs.Count; use DisplayResolution.ShouldShowTabBar / Page.HasTabs (ADR-0074)."
         },
         {
           "id": "ARCH-0074-PAGES-COUNT",
           "pattern": "Pages\\.Count\\s*>\\s*1",
-          "message": "Do not hide page nav via Pages.Count; use composed NavigationBand.Show (ADR-0074)."
+          "message": "Do not hide page nav via Pages.Count; use DisplayResolution.ShouldShowPagePicker / Page.HasPages (ADR-0074)."
         },
         {
           "id": "ARCH-0074-ACTIVE-PAGES-COUNT",
           "pattern": "ActiveTabPages\\(\\)\\.Count\\s*>\\s*1",
-          "message": "HasPages must come from composed view, not ActiveTabPages().Count (ADR-0074)."
+          "message": "HasPages must come from DisplayResolution.ShouldShowPagePicker, not ActiveTabPages().Count (ADR-0074)."
         }
       ],
-      "allowlist": [
-        {
-          "file": "src/DashSpec.Surface.Blazor/Components/Pages/Home.razor",
-          "rule": "ARCH-0074-TABS-COUNT"
-        },
-        {
-          "file": "src/DashSpec.Surface.Blazor/Services/Presentation/DashboardPageController.cs",
-          "rule": "ARCH-0074-PAGES-COUNT"
-        },
-        {
-          "file": "src/DashSpec.Surface.Blazor/Services/Presentation/DashboardPageController.cs",
-          "rule": "ARCH-0074-ACTIVE-PAGES-COUNT"
-        }
-      ]
+      "allowlist": []
     },
     {
       "id": "ui-no-payload-types",
@@ -78,63 +65,10 @@
         {
           "id": "ARCH-0077-CYRILLIC-INLINE",
           "pattern": "[\\u0400-\\u04FF]",
-          "message": "Inline Cyrillic in viewer UI razor is forbidden for new files; legacy files are frozen by host-ui-cyrillic-baseline.json (ADR-0077). Use DashboardLocalizer.T(\"English key\") or escalate to operator."
+          "message": "Inline Cyrillic in viewer UI razor is forbidden (ADR-0077 / ADR-0140). Use DashboardLocalizer.T(...) / stdlib/texts/surface.{ru,en}.ds."
         }
       ],
-      "allowlist": [
-        {
-          "file": "src/DashSpec.Surface.Blazor/Components/Dashboard/CardExtensionChrome.razor",
-          "rule": "ARCH-0077-CYRILLIC-INLINE"
-        },
-        {
-          "file": "src/DashSpec.Surface.Blazor/Components/Dashboard/CardSelectionDetail.razor",
-          "rule": "ARCH-0077-CYRILLIC-INLINE"
-        },
-        {
-          "file": "src/DashSpec.Surface.Blazor/Components/Dashboard/DashboardCatalogPicker.razor",
-          "rule": "ARCH-0077-CYRILLIC-INLINE"
-        },
-        {
-          "file": "src/DashSpec.Surface.Blazor/Components/Dashboard/DashboardCommandPalette.razor",
-          "rule": "ARCH-0077-CYRILLIC-INLINE"
-        },
-        {
-          "file": "src/DashSpec.Surface.Blazor/Components/Dashboard/DashboardCommandSuggestionList.razor",
-          "rule": "ARCH-0077-CYRILLIC-INLINE"
-        },
-        {
-          "file": "src/DashSpec.Surface.Blazor/Components/Dashboard/DashboardFilterCommandBar.razor",
-          "rule": "ARCH-0077-CYRILLIC-INLINE"
-        },
-        {
-          "file": "src/DashSpec.Surface.Blazor/Components/Dashboard/DashboardFiltersSection.razor",
-          "rule": "ARCH-0077-CYRILLIC-INLINE"
-        },
-        {
-          "file": "src/DashSpec.Surface.Blazor/Components/Dashboard/DashboardPagePicker.razor",
-          "rule": "ARCH-0077-CYRILLIC-INLINE"
-        },
-        {
-          "file": "src/DashSpec.Surface.Blazor/Components/Dashboard/DashboardTabBar.razor",
-          "rule": "ARCH-0077-CYRILLIC-INLINE"
-        },
-        {
-          "file": "src/DashSpec.Surface.Blazor/Components/Dashboard/DashboardToolbar.razor",
-          "rule": "ARCH-0077-CYRILLIC-INLINE"
-        },
-        {
-          "file": "src/DashSpec.Host/Components/Pages/Admin.razor",
-          "rule": "ARCH-0077-CYRILLIC-INLINE"
-        },
-        {
-          "file": "src/DashSpec.Surface.Blazor/Components/Pages/Help.razor",
-          "rule": "ARCH-0077-CYRILLIC-INLINE"
-        },
-        {
-          "file": "src/DashSpec.Surface.Blazor/Components/Pages/Spec.razor",
-          "rule": "ARCH-0077-CYRILLIC-INLINE"
-        }
-      ]
+      "allowlist": []
     }
   ]
 }

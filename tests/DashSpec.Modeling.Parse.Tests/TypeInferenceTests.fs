@@ -26,8 +26,8 @@ end type
 """
 
     let private parseFlow (flowText: string) =
-        let catalog = TypeCatalog.ofDefinitions (TypeModuleParser.parseTypesModule typesText)
-        DashflowModuleParser.parseModule flowText catalog
+        let catalog = TypeCatalog.ofDefinitions (TypeProjector.parseTypesModule typesText)
+        DataFlowProjector.parseModule flowText catalog
 
     let private flowWithTransformer (transformerBody: string) (link: string) =
         $"""
@@ -138,7 +138,7 @@ type AppCountRow
 end type
 """
 
-        let catalog = TypeCatalog.ofDefinitions (TypeModuleParser.parseTypesModule typesWithTwin)
+        let catalog = TypeCatalog.ofDefinitions (TypeProjector.parseTypesModule typesWithTwin)
 
         let flowText =
             """
@@ -164,7 +164,7 @@ events [rows] -> [raw] by_app
 end flow
 """
 
-        let module' = DashflowModuleParser.parseModule flowText catalog
+        let module' = DataFlowProjector.parseModule flowText catalog
         Assert.Empty(module'.InferredRowTypes) // the declared twin was reused
         let byApp = module'.Transformers |> Array.find (fun t -> t.Id = "by_app")
         Assert.Equal("AppCountRow", snd byApp.Outputs[0])
@@ -276,9 +276,9 @@ end type
 """
 
         let catalog =
-            TypeCatalog.ofDefinitions (TypeModuleParser.parseTypesModule typesWithOrg)
+            TypeCatalog.ofDefinitions (TypeProjector.parseTypesModule typesWithOrg)
 
-        let first = DashflowModuleParser.parseModule joinFlow catalog
+        let first = DataFlowProjector.parseModule joinFlow catalog
         Assert.Equal(1, first.InferredRowTypes.Length) // ModelJoinOrgRow synthesized
 
         let catalog' =
@@ -286,7 +286,7 @@ end type
                 [| yield! catalog.Definitions.Values
                    yield! first.InferredRowTypes |]
 
-        let second = DashflowModuleParser.parseModule joinFlow catalog'
+        let second = DataFlowProjector.parseModule joinFlow catalog'
         Assert.Empty(second.InferredRowTypes) // the twin was reused — no suffix minted
         let joined = second.Sources |> Array.find (fun s -> s.Id = "joined")
         Assert.Equal(first.Sources[2].OutputRowType, joined.OutputRowType)
@@ -341,9 +341,9 @@ end type
 """
 
         let catalog =
-            TypeCatalog.ofDefinitions (TypeModuleParser.parseTypesModule typesWithOrg)
+            TypeCatalog.ofDefinitions (TypeProjector.parseTypesModule typesWithOrg)
 
-        let parsed = DashflowModuleParser.parseModule joinFlow catalog
+        let parsed = DataFlowProjector.parseModule joinFlow catalog
         let joinTypes = parsed.InferredRowTypes |> Array.filter (fun t -> t.Name.StartsWith("EventJoinOrgRow"))
         Assert.Single(joinTypes) |> ignore
         Assert.Equal("EventJoinOrgRow", joinTypes[0].Name)
@@ -374,7 +374,7 @@ end type
         let printed = DashSpec.Modeling.Parse.Syntax.DashSpecAstPrinter.print mergedAst
         Assert.Contains("namespace Demo.Types", printed)
 
-        let reparsed = TypeModuleParser.parseTypesModule printed
+        let reparsed = TypeProjector.parseTypesModule printed
         Assert.Equal(2, reparsed.Length)
         Assert.Equal("FirstRow", reparsed[0].Name)
         Assert.Equal(2, reparsed[0].Fields.Length)

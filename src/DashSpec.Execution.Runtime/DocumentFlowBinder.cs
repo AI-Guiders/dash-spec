@@ -12,7 +12,7 @@ public static class DocumentFlowBinder
     {
         ArgumentNullException.ThrowIfNull(document);
 
-        if (document.Dashflow is null || document.Cards.Count == 0)
+        if (document.DataFlow is null || document.Cards.Count == 0)
         {
             return document;
         }
@@ -38,7 +38,7 @@ public static class DocumentFlowBinder
         ArgumentNullException.ThrowIfNull(card);
         ArgumentNullException.ThrowIfNull(document);
 
-        if (document.Dashflow is null)
+        if (document.DataFlow is null)
         {
             return card;
         }

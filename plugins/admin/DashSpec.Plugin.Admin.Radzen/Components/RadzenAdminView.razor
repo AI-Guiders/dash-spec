@@ -1,0 +1,240 @@
+@namespace DashSpec.Plugin.Admin.Radzen.Components
+@using System.Globalization
+@using DashSpec.Admin
+@using Microsoft.AspNetCore.Components
+@using Microsoft.AspNetCore.Components.Web
+@using global::Radzen
+@using global::Radzen.Blazor
+
+@{
+    var t = Context.Texts;
+    var book = Context.Book;
+    var sec = Context.ActiveSection;
+}
+
+<section class="admin">
+    <header class="admin-header">
+        <h1>@book.Title</h1>
+        <p class="muted">@book.Subtitle</p>
+    </header>
+
+    <div class="admin-shell">
+        <nav class="admin-list" aria-label="@book.Title">
+            <RadzenPanelMenu Style="background: transparent; border: none;">
+                @foreach (var item in book.Sections)
+                {
+                    var active = string.Equals(item.Id, sec.Id, StringComparison.OrdinalIgnoreCase);
+                    <RadzenPanelMenuItem Text="@item.Title"
+                                         Path="@($"/admin/{item.Id}")"
+                                         Selected="@active" />
+                }
+            </RadzenPanelMenu>
+        </nav>
+
+        <div class="admin-data">
+            <h2>@sec.Title</h2>
+            <p class="muted admin-data-lead">@sec.Description</p>
+
+            @if (!string.IsNullOrWhiteSpace(Context.Message))
+            {
+                <RadzenAlert AlertStyle="AlertStyle.Success" Shade="Shade.Darker" AllowClose="false" Size="AlertSize.Small">
+                    @Context.Message
+                </RadzenAlert>
+            }
+            @if (!string.IsNullOrWhiteSpace(Context.Error))
+            {
+                <RadzenAlert AlertStyle="AlertStyle.Danger" Shade="Shade.Darker" AllowClose="false" Size="AlertSize.Small">
+                    @Context.Error
+                </RadzenAlert>
+            }
+
+            @foreach (var field in sec.Fields)
+            {
+                var val = GetString(field.Id);
+                switch (field.ControlKind.ToLowerInvariant())
+                {
+                    case "bool":
+                        <div class="field">
+                            <label class="check">
+                                <RadzenCheckBox TValue="bool"
+                                                Value="@GetBool(field.Id)"
+                                                Change="@(b => SetString(field.Id, b ? "true" : "false"))" />
+                                <span>@field.Label</span>
+                            </label>
+                            @if (!string.IsNullOrWhiteSpace(field.Hint))
+                            {
+                                <span class="muted">@field.Hint</span>
+                            }
+                        </div>
+                        break;
+
+                    case "int":
+                        <div class="field">
+                            <label>@field.Label</label>
+                            <RadzenNumeric TValue="int"
+                                           Value="@GetInt(field.Id)"
+                                           Change="@(n => SetString(field.Id, n.ToString(CultureInfo.InvariantCulture)))"
+                                           Style="width: 100%;" />
+                            @if (!string.IsNullOrWhiteSpace(field.Hint))
+                            {
+                                <span class="muted">@field.Hint</span>
+                            }
+                        </div>
+                        break;
+
+                    case "secret":
+                        <div class="field">
+                            <label>@field.Label @(Context.ConfiguredSecrets.Contains(field.Id) ? field.Hint : "")</label>
+                            <RadzenPassword Value="@val"
+                                            Change="@(v => SetString(field.Id, v))"
+                                            Style="width: 100%;"
+                                            AutoComplete="false" />
+                        </div>
+                        break;
+
+                    case "select":
+                        <div class="field">
+                            <label>@field.Label</label>
+                            <select class="input"
+                                    value="@val"
+                                    @onchange="@(e => SetString(field.Id, e.Value?.ToString() ?? ""))">
+                                @foreach (var opt in field.Options)
+                                {
+                                    <option value="@opt">@FormatOptionLabel(opt)</option>
+                                }
+                            </select>
+                            @if (!string.IsNullOrWhiteSpace(field.Hint))
+                            {
+                                <span class="muted">@field.Hint</span>
+                            }
+                        </div>
+                        break;
+
+                    case "theme_select":
+                        <div class="field">
+                            <label>@field.Label</label>
+                            <select class="input"
+                                    value="@val"
+                                    @onchange="@(e => SetString(field.Id, e.Value?.ToString() ?? ""))">
+                                @foreach (var theme in Context.Themes)
+                                {
+                                    var tokenVal = theme.Token == Context.DefaultThemeToken ? "" : theme.Token;
+                                    <option value="@tokenVal">@theme.Label</option>
+                                }
+                            </select>
+                            @if (!string.IsNullOrWhiteSpace(field.Hint))
+                            {
+                                <span class="muted">@field.Hint</span>
+                            }
+                        </div>
+                        break;
+
+                    case "readonly":
+                        @if (!string.IsNullOrWhiteSpace(val))
+                        {
+                            <p class="mono">@val</p>
+                        }
+                        @if (!string.IsNullOrWhiteSpace(field.Hint))
+                        {
+                            <p class="muted">@field.Hint</p>
+                        }
+                        break;
+
+                    case "status":
+                        <p>
+                            @field.Label
+                            <strong>@(Context.ConfiguredSecrets.Contains(field.Id) ? t["admin.sync.secret_set"] : t["admin.sync.secret_not_set"])</strong>
+                            @if (!string.IsNullOrWhiteSpace(val))
+                            {
+                                <span class="mono"> — @val</span>
+                                <span class="muted">@field.Hint</span>
+                            }
+                        </p>
+                        break;
+
+                    case "links_list":
+                        @if (!string.IsNullOrWhiteSpace(field.Hint))
+                        {
+                            <p class="muted">@field.Hint</p>
+                        }
+                        @if (Context.RuntimeLinks.Count == 0)
+                        {
+                            <p class="muted">@t["admin.links.empty"]</p>
+                        }
+                        else
+                        {
+                            <ul class="admin-links-list">
+                                @foreach (var link in Context.RuntimeLinks.Where(static x => x.Settings))
+                                {
+                                    <li>
+                                        <a href="@link.Url" target="@link.Target" rel="noopener noreferrer">@link.Label</a>
+                                        <span class="mono muted">@link.Url</span>
+                                    </li>
+                                }
+                            </ul>
+                        }
+                        break;
+
+                    default:
+                        <div class="field">
+                            <label>@field.Label</label>
+                            <RadzenTextBox Value="@val"
+                                           Change="@(v => SetString(field.Id, v))"
+                                           Style="width: 100%;" />
+                            @if (!string.IsNullOrWhiteSpace(field.Hint))
+                            {
+                                <span class="muted">@field.Hint</span>
+                            }
+                        </div>
+                        break;
+                }
+            }
+
+            @if (sec.Actions.Count > 0)
+            {
+                <div class="row admin-ops" style="display: flex; gap: 0.5rem; flex-wrap: wrap;">
+                    @foreach (var action in sec.Actions)
+                    {
+                        var btnStyle = string.Equals(action.Style, "secondary", StringComparison.OrdinalIgnoreCase)
+                            ? ButtonStyle.Secondary
+                            : ButtonStyle.Primary;
+                        <RadzenButton Text="@action.Label"
+                                      Disabled="@Context.Busy"
+                                      ButtonStyle="@btnStyle"
+                                      Size="ButtonSize.Small"
+                                      Click="@(() => Context.OnExecuteAction.InvokeAsync(action.Id))" />
+                    }
+                </div>
+            }
+
+            @if (!string.IsNullOrWhiteSpace(sec.EmbeddedReportUnit) && Context.MonitoringReportFragment is not null)
+            {
+                @Context.MonitoringReportFragment
+            }
+        </div>
+    </div>
+</section>
+
+@code {
+    [Parameter, EditorRequired] public AdminRenderContext Context { get; set; } = default!;
+
+    private string GetString(string id) =>
+        Context.Values.TryGetValue(id, out var v) ? v ?? "" : "";
+
+    private void SetString(string id, string? val) =>
+        Context.Values[id] = val ?? "";
+
+    private bool GetBool(string id) =>
+        bool.TryParse(GetString(id), out var b) && b;
+
+    private int GetInt(string id) =>
+        int.TryParse(GetString(id), NumberStyles.Integer, CultureInfo.InvariantCulture, out var n) ? n : 5;
+
+    private string FormatOptionLabel(string opt) =>
+        opt switch
+        {
+            "scroll" => Context.Texts["admin.presentation.large_filter_scroll"],
+            "expand" => Context.Texts["admin.presentation.large_filter_expand"],
+            _ => opt,
+        };
+}

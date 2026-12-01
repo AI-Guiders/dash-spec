@@ -17,7 +17,7 @@ public static class ReduceBatchTransform
 
     public static TypedRowBatch Apply(
         TypedRowBatch batch,
-        IReadOnlyList<DashflowTransformParameterDefinition> parameters)
+        IReadOnlyList<DataFlowTransformParameterDefinition> parameters)
     {
         ArgumentNullException.ThrowIfNull(batch);
         ArgumentNullException.ThrowIfNull(parameters);
@@ -87,7 +87,7 @@ public static class ReduceBatchTransform
     /// count ride the same data the matrix sees.</summary>
     public static IReadOnlyList<string> FoldedGroups(
         TypedRowBatch batch,
-        IReadOnlyList<DashflowTransformParameterDefinition> parameters)
+        IReadOnlyList<DataFlowTransformParameterDefinition> parameters)
     {
         ArgumentNullException.ThrowIfNull(batch);
 
@@ -117,6 +117,6 @@ public static class ReduceBatchTransform
         return original;
     }
 
-    private static string? Parameter(IReadOnlyList<DashflowTransformParameterDefinition> parameters, string key) =>
+    private static string? Parameter(IReadOnlyList<DataFlowTransformParameterDefinition> parameters, string key) =>
         parameters.FirstOrDefault(p => p.Key.Equals(key, StringComparison.OrdinalIgnoreCase))?.Value;
 }

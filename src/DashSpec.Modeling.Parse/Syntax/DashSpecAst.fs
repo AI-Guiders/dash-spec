@@ -128,21 +128,12 @@ module DashSpecAst =
                    || token.LexKind = TokenKind.BlockComment)
         | _ -> false
 
-    /// Strip leading `///` (and one optional following space) from a doc-comment token text.
-    let stripDocCommentPrefix (raw: string) : string =
-        let t = raw.TrimStart()
-        if t.StartsWith("///", StringComparison.Ordinal) then
-            let rest = t.Substring(3)
-            if rest.Length > 0 && rest.[0] = ' ' then rest.Substring(1) else rest
-        else
-            t
-
     /// Try to extract a doc-comment line from a trivia `Line` node (`/// ...`).
     let tryDocCommentLine (node: DashSpecAstNode) : string option =
         match node with
         | DashSpecAstNode.Line n when
             n.Tokens.Length = 1 && n.Tokens.[0].LexKind = TokenKind.DocComment ->
-            Some(stripDocCommentPrefix n.Tokens.[0].Text)
+            Some n.Tokens.[0].Value
         | _ -> None
 
     /// Walk all container bodies in `root` and build a map `NodeId -> Markdown doc comment`
@@ -201,12 +192,6 @@ module DashSpecAst =
         | DashSpecAstNode.TableRowDeclaration _ -> true
         | _ -> false
 
-    let private unwrapStringLiteral (text: string) =
-        if text.Length >= 2 && text.[0] = '"' && text.[text.Length - 1] = '"' then
-            text.Substring(1, text.Length - 2)
-        else
-            text
-
     /// Display title from `as "…"` on the opener/header line, when present.
     let tryTitle (node: DashSpecAstNode) =
         let tokens = tokens node
@@ -218,7 +203,7 @@ module DashSpecAst =
                 let next = tokens.[index + 1]
 
                 if next.LexKind = TokenKind.String then
-                    Some(unwrapStringLiteral next.Text)
+                    Some next.Value
                 else
                     None
             else

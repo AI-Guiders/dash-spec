@@ -348,7 +348,7 @@ public static class SlotPlaneBuilder
             ? "diagram"
             : primarySlotRef;
         var expandedInteriorBoard = card.InteriorBoard?.Value is { } rawIb
-            ? DashSpec.Modeling.Parse.Layout.LayoutModuleParser.expandCardRoleTokens(card.LocalFilters, primaryToken, rawIb)
+            ? DashSpec.Modeling.Parse.Layout.LayoutProjector.expandCardRoleTokens(card.LocalFilters, primaryToken, rawIb)
             : null;
 
         var declaredTokens = expandedInteriorBoard is { } interiorBoard

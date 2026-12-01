@@ -2,7 +2,7 @@ using DashSpec.Abstractions.Connectors;
 using DashSpec.Abstractions.Hosting;
 using DashSpec.Execution.Runtime;
 using DashSpec.Execution.Runtime.Platform;
-using DashSpec.Host.Services.Abstractions;
+using DashSpec.Surface.Blazor.Services.Loading;
 
 namespace DashSpec.Host.Services.Loading;
 

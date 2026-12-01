@@ -353,10 +353,10 @@ module DocumentWiringGraphBuilder =
                   Kind = kind
                   Scope = scope }
 
-    let private lowerModuleDashflow
+    let private lowerModuleDataFlow
         (nodes: Dictionary<string, WiringNode>)
         (edges: ResizeArray<WiringEdge>)
-        (dashflow: DashflowModule option)
+        (dashflow: DataFlowModule option)
         =
         match dashflow with
         | None -> ()
@@ -413,7 +413,7 @@ module DocumentWiringGraphBuilder =
                 | None -> ()
 
         lowerDashboardToolbar nodes edges document.Filters document.DashboardFilters
-        lowerModuleDashflow nodes edges document.Dashflow
+        lowerModuleDataFlow nodes edges document.DataFlow
 
         for card in document.Cards do
             lowerCardFilterPanel nodes edges card
@@ -451,4 +451,50 @@ module DocumentWiringGraphBuilder =
                 addScopePlacementFlowLinks nodes edges (scopePlacementLinks interior.Sections) scope
             | None -> ()
 
-        WiringGraph.create nodes.Values edges
+        let rowTypes = Dictionary<string, RowTypeOrigin>(StringComparer.OrdinalIgnoreCase)
+
+        for rt in document.ResolvedRowTypes.Values do
+            let origin = rt.Origin
+            rowTypes.[rt.Name] <- origin
+            addNode nodes $"type.{rt.Name}" WiringNodeKind.RowType (Some $"unit:{origin.UnitId}")
+
+        match document.DataFlow with
+        | None -> ()
+        | Some flow ->
+            let scope = Some "module"
+            for src in flow.Sources do
+                if not (String.IsNullOrWhiteSpace src.OutputRowType) && rowTypes.ContainsKey src.OutputRowType then
+                    addNode nodes src.Id WiringNodeKind.ModuleNode scope
+                    addEdge
+                        edges
+                        { From = $"type.{src.OutputRowType}"
+                          FromPort = Some "schema"
+                          To = src.Id
+                          ToPort = Some src.OutputPort
+                          Kind = WiringEdgeKind.TypeBind
+                          Scope = scope }
+            for tr in flow.Transformers do
+                for (portName, rowTypeName) in tr.Outputs do
+                    if not (String.IsNullOrWhiteSpace rowTypeName) && rowTypes.ContainsKey rowTypeName then
+                        addNode nodes tr.Id WiringNodeKind.ModuleNode scope
+                        addEdge
+                            edges
+                            { From = $"type.{rowTypeName}"
+                              FromPort = Some "schema"
+                              To = tr.Id
+                              ToPort = Some portName
+                              Kind = WiringEdgeKind.TypeBind
+                              Scope = scope }
+
+        for card in document.Cards do
+            if not (String.IsNullOrWhiteSpace card.DataSource.RowsType) && rowTypes.ContainsKey card.DataSource.RowsType then
+                addEdge
+                    edges
+                    { From = $"type.{card.DataSource.RowsType}"
+                      FromPort = Some "schema"
+                      To = card.Id
+                      ToPort = Some "rows"
+                      Kind = WiringEdgeKind.TypeBind
+                      Scope = Some $"card:{card.Id}" }
+
+        WiringGraph.createWithRowTypes nodes.Values edges rowTypes

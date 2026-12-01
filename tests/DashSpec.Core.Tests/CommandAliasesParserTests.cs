@@ -133,7 +133,7 @@ public class CommandAliasesParserTests
     [Fact]
     public void Shell_board_accepts_command_bar_and_commands_slot_tokens()
     {
-        var shellBoard = DashSpec.Modeling.Parse.Layout.LayoutModuleParser.parseLayoutFile("""
+        var shellBoard = DashSpec.Modeling.Parse.Layout.LayoutProjector.parseLayoutFile("""
             module layout shell_with_commands
             namespace Custom.Host
             scope host

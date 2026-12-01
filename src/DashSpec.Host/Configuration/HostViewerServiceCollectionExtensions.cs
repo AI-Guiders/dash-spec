@@ -6,8 +6,8 @@ using DashSpec.Host.Services.Loading;
 using DashSpec.Host.Services.Platform;
 using DashSpec.Abstractions.Viewer;
 using DashSpec.Surface.Blazor.Configuration;
+using DashSpec.Surface.Blazor.Services.Loading;
 using DashSpec.Surface.Blazor.Services.Presentation;
-using SurfaceDashboardSpecLoader = DashSpec.Surface.Blazor.Services.Loading.IDashboardSpecLoader;
 using DashSpec.Execution.Runtime.Platform;
 using DashSpec.Execution.Runtime;
 
@@ -29,7 +29,6 @@ public static class HostViewerServiceCollectionExtensions
         services.AddSingleton<RuntimeConnectorResolver>();
         services.AddScoped<DashboardSpecLoader>();
         services.AddScoped<IDashboardSpecLoader>(sp => sp.GetRequiredService<DashboardSpecLoader>());
-        services.AddScoped<SurfaceDashboardSpecLoader>(sp => sp.GetRequiredService<DashboardSpecLoader>());
         return services;
     }
 
@@ -39,7 +38,7 @@ public static class HostViewerServiceCollectionExtensions
         TimeZoneInfo displayTimeZone) =>
         services.AddDashSpecBlazorViewerSession(uiCulture, displayTimeZone);
 
-    /// <summary>Host → Surface viewer port adapters (ADR-0099 B3).</summary>
+    /// <summary>Host → Surface viewer port adapters (ADR-0099 B3 / ADR-0140).</summary>
     public static IServiceCollection AddDashSpecHostViewerPorts(this IServiceCollection services)
     {
         services.AddSingleton<HostPresentationSignals>();
@@ -48,6 +47,7 @@ public static class HostViewerServiceCollectionExtensions
         services.AddSingleton<IViewerShellChrome, ViewerShellChromeAdapter>();
         services.AddSingleton<IViewerPresentationOptions, ViewerPresentationOptionsAdapter>();
         services.AddSingleton<ILayoutSlotRendererRegistry, LayoutSlotRendererRegistry>();
+        services.AddScoped<DashSpec.Admin.IAdminSettingsGateway, DashSpec.Host.Services.Settings.HostAdminSettingsGateway>();
         return services;
     }
 }

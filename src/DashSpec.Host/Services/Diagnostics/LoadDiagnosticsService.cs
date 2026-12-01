@@ -10,6 +10,7 @@ using DashSpec.Host.Services.Abstractions;
 using DashSpec.Host.Services.Connectors;
 using DashSpec.Host.Services.Loading;
 using DashSpec.Surface.Blazor.Services.Diagnostics;
+using DashSpec.Surface.Blazor.Services.Loading;
 
 using DashSpec.Compiler.Contract;
 

@@ -23,7 +23,11 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\..\src\DashSpec.Abstractions\DashSpec.Abstractions.csproj" />
+    <ProjectReference Include="..\..\..\src\DashSpec.Portal\DashSpec.Portal.csproj" />
+    <ProjectReference Include="..\..\..\src\DashSpec.Admin\DashSpec.Admin.csproj" />
     <ProjectReference Include="..\..\viz\DashSpec.Plugin.Viz.Radzen\DashSpec.Plugin.Viz.Radzen.csproj" />
+    <ProjectReference Include="..\..\portal\DashSpec.Plugin.Portal.Radzen\DashSpec.Plugin.Portal.Radzen.csproj" />
+    <ProjectReference Include="..\..\admin\DashSpec.Plugin.Admin.Radzen\DashSpec.Plugin.Admin.Radzen.csproj" />
   </ItemGroup>
 
 </Project>

@@ -1,0 +1,117 @@
+@page "/admin"
+@page "/admin/{SectionId}"
+@rendermode @(new InteractiveServerRenderMode(prerender: false))
+@using DashSpec.Abstractions.Viz
+@using DashSpec.Admin
+@using DashSpec.Modeling.Parse.Texts
+@using DashSpec.Surface.Blazor.Services.Presentation
+@inject IAdminSettingsGateway AdminGateway
+@inject IAdminRendererRegistry AdminRenderers
+@inject IRenderStackSettings RenderStackSettings
+@inject DashSpec.Surface.Blazor.Commands.IDashboardCultureAmbient CultureAmbient
+@inject NavigationManager Nav
+
+@{
+    var texts = SurfaceTextCatalog.ForLanguage(CultureAmbient.Culture.Name);
+    var book = AdminSectionCatalog.BuildBook(texts);
+    if (!AdminSectionCatalog.TryResolve(book, SectionId, out var activeSection))
+    {
+        activeSection = book.Sections[0];
+    }
+}
+
+<PageTitle>@book.Title — DashSpec</PageTitle>
+
+@if (AdminRenderers.ResolveRenderer(RenderStackSettings.HostStack) is { } adminComponent)
+{
+    RenderFragment? monitoringFragment = null;
+    if (!string.IsNullOrWhiteSpace(activeSection.EmbeddedReportUnit))
+    {
+        var (monitoringSpec, monitoringPath) = AdminGateway.GetSelfMonitoringSpec();
+        if (!string.IsNullOrWhiteSpace(monitoringSpec))
+        {
+            monitoringFragment = RenderMonitoringReportFragment(monitoringSpec, monitoringPath);
+        }
+    }
+
+    <DynamicComponent Type="adminComponent"
+                      Parameters="@(new Dictionary<string, object?>
+                      {
+                          ["Context"] = new AdminRenderContext
+                          {
+                              Texts = texts,
+                              Book = book,
+                              ActiveSection = activeSection,
+                              Values = _values,
+                              ConfiguredSecrets = _configuredSecrets,
+                              RuntimeLinks = _runtimeLinks,
+                              Message = _message,
+                              Error = _error,
+                              Busy = _busy,
+                              Themes = RenderStackSettings.Themes,
+                              DefaultThemeToken = RenderStackSettings.DefaultThemeToken,
+                              OnExecuteAction = EventCallback.Factory.Create<string>(this, ExecuteActionAsync),
+                              MonitoringReportFragment = monitoringFragment,
+                          },
+                      })" />
+}
+
+@code {
+    [Parameter] public string? SectionId { get; set; }
+
+    private readonly Dictionary<string, string> _values = new(StringComparer.OrdinalIgnoreCase);
+    private readonly HashSet<string> _configuredSecrets = new(StringComparer.OrdinalIgnoreCase);
+    private IReadOnlyList<AdminExternalLink> _runtimeLinks = [];
+    private string? _message;
+    private string? _error;
+    private bool _busy;
+
+    protected override void OnParametersSet()
+    {
+        if (string.IsNullOrWhiteSpace(SectionId))
+        {
+            return;
+        }
+
+        var texts = SurfaceTextCatalog.ForLanguage(CultureAmbient.Culture.Name);
+        var book = AdminSectionCatalog.BuildBook(texts);
+        if (!AdminSectionCatalog.TryResolve(book, SectionId, out _))
+        {
+            Nav.NavigateTo($"/admin/{AdminSectionCatalog.DefaultSectionId}", replace: true);
+        }
+    }
+
+    protected override void OnInitialized() =>
+        AdminGateway.LoadValues(
+            _values,
+            _configuredSecrets,
+            $"POST {Nav.BaseUri.TrimEnd('/')}/api/v1/catalog/sync",
+            out _runtimeLinks);
+
+    private async Task ExecuteActionAsync(string actionId)
+    {
+        _message = null;
+        _error = null;
+        _busy = true;
+        try
+        {
+            var texts = SurfaceTextCatalog.ForLanguage(CultureAmbient.Culture.Name);
+            _message = await AdminGateway.ExecuteActionAsync(actionId, _values, _configuredSecrets, texts);
+        }
+        catch (Exception ex)
+        {
+            _error = ex.Message;
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
+    private RenderFragment RenderMonitoringReportFragment(string specText, string? specPath) => __builder =>
+    {
+        <DashSpecEmbeddedReport SpecText="@specText"
+                                SpecFullPath="@specPath"
+                                SourceLabel="admin:self_monitoring" />
+    };
+}

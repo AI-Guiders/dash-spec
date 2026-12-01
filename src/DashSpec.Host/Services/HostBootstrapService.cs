@@ -83,11 +83,7 @@ public sealed class HostBootstrapService(
         // ADR-0124: the compiled row types ride next to the catalog — one convention,
         // no upward searching.
         var catalogDir = Path.GetDirectoryName(catalogPath) ?? contentRoot;
-        var typedRowsPath = Path.Combine(catalogDir, "DashSpec.TypedRows.dll");
-        if (File.Exists(typedRowsPath))
-        {
-            DashSpec.Execution.Runtime.CompiledRowTypes.Load(typedRowsPath, File.ReadAllBytes(typedRowsPath));
-        }
+        DashSpec.Execution.Compilation.TypedRowsCompiler.LoadDirectory(catalogDir);
         return new CatalogBootstrap(reportCompiler.ParseCatalogFile(catalogPath), catalogPath);
     }
 

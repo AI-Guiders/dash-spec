@@ -28,11 +28,11 @@ public sealed class ReduceBatchTransformTests
             }).ToList());
     }
 
-    private static readonly IReadOnlyList<DashflowTransformParameterDefinition> Params =
+    private static readonly IReadOnlyList<DataFlowTransformParameterDefinition> Params =
     [
-        new DashflowTransformParameterDefinition("by", "app_name"),
-        new DashflowTransformParameterDefinition("top", "2"),
-        new DashflowTransformParameterDefinition("tail", "Другие"),
+        new DataFlowTransformParameterDefinition("by", "app_name"),
+        new DataFlowTransformParameterDefinition("top", "2"),
+        new DataFlowTransformParameterDefinition("tail", "Другие"),
     ];
 
     [Fact]
@@ -60,7 +60,7 @@ public sealed class ReduceBatchTransformTests
             schema,
             Enumerable.Range(0, 10).Select(i => new DashValue[] { DashValue.FromString(i < 7 ? "big" : $"small{i}") }).ToList());
 
-        var reduced = ReduceBatchTransform.Apply(batch, [new DashflowTransformParameterDefinition("by", "app_name"), new DashflowTransformParameterDefinition("top", "1")]);
+        var reduced = ReduceBatchTransform.Apply(batch, [new DataFlowTransformParameterDefinition("by", "app_name"), new DataFlowTransformParameterDefinition("top", "1")]);
 
         // big (7 rows) survives; the three smalls fold into the default tail label
         var apps = reduced.Rows.Select(r => r.Get("app_name").ToClr()?.ToString()).ToList();
@@ -71,19 +71,19 @@ public sealed class ReduceBatchTransformTests
     [Fact]
     public void Executor_runs_the_reduce_step_in_a_transformer_chain()
     {
-        var transformer = new DashflowTransformerDefinition(
+        var transformer = new DataFlowTransformerDefinition(
             "card.peak.reduce",
             [],
             [System.Tuple.Create("rows", "ActivityRow")],
             [],
             Microsoft.FSharp.Core.FSharpOption<string>.Some("rows"),
             Microsoft.FSharp.Core.FSharpOption<string>.Some("rows"),
-            [new DashflowTransformStepDefinition("reduce", [
-                new DashflowTransformParameterDefinition("by", "app_name"),
-                new DashflowTransformParameterDefinition("top", "1"),
-                new DashflowTransformParameterDefinition("tail", "Другие")])]);
+            [new DataFlowTransformStepDefinition("reduce", [
+                new DataFlowTransformParameterDefinition("by", "app_name"),
+                new DataFlowTransformParameterDefinition("top", "1"),
+                new DataFlowTransformParameterDefinition("tail", "Другие")])]);
 
-        var reduced = DashflowBatchExecutor.Apply(Batch(("a", 5), ("b", 1)), [transformer]);
+        var reduced = DataFlowBatchExecutor.Apply(Batch(("a", 5), ("b", 1)), [transformer]);
 
         Assert.Equal(2, reduced.Count);
         Assert.Equal("a", reduced[0].Get("app_name").ToClr()?.ToString());
@@ -94,7 +94,7 @@ public sealed class ReduceBatchTransformTests
     public void Missing_by_is_a_loud_runtime_error()
     {
         var ex = Assert.Throws<InvalidOperationException>(() =>
-            ReduceBatchTransform.Apply(Batch(("a", 1)), [new DashflowTransformParameterDefinition("top", "2")]));
+            ReduceBatchTransform.Apply(Batch(("a", 1)), [new DataFlowTransformParameterDefinition("top", "2")]));
         Assert.Contains("by", ex.Message);
     }
 
@@ -104,9 +104,9 @@ public sealed class ReduceBatchTransformTests
         var reduced = ReduceBatchTransform.Apply(
             Batch(("a", 5), ("b", 1)),
             [
-                new DashflowTransformParameterDefinition("by", "app_name"),
-                new DashflowTransformParameterDefinition("top", "1"),
-                new DashflowTransformParameterDefinition("tail", ""),
+                new DataFlowTransformParameterDefinition("by", "app_name"),
+                new DataFlowTransformParameterDefinition("top", "1"),
+                new DataFlowTransformParameterDefinition("tail", ""),
             ]);
 
         Assert.Single(reduced.Rows);

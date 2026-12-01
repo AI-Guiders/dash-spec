@@ -1,0 +1,88 @@
+module texts stdlib_surface_en
+namespace DashSpec.Stdlib.Texts
+
+language = "en-US"
+
+| target                                        | label                                                                                                    |
+| portal.tree                                   | Tree                                                                                                     |
+| portal.toc                                    | On this page                                                                                             |
+| portal.search_placeholder                     | Search documentation…                                                                                    |
+| portal.loading                                | Loading documentation book…                                                                              |
+| portal.col.id                                 | Symbol                                                                                                   |
+| portal.col.signature                          | Signature                                                                                                |
+| portal.col.description                        | Description                                                                                              |
+| admin.page.title                              | Settings                                                                                                 |
+| admin.page.subtitle                           | Runtime settings stored in WitDB. Startup defaults are read from module host (host.ds).                  |
+| admin.section.access.title                    | Access                                                                                                   |
+| admin.section.access.desc                     | Host API key                                                                                             |
+| admin.section.catalog.title                   | Catalog                                                                                                  |
+| admin.section.catalog.desc                    | Git catalog repository synchronization                                                                   |
+| admin.section.sync.title                      | Sync webhook                                                                                             |
+| admin.section.sync.desc                       | Inbound push URL and HMAC secret                                                                         |
+| admin.section.presentation.title              | Presentation                                                                                             |
+| admin.section.presentation.desc               | Display time zone, interface language, and color scheme                                                  |
+| admin.section.monitoring.title                | Monitoring & Logs                                                                                        |
+| admin.section.monitoring.desc                 | Self-monitoring telemetry, query latency, memory usage, and host logs                                    |
+| admin.section.links.title                     | Links                                                                                                    |
+| admin.section.links.desc                      | External links declared in module host (host.ds)                                                         |
+| admin.section.export.title                    | Export                                                                                                   |
+| admin.section.export.desc                     | Redacted settings snapshot from WitDB                                                                    |
+| admin.access.api_key                          | API key                                                                                                  |
+| admin.access.secret_set_hint                  | (set — leave blank to keep)                                                                              |
+| admin.access.save                             | Save access                                                                                              |
+| admin.catalog.enabled                         | Enabled                                                                                                  |
+| admin.catalog.url                             | Repository URL                                                                                           |
+| admin.catalog.branch                          | Branch                                                                                                   |
+| admin.catalog.path                            | Catalog path (catalog.ds in repository)                                                                  |
+| admin.catalog.pull_interval                   | Pull interval (minutes)                                                                                  |
+| admin.catalog.username                        | Git username                                                                                             |
+| admin.catalog.password                        | Git password                                                                                             |
+| admin.catalog.sync_repo_slug                  | Sync repository slug filter (optional)                                                                   |
+| admin.catalog.sync_allow_unsigned             | Allow unsigned webhooks (lab only)                                                                       |
+| admin.catalog.save                            | Save catalog                                                                                             |
+| admin.catalog.sync_now                        | Sync now                                                                                                 |
+| admin.catalog.syncing                         | Syncing…                                                                                                 |
+| admin.sync.hint                               | Configure webhook URL and shared secret in your Git server (FORGE_DASHSPEC_WEBHOOK_URL).                 |
+| admin.sync.secret_label                       | Secret:                                                                                                  |
+| admin.sync.secret_set                         | set                                                                                                      |
+| admin.sync.secret_not_set                     | not set                                                                                                  |
+| admin.sync.copy_now_hint                      | (copy now — not shown again)                                                                             |
+| admin.sync.generate                           | Generate secret                                                                                          |
+| admin.presentation.timezone                   | Display time zone (IANA id, e.g. Europe/Moscow)                                                          |
+| admin.presentation.timezone_hint              | Applied on host restart. Empty = Europe/Moscow.                                                          |
+| admin.presentation.language                   | Interface language                                                                                       |
+| admin.presentation.language_hint              | Applied on host restart. Empty = ru-RU.                                                                  |
+| admin.presentation.color_scheme               | Color scheme                                                                                             |
+| admin.presentation.color_scheme_hint          | Applied on host restart or on next full page load.                                                       |
+| admin.presentation.large_filter               | Large multi-select filter lists (>80 items)                                                              |
+| admin.presentation.large_filter_scroll        | Scroll in a fixed area (default)                                                                         |
+| admin.presentation.large_filter_expand        | Expand downward (full chip list)                                                                         |
+| admin.presentation.large_filter_hint          | Applies to multi-select field filters with many options.                                                 |
+| admin.presentation.save                       | Save presentation                                                                                        |
+| admin.links.readonly_hint                     | Read-only: external links are declared in module host (host.ds) via link blocks, not in WitDB.           |
+| admin.links.empty                             | No external links defined in module host.                                                                |
+| admin.export.hint                             | Redacted settings snapshot from WitDB for backup and diagnostics.                                        |
+| admin.export.show                             | Show export                                                                                              |
+| admin.msg.access_saved                        | Access settings saved.                                                                                   |
+| admin.msg.catalog_saved                       | Catalog settings saved.                                                                                  |
+| admin.msg.presentation_saved                  | Presentation settings saved. Reload the report page (F5) or restart host if needed.                      |
+| admin.msg.webhook_secret_saved                | Webhook secret stored in WitDB.                                                                          |
+| dashboard.cell_selection_empty                | No data for selected cell                                                                                |
+| dashboard.catalog_picker_aria                 | Select report                                                                                            |
+| dashboard.catalog_label                       | Report                                                                                                   |
+| dashboard.filters_aria                        | Dashboard filters                                                                                        |
+| dashboard.apply                               | Apply                                                                                                    |
+| dashboard.loading                             | Loading…                                                                                                 |
+| dashboard.updating                            | updating…                                                                                                |
+| dashboard.pages_aria                          | Report pages                                                                                             |
+| dashboard.tabs_aria                           | Dashboard tabs                                                                                           |
+| dashboard.upload_ds                           | Upload .ds                                                                                               |
+| spec.dev_only                                 | Spec inspector is available in Development only.                                                         |
+| spec.resolve_failed                           | Failed to resolve specification                                                                          |
+| spec.refresh                                  | Refresh                                                                                                  |
+| spec.inspector_note                           | Effective properties after merging modules and report. Saving .ds reloads the dashboard automatically.   |
+| spec.expand_params                            | Expand parameters                                                                                        |
+| spec.collapse_params                          | Collapse parameters                                                                                      |
+| spec.col.param                                | Parameter                                                                                                |
+| spec.col.value                                | Value                                                                                                    |
+| spec.col.group                                | Group                                                                                                    |

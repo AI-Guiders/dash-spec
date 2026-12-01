@@ -55,7 +55,7 @@ end section depends_flow
 """
 
         try
-            let document = DocumentModuleParser.parseDocumentDefault specText (Some dir)
+            let document = DocumentProjector.parseDocumentDefault specText (Some dir)
             let byName (name: string) =
                 document.Filters
                 |> Seq.find (fun f -> String.Equals(f.Name, name, StringComparison.OrdinalIgnoreCase))

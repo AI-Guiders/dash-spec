@@ -67,7 +67,7 @@ else
         }
         else
         {
-            @if (Page.Session.Document.Tabs.Count > 1)
+            @if (Page.HasTabs)
             {
                 <DashboardTabBar Tabs="Page.Session.Document.Tabs"
                                  ActiveTabId="Page.ActiveTabId"

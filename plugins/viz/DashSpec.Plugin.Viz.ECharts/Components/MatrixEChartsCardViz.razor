@@ -162,7 +162,7 @@
     private EventCallback<HeatmapCellContext> OnCategoryItemSelected => Context.OnHeatmapCategoryItemSelected;
 
     /// <summary>Граф (G) получения данных: клик-значения фильтров конвертируются через G⁻¹ в storage-кадр.</summary>
-    private DashflowExecutionPath? FlowPath => Context.FlowPath;
+    private DataFlowExecutionPath? FlowPath => Context.FlowPath;
 
     /// <summary>The viz-state key (ADR-0062): the display toolbar's toggles land here.</summary>
     private string VizStateCardId => Context.ResolveVizStateCardId();

@@ -14,6 +14,7 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <ProjectReference Include="..\DashSpec.Analyzers\DashSpec.Analyzers.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false" />
     <ProjectReference Include="..\DashSpec.Abstractions\DashSpec.Abstractions.csproj" />
     <ProjectReference Include="..\DashSpec.Modeling.Parse\DashSpec.Modeling.Parse.fsproj" />
     <ProjectReference Include="..\DashSpec.Execution.Runtime\DashSpec.Execution.Runtime.csproj" />
@@ -29,10 +30,11 @@
   </ItemGroup>
 
   <ItemGroup>
-    <!-- Stdlib units ship inside the assembly (ADR-0017): the resolver reads them from
-         the manifest (virtual stdlib:// paths) — no copy-to-output, no filesystem walks. -->
-    <EmbeddedResource Include="stdlib\**\*.ds">
-      <LogicalName>stdlib/%(RecursiveDir)%(Filename)%(Extension)</LogicalName>
+    <!-- Stdlib units and precompiled stdlib TypedRows assemblies ship inside the assembly
+         (ADR-0017 / ADR-0141): the resolver reads them from the manifest (virtual stdlib:// paths)
+         — no copy-to-output, no filesystem walks. -->
+    <EmbeddedResource Include="stdlib\**\*.ds;stdlib\**\DashSpec.TypedRows.*.dll">
+      <LogicalName>stdlib/$([System.String]::Copy('%(RecursiveDir)').Replace('\', '/'))%(Filename)%(Extension)</LogicalName>
     </EmbeddedResource>
   </ItemGroup>
 
@@ -45,5 +47,6 @@
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="Tomlyn" Version="2.10.1" />
+    <PackageReference Include="Markdig" Version="0.40.0" />
   </ItemGroup>
 </Project>

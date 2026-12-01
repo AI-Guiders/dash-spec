@@ -1,0 +1,102 @@
+module documentation host_admin
+namespace DashSpec.Stdlib.Admin
+
+template = "host_admin"
+title = "admin.page.title"
+description = "admin.page.subtitle"
+
+page access {
+    title = "admin.section.access.title"
+    description = "admin.section.access.desc"
+
+    | id              | control | label                | hint                         | options |
+    | access.api_key  | secret  | admin.access.api_key | admin.access.secret_set_hint | -       |
+
+    command save_access {
+        label = "admin.access.save"
+        style = "primary"
+    }
+}
+
+page catalog {
+    title = "admin.section.catalog.title"
+    description = "admin.section.catalog.desc"
+
+    | id                                | control | label                             | hint                         | options |
+    | catalog_git.enabled               | bool    | admin.catalog.enabled             | -                            | -       |
+    | catalog_git.url                   | text    | admin.catalog.url                 | -                            | -       |
+    | catalog_git.branch                | text    | admin.catalog.branch              | -                            | -       |
+    | catalog_git.path                  | text    | admin.catalog.path                | -                            | -       |
+    | catalog_git.pull_interval_minutes | int     | admin.catalog.pull_interval       | -                            | -       |
+    | catalog_git.username              | text    | admin.catalog.username            | -                            | -       |
+    | catalog_git.password              | secret  | admin.catalog.password            | admin.access.secret_set_hint | -       |
+    | catalog_git.sync_repo_slug        | text    | admin.catalog.sync_repo_slug      | -                            | -       |
+    | catalog_git.sync_allow_unsigned   | bool    | admin.catalog.sync_allow_unsigned | -                            | -       |
+
+    command save_catalog {
+        label = "admin.catalog.save"
+        style = "primary"
+    }
+
+    command sync_catalog {
+        label = "admin.catalog.sync_now"
+        style = "secondary"
+    }
+}
+
+page sync {
+    title = "admin.section.sync.title"
+    description = "admin.section.sync.desc"
+
+    | id                              | control  | label                   | hint                     | options |
+    | sync.webhook_url                | readonly | -                       | admin.sync.hint          | -       |
+    | catalog_git.sync_webhook_secret | status   | admin.sync.secret_label | admin.sync.copy_now_hint | -       |
+
+    command generate_webhook_secret {
+        label = "admin.sync.generate"
+        style = "primary"
+    }
+}
+
+page presentation {
+    title = "admin.section.presentation.title"
+    description = "admin.section.presentation.desc"
+
+    | id                                     | control      | label                           | hint                                 | options           |
+    | presentation.display_time_zone         | text         | admin.presentation.timezone     | admin.presentation.timezone_hint     | -                 |
+    | presentation.language                  | select       | admin.presentation.language     | admin.presentation.language_hint     | ru-RU,en-US,en-GB |
+    | presentation.color_scheme              | theme_select | admin.presentation.color_scheme | admin.presentation.color_scheme_hint | -                 |
+    | presentation.large_field_filter_layout | select       | admin.presentation.large_filter | admin.presentation.large_filter_hint | scroll,expand     |
+
+    command save_presentation {
+        label = "admin.presentation.save"
+        style = "primary"
+    }
+}
+
+page monitoring {
+    title = "admin.section.monitoring.title"
+    description = "admin.section.monitoring.desc"
+    report = "self_monitoring"
+}
+
+page links {
+    title = "admin.section.links.title"
+    description = "admin.section.links.desc"
+
+    | id         | control    | label | hint                      | options |
+    | host.links | links_list | -     | admin.links.readonly_hint | -       |
+}
+
+page export {
+    title = "admin.section.export.title"
+    description = "admin.section.export.desc"
+
+    | id          | control  | label | hint              | options |
+    | host.export | readonly | -     | admin.export.hint | -       |
+
+    command export_settings {
+        label = "admin.export.show"
+        style = "secondary"
+    }
+}

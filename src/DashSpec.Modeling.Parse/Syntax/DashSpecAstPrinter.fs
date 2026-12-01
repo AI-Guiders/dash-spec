@@ -17,6 +17,7 @@ module DashSpecAstPrinter =
           LexKind = TokenKind.Ident
           Keyword = DashSpecKeyword.tryParse text
           Text = text
+          Value = text
           Span = emptySpan }
 
     let private keyword text = mkToken DashSpecSyntaxKind.Keyword text
@@ -27,6 +28,7 @@ module DashSpecAstPrinter =
           LexKind = TokenKind.String
           Keyword = None
           Text = $"\"{text}\""
+          Value = text
           Span = emptySpan }
 
     let private eqTok () : SyntaxToken =
@@ -34,6 +36,7 @@ module DashSpecAstPrinter =
           LexKind = TokenKind.Eq
           Keyword = None
           Text = "="
+          Value = "="
           Span = emptySpan }
 
     let private fieldTokens (field: RowFieldDef) : SyntaxToken[] =
@@ -310,11 +313,58 @@ module DashSpecAstPrinter =
     /// Compatibility alias over `print` (namespace is already carried inside the AST).
     let printTypesUnit (unit: DashSpecAstNode) (_ns: string option) : string = print unit
 
+    let private syntaxKindCssClass (kind: DashSpecSyntaxKind) : string =
+        match kind with
+        | DashSpecSyntaxKind.Comment -> "ds-tok-comment"
+        | DashSpecSyntaxKind.ModuleHeader -> "ds-tok-module"
+        | DashSpecSyntaxKind.Keyword -> "ds-tok-keyword"
+        | DashSpecSyntaxKind.EndKeyword -> "ds-tok-end"
+        | DashSpecSyntaxKind.String -> "ds-tok-string"
+        | DashSpecSyntaxKind.Number -> "ds-tok-number"
+        | DashSpecSyntaxKind.Operator -> "ds-tok-operator"
+        | DashSpecSyntaxKind.Identifier -> "ds-tok-ident"
+        | DashSpecSyntaxKind.Punctuation -> "ds-tok-punct"
+        | DashSpecSyntaxKind.Table -> "ds-tok-table"
+        | _ -> "ds-tok-ident"
+
+    /// Print a `.ds` code snippet into syntax-highlighted HTML from its parsed AST and token stream (ADR-0143).
+    let printHighlightedHtml (code: string) : string =
+        let trimmed = code.Trim('\r', '\n')
+        let header = "<div class=\"dox-fenced-block dox-code-ds\" data-testid=\"dox-fenced-ds\"><div class=\"dox-code-header\"><span class=\"dox-code-lang\">DashSpec (.ds)</span></div><pre class=\"dox-pre\"><code class=\"language-ds\">"
+        let footer = "</code></pre></div>"
+        if String.IsNullOrWhiteSpace trimmed then
+            header + footer
+        else
+            try
+                let allTokens = DashSpecLexer.tokenize trimmed |> Array.ofSeq
+                let sb = Text.StringBuilder(header)
+                for idx in 0 .. allTokens.Length - 1 do
+                    let tok = allTokens.[idx]
+                    match tok.Kind with
+                    | TokenKind.Eof -> ()
+                    | TokenKind.Newline -> sb.Append('\n') |> ignore
+                    | _ ->
+                        if idx > 0 then
+                            let prev = allTokens.[idx - 1]
+                            if prev.Kind <> TokenKind.Newline then
+                                let prevEnd = prev.Start + prev.Length
+                                let gap = max 0 (tok.Start - prevEnd)
+                                if gap > 0 then
+                                    sb.Append(System.String(' ', gap)) |> ignore
+                        let st = SyntaxTokenClassifier.toSyntaxToken trimmed allTokens idx tok
+                        let css = syntaxKindCssClass st.Kind
+                        let encoded = Net.WebUtility.HtmlEncode st.Text
+                        sb.Append($"<span class=\"{css}\">{encoded}</span>") |> ignore
+                sb.Append(footer) |> ignore
+                sb.ToString()
+            with _ ->
+                header + Net.WebUtility.HtmlEncode trimmed + footer
+
     /// The round-trip law (ADR-0128 §2): printed text reparses to the same type
     /// definitions — structural equality on every member. Broken law = printer bug.
     let roundTripHolds (moduleId: string) (definitions: RowTypeDef array) : bool =
         let printed = print (synthesizeTypesUnit moduleId None definitions)
-        let reparsed = DashSpec.Modeling.Parse.Types.TypeModuleParser.parseTypesModule printed
+        let reparsed = DashSpec.Modeling.Parse.Types.TypeProjector.parseTypesModule printed
         let reparsedByName = reparsed |> Seq.map (fun d -> d.Name, d) |> Map.ofSeq
 
         definitions

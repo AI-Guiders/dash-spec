@@ -3,6 +3,7 @@
 @inject IHttpClientFactory HttpFactory
 @inject NavigationManager Navigation
 @inject IWebHostEnvironment HostEnvironment
+@inject DashboardLocalizer Loc
 @using System.Net.Http.Json
 @using System.Text
 @using DashSpec.Execution.Resolution
@@ -11,7 +12,7 @@
 
 @if (!HostEnvironment.IsDevelopment())
 {
-    <p class="empty-state">Spec inspector доступен только в Development.</p>
+    <p class="empty-state">@Loc.T("spec.dev_only")</p>
 }
 else if (_loading)
 {
@@ -23,7 +24,7 @@ else if (_loading)
 else if (!string.IsNullOrEmpty(_error))
 {
     <div class="alert" role="alert">
-        <strong>Не удалось resolve spec</strong>
+        <strong>@Loc.T("spec.resolve_failed")</strong>
         <p>@_error</p>
     </div>
 }
@@ -42,11 +43,11 @@ else if (_export is not null)
                 <span class="badge">@_export.Cards.Count cards</span>
             </p>
         </div>
-        <button type="button" class="secondary" @onclick="LoadAsync">Обновить</button>
+        <button type="button" class="secondary" @onclick="LoadAsync">@Loc.T("spec.refresh")</button>
     </header>
 
     <p class="muted spec-inspector-note">
-        Effective properties после merge library + dashboard. ▼ на строке карточки — вложенные параметры. Save <code>.dashspec</code> / <code>.toml</code> → auto-reload дашборда.
+        @Loc.T("spec.inspector_note")
     </p>
 
     <div class="spec-table-panel catalog-panel">
@@ -75,7 +76,7 @@ else if (_export is not null)
                             <button type="button"
                                     class="fold-btn"
                                     aria-expanded="@(!collapsed)"
-                                    title="@(collapsed ? "Развернуть параметры" : "Свернуть параметры")"
+                                    title="@(collapsed ? Loc.T("spec.expand_params") : Loc.T("spec.collapse_params"))"
                                     @onclick="() => ToggleCollapse(card.Id)"
                                     @onclick:stopPropagation="true">
                                 @(collapsed ? "▶" : "▼")
@@ -103,9 +104,9 @@ else if (_export is not null)
                                 <table class="catalog-table spec-kv-table spec-kv-nested">
                                     <thead>
                                         <tr>
-                                            <th class="col-param">Параметр</th>
-                                            <th class="col-value">Значение</th>
-                                            <th class="col-hint">Группа</th>
+                                            <th class="col-param">@Loc.T("spec.col.param")</th>
+                                            <th class="col-value">@Loc.T("spec.col.value")</th>
+                                            <th class="col-hint">@Loc.T("spec.col.group")</th>
                                         </tr>
                                     </thead>
                                     <tbody>

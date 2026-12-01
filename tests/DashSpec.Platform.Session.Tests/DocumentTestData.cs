@@ -45,8 +45,8 @@ internal static class DocumentTestData
             FormatDefaults = new DashSpec.Modeling.Parse.Document.ReportFormatDefaults(),
             TimePolicy = FSharpOption<DashSpec.Modeling.Parse.Document.ReportTimePolicy>.None,
             RowTypes = FSharpOption<IReadOnlyDictionary<string, DashSpec.Modeling.Core.RowTypeDef>>.None,
-            DashflowPath = FSharpOption<string>.None,
-            Dashflow = FSharpOption<DashSpec.Modeling.Parse.DataFlow.DashflowModule>.None,
+            DataFlowPath = FSharpOption<string>.None,
+            DataFlow = FSharpOption<DashSpec.Modeling.Parse.DataFlow.DataFlowModule>.None,
             ReportScopeFlow = FSharpOption<DashSpec.Modeling.Parse.Document.ScopeFlowDefinition>.None,
             WiringGraph = DashSpec.Modeling.Core.WiringGraphModule.empty,
         };

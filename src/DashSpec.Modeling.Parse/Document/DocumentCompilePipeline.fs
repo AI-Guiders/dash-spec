@@ -48,7 +48,7 @@ module DocumentCompilePipeline =
 
     [<RequireQualifiedAccess>]
     type DocumentPhase =
-        | MaterializeDashflow
+        | MaterializeDataFlow
         | SynthesizeFilterFlow
         | BuildWiringGraph
         | ValidateDocument
@@ -60,7 +60,7 @@ module DocumentCompilePipeline =
 
     let private documentPhaseDefinitions: DocumentPhaseDefinition[] =
         [|
-            { Phase = DocumentPhase.MaterializeDashflow
+            { Phase = DocumentPhase.MaterializeDataFlow
               Keyword = "materialize"
               Transform = DocumentFlowMaterializer.materialize }
             { Phase = DocumentPhase.SynthesizeFilterFlow

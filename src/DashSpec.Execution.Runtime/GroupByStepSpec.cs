@@ -19,7 +19,7 @@ public sealed record GroupByStepSpec(string By, string? Agg, string? Value, bool
 
     /// <summary>The <c>summarize</c> step — the database summary face. The split
     /// (ADR-0126): display grouping is a separate runtime transform (<c>group</c>).</summary>
-    public static GroupByStepSpec? Find(DashflowExecutionPath? path)
+    public static GroupByStepSpec? Find(DataFlowExecutionPath? path)
     {
         if (path is null)
         {
@@ -43,7 +43,7 @@ public sealed record GroupByStepSpec(string By, string? Agg, string? Value, bool
     /// <summary>Loud parameter contract: <c>by</c> required, <c>agg</c> one of
     /// count|sum|max|min|avg (default count), <c>value</c> required for every
     /// aggregate except count.</summary>
-    public static GroupByStepSpec Parse(Modeling.Parse.DataFlow.DashflowTransformParam[] parameters)
+    public static GroupByStepSpec Parse(Modeling.Parse.DataFlow.DataFlowTransformParam[] parameters)
     {
         string? by = null, agg = null, value = null;
         var distinct = false;

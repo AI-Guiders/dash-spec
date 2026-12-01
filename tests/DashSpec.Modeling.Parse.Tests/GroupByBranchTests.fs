@@ -134,7 +134,7 @@ end section group_by_branch
             Assert.Equal("AppCountRow", grouped.DataSource.RowsType)
 
             // the step itself rides the IR: plugin id + parameters, no sugar
-            let flow = document.Dashflow
+            let flow = document.DataFlow
             Assert.True(flow.IsSome)
             let transformer =
                 flow.Value.Transformers |> Array.find (fun t -> t.Id = "by_app")
@@ -167,8 +167,8 @@ type EventRow
   int cnt
 end type
 """
-        let catalog = TypeCatalog.ofDefinitions(TypeModuleParser.parseTypesModule typesText)
-        DashflowModuleParser.parseModule flowText catalog
+        let catalog = TypeCatalog.ofDefinitions(TypeProjector.parseTypesModule typesText)
+        DataFlowProjector.parseModule flowText catalog
 
     [<Fact>]
     let ``group transform parses as a runtime step`` () =

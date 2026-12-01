@@ -8,7 +8,7 @@ public static class FlowCardExecution
 {
     public static CardDefinition ApplyFlowInput(CardDefinition card, DashboardDocument document)
     {
-        if (card.FlowInput is null || document.Dashflow is null)
+        if (card.FlowInput is null || document.DataFlow is null)
         {
             return card;
         }
@@ -18,7 +18,7 @@ public static class FlowCardExecution
             return card;
         }
 
-        var dataSource = MaterializeDataSource(document.Dashflow!.Value, card.FlowInput.Value);
+        var dataSource = MaterializeDataSource(document.DataFlow!.Value, card.FlowInput.Value);
         return card.WithDataSource(dataSource);
     }
 
@@ -26,7 +26,7 @@ public static class FlowCardExecution
         CardDiagramSlotDefinition slot,
         DashboardDocument document)
     {
-        if (slot.FlowInput is null || document.Dashflow is null)
+        if (slot.FlowInput is null || document.DataFlow is null)
         {
             return slot;
         }
@@ -36,12 +36,12 @@ public static class FlowCardExecution
             return slot;
         }
 
-        var dataSource = MaterializeDataSource(document.Dashflow!.Value, slot.FlowInput.Value);
+        var dataSource = MaterializeDataSource(document.DataFlow!.Value, slot.FlowInput.Value);
         return slot.WithDataSource(dataSource);
     }
 
     public static DataSourceDefinition MaterializeDataSource(
-        DashflowModuleDefinition flow,
+        DataFlowModuleDefinition flow,
         CardFlowInputDefinition input)
     {
         var source = ResolveBackingSource(flow, input);
@@ -61,23 +61,23 @@ public static class FlowCardExecution
         return card.DataSource.ProviderInfer ? null : card.DataSource.ProviderId?.Value;
     }
 
-    public static DashflowExecutionPath ResolvePath(DashboardDocument document, CardFlowInputDefinition input)
+    public static DataFlowExecutionPath ResolvePath(DashboardDocument document, CardFlowInputDefinition input)
     {
-        if (document.Dashflow is null)
+        if (document.DataFlow is null)
         {
             throw new DashSpec.Modeling.Core.DashSpecFlowException("Dashboard document has no resolved dashflow module.");
         }
 
-        return DashflowPathResolver.Resolve(document.Dashflow!.Value, input);
+        return DataFlowPathResolver.Resolve(document.DataFlow!.Value, input);
     }
 
-    private static DashflowSourceDefinition ResolveBackingSource(
-        DashflowModuleDefinition flow,
+    private static DataFlowSourceDefinition ResolveBackingSource(
+        DataFlowModuleDefinition flow,
         CardFlowInputDefinition input) =>
-        DashflowPathResolver.Resolve(flow, input).Source;
+        DataFlowPathResolver.Resolve(flow, input).Source;
 
     private static string? ResolvePortRowType(
-        DashflowModuleDefinition flow,
+        DataFlowModuleDefinition flow,
         string nodeId,
         string portName)
     {
@@ -103,7 +103,7 @@ public static class FlowCardExecution
     private static bool PortMatches(string expected, string actual) =>
         string.Equals(expected, actual, StringComparison.OrdinalIgnoreCase);
 
-    private static DataSourceDefinition ToDataSource(DashflowModuleDefinition flow, DashflowSourceDefinition source)
+    private static DataSourceDefinition ToDataSource(DataFlowModuleDefinition flow, DataFlowSourceDefinition source)
     {
         if (FSharpDataFlow.CompositeSql.selectBody(flow, source) is { } body)
         {
@@ -122,14 +122,14 @@ public static class FlowCardExecution
 
         var leaf = (FSharpDataFlow.SourceOrigin.Leaf)source.Origin;
 
-        var kind = leaf.kind.Equals(DashflowSourceFromKind.View)
+        var kind = leaf.kind.Equals(DataFlowSourceFromKind.View)
             ? DataSourceKind.View
             : DataSourceKind.Sql;
         DataSourceSqlCarrier? carrier = leaf.kind switch
         {
-            { } carrierKind when carrierKind.Equals(DashflowSourceFromKind.View) => null,
-            { } carrierKind when carrierKind.Equals(DashflowSourceFromKind.SqlQuery) => DataSourceSqlCarrier.Query,
-            { } carrierKind when carrierKind.Equals(DashflowSourceFromKind.SqlFile) => DataSourceSqlCarrier.File,
+            { } carrierKind when carrierKind.Equals(DataFlowSourceFromKind.View) => null,
+            { } carrierKind when carrierKind.Equals(DataFlowSourceFromKind.SqlQuery) => DataSourceSqlCarrier.Query,
+            { } carrierKind when carrierKind.Equals(DataFlowSourceFromKind.SqlFile) => DataSourceSqlCarrier.File,
             _ => throw new InvalidOperationException($"Unsupported dashflow source carrier '{leaf.kind}'."),
         };
 
@@ -142,8 +142,8 @@ public static class FlowCardExecution
                 : FSharpOption<DataSourceSqlCarrier>.None,
             Sheet = FSharpOption<string>.None,
             RowsType = source.OutputRowType,
-            ProviderInfer = FSharpDataFlow.DashflowProviderBridge.isInfer(source.Provider),
-            ProviderId = FSharpDataFlow.DashflowProviderBridge.tryNamedId(source.Provider),
+            ProviderInfer = FSharpDataFlow.DataFlowProviderBridge.isInfer(source.Provider),
+            ProviderId = FSharpDataFlow.DataFlowProviderBridge.tryNamedId(source.Provider),
         };
     }
 }

@@ -82,7 +82,7 @@ end section report_scope_flow
 """
 
         try
-            let document = DocumentModuleParser.parseDocumentDefault specText (Some dir)
+            let document = DocumentProjector.parseDocumentDefault specText (Some dir)
             Assert.True(document.WiringGraph.Edges.Length > 0)
 
             Assert.True(

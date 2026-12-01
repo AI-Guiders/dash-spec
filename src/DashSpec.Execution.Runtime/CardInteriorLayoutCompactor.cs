@@ -22,7 +22,7 @@ public static class CardInteriorLayoutCompactor
         var primaryToken = string.Equals(primarySlotRef, CardInteriorSlots.Diagram, StringComparison.Ordinal)
             ? "diagram"
             : primarySlotRef;
-        var board = DashSpec.Modeling.Parse.Layout.LayoutModuleParser.expandCardRoleTokens(
+        var board = DashSpec.Modeling.Parse.Layout.LayoutProjector.expandCardRoleTokens(
             card.LocalFilters,
             primaryToken,
             rawBoard);

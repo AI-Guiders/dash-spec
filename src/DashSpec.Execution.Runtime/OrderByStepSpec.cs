@@ -12,7 +12,7 @@ public sealed record OrderByStepSpec(string By, string Direction)
 {
     public const string PluginIdName = "order";
 
-    public static OrderByStepSpec? Find(DashflowExecutionPath? path)
+    public static OrderByStepSpec? Find(DataFlowExecutionPath? path)
     {
         if (path is null)
         {
@@ -35,7 +35,7 @@ public sealed record OrderByStepSpec(string By, string Direction)
 
     /// <summary>Loud parameter contract: <c>by</c> required; <c>direction</c> one of
     /// asc|desc (default asc).</summary>
-    public static OrderByStepSpec Parse(Modeling.Parse.DataFlow.DashflowTransformParam[] parameters)
+    public static OrderByStepSpec Parse(Modeling.Parse.DataFlow.DataFlowTransformParam[] parameters)
     {
         string? by = null, direction = null;
 

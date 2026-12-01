@@ -10,10 +10,10 @@ open DashSpec.Modeling.Parse.Palette
 open DashSpec.Modeling.Parse.Tooltip
 open DashSpec.Modeling.Parse.Transform
 open DashSpec.Modeling.Parse.DataFlow
+open DashSpec.Modeling.Parse
 open DashSpec.Modeling.Parse.Defaults
 open DashSpec.Modeling.Parse.Texts
 open DashSpec.Modeling.Parse.Runtime
-open DashSpec.Modeling.Parse.Template
 open DashSpec.Modeling.Parse.Hotkeys
 open DashSpec.Modeling.Parse.Syntax
 
@@ -23,8 +23,8 @@ type ModuleImportState() =
     let seriesTransformPresets = Dictionary<string, SeriesTransformBlock>(StringComparer.OrdinalIgnoreCase)
     let tooltips = Dictionary<string, TooltipDefinition>(StringComparer.OrdinalIgnoreCase)
     let rowTypes = Dictionary<string, RowTypeDef>(StringComparer.OrdinalIgnoreCase)
-    let mutable dashflowModule: DashflowModule option = None
-    let mutable dashflowPath: string option = None
+    let mutable dataFlowModule: DataFlowModule option = None
+    let mutable dataFlowPath: string option = None
     let flowImportQualifiers = HashSet<string>(StringComparer.OrdinalIgnoreCase)
 
     let mutable layoutBoard: LayoutBoardDefinition option = None
@@ -60,7 +60,7 @@ type ModuleImportState() =
         for d in DashSpecDocumentationExtractor.extractFromText sourcePath this.TryResolveRawText text do
             symbolDocs.Add d
 
-    member _.ExportDocumentation() : IReadOnlyDictionary<string, DashSpecSymbolDoc> =
+    member _.ExportDocumentation() : IReadOnlyDictionary<LanguageObjectRef, DashSpecSymbolDoc> =
         DashSpecDocumentationExtractor.indexBySymbol symbolDocs
 
     member _.RegisterCommandAliases(entries: IReadOnlyDictionary<string, string>) =
@@ -88,12 +88,7 @@ type ModuleImportState() =
             textBindings
             |> Seq.rev
             |> Seq.tryPick (fun b ->
-                let bFull =
-                    match b.Target.Kind with
-                    | Some k -> $"{k.ToString().ToLowerInvariant()}.{b.Target.Path.Text}"
-                    | None -> b.Target.Path.Text
-                if String.Equals(bFull, rawKey, StringComparison.OrdinalIgnoreCase)
-                   || (b.Target.Kind = parsed.Kind && String.Equals(b.Target.Path.Text, parsed.Path.Text, StringComparison.OrdinalIgnoreCase)) then
+                if b.Target = parsed || String.Equals(b.Target.ToString(), rawKey, StringComparison.OrdinalIgnoreCase) then
                     Some b.Label
                 else
                     None)
@@ -245,15 +240,15 @@ type ModuleImportState() =
             raise (DashSpecParseException($"Duplicate row type '{definition.Name}' in module imports."))
         rowTypes.[definition.Name] <- definition
 
-    member _.DashflowModule = dashflowModule
-    member _.DashflowPath = dashflowPath
+    member _.DataFlowModule = dataFlowModule
+    member _.DataFlowPath = dataFlowPath
 
-    member _.RegisterDashflow(module': DashflowModule, path: string) =
-        if dashflowModule.IsSome then
+    member _.RegisterDataFlow(module': DataFlowModule, path: string) =
+        if dataFlowModule.IsSome then
             raise (DashSpecParseException("Module imports declare more than one flow graph."))
 
-        dashflowModule <- Some module'
-        dashflowPath <- Some path
+        dataFlowModule <- Some module'
+        dataFlowPath <- Some path
 
     member _.FlowImportQualifiers = flowImportQualifiers
 

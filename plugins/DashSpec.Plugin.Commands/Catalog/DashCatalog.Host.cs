@@ -128,10 +128,14 @@ public static class DashCatalog
         var rawOpt = UnitSource.tryReadRaw("stdlib/hotkeys/hotkeys.ds");
         if (FSharpOption<string>.get_IsSome(rawOpt) && !string.IsNullOrWhiteSpace(rawOpt.Value))
         {
-            return HotkeysModuleParser.parse(rawOpt.Value);
+            return DashSpec.Modeling.Parse.UnitProjector.projectAs<HotkeysDocument>(
+                DashSpec.Modeling.Parse.Syntax.DashSpecModuleKind.Hotkeys,
+                rawOpt.Value,
+                FSharpOption<string>.None);
         }
 
-        return HotkeysModuleParser.parse(
+        return DashSpec.Modeling.Parse.UnitProjector.projectAs<HotkeysDocument>(
+            DashSpec.Modeling.Parse.Syntax.DashSpecModuleKind.Hotkeys,
             """
             module hotkeys default_hotkeys
             namespace DashSpec.Std
@@ -140,7 +144,8 @@ public static class DashCatalog
             | chord_root      | <C-k>   | host    | command.chord_root      |
             | suggest_dismiss | <C-.>   | command | command.suggest_dismiss |
             end hotkeys
-            """);
+            """,
+            FSharpOption<string>.None);
     }
 
     private static CatalogDocument LoadFromEmbeddedDs()

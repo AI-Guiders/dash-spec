@@ -1,7 +1,8 @@
 @namespace DashSpec.Surface.Blazor.Components.Dashboard
+@inject DashboardLocalizer Loc
 @if (Pages is { Count: > 1 })
 {
-    <nav class="dash-tabs dash-pages" aria-label="Страницы отчёта">
+    <nav class="dash-tabs dash-pages" aria-label="@Loc.T("dashboard.pages_aria")">
         @foreach (var page in Pages)
         {
             var active = string.Equals(page.Id, ActivePageId, StringComparison.OrdinalIgnoreCase);

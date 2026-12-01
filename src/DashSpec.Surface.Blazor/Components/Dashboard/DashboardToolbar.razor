@@ -1,4 +1,5 @@
 @namespace DashSpec.Surface.Blazor.Components.Dashboard
+@inject DashboardLocalizer Loc
 
 @* Dev-only upload strip: in production there is nothing to place here, so the
    section itself does not render — no empty bar above the dashboard. *@
@@ -9,11 +10,11 @@
             @if (Busy)
             {
                 <span class="spinner spinner-inline" aria-hidden="true"></span>
-                <span>Загрузка…</span>
+                <span>@Loc.T("dashboard.loading")</span>
             }
             else
             {
-                <span>Загрузить .ds</span>
+                <span>@Loc.T("dashboard.upload_ds")</span>
             }
             <InputFile OnChange="OnUpload" accept=".ds" disabled="@Busy" />
         </label>

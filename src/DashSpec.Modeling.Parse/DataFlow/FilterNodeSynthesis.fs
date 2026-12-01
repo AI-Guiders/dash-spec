@@ -16,7 +16,7 @@ module FilterNodeSynthesis =
     /// anchor). Additive IR — legacy consumers unaffected.</summary>
     [<CLIMutable>]
     type FilterFlowPlan =
-        { Nodes: DashflowTransformerDef[]
+        { Nodes: DataFlowTransformerDef[]
           Edges: FlowLinkDef[] }
 
     /// Where the synthesized node lives: report flow (one state, all consumers
@@ -47,7 +47,7 @@ module FilterNodeSynthesis =
     /// author's default expression, DependsOn from the filters-table column).
     /// Row ports stay untyped here — the column binding rides the input edge and is
     /// type-checked by the graph compiler (ADR-0079), not by sugar.
-    let synthesize (scope: FilterNodeScope) (filter: FilterDefinition) : DashflowTransformerDef =
+    let synthesize (scope: FilterNodeScope) (filter: FilterDefinition) : DataFlowTransformerDef =
         { Id = nodeId scope filter.Name
           Inputs = [| { Name = "rows"; PortType = None } |]
           Outputs = [| ("rows", "") |]
@@ -77,12 +77,12 @@ module FilterNodeSynthesis =
         (cardId: string)
         (max: int)
         (otherLabel: string option)
-        : DashflowTransformerDef =
+        : DataFlowTransformerDef =
         let parameters =
-            [ { DashflowTransformParam.Key = "by"; DashflowTransformParam.Value = "series" }
-              { DashflowTransformParam.Key = "top"; DashflowTransformParam.Value = string max } ]
+            [ { DataFlowTransformParam.Key = "by"; DataFlowTransformParam.Value = "series" }
+              { DataFlowTransformParam.Key = "top"; DataFlowTransformParam.Value = string max } ]
             @ (match otherLabel with
-               | Some label -> [ { DashflowTransformParam.Key = "tail"; DashflowTransformParam.Value = label } ]
+               | Some label -> [ { DataFlowTransformParam.Key = "tail"; DataFlowTransformParam.Value = label } ]
                | None -> [])
             |> Array.ofList
 

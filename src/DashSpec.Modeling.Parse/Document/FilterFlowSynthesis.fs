@@ -97,8 +97,8 @@ module FilterFlowSynthesis =
         for filter in document.Filters do
             byName.[filter.Name] <- filter
 
-        let nodes = Dictionary<DashflowTransformerDef, unit>(HashIdentity.Reference)
-        let nodeById = Dictionary<string, DashflowTransformerDef>(StringComparer.OrdinalIgnoreCase)
+        let nodes = Dictionary<DataFlowTransformerDef, unit>(HashIdentity.Reference)
+        let nodeById = Dictionary<string, DataFlowTransformerDef>(StringComparer.OrdinalIgnoreCase)
         let edges = ResizeArray<FlowLinkDef>()
 
         let ensureNode (scope: FilterNodeSynthesis.FilterNodeScope) (name: string) =

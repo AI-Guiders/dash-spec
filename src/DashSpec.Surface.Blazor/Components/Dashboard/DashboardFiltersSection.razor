@@ -5,13 +5,14 @@
 @using DashSpec.Surface.Blazor.Services.Presentation
 @using DashSpec.Plugin.Filter.Builtins.Components.Shared
 @using DashSpec.Presentation.Components
+@inject DashboardLocalizer Loc
 
 @if (ShowDashboardFilters)
 {
 <section class="@SectionClass"
          data-toolbar-layout="@(BarLayout ? "bar" : null)"
          data-toolbar-cells="@(ToolbarLabeledCells ? "labeled" : null)"
-         aria-label="Фильтры дашборда">
+         aria-label="@Loc.T("dashboard.filters_aria")">
 
     <PlacementSlotGrid CssClass="@GridClass"
                        Scope="LayoutSlotScope.HostPageToolbar"
@@ -168,7 +169,7 @@
     {
         if (ApplyIconControl)
         {
-            <FilterApplyIconButton AriaLabel="Применить"
+            <FilterApplyIconButton AriaLabel="@Loc.T("dashboard.apply")"
                                    CssClass="secondary card-icon-btn filter-apply-icon"
                                    Busy="@Busy"
                                    Disabled="@Busy"
@@ -182,11 +183,11 @@
                 @if (Busy)
                 {
                     <span class="spinner spinner-inline" aria-hidden="true"></span>
-                    <span>Загрузка…</span>
+                    <span>@Loc.T("dashboard.loading")</span>
                 }
                 else
                 {
-                    <span>Применить</span>
+                    <span>@Loc.T("dashboard.apply")</span>
                 }
             </button>
         }
@@ -204,13 +205,13 @@
             if (BarLayout)
             {
                 <div class="toolbar-filter-cell toolbar-filter-apply">
-                    <span class="muted filters-busy"><span class="spinner spinner-inline" aria-hidden="true"></span> обновление…</span>
+                    <span class="muted filters-busy"><span class="spinner spinner-inline" aria-hidden="true"></span> @Loc.T("dashboard.updating")</span>
                 </div>
             }
             else
             {
                 <div class="filters-actions">
-                    <span class="muted filters-busy"><span class="spinner spinner-inline" aria-hidden="true"></span> обновление…</span>
+                    <span class="muted filters-busy"><span class="spinner spinner-inline" aria-hidden="true"></span> @Loc.T("dashboard.updating")</span>
                 </div>
             }
 

@@ -5,6 +5,8 @@
     <IsTestProject>true</IsTestProject>
   </PropertyGroup>
   <ItemGroup>
+    <PackageReference Update="FSharp.Core" Version="11.0.101" />
+    <PackageReference Include="FSharp.Compiler.Service" Version="43.12.401" />
     <PackageReference Include="Microsoft.NET.Test.Sdk" Version="18.10.1" />
     <PackageReference Include="xunit" Version="2.9.3" />
     <PackageReference Include="xunit.runner.visualstudio" Version="4.0.0">
@@ -23,7 +25,7 @@
     <Compile Include="FlowSurfaceSyntaxTests.fs" />
     <Compile Include="AccessorGrammarTests.fs" />
     <Compile Include="TimeShiftLexerTests.fs" />
-    <Compile Include="DashflowModuleParserTests.fs" />
+    <Compile Include="DataFlowModuleParserTests.fs" />
     <Compile Include="DemoSampleParseTests.fs" />
     <Compile Include="MultiSlotFlowInputParseTests.fs" />
     <Compile Include="TabEmbeddedDashboardMergeTests.fs" />
@@ -46,10 +48,13 @@
     <Compile Include="DefaultFlowWiringTests.fs" />
     <Compile Include="GroupByBranchTests.fs" />
     <Compile Include="TypeInferenceTests.fs" />
+    <Compile Include="FcsTextBoundaryAnalyzerTests.fs" />
 
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\..\src\DashSpec.Modeling.Parse\DashSpec.Modeling.Parse.fsproj" />
+    <ProjectReference Include="..\..\..\guiders-platform\src\AIGuiders.Platform.Execution.Ide.Session.Sources\AIGuiders.Platform.Execution.Ide.Session.Sources.csproj" />
+    <ProjectReference Include="..\..\..\guiders-platform\src\AIGuiders.Platform.Execution.Language.Adapters.Fcs\AIGuiders.Platform.Execution.Language.Adapters.Fcs.csproj" />
   </ItemGroup>
 </Project>
 

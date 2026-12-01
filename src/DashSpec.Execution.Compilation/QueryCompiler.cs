@@ -58,9 +58,9 @@ public static class QueryCompiler
             filterSchema);
     }
 
-    private static DashflowExecutionPath? ResolveFlowPath(DashboardDocument document, CardDefinition card)
+    private static DataFlowExecutionPath? ResolveFlowPath(DashboardDocument document, CardDefinition card)
     {
-        if (document.Dashflow is null || card.FlowInput?.Value is null)
+        if (document.DataFlow is null || card.FlowInput?.Value is null)
         {
             return null;
         }
@@ -81,7 +81,7 @@ public static class QueryCompiler
 
     /// <summary>A card reading a managed view already has its summarize step
     /// baked into the physical view; only raw/unmanaged sources push GROUP BY at query time.</summary>
-    private static GroupByStepSpec? ResolveGroupBy(CardDefinition card, DashflowExecutionPath? flowPath) =>
+    private static GroupByStepSpec? ResolveGroupBy(CardDefinition card, DataFlowExecutionPath? flowPath) =>
         card.DataSource.Value.StartsWith("dashspec_", StringComparison.OrdinalIgnoreCase)
             ? null
             : GroupByStepSpec.Find(flowPath);

@@ -42,12 +42,13 @@ public static class Program
     {
         if (rest.Any(a => a is "--help" or "-h"))
         {
-            Console.WriteLine("usage: dsc doc [<corpus-dir>] [--stdlib] [--out <file.md>] [--lang <ru-RU|en-US>]");
+            Console.WriteLine("usage: dsc doc [<corpus-dir>] [--stdlib] [--format <markdown|mkdocs|html|doxygen>] [--out <file>] [--lang <ru-RU|en-US>]");
             return 0;
         }
 
         string? dir = null;
         string? outFile = null;
+        string? format = null;
         string lang = "ru-RU";
         bool includeStdlib = false;
 
@@ -61,6 +62,10 @@ public static class Program
             {
                 lang = rest[++i];
             }
+            else if (rest[i] is "--format" && i + 1 < rest.Length)
+            {
+                format = rest[++i];
+            }
             else if (rest[i] is "--stdlib")
             {
                 includeStdlib = true;
@@ -69,6 +74,43 @@ public static class Program
             {
                 dir ??= rest[i];
             }
+        }
+
+        if (!string.IsNullOrWhiteSpace(format))
+        {
+            string? fullDir = null;
+            if (dir is not null)
+            {
+                fullDir = Path.GetFullPath(dir);
+                if (!Directory.Exists(fullDir))
+                {
+                    Console.Error.WriteLine($"Directory not found: {fullDir}");
+                    return 2;
+                }
+            }
+
+            var book = DashSpecDocGenerator.BuildDocumentationBook(fullDir, lang);
+            var texts = DashSpec.Modeling.Parse.Texts.SurfaceTextCatalog.ForLanguage(lang);
+            var emitter = DashSpec.Execution.Compilation.Documentation.DocBookEmitterResolver.Resolve(format);
+            var emitted = emitter.EmitBook(book, texts);
+
+            if (!string.IsNullOrWhiteSpace(outFile))
+            {
+                var fullOut = Path.GetFullPath(outFile);
+                var outDir = Path.GetDirectoryName(fullOut);
+                if (!string.IsNullOrWhiteSpace(outDir))
+                {
+                    Directory.CreateDirectory(outDir);
+                }
+                File.WriteAllText(fullOut, emitted, System.Text.Encoding.UTF8);
+                Console.WriteLine($"OK: documentation written to {fullOut}");
+            }
+            else
+            {
+                Console.Write(emitted);
+            }
+
+            return 0;
         }
 
         if (dir is null)
@@ -231,8 +273,11 @@ public static class Program
             return 1;
         }
 
-        var result = TypedRowsCompiler.Compile(types, Path.GetFullPath(outDir));
-        Console.WriteLine($"OK: {result.AssemblyPath} ({result.TypeNames.Count} row types: {string.Join(", ", result.TypeNames)})");
+        var unitResults = TypedRowsCompiler.CompileUnits(types, Path.GetFullPath(outDir));
+        foreach (var unitResult in unitResults)
+        {
+            Console.WriteLine($"OK [{unitResult.UnitId}]: {unitResult.AssemblyPath} ({unitResult.TypeNames.Count} row types: {string.Join(", ", unitResult.TypeNames)})");
+        }
         return 0;
     }
 

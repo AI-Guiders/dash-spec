@@ -10,11 +10,17 @@
   <Project Path="src\DashSpec.Presentation\DashSpec.Presentation.csproj" />
 
   <Project Path="src\DashSpec.Viz\DashSpec.Viz.csproj" />
+  <Project Path="src\DashSpec.Portal\DashSpec.Portal.csproj" />
+  <Project Path="src\DashSpec.Admin\DashSpec.Admin.csproj" />
 
   <Project Path="src\DashSpec.Filters\DashSpec.Filters.csproj" />
 
   <Project Path="plugins\viz\DashSpec.Plugin.Viz.Builtins\DashSpec.Plugin.Viz.Builtins.csproj" />
   <Project Path="plugins\viz\DashSpec.Plugin.Viz.Radzen\DashSpec.Plugin.Viz.Radzen.csproj" />
+  <Project Path="plugins\portal\DashSpec.Plugin.Portal.Builtins\DashSpec.Plugin.Portal.Builtins.csproj" />
+  <Project Path="plugins\portal\DashSpec.Plugin.Portal.Radzen\DashSpec.Plugin.Portal.Radzen.csproj" />
+  <Project Path="plugins\admin\DashSpec.Plugin.Admin.Builtins\DashSpec.Plugin.Admin.Builtins.csproj" />
+  <Project Path="plugins\admin\DashSpec.Plugin.Admin.Radzen\DashSpec.Plugin.Admin.Radzen.csproj" />
 
   <Project Path="plugins\filter\DashSpec.Plugin.Filter.Builtins\DashSpec.Plugin.Filter.Builtins.csproj" />
 
@@ -51,6 +57,10 @@
 
   <Project Path="plugins\DashSpec.Plugin.Commands\DashSpec.Plugin.Commands.csproj" />
   <Project Path="plugins\DashSpec.Plugin.Studio\DashSpec.Plugin.Studio.csproj" />
+  <Project Path="plugins\DashSpec.Plugin.Export\DashSpec.Plugin.Export.csproj" />
+  <Project Path="plugins\DashSpec.Plugin.ViewSwitch\DashSpec.Plugin.ViewSwitch.csproj" />
+  <Project Path="plugins\stack\DashSpec.Stack.Radzen\DashSpec.Stack.Radzen.csproj" />
+  <Project Path="plugins\stack\DashSpec.Stack.SelfMade\DashSpec.Stack.SelfMade.csproj" />
   <Project Path="plugins\viz\DashSpec.Plugin.Viz.ECharts\DashSpec.Plugin.Viz.ECharts.csproj" />
 
   <Project Path="tests\DashSpec.Analyzers.Tests\DashSpec.Analyzers.Tests.csproj" />

@@ -86,8 +86,8 @@ public sealed class ReportSpecBootstrapTests
                 FormatDefaults = new ReportFormatDefaults(),
                 TimePolicy = Microsoft.FSharp.Core.FSharpOption<DashSpec.Modeling.Parse.Document.ReportTimePolicy>.None,
                 RowTypes = Microsoft.FSharp.Core.FSharpOption<IReadOnlyDictionary<string, DashSpec.Modeling.Core.RowTypeDef>>.None,
-                DashflowPath = Microsoft.FSharp.Core.FSharpOption<string>.None,
-                Dashflow = Microsoft.FSharp.Core.FSharpOption<DashSpec.Modeling.Parse.DataFlow.DashflowModule>.None,
+                DataFlowPath = Microsoft.FSharp.Core.FSharpOption<string>.None,
+                DataFlow = Microsoft.FSharp.Core.FSharpOption<DashSpec.Modeling.Parse.DataFlow.DataFlowModule>.None,
                 ReportScopeFlow = Microsoft.FSharp.Core.FSharpOption<DashSpec.Modeling.Parse.Document.ScopeFlowDefinition>.None,
                 WiringGraph = DashSpec.Modeling.Parse.Document.DocumentWiringGraphBuilder.build(
                     new DashboardDocument
@@ -116,8 +116,8 @@ public sealed class ReportSpecBootstrapTests
                         FormatDefaults = new ReportFormatDefaults(),
                         TimePolicy = Microsoft.FSharp.Core.FSharpOption<DashSpec.Modeling.Parse.Document.ReportTimePolicy>.None,
                         RowTypes = Microsoft.FSharp.Core.FSharpOption<IReadOnlyDictionary<string, DashSpec.Modeling.Core.RowTypeDef>>.None,
-                        DashflowPath = Microsoft.FSharp.Core.FSharpOption<string>.None,
-                        Dashflow = Microsoft.FSharp.Core.FSharpOption<DashSpec.Modeling.Parse.DataFlow.DashflowModule>.None,
+                        DataFlowPath = Microsoft.FSharp.Core.FSharpOption<string>.None,
+                        DataFlow = Microsoft.FSharp.Core.FSharpOption<DashSpec.Modeling.Parse.DataFlow.DataFlowModule>.None,
                         ReportScopeFlow = Microsoft.FSharp.Core.FSharpOption<DashSpec.Modeling.Parse.Document.ScopeFlowDefinition>.None,
                         WiringGraph = DashSpec.Modeling.Core.WiringGraphModule.empty,
                     }),

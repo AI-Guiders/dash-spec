@@ -3,7 +3,7 @@ namespace DashSpec.Modeling.Core
 open System
 open System.Collections.Generic
 
-/// <summary>Dashflow data plane IR (ADR-0078).</summary>
+/// <summary>DataFlow data plane IR (ADR-0078).</summary>
 [<RequireQualifiedAccess>]
 type FlowNodeKind =
     | Source

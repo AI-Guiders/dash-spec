@@ -150,7 +150,7 @@ public static class DashSpecDiagnosticService
             return surfaceDiags;
         }
 
-        _ = DashSpec.Modeling.Parse.Types.TypeModuleParser.parseTypesModule(text);
+        _ = DashSpec.Modeling.Parse.Types.TypeProjector.parseTypesModule(text);
         return surfaceDiags;
     }
 
@@ -168,11 +168,11 @@ public static class DashSpecDiagnosticService
 
         var corpus = DashSpecCompilerServicesHost.GetCorpus(specDirectory);
         var typeCatalog = corpus.GetTypeCatalog();
-        var flowModule = DashSpec.Modeling.Parse.DataFlow.DashflowModuleParser.parseModuleWithDefaults(
+        var flowModule = DashSpec.Modeling.Parse.DataFlow.DataFlowProjector.parseModuleWithDefaults(
             text,
             typeCatalog,
-            Microsoft.FSharp.Core.FSharpOption<DashSpec.Modeling.Parse.DataFlow.DashflowProviderBinding>.Some(
-                DashSpec.Modeling.Parse.DataFlow.DashflowProviderBinding.Infer),
+            Microsoft.FSharp.Core.FSharpOption<DashSpec.Modeling.Parse.DataFlow.DataFlowProviderBinding>.Some(
+                DashSpec.Modeling.Parse.DataFlow.DataFlowProviderBinding.Infer),
             "utc");
 
         if (flowModule.Diagnostics.Length == 0)

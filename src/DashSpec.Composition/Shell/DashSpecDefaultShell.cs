@@ -12,7 +12,7 @@ namespace DashSpec.Composition.Shell;
 /// </summary>
 public static class DashSpecDefaultShell
 {
-    private const string EmbeddedResourceName = "DashSpec.Composition.Resources.host.ds";
+    private const string EmbeddedResourceName = "stdlib/layouts/default_shell.ds";
 
     private static LayoutBoardDefinition? _board;
 
@@ -25,11 +25,12 @@ public static class DashSpecDefaultShell
             return board;
         }
 
-        using var stream = typeof(DashSpecDefaultShell).Assembly
+        var stdlibAssembly = typeof(DashSpec.Execution.Parsing.DashSpecParser).Assembly;
+        using var stream = stdlibAssembly
             .GetManifestResourceStream(EmbeddedResourceName)
             ?? throw new InvalidOperationException(
                 $"Embedded default shell board not found: '{EmbeddedResourceName}'. Available: " +
-                string.Join(", ", typeof(DashSpecDefaultShell).Assembly.GetManifestResourceNames()));
+                string.Join(", ", stdlibAssembly.GetManifestResourceNames()));
 
         using var reader = new StreamReader(stream);
         return _board = DashSpecLanguageBuiltinPlugin.Instance.ParseLayout(reader.ReadToEnd());

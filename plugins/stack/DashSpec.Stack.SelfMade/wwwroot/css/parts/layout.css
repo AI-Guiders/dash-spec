@@ -437,6 +437,103 @@
   color: var(--text);
 }
 
+.dox-prose p {
+  margin: 0 0 0.65rem;
+}
+
+.dox-prose p:last-child,
+.dox-prose-inline p:last-child {
+  margin-bottom: 0;
+}
+
+.dox-prose ul,
+.dox-prose ol,
+.dox-prose-inline ul,
+.dox-prose-inline ol {
+  margin: 0.4rem 0 0.7rem;
+  padding-left: 1.35rem;
+}
+
+.dox-prose li + li,
+.dox-prose-inline li + li {
+  margin-top: 0.25rem;
+}
+
+.dox-prose table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 0.65rem 0;
+  font-size: 0.86rem;
+}
+
+.dox-prose th,
+.dox-prose td {
+  padding: 0.45rem 0.65rem;
+  border: 1px solid var(--border);
+  text-align: left;
+}
+
+.dox-prose th {
+  background: var(--surface-2);
+  font-weight: 600;
+}
+
+.dox-math-block {
+  margin: 0.75rem 0;
+  padding: 0.75rem 1rem;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  overflow-x: auto;
+  text-align: center;
+}
+
+.dox-fenced-block {
+  margin: 0.75rem 0;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--surface-2);
+  overflow: hidden;
+}
+
+.dox-code-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.3rem 0.75rem;
+  border-bottom: 1px solid var(--border);
+  background: color-mix(in srgb, var(--surface) 60%, var(--surface-2));
+  font-size: 0.73rem;
+  font-family: ui-monospace, Consolas, monospace;
+  color: var(--muted);
+}
+
+.dox-code-lang {
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.dox-pre {
+  margin: 0;
+  padding: 0.75rem 0.95rem;
+  overflow-x: auto;
+  font-family: ui-monospace, "Cascadia Code", Consolas, monospace;
+  font-size: 0.83rem;
+  line-height: 1.5;
+}
+
+.ds-tok-comment { color: #64748b; font-style: italic; }
+.ds-tok-module { color: #c084fc; font-weight: 600; }
+.ds-tok-keyword { color: #60a5fa; }
+.ds-tok-end { color: #c084fc; font-weight: 600; }
+.ds-tok-string { color: #a3e635; }
+.ds-tok-number { color: #fb923c; }
+.ds-tok-operator { color: #38bdf8; font-weight: 600; }
+.ds-tok-ident { color: var(--text); }
+.ds-tok-punct { color: #94a3b8; }
+.ds-tok-table { color: #2dd4bf; }
+
 .dox-section-title {
   margin: 0.5rem 0 0.35rem;
   font-size: 1.12rem;

@@ -545,8 +545,8 @@ public class ChartDataBuilderTests
             var transformed = ToZoneBatchTransform.Apply(
                 raw,
                 [
-                    new DashflowTransformParameterDefinition("zone", "UTC+3"),
-                    new DashflowTransformParameterDefinition("offset_minutes", "180"),
+                    new DataFlowTransformParameterDefinition("zone", "UTC+3"),
+                    new DataFlowTransformParameterDefinition("offset_minutes", "180"),
                 ]);
 
             var matrix = ChartDataBuilder.BuildHeatmap(transformed, diagram);

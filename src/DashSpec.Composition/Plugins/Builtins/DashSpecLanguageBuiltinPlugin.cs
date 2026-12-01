@@ -62,7 +62,10 @@ public sealed class DashSpecLanguageBuiltinPlugin : IDashSpecPlugin, IReportComp
     public RuntimeDocument ParseRuntime(string text)
     {
         DashSpecParser.EnsureModuleParsersRegistered();
-        return DashSpec.Modeling.Parse.Runtime.RuntimeModuleParser.parse(text);
+        return DashSpec.Modeling.Parse.UnitProjector.projectAs<DashSpec.Modeling.Parse.Runtime.RuntimeDocument>(
+            DashSpec.Modeling.Parse.Syntax.DashSpecModuleKind.Runtime,
+            text,
+            Microsoft.FSharp.Core.FSharpOption<string>.None);
     }
 
     public LayoutBoardDefinition ParseLayout(string text) =>

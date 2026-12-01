@@ -55,4 +55,35 @@ internal static class DashSpecLayerPaths
                || IsHostProject(physicalPath)
                || LogicalPathCompat.ContainsLayerSegment(physicalPath, AbstractionsPrefix);
     }
+
+    /// <summary>
+    /// Enforces the "text only at input (Lexer) and output (Printer/Emitter)" invariant across
+    /// the documentation, portal, admin, and markup compilation pipeline.
+    /// </summary>
+    public static bool IsTextBoundaryInvariantEnforcedFile(string? physicalPath)
+    {
+        if (string.IsNullOrWhiteSpace(physicalPath) || IsTestProject(physicalPath))
+        {
+            return false;
+        }
+
+        var norm = LogicalPathCompat.Normalize(physicalPath!);
+
+        if (norm.EndsWith("/DashSpecDocGenerator.cs", StringComparison.OrdinalIgnoreCase) ||
+            norm.EndsWith("/DashSpecDocMarkupCompiler.cs", StringComparison.OrdinalIgnoreCase) ||
+            LogicalPathCompat.ContainsLayerSegment(norm, "src/DashSpec.Execution.Compilation/Documentation"))
+        {
+            return true;
+        }
+
+        if (LogicalPathCompat.ContainsLayerSegment(norm, "src/DashSpec.Portal") ||
+            LogicalPathCompat.ContainsLayerSegment(norm, "src/DashSpec.Admin") ||
+            LogicalPathCompat.ContainsLayerSegment(norm, "plugins/portal") ||
+            LogicalPathCompat.ContainsLayerSegment(norm, "plugins/admin"))
+        {
+            return true;
+        }
+
+        return false;
+    }
 }

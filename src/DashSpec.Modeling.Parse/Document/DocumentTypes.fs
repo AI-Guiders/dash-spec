@@ -87,15 +87,15 @@ type DashboardDocument =
       FormatDefaults: ReportFormatDefaults
       TimePolicy: ReportTimePolicy option
       RowTypes: IReadOnlyDictionary<string, RowTypeDef> option
-      DashflowPath: string option
-      Dashflow: DashflowModule option
+      DataFlowPath: string option
+      DataFlow: DataFlowModule option
       ReportScopeFlow: ScopeFlowDefinition option
       /// ADR-0120: synthesized filter param nodes + data edges routed through
       /// them (scope by placement). Additive IR — legacy consumers unaffected.
       FilterFlowPlan: FilterNodeSynthesis.FilterFlowPlan option
       WiringGraph: WiringGraph
-      /// ADR-0138: compiled symbol documentation (`///` Markdown doc comments + localized `module texts`).
-      Documentation: IReadOnlyDictionary<string, DashSpecSymbolDoc> option }
+      /// ADR-0138 / ADR-0142: compiled symbol documentation indexed by <see cref="LanguageObjectRef"/>.
+      Documentation: IReadOnlyDictionary<LanguageObjectRef, DashSpecSymbolDoc> option }
 
 [<RequireQualifiedAccess>]
 module DashboardDocument =
@@ -115,7 +115,7 @@ module DashboardDocument =
         Dictionary<string, RowTypeDef>(StringComparer.OrdinalIgnoreCase) :> IReadOnlyDictionary<_, _>
 
     let emptyDocumentation =
-        Dictionary<string, DashSpecSymbolDoc>(StringComparer.OrdinalIgnoreCase) :> IReadOnlyDictionary<_, _>
+        Dictionary<LanguageObjectRef, DashSpecSymbolDoc>() :> IReadOnlyDictionary<_, _>
 
 type DashboardDocument with
     member this.ResolvedCardsChrome =
@@ -168,16 +168,16 @@ type DashboardDocument with
     member this.ResolvedRowTypeSchemas =
         DashSpec.Modeling.Parse.Types.RowTypeSchemaBridge.toCatalog (this.ResolvedRowTypes.Values)
 
-    /// <summary>Typed map of <c>DashflowSourceDef -&gt; DashflowProviderBinding</c> across all declared dashflow sources.</summary>
-    member this.SourceProviders : IReadOnlyList<DashflowSourceDef * DashflowProviderBinding> =
-        match this.Dashflow with
+    /// <summary>Typed map of <c>DataFlowSourceDef -&gt; DataFlowProviderBinding</c> across all declared dashflow sources.</summary>
+    member this.SourceProviders : IReadOnlyList<DataFlowSourceDef * DataFlowProviderBinding> =
+        match this.DataFlow with
         | Some flow ->
             [| for src in flow.Sources -> src, src.Provider |] :> IReadOnlyList<_>
         | None ->
             Array.empty :> IReadOnlyList<_>
 
-    /// <summary>Resolve the typed <see cref="DashflowProviderBinding"/> for a specific <c>source</c> node.</summary>
-    member this.TryResolveSourceProvider(source: DashflowSourceDef) : DashflowProviderBinding =
+    /// <summary>Resolve the typed <see cref="DataFlowProviderBinding"/> for a specific <c>source</c> node.</summary>
+    member this.TryResolveSourceProvider(source: DataFlowSourceDef) : DataFlowProviderBinding =
         source.Provider
 
     member this.WithCards(cards: IReadOnlyList<CardDefinition>) =
@@ -203,9 +203,9 @@ type TabModuleContent =
       FormatDefaults: ReportFormatDefaults
       TimePolicy: ReportTimePolicy option
       RowTypes: IReadOnlyDictionary<string, RowTypeDef> option
-      DashflowPath: string option
-      Dashflow: DashflowModule option
-      Documentation: IReadOnlyDictionary<string, DashSpecSymbolDoc> option }
+      DataFlowPath: string option
+      DataFlow: DataFlowModule option
+      Documentation: IReadOnlyDictionary<LanguageObjectRef, DashSpecSymbolDoc> option }
 
 type ReportCompileContext(mode: ReportCompileMode) =
     member val Mode = mode with get, set
@@ -222,7 +222,7 @@ type ReportCompileContext(mode: ReportCompileMode) =
 
     member val FlowConnectSymbol: string option = None with get, set
     member val ColorPalette: string option = None with get, set
-    member val Layout = LayoutModuleParser.defaultGrid () with get, set
+    member val Layout = LayoutProjector.defaultGrid () with get, set
     member val FiltersChrome = FiltersChromeDefinition.Default with get, set
     member val CardsChrome: CardsChromeDefinition option = None with get, set
     member val LayoutBoard: LayoutBoardDefinition option = None with get, set

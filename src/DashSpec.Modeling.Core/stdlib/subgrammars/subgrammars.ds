@@ -1,0 +1,20 @@
+/// Декларативный реестр специализированных подграмматик внутриблочных контейнеров языка DashSpec
+/// и их привязки к операторной алгебре `Operator.Composite` и узлам `DashSpecAstNode` (DASHSPEC-ADR-0130, 0131, 0132, 0139).
+module registry subgrammars
+namespace DashSpec.Stdlib.Subgrammars
+
+| id               | kind      | operators             | scopes                                                       | ast_node             |
+/// Графовая подграмматика направленных потоков и маршрутов (`producer [outPort] -> [inPort] consumer`): строит рёбра `FlowLinkSyntax` и единый `WiringGraph` (`Flow | Route | Event`).
+| flow_grammar     | graph     | ->, -->, [ … ], .     | flow, report, section, page, card                            | FlowLinkDeclaration  |
+/// Матричная подграмматика 2D-раскладки слотов Tier 3 (`[ slot:weight [] @filters:4 ]` и линейка `[] [] [] []`): строит рекурсивный `SlotPlane` (`GridRowKind.BoardRow | RulerRow`).
+| grid_grammar     | matrix    | [ … ], [], :, @, .    | layout, grid, wide, mid, narrow, vstack, hstack, group, nest, template | GridRowDeclaration   |
+/// Подграмматика типизированных портов и параметров потока (`input|output [stream|scalar] name: RowType`, `param name: Type [= default] [bind col]`): строит `PortDeclarationSyntax`.
+| port_grammar     | signature | :, =, .               | ports                                                        | PortDeclaration      |
+/// Подграмматика полей схемы типа строки (`[optional] Type name [as "Label"] [format = "..."]` и `array Primitive len name`): строит `TypeFieldSyntax` и компилируется в CLR-тип.
+| type_field_grammar | schema  | =, as, .              | type                                                         | TypeFieldDeclaration |
+/// Подграмматика типизированных значений свойств Tier 1 / Tier 2 (`key.path = value` с `HexColorValue`, `TimeShiftValue`, `IanaZoneValue`, `DateRangeValue`, `Call`, `BracketList`): строит `PropertySyntax`.
+| property_grammar | value     | =, ., .., ( … ), [ … ] | *                                                            | PropertyAssignment   |
+/// Подграмматика табличных конструктов Tier 1 / Tier 2 (`| col_1 | col_2 |`): нормализуется через `Construct.Declaration<'Row>` наравне с блочной и точечной формами.
+| table_grammar    | construct | \|                    | *                                                            | TableRowDeclaration  |
+
+end registry

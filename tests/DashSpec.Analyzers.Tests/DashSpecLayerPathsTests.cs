@@ -23,8 +23,10 @@ public sealed class DashSpecLayerPathsTests
         Assert.Equal(expected, DashSpecLayerPaths.IsUntypedRowBagForbiddenLayer(path));
 
     [Theory]
-    [InlineData(@"D:\open\dash-spec\src\DashSpec.Abstractions\Data\Acquisition\X.cs", true)]
-    [InlineData(@"D:\open\dash-spec\src\DashSpec.Abstractions\Data\TypedRowBatch.cs", false)]
-    public void IsAcquisitionMaterializationLayer(string path, bool expected) =>
-        Assert.Equal(expected, DashSpecLayerPaths.IsAcquisitionMaterializationLayer(path));
+    [InlineData(@"D:\open\dash-spec\src\DashSpec.Execution.Compilation\DashSpecDocGenerator.cs", true)]
+    [InlineData(@"D:\open\dash-spec\src\DashSpec.Execution.Core\Parsing\DashSpecDocMarkupCompiler.cs", true)]
+    [InlineData(@"D:\open\dash-spec\plugins\portal\DashSpec.Plugin.Portal.Radzen\Components\RadzenDocPortal.razor", true)]
+    [InlineData(@"D:\open\dash-spec\src\DashSpec.Execution.Compilation\Dialects\TSqlXlsxOpenRowSet.cs", false)]
+    public void IsTextBoundaryInvariantEnforcedFile(string path, bool expected) =>
+        Assert.Equal(expected, DashSpecLayerPaths.IsTextBoundaryInvariantEnforcedFile(path));
 }

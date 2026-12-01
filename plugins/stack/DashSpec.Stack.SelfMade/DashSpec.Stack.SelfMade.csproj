@@ -25,6 +25,10 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\..\src\DashSpec.Abstractions\DashSpec.Abstractions.csproj" />
+    <ProjectReference Include="..\..\..\src\DashSpec.Portal\DashSpec.Portal.csproj" />
+    <ProjectReference Include="..\..\..\src\DashSpec.Admin\DashSpec.Admin.csproj" />
+    <ProjectReference Include="..\..\portal\DashSpec.Plugin.Portal.Builtins\DashSpec.Plugin.Portal.Builtins.csproj" />
+    <ProjectReference Include="..\..\admin\DashSpec.Plugin.Admin.Builtins\DashSpec.Plugin.Admin.Builtins.csproj" />
   </ItemGroup>
 
   <Import Project="..\..\..\build\ValidateJavaScriptSyntax.targets" />

@@ -64,21 +64,20 @@ module SyntaxTokenClassifier =
         | TokenKind.EmptyCell -> DashSpecSyntaxKind.Keyword
         | TokenKind.Newline | TokenKind.Eof -> failwith "trivia token passed to classifyToken"
 
-    let tokenText (source: string) (token: Token) =
-        if token.Length > 0 && token.Start >= 0 && token.Start + token.Length <= source.Length then
-            source.Substring(token.Start, token.Length)
-        else
-            token.Value
-
     let toSyntaxToken (source: string) (tokens: Token[]) index (token: Token) =
-        let text = tokenText source token
+        let tokenText =
+            if token.Length > 0 && token.Start >= 0 && token.Start + token.Length <= source.Length then
+                source.[token.Start .. token.Start + token.Length - 1]
+            else
+                token.Value
         let kw =
-            if token.Kind = TokenKind.Ident then DashSpecKeyword.tryParse text
+            if token.Kind = TokenKind.Ident then DashSpecKeyword.tryParse tokenText
             else None
         { Kind = classifyToken tokens index token
           LexKind = token.Kind
           Keyword = kw
-          Text = text
+          Text = tokenText
+          Value = token.Value
           Span = TextSpan.Create token.Start (max 1 token.Length) }
 
 

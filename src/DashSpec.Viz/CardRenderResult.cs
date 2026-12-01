@@ -48,7 +48,7 @@ public sealed record CardRenderResult(
     IReadOnlyDictionary<string, CardSlotRenderResult>? InteriorSlotRenders = null,
     IReadOnlyList<DashSpec.Modeling.Parse.Card.CardClickHandler>? ClickHandlers = null,
     /// <summary>Граф (G), которым получены данные карточки: клик-значения конвертируются его инверсией.</summary>
-    DashflowExecutionPath? FlowPath = null,
+    DataFlowExecutionPath? FlowPath = null,
     /// <summary>ADR-0119/0120: card-scoped field option domains resolved from the card's own stream/period.</summary>
     FieldOptionsCatalog? LocalFieldOptions = null)
 {

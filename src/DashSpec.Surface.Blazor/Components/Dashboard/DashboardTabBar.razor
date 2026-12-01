@@ -1,6 +1,7 @@
 @namespace DashSpec.Surface.Blazor.Components.Dashboard
 @using DashSpec.Viz
 @inject ICardChromeControlsOverride ChromeControls
+@inject DashboardLocalizer Loc
 
 @* Tab chrome belongs to the stack (ADR-0112 §5): a stack may bind its own tab bar
    component via ICardChromeControlsOverride; absent an override, native dash-tabs render. *@
@@ -24,7 +25,7 @@
     }
     else
     {
-        <nav class="dash-tabs @(Sticky ? "dash-tabs-sticky" : null)" aria-label="Вкладки дашборда">
+        <nav class="dash-tabs @(Sticky ? "dash-tabs-sticky" : null)" aria-label="@Loc.T("dashboard.tabs_aria")">
             @foreach (var tab in Tabs)
             {
                 var active = string.Equals(tab.Id, ActiveTabId, StringComparison.OrdinalIgnoreCase);

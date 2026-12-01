@@ -26,3 +26,6 @@ global using CardFlowInputDefinition = DashSpec.Modeling.Parse.Card.CardFlowInpu
 global using CardInteriorFlowDefinition = DashSpec.Modeling.Parse.Card.CardInteriorFlowDefinition;
 global using DiagramDataFamily = DashSpec.Modeling.Parse.Diagram.DiagramKindRegistry.DiagramDataFamily;
 global using TabDefinition = DashSpec.Modeling.Parse.Document.TabDefinition;
+global using HostDocument = DashSpec.Modeling.Parse.Host.HostDocument;
+global using CatalogDocument = DashSpec.Modeling.Parse.Catalog.CatalogDocument;
+global using RuntimeDocument = DashSpec.Modeling.Parse.Runtime.RuntimeDocument;

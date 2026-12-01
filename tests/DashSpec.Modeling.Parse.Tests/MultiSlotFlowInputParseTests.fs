@@ -93,7 +93,7 @@ end section multi_slot_flow
 """
 
         try
-            let document = DocumentModuleParser.parseDocumentDefault specText (Some dir)
+            let document = DocumentProjector.parseDocumentDefault specText (Some dir)
             let card = document.Cards.[0]
             Assert.Equal(2, card.DiagramSlots.Count)
             let heatmap = card.DiagramSlots.["heatmap"]

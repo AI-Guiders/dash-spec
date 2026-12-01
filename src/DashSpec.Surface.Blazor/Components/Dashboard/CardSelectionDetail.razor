@@ -2,6 +2,7 @@
 @using DashSpec.Core.Interaction
 @using DashSpec.Execution.Runtime
 @using DashSpec.Surface.Blazor.Services.Presentation
+@inject DashboardLocalizer Loc
 
 @if (Effect is not null && Context is not null)
 {
@@ -13,7 +14,7 @@
                 var (headline, items) = CardSelectionPresenter.BuildListParts(Effect, Context, Presentation);
                 if (items.Count == 0)
                 {
-                    <p class="muted">Нет данных для выбранной ячейки</p>
+                    <p class="muted">@Loc.T("dashboard.cell_selection_empty")</p>
                 }
                 else
                 {

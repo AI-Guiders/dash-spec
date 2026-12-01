@@ -28,7 +28,7 @@ public sealed class CardVizRenderContext
     public EventCallback<CardActionRequest> OnCardAction { get; init; }
 
     /// <summary>Граф (G) получения данных: клик-значения фильтров конвертируются через G⁻¹.</summary>
-    public DashflowExecutionPath? FlowPath { get; init; }
+    public DataFlowExecutionPath? FlowPath { get; init; }
 
     public CardRenderResult EffectiveCard => Card.ForView(DetailView);
 

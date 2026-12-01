@@ -48,11 +48,61 @@ module RowFieldDef =
             Format = format |> Option.orElse field.Format
             Label = label |> Option.orElse field.Label }
 
-/// <summary>UDT / aggregate <c>type … end type</c> (ADR-0079).</summary>
+/// <summary>Graph coordinate of a <see cref="RowTypeDef"/> (DASHSPEC-ADR-0141):
+/// records the owning <c>module types &lt;id&gt;</c> (or <c>module flow &lt;id&gt;</c>), its namespace,
+/// and the modular CLR assembly name <c>DashSpec.TypedRows.&lt;UnitId&gt;</c>.</summary>
+[<CLIMutable>]
+type RowTypeOrigin =
+    { UnitId: string
+      Namespace: string option
+      AssemblyName: string }
+
+module RowTypeOrigin =
+
+    let defaultOrigin =
+        { UnitId = "default"
+          Namespace = None
+          AssemblyName = "DashSpec.TypedRows.default" }
+
+    let create (unitId: string) (ns: string option) : RowTypeOrigin =
+        let cleanId =
+            if System.String.IsNullOrWhiteSpace unitId then
+                "default"
+            else
+                unitId.Trim()
+        { UnitId = cleanId
+          Namespace = ns |> Option.filter (fun s -> not (System.String.IsNullOrWhiteSpace s))
+          AssemblyName = $"DashSpec.TypedRows.{cleanId}" }
+
+/// <summary>UDT / aggregate <c>type … end type</c> (ADR-0079 / ADR-0141).</summary>
 [<CLIMutable>]
 type RowTypeDef =
     { Name: string
       Fields: RowFieldDef[] }
+
+module RowTypeDef =
+
+    let private originsByRef = System.Runtime.CompilerServices.ConditionalWeakTable<RowTypeDef, RowTypeOrigin>()
+    let private originsByName = System.Collections.Concurrent.ConcurrentDictionary<string, RowTypeOrigin>(System.StringComparer.OrdinalIgnoreCase)
+
+    let withOrigin (unitId: string) (ns: string option) (def: RowTypeDef) : RowTypeDef =
+        let origin = RowTypeOrigin.create unitId ns
+        originsByRef.Remove(def) |> ignore
+        originsByRef.Add(def, origin)
+        if not (System.String.IsNullOrWhiteSpace def.Name) then
+            originsByName.[def.Name] <- origin
+        def
+
+    let originOf (def: RowTypeDef) : RowTypeOrigin =
+        match originsByRef.TryGetValue(def) with
+        | true, o -> o
+        | false, _ ->
+            match originsByName.TryGetValue(def.Name) with
+            | true, o -> o
+            | false, _ -> RowTypeOrigin.defaultOrigin
+
+type RowTypeDef with
+    member this.Origin : RowTypeOrigin = RowTypeDef.originOf this
 
 module DashPrimitive =
     /// <summary>Case-sensitive primitive keywords on field lines (ADR-0079).</summary>

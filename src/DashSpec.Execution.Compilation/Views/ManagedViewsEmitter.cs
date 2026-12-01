@@ -31,7 +31,7 @@ public sealed record ManagedViewParam(string Name, string SqlType, string Column
 /// </summary>
 public static class ManagedViewsEmitter
 {
-    public static IReadOnlyList<ManagedView> Emit(DashflowModule module, TypeCatalog catalog, string dialect = "tsql")
+    public static IReadOnlyList<ManagedView> Emit(DataFlowModule module, TypeCatalog catalog, string dialect = "tsql")
     {
         var views = new List<ManagedView>();
 

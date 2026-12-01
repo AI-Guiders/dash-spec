@@ -22,6 +22,255 @@ type UnitPluginDescriptor =
       Role: UnitCompileRole
       Project: UnitProjectionContext -> obj }
 
+/// <summary>
+/// First-class target domain of a <c>module template &lt;id&gt;</c> unit (DASHSPEC-ADR-0139).
+/// </summary>
+[<RequireQualifiedAccess>]
+type TemplateKind =
+    | Report
+    | Doc
+
+module TemplateKind =
+
+    let tryParse (raw: string) : TemplateKind option =
+        match raw.Trim().ToLowerInvariant() with
+        | "report" | "dashboard" | "section" -> Some TemplateKind.Report
+        | "doc" | "documentation" | "help" -> Some TemplateKind.Doc
+        | _ -> None
+
+    let toKeyword (kind: TemplateKind) : string =
+        match kind with
+        | TemplateKind.Report -> "report"
+        | TemplateKind.Doc -> "doc"
+
+/// <summary>
+/// Typed chrome &amp; workbench geometry settings inside a <c>module template &lt;id&gt;</c> unit.
+/// </summary>
+[<CLIMutable>]
+type TemplateChromeOptions =
+    { ScrollMode: string
+      ArticleStyle: string
+      TreeWidthPx: int
+      TocWidthPx: int
+      SidebarWidthPx: int
+      ShowBreadcrumbs: bool
+      ShowSearch: bool
+      ShowToc: bool
+      ShowFormatGuide: bool
+      ExpandAllChapters: bool }
+
+module TemplateChromeOptions =
+
+    let defaults (kind: TemplateKind) : TemplateChromeOptions =
+        match kind with
+        | TemplateKind.Doc ->
+            { ScrollMode = "independent"
+              ArticleStyle = "prose"
+              TreeWidthPx = 330
+              TocWidthPx = 270
+              SidebarWidthPx = 256
+              ShowBreadcrumbs = true
+              ShowSearch = true
+              ShowToc = true
+              ShowFormatGuide = false
+              ExpandAllChapters = true }
+        | TemplateKind.Report ->
+            { ScrollMode = "page"
+              ArticleStyle = "cards"
+              TreeWidthPx = 330
+              TocWidthPx = 270
+              SidebarWidthPx = 256
+              ShowBreadcrumbs = false
+              ShowSearch = false
+              ShowToc = false
+              ShowFormatGuide = true
+              ExpandAllChapters = true }
+
+/// <summary>
+/// Compiled <c>module template &lt;id&gt;</c> workbench shell specification for <c>report</c> or <c>doc</c>.
+/// Defines the responsive slot plane (<c>tree</c>, <c>article</c>, <c>toc</c> for <c>doc</c>;
+/// <c>sidebar</c>, <c>tabs</c>, <c>toolbar</c>, <c>board</c> for <c>report</c>) and chrome options.
+/// </summary>
+[<CLIMutable>]
+type TemplateDocument =
+    { Id: string
+      Namespace: string option
+      Kind: TemplateKind
+      Board: DashSpec.Modeling.Parse.Layout.LayoutBoardDefinition
+      Chrome: TemplateChromeOptions }
+
+    /// Inspect the top-level wide row of a doc template and return ordered slot ids (`tree`, `article`, `toc`)
+    /// plus the grid-template-columns CSS string.
+    member this.ResolveDocShellColumns() : string[] * string =
+        let rawCells =
+            this.Board.Rows
+            |> List.tryHead
+            |> Option.map Seq.toArray
+            |> Option.defaultValue [| "tree:2"; "article:7"; "toc:2" |]
+
+        let slots = ResizeArray<string>()
+        let colWidths = ResizeArray<string>()
+
+        for cell in rawCells do
+            let name =
+                try
+                    DashSpec.Modeling.Parse.Layout.LayoutBoardCellParser.refToken (cell.Trim())
+                with _ ->
+                    cell.Trim()
+            let norm = name.TrimStart('@').ToLowerInvariant()
+            match norm with
+            | "tree" | "sidebar" | "nav" ->
+                slots.Add "tree"
+                colWidths.Add $"clamp(200px, 21vw, {this.Chrome.TreeWidthPx}px)"
+            | "article" | "main" | "content" | "body" ->
+                slots.Add "article"
+                colWidths.Add "minmax(0, 1fr)"
+            | "toc" | "outline" | "on_this_page" ->
+                if this.Chrome.ShowToc then
+                    slots.Add "toc"
+                    colWidths.Add $"clamp(170px, 18vw, {this.Chrome.TocWidthPx}px)"
+            | _ -> ()
+
+        if slots.Count = 0 then
+            [| "tree"; "article"; "toc" |],
+            $"clamp(200px, 21vw, {this.Chrome.TreeWidthPx}px) minmax(0, 1fr) clamp(170px, 18vw, {this.Chrome.TocWidthPx}px)"
+        else
+            slots.ToArray(), String.Join(" ", colWidths)
+
+    /// Format the active CSS grid-template-columns string for the doc shell given the template and pane collapse state.
+    member this.FormatDocShellGridColumns(showTree: bool, showToc: bool) : string =
+        let slots, _ = this.ResolveDocShellColumns()
+        let cols = ResizeArray<string>()
+        for slot in slots do
+            match slot with
+            | "tree" when showTree ->
+                cols.Add $"clamp(200px, 21vw, {this.Chrome.TreeWidthPx}px)"
+            | "article" ->
+                cols.Add "minmax(0, 1fr)"
+            | "toc" when showToc && this.Chrome.ShowToc ->
+                cols.Add $"clamp(170px, 18vw, {this.Chrome.TocWidthPx}px)"
+            | _ -> ()
+        if cols.Count = 0 then
+            "minmax(0, 1fr)"
+        else
+            String.Join(" ", cols)
+
+module internal TemplateProjector =
+
+    open DashSpec.Modeling.Parse.Layout
+
+    let private defaultBoardForKind (kind: TemplateKind) : LayoutBoardDefinition =
+        match kind with
+        | TemplateKind.Doc ->
+            let wideRow = [| "tree:2"; "article:7"; "toc:2" |] :> System.Collections.Generic.IReadOnlyList<string>
+            let midRow = [| "tree:2"; "article:6" |] :> System.Collections.Generic.IReadOnlyList<string>
+            let narrowRow = [| "article:1" |] :> System.Collections.Generic.IReadOnlyList<string>
+            { Entries = [ CardRow wideRow ] :> System.Collections.Generic.IReadOnlyList<_>
+              ModuleScope = None
+              GridColumns = 0
+              MidEntries = Some([ CardRow midRow ] :> System.Collections.Generic.IReadOnlyList<_>)
+              NarrowEntries = Some([ CardRow narrowRow ] :> System.Collections.Generic.IReadOnlyList<_>) }
+        | TemplateKind.Report ->
+            let wideRow = [| "sidebar:1"; "main:5" |] :> System.Collections.Generic.IReadOnlyList<string>
+            let mainNest =
+                NestRow
+                    { Id = "main"
+                      Rows =
+                          [ [| "tabs" |] :> System.Collections.Generic.IReadOnlyList<string>
+                            [| "toolbar" |] :> System.Collections.Generic.IReadOnlyList<string>
+                            [| "board" |] :> System.Collections.Generic.IReadOnlyList<string> ]
+                          :> System.Collections.Generic.IReadOnlyList<_> }
+            { Entries = [ mainNest; CardRow wideRow ] :> System.Collections.Generic.IReadOnlyList<_>
+              ModuleScope = None
+              GridColumns = 0
+              MidEntries = None
+              NarrowEntries = None }
+
+    let private applyChromeBlock (baseChrome: TemplateChromeOptions) (members: DashSpecAstNode[]) : TemplateChromeOptions =
+        let props =
+            PropertyBlockParser.projectPropertiesFromAst
+                members
+                PropertySchemas.templateChrome
+                "template chrome"
+                false
+        let tryProp k =
+            match props.TryGetValue k with
+            | true, v -> Some v
+            | false, _ -> None
+        let tryInt k fallback =
+            match Construct.tryParseInt (tryProp k) with
+            | Some v when v >= 120 && v <= 900 -> v
+            | _ -> fallback
+        let tryBool k fallback =
+            Construct.tryParseBool (tryProp k) |> Option.defaultValue fallback
+
+        { ScrollMode =
+            tryProp "scroll"
+            |> Option.map (fun s -> s.ToLowerInvariant())
+            |> Option.defaultValue baseChrome.ScrollMode
+          ArticleStyle =
+            match tryProp "article_style" |> Option.map (fun s -> s.ToLowerInvariant()) with
+            | Some "cards" -> "cards"
+            | Some "prose" -> "prose"
+            | _ -> baseChrome.ArticleStyle
+          TreeWidthPx = tryInt "tree_width" baseChrome.TreeWidthPx
+          TocWidthPx = tryInt "toc_width" baseChrome.TocWidthPx
+          SidebarWidthPx = tryInt "sidebar_width" baseChrome.SidebarWidthPx
+          ShowBreadcrumbs = tryBool "breadcrumbs" baseChrome.ShowBreadcrumbs
+          ShowSearch = tryBool "search" baseChrome.ShowSearch
+          ShowToc = tryBool "toc" baseChrome.ShowToc
+          ShowFormatGuide = tryBool "format_guide" baseChrome.ShowFormatGuide
+          ExpandAllChapters = tryBool "expand_all" baseChrome.ExpandAllChapters }
+
+    let projectEnvelope (env: UnitGrammar.UnitEnvelope) : TemplateDocument =
+        let mutable kindOpt: TemplateKind option = None
+
+        for p in env.View.Properties do
+            if p.KeyPath = DotSyntax.Ident "kind" then
+                match TemplateKind.tryParse p.Value.Text with
+                | Some k -> kindOpt <- Some k
+                | None ->
+                    raise (DashSpecParseException($"Template '{env.Id}': kind must be 'report' or 'doc', got '{p.Value.Text}'."))
+
+        let kind =
+            kindOpt
+            |> Option.defaultWith (fun () ->
+                if env.Id.Contains("doc", StringComparison.OrdinalIgnoreCase) then
+                    TemplateKind.Doc
+                else
+                    TemplateKind.Report)
+
+        let mutable chrome = TemplateChromeOptions.defaults kind
+        for b in env.View.Blocks do
+            match b.Opener with
+            | DashSpecBlockOpener.Anonymous DashSpecBlockKeyword.Chrome ->
+                chrome <- applyChromeBlock chrome b.Members
+            | _ -> ()
+
+        let boardMembers =
+            env.Body
+            |> Array.filter (function
+                | DashSpecAstNode.PropertyAssignment p ->
+                    p.KeyPath <> DotSyntax.Ident "kind"
+                | DashSpecAstNode.BlockDeclaration b ->
+                    b.Opener <> DashSpecBlockOpener.Anonymous DashSpecBlockKeyword.Chrome
+                | _ -> true)
+
+        let board =
+            if boardMembers.Length = 0 then
+                defaultBoardForKind kind
+            else
+                try
+                    LayoutProjector.projectBoardFromAst boardMembers
+                with _ ->
+                    defaultBoardForKind kind
+
+        { Id = env.Id
+          Namespace = env.Namespace
+          Kind = kind
+          Board = board
+          Chrome = chrome }
+
 type RegistryDocument =
     { Id: string
       Namespace: string option
@@ -29,12 +278,12 @@ type RegistryDocument =
       Columns: string[]
       Rows: System.Collections.Generic.IReadOnlyList<Map<string, string>> }
 
-/// <summary>First-class <c>module registry &lt;id&gt;</c> unit parser (ADR-0131):
+/// <summary>First-class <c>module registry &lt;id&gt;</c> unit projector (ADR-0131):
 /// projects declarative tabular registries (e.g. <c>stdlib/units/units.ds</c>, <c>stdlib/rules/rules.ds</c>,
 /// or user-authored registries) directly from the AST.</summary>
-module RegistryModuleParser =
+module internal RegistryProjector =
 
-    let parseEnvelope (env: UnitGrammar.UnitEnvelope) : RegistryDocument =
+    let projectEnvelope (env: UnitGrammar.UnitEnvelope) : RegistryDocument =
         let props = System.Collections.Generic.Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
         for p in env.View.Properties do
             props.[p.Key] <- p.Value.Text
@@ -69,13 +318,6 @@ module RegistryModuleParser =
           Properties = props
           Columns = columns
           Rows = rows :> System.Collections.Generic.IReadOnlyList<_> }
-
-    let parse (text: string) : RegistryDocument =
-        if String.IsNullOrWhiteSpace text then
-            invalidArg "text" "Registry text is required."
-        let tree = DashSpecSurfaceSyntax.parse text
-        let env = UnitGrammar.unwrap DashSpecModuleKind.Registry tree.Root
-        parseEnvelope env
 
 /// <summary>Pure microkernel unit plugin registry: sits directly above <see cref="UnitGrammar"/>
 /// and knows zero concrete unit domains. Each vertical domain (built-in or external plugin)
@@ -129,12 +371,39 @@ module UnitProjector =
             | None ->
                 raise (DashSpecUnitHeaderException($"Unknown module kind '{kw}'.", env.ModuleNode.Span.Start))
 
+    let projectAs<'T> (expectedKind: DashSpecModuleKind) (text: string) (specDirectory: string option) : 'T =
+        let expectedKw = DashSpecModuleKind.toKeyword expectedKind
+        if String.IsNullOrWhiteSpace text then
+            invalidArg "text" $"{expectedKw} module text is required."
+
+        let tree = DashSpecSurfaceSyntax.parse text
+        let env = UnitGrammar.unwrap expectedKind tree.Root
+        let kw = DashSpecModuleKind.toKeyword env.Kind
+        match tryResolve kw with
+        | Some descriptor ->
+            descriptor.Project
+                { Text = text
+                  Envelope = env
+                  SpecDirectory = specDirectory } :?> 'T
+        | None ->
+            raise (DashSpecUnitHeaderException($"Unknown module kind '{kw}'.", env.ModuleNode.Span.Start))
+
+    let projectFileAs<'T> (expectedKind: DashSpecModuleKind) (path: string) : 'T =
+        let expectedKw = DashSpecModuleKind.toKeyword expectedKind
+        if String.IsNullOrWhiteSpace path then
+            invalidArg "path" $"{expectedKw} file path is required."
+        if not (System.IO.File.Exists path) then
+            raise (System.IO.FileNotFoundException($"{expectedKw} file not found.", path))
+        let directory = System.IO.Path.GetDirectoryName(System.IO.Path.GetFullPath path)
+        let dirOpt = if String.IsNullOrWhiteSpace directory then None else Some directory
+        projectAs<'T> expectedKind (System.IO.File.ReadAllText path) dirOpt
+
     do
         register
             { KindKeyword = "registry"
               ImportKind = Some ImportKind.Registries
               Role = UnitCompileRole.Declaration
-              Project = fun ctx -> box (RegistryModuleParser.parseEnvelope ctx.Envelope) }
+              Project = fun ctx -> box (RegistryProjector.projectEnvelope ctx.Envelope) }
 
 namespace DashSpec.Modeling.Parse.Tooltip
 
@@ -152,7 +421,7 @@ type TooltipDefinition =
       Variables: IReadOnlyDictionary<string, string>
       Template: string }
 
-module TooltipModuleParser =
+module internal TooltipProjector =
 
     let private slotRegex = Regex(@"\{([A-Za-z_][A-Za-z0-9_]*)\}", RegexOptions.Compiled)
 
@@ -234,15 +503,8 @@ module TooltipModuleParser =
         validatePlaceholders id resolvedVariables resolvedTemplate
         { Id = id; Variables = resolvedVariables; Template = resolvedTemplate }
 
-    let parseEnvelope (env: UnitGrammar.UnitEnvelope) : TooltipDefinition =
+    let projectEnvelope (env: UnitGrammar.UnitEnvelope) : TooltipDefinition =
         projectFromMembers env.Id env.Body
-
-    let parseTooltipFile (text: string) : TooltipDefinition =
-        UnitGrammar.parseUnit DashSpecModuleKind.Tooltip parseEnvelope text
-
-    let parseTooltipFileWithId (text: string) =
-        let def = parseTooltipFile text
-        def.Id, def
 
     /// <summary>Parse inline tooltip body embedded in @card / @diagram (ADR-0048).</summary>
     let parseTooltipInlineBody (id: string) (bodyText: string) : TooltipDefinition =
@@ -306,7 +568,7 @@ type DefaultsDocument =
       TimePolicy: ReportTimePolicy option
       FilterDefaults: FilterDefaultBinding[] }
 
-module DefaultsModuleParser =
+module internal DefaultsProjector =
 
     let private unquote = Construct.unquote
 
@@ -317,7 +579,7 @@ module DefaultsModuleParser =
         else
             ProviderBindingSyntax.Named clean
 
-    let parseEnvelope (env: UnitGrammar.UnitEnvelope) : DefaultsDocument =
+    let projectEnvelope (env: UnitGrammar.UnitEnvelope) : DefaultsDocument =
         let mutable usePreset: string option = None
         let mutable sqlDialect: SqlDialect option = None
         let mutable provider: ProviderBindingSyntax option = None
@@ -457,12 +719,6 @@ module DefaultsModuleParser =
           TimePolicy = timePolicy
           FilterDefaults = filterDefaults.ToArray() }
 
-    let parse (text: string) : DefaultsDocument =
-        UnitGrammar.parseUnit DashSpecModuleKind.Defaults parseEnvelope text
-
-    let parseFile (path: string) : DefaultsDocument =
-        UnitGrammar.parseUnitFile DashSpecModuleKind.Defaults parseEnvelope path
-
 namespace DashSpec.Modeling.Parse.Texts
 
 open System
@@ -481,7 +737,7 @@ type TextsDocument =
       Language: string option
       Bindings: TextBinding[] }
 
-module TextsModuleParser =
+module internal TextsProjector =
 
     let private unquote = Construct.unquote
 
@@ -520,7 +776,7 @@ module TextsModuleParser =
           CellsToRow = cellsToBinding
           ConstructRow = addBinding }
 
-    let parseEnvelope (env: UnitGrammar.UnitEnvelope) : TextsDocument =
+    let projectEnvelope (env: UnitGrammar.UnitEnvelope) : TextsDocument =
         let bindings = ResizeArray<TextBinding>()
         let mutable language: string option = None
 
@@ -546,11 +802,69 @@ module TextsModuleParser =
           Language = language
           Bindings = bindings.ToArray() }
 
-    let parse (text: string) : TextsDocument =
-        UnitGrammar.parseUnit DashSpecModuleKind.Texts parseEnvelope text
+type SurfaceTextCatalog(primary: Map<LanguageObjectRef, string>, fallback: Map<LanguageObjectRef, string>) =
+    static let loadDocs =
+        lazy
+            (let asm = typeof<DashSpec.Modeling.Core.DashSpecRule>.Assembly
+             asm.GetManifestResourceNames()
+             |> Array.filter (fun n ->
+                 n.StartsWith("stdlib/texts/surface.", StringComparison.OrdinalIgnoreCase)
+                 && n.EndsWith(".ds", StringComparison.OrdinalIgnoreCase))
+             |> Array.choose (fun n ->
+                 use s = asm.GetManifestResourceStream(n)
+                 if isNull s then
+                     None
+                 else
+                     use r = new System.IO.StreamReader(s)
+                     let doc = UnitGrammar.parseUnit DashSpecModuleKind.Texts TextsProjector.projectEnvelope (r.ReadToEnd())
+                     let map =
+                         doc.Bindings
+                         |> Array.map (fun b -> (b.Target, b.Label))
+                         |> Map.ofArray
+                     Some(doc.Language |> Option.defaultValue "", map)))
 
-    let parseFile (path: string) : TextsDocument =
-        UnitGrammar.parseUnitFile DashSpecModuleKind.Texts parseEnvelope path
+    static let langPrefix (lang: string) =
+        if String.IsNullOrWhiteSpace lang then
+            ""
+        else
+            lang.Trim().Split([| '-'; '_' |]).[0]
+
+    member _.Get(target: LanguageObjectRef) : string =
+        match primary |> Map.tryFind target with
+        | Some v when not (String.IsNullOrWhiteSpace v) -> v
+        | _ ->
+            match fallback |> Map.tryFind target with
+            | Some v when not (String.IsNullOrWhiteSpace v) -> v
+            | _ -> target.ToString()
+
+    member this.Get(key: string) : string =
+        let target = LanguageObjectRef.parse key
+        match primary |> Map.tryFind target with
+        | Some v when not (String.IsNullOrWhiteSpace v) -> v
+        | _ ->
+            match fallback |> Map.tryFind target with
+            | Some v when not (String.IsNullOrWhiteSpace v) -> v
+            | _ -> key
+
+    member this.Item with get(target: LanguageObjectRef) = this.Get(target)
+    member this.Item with get(key: string) = this.Get(key)
+
+    static member ForLanguage(language: string) : SurfaceTextCatalog =
+        let docs = loadDocs.Value
+        let reqPrefix = langPrefix language
+        let fallbackMap =
+            docs
+            |> Array.tryPick (fun (_, m) -> if m.IsEmpty then None else Some m)
+            |> Option.defaultValue Map.empty
+        let primaryMap =
+            docs
+            |> Array.tryPick (fun (docLang, m) ->
+                if String.Equals(langPrefix docLang, reqPrefix, StringComparison.OrdinalIgnoreCase) then
+                    Some m
+                else
+                    None)
+            |> Option.defaultValue fallbackMap
+        SurfaceTextCatalog(primaryMap, fallbackMap)
 
 namespace DashSpec.Modeling.Parse.Runtime
 
@@ -610,7 +924,7 @@ type RuntimeDocument =
       Providers: IReadOnlyList<RuntimeProviderDefinition>
       Plugins: IReadOnlyList<string> }
 
-module RuntimeModuleParser =
+module internal RuntimeProjector =
 
     let private unquote = Construct.unquote
     let private tryParseBool = Construct.tryParseBool
@@ -775,7 +1089,7 @@ module RuntimeModuleParser =
         | "bundle" | "active_bundle" | "plugins" -> true
         | _ -> false
 
-    let parseEnvelope (env: UnitGrammar.UnitEnvelope) : RuntimeDocument =
+    let projectEnvelope (env: UnitGrammar.UnitEnvelope) : RuntimeDocument =
         let providers = ResizeArray<RuntimeProviderDefinition>()
         let plugins = ResizeArray<string>()
         let mutable defaultProviderId = ""
@@ -828,12 +1142,6 @@ module RuntimeModuleParser =
           Providers = providers :> IReadOnlyList<_>
           Plugins = plugins :> IReadOnlyList<_> }
 
-    let parse (text: string) : RuntimeDocument =
-        UnitGrammar.parseUnit DashSpecModuleKind.Runtime parseEnvelope text
-
-    let parseFile (path: string) : RuntimeDocument =
-        UnitGrammar.parseUnitFile DashSpecModuleKind.Runtime parseEnvelope path
-
 namespace DashSpec.Modeling.Parse.Host
 
 open System
@@ -865,7 +1173,7 @@ type HostDocument =
       Surfaces: IReadOnlyList<string>
       ShellLayout: DashSpec.Modeling.Parse.Layout.LayoutBoardDefinition option }
 
-module HostModuleParser =
+module internal HostProjector =
 
     let private unquote = Construct.unquote
 
@@ -883,7 +1191,7 @@ module HostModuleParser =
             match entries with
             | [ entry ] ->
                 let board =
-                    LayoutModuleParser.parseLayoutFile (
+                    LayoutProjector.parseLayoutFile (
                         DashSpec.Modeling.Parse.Document.UnitSource.readUnit entry.Path
                     )
 
@@ -1041,7 +1349,7 @@ module HostModuleParser =
         | _ ->
             raise (DashSpecParseException($"Unknown property '{key}' in host module."))
 
-    let parseEnvelope (env: UnitGrammar.UnitEnvelope) (specDirectory: string option) : HostDocument =
+    let projectEnvelope (env: UnitGrammar.UnitEnvelope) (specDirectory: string option) : HostDocument =
         let hostId = env.Id
 
         let mutable catalogPath = ""
@@ -1130,14 +1438,6 @@ module HostModuleParser =
           Surfaces = surfaces :> IReadOnlyList<_>
           ShellLayout = shellLayout }
 
-    let parse (text: string) (specDirectory: string option) : HostDocument =
-        UnitGrammar.parseUnit DashSpecModuleKind.Host (fun env -> parseEnvelope env specDirectory) text
-
-    let parseFile (path: string) : HostDocument =
-        if String.IsNullOrWhiteSpace path then invalidArg "path" "Host file path is required."
-        let directory = Path.GetDirectoryName(Path.GetFullPath path)
-        UnitGrammar.parseUnitFile DashSpecModuleKind.Host (fun env -> parseEnvelope env (Some directory)) path
-
 namespace DashSpec.Modeling.Parse.Transform
 
 open System
@@ -1151,7 +1451,7 @@ type SeriesTransformBlock =
       Max: int option
       OtherLabel: string option }
 
-module TransformModuleParser =
+module internal TransformProjector =
 
     let private toBlock (props: System.Collections.Generic.Dictionary<string, string>) =
         if props.Count = 0 then
@@ -1177,7 +1477,7 @@ module TransformModuleParser =
 
         { UsePreset = usePreset; Max = max; OtherLabel = other }
 
-    let parseEnvelope (env: UnitGrammar.UnitEnvelope) : SeriesTransformBlock =
+    let projectEnvelope (env: UnitGrammar.UnitEnvelope) : SeriesTransformBlock =
         for b in env.View.Blocks do
             if b.Opener <> DashSpecBlockOpener.Anonymous DashSpecBlockKeyword.Series then
                 let headerText = b.Tokens |> Array.map (fun t -> t.Text) |> String.concat " "
@@ -1219,9 +1519,6 @@ module TransformModuleParser =
 
             toBlock props
 
-    let parseTransformFile (text: string) : SeriesTransformBlock =
-        UnitGrammar.parseUnit DashSpecModuleKind.Transform parseEnvelope text
-
 namespace DashSpec.Modeling.Parse.Palette
 
 open System
@@ -1236,7 +1533,7 @@ type PaletteDocument =
     { Id: string
       Properties: IReadOnlyDictionary<string, string> }
 
-module PaletteModuleParser =
+module internal PaletteProjector =
 
     let private unquote = Construct.unquote
 
@@ -1334,15 +1631,8 @@ module PaletteModuleParser =
 
         { Id = id; Properties = values :> IReadOnlyDictionary<_, _> }
 
-    let parseEnvelope (env: UnitGrammar.UnitEnvelope) : PaletteDocument =
+    let projectEnvelope (env: UnitGrammar.UnitEnvelope) : PaletteDocument =
         projectFromMembers env.Id env.Body
-
-    let parsePaletteFile (text: string) : PaletteDocument =
-        UnitGrammar.parseUnit DashSpecModuleKind.Palette parseEnvelope text
-
-    let parsePaletteFileWithId (text: string) =
-        let doc = parsePaletteFile text
-        doc.Id, doc
 
 namespace DashSpec.Modeling.Parse.Presentation
 
@@ -1362,7 +1652,7 @@ type PresentationModuleDocument =
     { Id: string
       Local: PresentationBlock option }
 
-module PresentationModuleParser =
+module internal PresentationProjector =
 
     let private toBlock (props: IDictionary<string, string>) =
         let usePreset =
@@ -1377,7 +1667,7 @@ module PresentationModuleParser =
             map :> IReadOnlyDictionary<string, string>
         { UsePreset = usePreset; Properties = inlineProps }
 
-    let parseEnvelope (env: UnitGrammar.UnitEnvelope) : PresentationModuleDocument =
+    let projectEnvelope (env: UnitGrammar.UnitEnvelope) : PresentationModuleDocument =
         let propMembers = UnitGrammar.unwrapOptionalBlock DashSpecBlockKeyword.Presentation env.Body
 
         let props =
@@ -1391,13 +1681,6 @@ module PresentationModuleParser =
             raise (DashSpecParseException("@presentation module requires at least one property."))
 
         { Id = env.Id; Local = Some(toBlock props) }
-
-    let parsePresentationModule (text: string) : PresentationModuleDocument =
-        UnitGrammar.parseUnit DashSpecModuleKind.Presentation parseEnvelope text
-
-    let parsePresentationModuleWithId (text: string) =
-        let doc = parsePresentationModule text
-        doc.Id, doc
 
 namespace DashSpec.Modeling.Parse.Hotkeys
 
@@ -1620,7 +1903,7 @@ module HotkeyGestureNormalizer =
                 Microsoft.FSharp.Core.Result.Ok(
                     NormalizedKeySequence([| NormalizedPlainKeyStep(normalizeKeyToken cleaned) :> NormalizedSequenceStep |]))
 
-module HotkeysModuleParser =
+module internal HotkeysProjector =
 
     let private hotkeyDeclaration
         (defaultNotationRef: unit -> HotkeyNotationKind)
@@ -1764,9 +2047,6 @@ module HotkeysModuleParser =
           ChordRoot = resolvedChordRoot
           Bindings = rows.ToArray() :> IReadOnlyList<_> }
 
-    let parseEnvelope (env: UnitGrammar.UnitEnvelope) : HotkeysDocument =
+    let projectEnvelope (env: UnitGrammar.UnitEnvelope) : HotkeysDocument =
         parseMembers env.Id env.Body
-
-    let parse (text: string) : HotkeysDocument =
-        UnitGrammar.parseUnit DashSpecModuleKind.Hotkeys parseEnvelope text
 

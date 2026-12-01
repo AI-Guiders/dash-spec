@@ -80,7 +80,7 @@ public class GroupByStepTests
     public void Parse_is_loud_about_a_missing_by()
     {
         var ex = Assert.Throws<DashSpec.Execution.Runtime.DashSpecParseException>(() =>
-            GroupByStepSpec.Parse([new Modeling.Parse.DataFlow.DashflowTransformParam("agg", "count")]));
+            GroupByStepSpec.Parse([new Modeling.Parse.DataFlow.DataFlowTransformParam("agg", "count")]));
         Assert.Contains("'by'", ex.Message);
     }
 
@@ -90,8 +90,8 @@ public class GroupByStepTests
         var ex = Assert.Throws<DashSpec.Execution.Runtime.DashSpecParseException>(() =>
             GroupByStepSpec.Parse(
             [
-                new Modeling.Parse.DataFlow.DashflowTransformParam("by", "app_name"),
-                new Modeling.Parse.DataFlow.DashflowTransformParam("agg", "median"),
+                new Modeling.Parse.DataFlow.DataFlowTransformParam("by", "app_name"),
+                new Modeling.Parse.DataFlow.DataFlowTransformParam("agg", "median"),
             ]));
         Assert.Contains("median", ex.Message);
     }
@@ -100,7 +100,7 @@ public class GroupByStepTests
     public void Parse_is_loud_about_a_missing_value_for_a_valued_aggregate()
     {
         var ex = Assert.Throws<DashSpec.Execution.Runtime.DashSpecParseException>(() =>
-            GroupByStepSpec.Parse([new Modeling.Parse.DataFlow.DashflowTransformParam("by", "app_name"), new("agg", "avg")]));
+            GroupByStepSpec.Parse([new Modeling.Parse.DataFlow.DataFlowTransformParam("by", "app_name"), new("agg", "avg")]));
         Assert.Contains("'value'", ex.Message);
     }
 

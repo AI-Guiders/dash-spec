@@ -155,7 +155,9 @@ public sealed class DashboardPageController : IDisposable
     public IReadOnlyList<CatalogGroupDefinition> CatalogGroups =>
         _catalogState.Current.Document.Groups?.Value ?? [];
 
-    public bool HasPages => ActiveTabPages().Count > 1;
+    public bool HasTabs => DisplayResolution.ShouldShowTabBar(_session.Document);
+
+    public bool HasPages => DisplayResolution.ShouldShowPagePicker(ActiveTabPages());
 
     public IReadOnlyList<CatalogEntryDefinition> CatalogEntries =>
         _catalogState.Current.Document.Entries;

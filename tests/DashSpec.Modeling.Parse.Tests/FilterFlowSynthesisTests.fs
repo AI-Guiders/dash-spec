@@ -80,7 +80,7 @@ end section filterflow_flow
 """
 
         try
-            let document = DocumentModuleParser.parseDocumentDefault specText (Some dir)
+            let document = DocumentProjector.parseDocumentDefault specText (Some dir)
             let plan =
                 match document.FilterFlowPlan with
                 | Some p -> p
@@ -156,7 +156,7 @@ end section filterflow_ghost
 
         try
             let ex = Assert.Throws<DashSpec.Modeling.Core.DashSpecParseException>(fun () ->
-                DocumentModuleParser.parseDocumentDefault specText (Some dir) |> ignore)
+                DocumentProjector.parseDocumentDefault specText (Some dir) |> ignore)
             Assert.Contains("depends on 'nowhere'", ex.Message)
         finally
             try

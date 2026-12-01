@@ -88,5 +88,7 @@ public static class SurfaceCompositionServices
 
         services.AddSingleton(filterWidgetComponents);
         services.AddScoped<DashSpecActionDispatcher>();
+        services.TryAddSingleton<DashSpec.Portal.IPortalRendererRegistry, DashSpec.Portal.PortalRendererRegistry>();
+        services.TryAddSingleton<DashSpec.Admin.IAdminRendererRegistry, DashSpec.Admin.AdminRendererRegistry>();
     }
 }

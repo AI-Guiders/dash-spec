@@ -62,6 +62,12 @@ public static class DisplayResolution
     public static string ResolvePageNavTitle(ReportPageDefinition page) =>
         ResolveChain(page.Id, page.Title?.Value);
 
+    public static bool ShouldShowTabBar(DashboardDocument document) =>
+        document is not null && document.Tabs.Count > 1;
+
+    public static bool ShouldShowPagePicker(IReadOnlyCollection<ReportPageDefinition>? pages) =>
+        pages is { Count: > 1 };
+
     /// <summary>Group header text; <see langword="null"/> when <c>title</c> omitted on layout group.</summary>
     public static string? TryResolveLayoutGroupChromeTitle(LayoutBoardGroupDefinition group) =>
         string.IsNullOrWhiteSpace(group.Title?.Value) ? null : group.Title.Value;
