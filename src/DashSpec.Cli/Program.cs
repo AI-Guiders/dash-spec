@@ -231,8 +231,11 @@ public static class Program
             return 1;
         }
 
-        var result = TypedRowsCompiler.Compile(types, Path.GetFullPath(outDir));
-        Console.WriteLine($"OK: {result.AssemblyPath} ({result.TypeNames.Count} row types: {string.Join(", ", result.TypeNames)})");
+        var results = TypedRowsCompiler.CompileUnits(types, Path.GetFullPath(outDir));
+        foreach (var result in results)
+        {
+            Console.WriteLine($"OK: {result.AssemblyPath} ({result.TypeNames.Count} row types: {string.Join(", ", result.TypeNames)})");
+        }
         return 0;
     }
 

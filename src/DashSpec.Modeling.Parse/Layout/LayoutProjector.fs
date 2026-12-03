@@ -7,7 +7,7 @@ open DashSpec.Modeling.Parse
 open DashSpec.Modeling.Parse.Syntax
 
 /// <summary>F# AST-first SSOT for <c>module layout &lt;id&gt;</c> units (ADR-0048 / ADR-0130).</summary>
-module LayoutModuleParser =
+module LayoutProjector =
 
     let private mapScope (scope: LayoutScopeSyntax) =
         match scope with

@@ -144,15 +144,15 @@ module UnitImport =
                 [ { KindKeyword = "defaults"
                     ImportKind = Some ImportKind.Defaults
                     Role = UnitCompileRole.Declaration
-                    Project = fun ctx -> box (DashSpec.Modeling.Parse.Defaults.DefaultsModuleParser.parseEnvelope ctx.Envelope) }
+                    Project = fun ctx -> box (DashSpec.Modeling.Parse.Defaults.DefaultsProjector.projectEnvelope ctx.Envelope) }
                   { KindKeyword = "texts"
                     ImportKind = Some ImportKind.Texts
                     Role = UnitCompileRole.Declaration
-                    Project = fun ctx -> box (DashSpec.Modeling.Parse.Texts.TextsModuleParser.parseEnvelope ctx.Envelope) }
+                    Project = fun ctx -> box (DashSpec.Modeling.Parse.Texts.TextsProjector.projectEnvelope ctx.Envelope) }
                   { KindKeyword = "runtime"
                     ImportKind = Some ImportKind.Runtimes
                     Role = UnitCompileRole.Declaration
-                    Project = fun ctx -> box (DashSpec.Modeling.Parse.Runtime.RuntimeModuleParser.parseEnvelope ctx.Envelope) }
+                    Project = fun ctx -> box (DashSpec.Modeling.Parse.Runtime.RuntimeProjector.projectEnvelope ctx.Envelope) }
                   { KindKeyword = "catalog"
                     ImportKind = None
                     Role = UnitCompileRole.Root
@@ -160,31 +160,31 @@ module UnitImport =
                   { KindKeyword = "host"
                     ImportKind = None
                     Role = UnitCompileRole.Root
-                    Project = fun ctx -> box (DashSpec.Modeling.Parse.Host.HostModuleParser.parseEnvelope ctx.Envelope ctx.SpecDirectory) }
+                    Project = fun ctx -> box (DashSpec.Modeling.Parse.Host.HostProjector.projectEnvelope ctx.Envelope ctx.SpecDirectory) }
                   { KindKeyword = "layout"
                     ImportKind = Some ImportKind.Layouts
                     Role = UnitCompileRole.Declaration
-                    Project = fun ctx -> box (LayoutModuleParser.parseEnvelope ctx.Envelope) }
+                    Project = fun ctx -> box (LayoutProjector.parseEnvelope ctx.Envelope) }
                   { KindKeyword = "palette"
                     ImportKind = Some ImportKind.Palettes
                     Role = UnitCompileRole.Declaration
-                    Project = fun ctx -> box (Palette.PaletteModuleParser.parseEnvelope ctx.Envelope) }
+                    Project = fun ctx -> box (Palette.PaletteProjector.projectEnvelope ctx.Envelope) }
                   { KindKeyword = "presentation"
                     ImportKind = Some ImportKind.Presentations
                     Role = UnitCompileRole.Declaration
-                    Project = fun ctx -> box (PresentationModuleParser.parseEnvelope ctx.Envelope) }
+                    Project = fun ctx -> box (PresentationProjector.projectEnvelope ctx.Envelope) }
                   { KindKeyword = "tooltip"
                     ImportKind = Some ImportKind.Tooltips
                     Role = UnitCompileRole.Declaration
-                    Project = fun ctx -> box (TooltipModuleParser.parseEnvelope ctx.Envelope) }
+                    Project = fun ctx -> box (TooltipProjector.projectEnvelope ctx.Envelope) }
                   { KindKeyword = "transform"
                     ImportKind = Some ImportKind.Transforms
                     Role = UnitCompileRole.Declaration
-                    Project = fun ctx -> box (Transform.TransformModuleParser.parseEnvelope ctx.Envelope) }
+                    Project = fun ctx -> box (Transform.TransformProjector.projectEnvelope ctx.Envelope) }
                   { KindKeyword = "types"
                     ImportKind = Some ImportKind.Types
                     Role = UnitCompileRole.Declaration
-                    Project = fun ctx -> box (TypeModuleParser.parseTypesModule ctx.Text) }
+                    Project = fun ctx -> box (TypeProjector.parseTypesModule ctx.Text) }
                   { KindKeyword = "diagram"
                     ImportKind = Some ImportKind.Diagrams
                     Role = UnitCompileRole.Consumer
@@ -196,36 +196,154 @@ module UnitImport =
                   { KindKeyword = "hotkeys"
                     ImportKind = Some ImportKind.Hotkeys
                     Role = UnitCompileRole.Declaration
-                    Project = fun ctx -> box (DashSpec.Modeling.Parse.Hotkeys.HotkeysModuleParser.parseEnvelope ctx.Envelope) }
+                    Project = fun ctx -> box (DashSpec.Modeling.Parse.Hotkeys.HotkeysProjector.projectEnvelope ctx.Envelope) }
                   { KindKeyword = "template"
                     ImportKind = Some ImportKind.Templates
                     Role = UnitCompileRole.Declaration
-                    Project = fun ctx -> box (DashSpec.Modeling.Parse.Template.TemplateModuleParser.parseEnvelope ctx.Envelope) }
+                    Project = fun ctx -> box (DashSpec.Modeling.Parse.TemplateProjector.projectEnvelope ctx.Envelope) }
                   { KindKeyword = "documentation"
                     ImportKind = Some ImportKind.Documentations
                     Role = UnitCompileRole.Consumer
-                    Project = fun ctx -> box (DashSpec.Modeling.Parse.Syntax.DocumentationModuleParser.parse ctx.Text) } ]
+                    Project =
+                        fun ctx ->
+                            let env = ctx.Envelope
+                            let docs = DashSpec.Modeling.Parse.Syntax.DashSpecAst.collectLeadingDocs (DashSpec.Modeling.Parse.Syntax.DashSpecAstNode.ModuleDeclaration env.ModuleNode)
+                            let collectBodyMarkdown (members: DashSpec.Modeling.Parse.Syntax.DashSpecAstNode[]) : string =
+                                let parts = ResizeArray<string>()
+                                for m in members do
+                                    match m with
+                                    | DashSpec.Modeling.Parse.Syntax.DashSpecAstNode.Line l when l.Tokens.Length = 1 && l.Tokens.[0].LexKind = DashSpec.Modeling.Parse.Lexing.TokenKind.DocComment ->
+                                        parts.Add(l.Tokens.[0].Value)
+                                    | DashSpec.Modeling.Parse.Syntax.DashSpecAstNode.Line l when l.Tokens.Length = 1 && l.Tokens.[0].LexKind = DashSpec.Modeling.Parse.Lexing.TokenKind.Raw ->
+                                        parts.Add(l.Tokens.[0].Value)
+                                    | DashSpec.Modeling.Parse.Syntax.DashSpecAstNode.Line l when l.Tokens.Length = 1 && l.Tokens.[0].LexKind = DashSpec.Modeling.Parse.Lexing.TokenKind.String ->
+                                        let v = l.Tokens.[0].Value.Trim()
+                                        if not (String.IsNullOrWhiteSpace v) then
+                                            parts.Add v
+                                    | _ -> ()
+                                String.Join("\n", parts).Trim()
+                            let parseKindFilters (v: DashSpec.Modeling.Parse.Syntax.PropertyValueSyntax) : DashSpec.Modeling.Parse.Syntax.LanguageObjectKind[] =
+                                match v with
+                                | DashSpec.Modeling.Parse.Syntax.PropertyValueSyntax.CommaList items
+                                | DashSpec.Modeling.Parse.Syntax.PropertyValueSyntax.BracketList items ->
+                                    items |> Array.map (fun item -> DashSpec.Modeling.Parse.Syntax.LanguageObjectKind.ofRawKind item.Text)
+                                | _ ->
+                                    [| DashSpec.Modeling.Parse.Syntax.LanguageObjectKind.ofRawKind v.Text |]
+                            let rec projectPageBlock (block: DashSpec.Modeling.Parse.Syntax.BlockDeclarationSyntax) (pageId: string) : DashSpec.Modeling.Parse.Syntax.DocumentationPageDefinition =
+                                let headerTitle = DashSpec.Modeling.Parse.Syntax.DashSpecAst.tryTitle (DashSpec.Modeling.Parse.Syntax.DashSpecAstNode.BlockDeclaration block)
+                                let view = UnitGrammar.view block.Members
+                                let mutable propTitle: string option = None
+                                let mutable symbolScope: DashSpec.Modeling.Parse.Syntax.DocumentationSymbolScope option = None
+                                let mutable roleFilter: string option = None
+                                let mutable localityFilter: string option = None
+                                let mutable severityFilter: string option = None
+                                let mutable kindFilters: DashSpec.Modeling.Parse.Syntax.LanguageObjectKind[] = [||]
+                                let mutable namespaceFilter: string option = None
+                                let mutable groupBy: DashSpec.Modeling.Parse.Syntax.DocumentationGroupBy option = None
+                                let mutable embeddedReport: string option = None
+                                let subSections = ResizeArray<DashSpec.Modeling.Parse.Syntax.DocumentationPageDefinition>()
+                                for p in view.Properties do
+                                    let v = p.Value.Text.Trim()
+                                    match p.KeyPath with
+                                    | DashSpec.Modeling.Parse.Syntax.DotSyntax.Ident "title" -> propTitle <- Some v
+                                    | DashSpec.Modeling.Parse.Syntax.DotSyntax.Ident "symbols" ->
+                                        symbolScope <- DashSpec.Modeling.Parse.Syntax.DocumentationSymbolScope.tryParse v
+                                        if symbolScope.IsNone && kindFilters.Length = 0 then
+                                            kindFilters <- parseKindFilters p.Value
+                                    | DashSpec.Modeling.Parse.Syntax.DotSyntax.Ident "role" -> roleFilter <- Some v
+                                    | DashSpec.Modeling.Parse.Syntax.DotSyntax.Ident "locality" -> localityFilter <- Some v
+                                    | DashSpec.Modeling.Parse.Syntax.DotSyntax.Ident "severity" -> severityFilter <- Some v
+                                    | DashSpec.Modeling.Parse.Syntax.DotSyntax.Ident "kind" ->
+                                        kindFilters <- parseKindFilters p.Value
+                                        if symbolScope.IsNone then
+                                            symbolScope <- Some DashSpec.Modeling.Parse.Syntax.DocumentationSymbolScope.Stdlib
+                                    | DashSpec.Modeling.Parse.Syntax.DotSyntax.Ident "namespace" ->
+                                        namespaceFilter <- Some v
+                                        if symbolScope.IsNone then
+                                            symbolScope <- Some DashSpec.Modeling.Parse.Syntax.DocumentationSymbolScope.Stdlib
+                                    | DashSpec.Modeling.Parse.Syntax.DotSyntax.Ident "group_by" -> groupBy <- DashSpec.Modeling.Parse.Syntax.DocumentationGroupBy.tryParse v
+                                    | DashSpec.Modeling.Parse.Syntax.DotSyntax.Ident "report" -> embeddedReport <- Some v
+                                    | _ -> ()
+                                for childBlock in view.Blocks do
+                                    match childBlock.Opener with
+                                    | DashSpec.Modeling.Parse.Syntax.DashSpecBlockOpener.Named(DashSpec.Modeling.Parse.Syntax.DashSpecBlockKeyword.Tab, secId)
+                                    | DashSpec.Modeling.Parse.Syntax.DashSpecBlockOpener.Named(DashSpec.Modeling.Parse.Syntax.DashSpecBlockKeyword.Page, secId)
+                                    | DashSpec.Modeling.Parse.Syntax.DashSpecBlockOpener.Named(DashSpec.Modeling.Parse.Syntax.DashSpecBlockKeyword.Group, secId)
+                                    | DashSpec.Modeling.Parse.Syntax.DashSpecBlockOpener.Named(DashSpec.Modeling.Parse.Syntax.DashSpecBlockKeyword.Card, secId) ->
+                                        subSections.Add(projectPageBlock childBlock secId)
+                                    | _ -> ()
+                                let leadingMd =
+                                    match docs.TryGetValue block.Id with
+                                    | true, d -> d
+                                    | false, _ -> ""
+                                let bodyMd = collectBodyMarkdown block.Members
+                                let md =
+                                    [ leadingMd; bodyMd ]
+                                    |> List.filter (fun s -> not (String.IsNullOrWhiteSpace s))
+                                    |> String.concat "\n\n"
+                                { Id = pageId
+                                  Title = headerTitle |> Option.orElse propTitle |> Option.defaultValue pageId
+                                  Markdown = md
+                                  SymbolScope = symbolScope
+                                  RoleFilter = roleFilter
+                                  LocalityFilter = localityFilter
+                                  SeverityFilter = severityFilter
+                                  KindFilters = kindFilters
+                                  NamespaceFilter = namespaceFilter
+                                  GroupBy = groupBy
+                                  EmbeddedReportUnit = embeddedReport
+                                  Sections = subSections.ToArray() }
+                            let mutable title = env.Id
+                            let mutable templateId: string option = None
+                            let pages = ResizeArray<DashSpec.Modeling.Parse.Syntax.DocumentationPageDefinition>()
+                            for c in env.View.Clauses do
+                                match c.Kind with
+                                | DashSpec.Modeling.Parse.Syntax.ClauseKind.UseClause("template", t)
+                                | DashSpec.Modeling.Parse.Syntax.ClauseKind.UsePresetClause t -> templateId <- Some t
+                                | _ -> ()
+                            for p in env.View.Properties do
+                                match p.KeyPath with
+                                | DashSpec.Modeling.Parse.Syntax.DotSyntax.Ident "title" -> title <- p.Value.Text
+                                | DashSpec.Modeling.Parse.Syntax.DotSyntax.Ident "template" -> templateId <- Some(p.Value.Text.Trim())
+                                | _ -> ()
+                            for b in env.View.Blocks do
+                                match b.Opener with
+                                | DashSpec.Modeling.Parse.Syntax.DashSpecBlockOpener.Named(DashSpec.Modeling.Parse.Syntax.DashSpecBlockKeyword.Page, pageId)
+                                | DashSpec.Modeling.Parse.Syntax.DashSpecBlockOpener.Named(DashSpec.Modeling.Parse.Syntax.DashSpecBlockKeyword.Tab, pageId) ->
+                                    pages.Add(projectPageBlock b pageId)
+                                | _ -> ()
+                            let moduleMd =
+                                match docs.TryGetValue env.ModuleNode.Id with
+                                | true, d -> d
+                                | false, _ -> ""
+                            box (
+                                { Id = env.Id
+                                  Namespace = env.Namespace
+                                  Title = title
+                                  TemplateId = templateId
+                                  Markdown = moduleMd
+                                  Pages = pages.ToArray() } : DashSpec.Modeling.Parse.Syntax.DocumentationModuleDocument) } ]
             for d in descriptors do
                 UnitProjector.register d
 
     let private registerTypesFile (path: string) (state: ModuleImportState) =
-        for def in TypeModuleParser.parseTypesModule (UnitSource.readUnit path) do
+        for def in TypeProjector.parseTypesModule (UnitSource.readUnit path) do
             state.RegisterRowType def
 
-    let private registerDashflowText (path: string) (text: string) (state: ModuleImportState) =
+    let private registerDataFlowText (path: string) (text: string) (state: ModuleImportState) =
         let catalog = TypeCatalog.ofDefinitions (state.ExportRowTypes().Values)
         let defaultProvider =
             state.Defaults.Values
             |> Seq.tryPick (fun d -> d.Provider)
             |> Option.map (function
-                | DashSpec.Modeling.Parse.Syntax.ProviderBindingSyntax.Infer -> DashflowProviderBinding.Infer
-                | DashSpec.Modeling.Parse.Syntax.ProviderBindingSyntax.Named id -> DashflowProviderBinding.Named(id.Trim()))
+                | DashSpec.Modeling.Parse.Syntax.ProviderBindingSyntax.Infer -> DataFlowProviderBinding.Infer
+                | DashSpec.Modeling.Parse.Syntax.ProviderBindingSyntax.Named id -> DataFlowProviderBinding.Named(id.Trim()))
         let defaultTimeZone =
             state.Defaults.Values
             |> Seq.tryPick (fun d -> d.TimeZone)
             |> Option.map (fun tz -> tz.Trim().ToLowerInvariant())
             |> Option.defaultValue ""
-        state.RegisterDashflow(DashflowModuleParser.parseModuleWithDefaults text catalog defaultProvider defaultTimeZone, path)
+        state.RegisterDataFlow(DataFlowProjector.parseModuleWithDefaults text catalog defaultProvider defaultTimeZone, path)
 
     let private tryUnwrapUnit (text: string) : (DashSpec.Modeling.Parse.Syntax.ParseTree * UnitGrammar.UnitEnvelope) option =
         try
@@ -236,38 +354,24 @@ module UnitImport =
             None
 
     let private importKindOfModuleKind (kind: DashSpec.Modeling.Parse.Syntax.DashSpecModuleKind) : ImportKind option =
+        ensureBuiltinUnitsRegistered ()
         match kind with
-        | DashSpec.Modeling.Parse.Syntax.DashSpecModuleKind.Defaults -> Some ImportKind.Defaults
-        | DashSpec.Modeling.Parse.Syntax.DashSpecModuleKind.Texts -> Some ImportKind.Texts
-        | DashSpec.Modeling.Parse.Syntax.DashSpecModuleKind.Runtime -> Some ImportKind.Runtimes
-        | DashSpec.Modeling.Parse.Syntax.DashSpecModuleKind.Layout -> Some ImportKind.Layouts
-        | DashSpec.Modeling.Parse.Syntax.DashSpecModuleKind.Diagram -> Some ImportKind.Diagrams
-        | DashSpec.Modeling.Parse.Syntax.DashSpecModuleKind.Presentation -> Some ImportKind.Presentations
-        | DashSpec.Modeling.Parse.Syntax.DashSpecModuleKind.Tooltip -> Some ImportKind.Tooltips
-        | DashSpec.Modeling.Parse.Syntax.DashSpecModuleKind.Types -> Some ImportKind.Types
         | DashSpec.Modeling.Parse.Syntax.DashSpecModuleKind.Flow _ -> Some ImportKind.Flows
-        | DashSpec.Modeling.Parse.Syntax.DashSpecModuleKind.Palette -> Some ImportKind.Palettes
-        | DashSpec.Modeling.Parse.Syntax.DashSpecModuleKind.Transform -> Some ImportKind.Transforms
         | DashSpec.Modeling.Parse.Syntax.DashSpecModuleKind.Section -> Some ImportKind.Tabs
-        | DashSpec.Modeling.Parse.Syntax.DashSpecModuleKind.Registry -> Some ImportKind.Registries
-        | DashSpec.Modeling.Parse.Syntax.DashSpecModuleKind.Template -> Some ImportKind.Templates
-        | DashSpec.Modeling.Parse.Syntax.DashSpecModuleKind.Hotkeys -> Some ImportKind.Hotkeys
-        | DashSpec.Modeling.Parse.Syntax.DashSpecModuleKind.Documentation -> Some ImportKind.Documentations
-        | DashSpec.Modeling.Parse.Syntax.DashSpecModuleKind.Custom kw ->
+        | _ ->
+            let kw = DashSpec.Modeling.Parse.Syntax.DashSpecModuleKind.toKeyword kind
             UnitProjector.tryResolve kw |> Option.bind (fun d -> d.ImportKind)
-        | _ -> None
 
     let private roleOfModuleKind (kind: DashSpec.Modeling.Parse.Syntax.DashSpecModuleKind) : UnitCompileRole =
+        ensureBuiltinUnitsRegistered ()
         match kind with
-        | DashSpec.Modeling.Parse.Syntax.DashSpecModuleKind.Diagram
         | DashSpec.Modeling.Parse.Syntax.DashSpecModuleKind.Flow _
-        | DashSpec.Modeling.Parse.Syntax.DashSpecModuleKind.Section
-        | DashSpec.Modeling.Parse.Syntax.DashSpecModuleKind.Documentation -> UnitCompileRole.Consumer
-        | DashSpec.Modeling.Parse.Syntax.DashSpecModuleKind.Custom kw ->
+        | DashSpec.Modeling.Parse.Syntax.DashSpecModuleKind.Section -> UnitCompileRole.Consumer
+        | _ ->
+            let kw = DashSpec.Modeling.Parse.Syntax.DashSpecModuleKind.toKeyword kind
             UnitProjector.tryResolve kw
             |> Option.map (fun d -> d.Role)
-            |> Option.defaultValue UnitCompileRole.Consumer
-        | _ -> UnitCompileRole.Declaration
+            |> Option.defaultValue UnitCompileRole.Declaration
 
     let private registerEnvelopeWithQualifier
         (path: string)
@@ -288,45 +392,58 @@ module UnitImport =
 
         state.RegisterUnitDocsFromTree(Some path, tree)
 
+        ensureBuiltinUnitsRegistered ()
+
+        let projectViaDescriptor () =
+            let kw = DashSpec.Modeling.Parse.Syntax.DashSpecModuleKind.toKeyword env.Kind
+            match UnitProjector.tryResolve kw with
+            | Some d ->
+                d.Project
+                    { Text = text
+                      Envelope = env
+                      SpecDirectory = Path.GetDirectoryName path |> Option.ofObj }
+            | None ->
+                raise (DashSpecUnitHeaderException($"'{path}': module kind '{kw}' not recognized."))
+
         match env.Kind with
         | DashSpec.Modeling.Parse.Syntax.DashSpecModuleKind.Defaults ->
-            let doc = DashSpec.Modeling.Parse.Defaults.DefaultsModuleParser.parseEnvelope env
+            let doc = projectViaDescriptor () :?> DashSpec.Modeling.Parse.Defaults.DefaultsDocument
             state.RegisterDefaults(doc.Id, doc)
         | DashSpec.Modeling.Parse.Syntax.DashSpecModuleKind.Texts ->
-            let doc = DashSpec.Modeling.Parse.Texts.TextsModuleParser.parseEnvelope env
+            let doc = projectViaDescriptor () :?> DashSpec.Modeling.Parse.Texts.TextsDocument
             state.RegisterTexts doc
         | DashSpec.Modeling.Parse.Syntax.DashSpecModuleKind.Runtime ->
-            let doc = DashSpec.Modeling.Parse.Runtime.RuntimeModuleParser.parseEnvelope env
+            let doc = projectViaDescriptor () :?> DashSpec.Modeling.Parse.Runtime.RuntimeDocument
             state.RegisterRuntime(doc.Id, path, doc)
         | DashSpec.Modeling.Parse.Syntax.DashSpecModuleKind.Layout ->
-            let board = LayoutModuleParser.parseEnvelope env
+            let board = projectViaDescriptor () :?> LayoutBoardDefinition
             if board.ModuleScope = Some LayoutScope.Card then
                 withQualifier env.Id (fun k -> state.RegisterCardLayoutBoard(k, board))
             else
                 assignLayoutBoard board moduleKind state
         | DashSpec.Modeling.Parse.Syntax.DashSpecModuleKind.Diagram ->
-            let id, fragment = UnitFragmentResolver.foldDiagramModuleWithId text
+            let id, fragment = projectViaDescriptor () :?> (string * UnitFragment)
             let resolved = resolveDiagramFragmentPresets path fragment state
             withQualifier id (fun k -> state.RegisterDiagram(k, resolved))
         | DashSpec.Modeling.Parse.Syntax.DashSpecModuleKind.Presentation ->
-            let doc = PresentationModuleParser.parseEnvelope env
+            let doc = projectViaDescriptor () :?> PresentationModuleDocument
             doc.Local
             |> Option.defaultWith (fun () -> raise (DashSpecParseException("@presentation module requires at least one property.")))
             |> fun block -> withQualifier doc.Id (fun k -> state.RegisterChartChromePreset(k, block))
         | DashSpec.Modeling.Parse.Syntax.DashSpecModuleKind.Tooltip ->
-            let def = TooltipModuleParser.parseEnvelope env
+            let def = projectViaDescriptor () :?> TooltipDefinition
             withQualifier def.Id (fun k -> state.RegisterTooltip(k, def))
         | DashSpec.Modeling.Parse.Syntax.DashSpecModuleKind.Types ->
-            for def in TypeModuleParser.parseTypesModule text do
+            for def in projectViaDescriptor () :?> System.Collections.Generic.IReadOnlyList<DashSpec.Modeling.Core.RowTypeDef> do
                 state.RegisterRowType def
         | DashSpec.Modeling.Parse.Syntax.DashSpecModuleKind.Flow _ ->
-            registerDashflowText path text state
+            registerDataFlowText path text state
         | DashSpec.Modeling.Parse.Syntax.DashSpecModuleKind.Palette ->
-            let palette = Palette.PaletteModuleParser.parseEnvelope env
+            let palette = projectViaDescriptor () :?> Palette.PaletteDocument
             withQualifier palette.Id (fun k -> state.RegisterPalette(k, palette))
         | DashSpec.Modeling.Parse.Syntax.DashSpecModuleKind.Transform ->
             try
-                let block = Transform.TransformModuleParser.parseEnvelope env
+                let block = projectViaDescriptor () :?> Transform.SeriesTransformBlock
                 withQualifier env.Id (fun k -> state.RegisterSeriesTransformPreset(k, block))
             with _ ->
                 let decl = DashSpec.Modeling.Parse.DataFlow.TransformDeclarationParser.parseDeclaration text
@@ -334,24 +451,16 @@ module UnitImport =
         | DashSpec.Modeling.Parse.Syntax.DashSpecModuleKind.Section ->
             withQualifier env.Id (fun k -> state.RegisterTabModule(k, path))
         | DashSpec.Modeling.Parse.Syntax.DashSpecModuleKind.Template ->
-            let tpl = DashSpec.Modeling.Parse.Template.TemplateModuleParser.parseEnvelope env
+            let tpl = projectViaDescriptor () :?> DashSpec.Modeling.Parse.TemplateDocument
             withQualifier tpl.Id (fun k -> state.RegisterTemplate(k, tpl))
         | DashSpec.Modeling.Parse.Syntax.DashSpecModuleKind.Hotkeys ->
-            let hk = DashSpec.Modeling.Parse.Hotkeys.HotkeysModuleParser.parseEnvelope env
+            let hk = projectViaDescriptor () :?> DashSpec.Modeling.Parse.Hotkeys.HotkeysDocument
             withQualifier hk.Id (fun k -> state.RegisterHotkeys(k, hk))
         | DashSpec.Modeling.Parse.Syntax.DashSpecModuleKind.Custom kw when String.Equals(kw, "commands", StringComparison.OrdinalIgnoreCase) ->
-            let map = DashSpec.Modeling.Parse.Toolbar.CommandAliasesParser.parseEnvelope env
+            let map = projectViaDescriptor () :?> System.Collections.Generic.IReadOnlyDictionary<string, string>
             state.RegisterCommandAliases map
-        | DashSpec.Modeling.Parse.Syntax.DashSpecModuleKind.Custom kw ->
-            match UnitProjector.tryResolve kw with
-            | Some d ->
-                d.Project
-                    { Text = text
-                      Envelope = env
-                      SpecDirectory = Path.GetDirectoryName path |> Option.ofObj }
-                |> ignore
-            | None ->
-                raise (DashSpecUnitHeaderException($"'{path}': module kind '{kw}' not recognized."))
+        | DashSpec.Modeling.Parse.Syntax.DashSpecModuleKind.Custom _ ->
+            projectViaDescriptor () |> ignore
         | _ -> ()
 
     let private registerEnvelope
@@ -388,7 +497,7 @@ module UnitImport =
             match importKind with
             | Some ImportKind.Types -> registerTypesFile path state
             | Some ImportKind.Flows ->
-                registerDashflowText path ("module flow __imported__\n" + text + "\nend flow") state
+                registerDataFlowText path ("module flow __imported__\n" + text + "\nend flow") state
             | _ ->
                 raise (DashSpecUnitHeaderException($"'{path}': module kind not recognized; expected 'module <kind> <id>'."))
 

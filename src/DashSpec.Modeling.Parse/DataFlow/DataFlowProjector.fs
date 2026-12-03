@@ -7,7 +7,7 @@ open DashSpec.Modeling.Parse
 open DashSpec.Modeling.Parse.Lexing
 open DashSpec.Modeling.Parse.Syntax
 
-module DashflowModuleParser =
+module DataFlowProjector =
 
     let private extractSourcePorts (ports: FlowPortsParser.ParsedPorts) : string * string * string option =
         if ports.Inputs.Length > 0 then
@@ -37,8 +37,8 @@ module DashflowModuleParser =
         | Union
 
     let private tryDefaultProducerPort
-        (sources: DashflowSourceDef[])
-        (transformers: DashflowTransformerDef[])
+        (sources: DataFlowSourceDef[])
+        (transformers: DataFlowTransformerDef[])
         (nodeId: string)
         =
         match sources |> Array.tryFind (fun s -> String.Equals(s.Id, nodeId, StringComparison.OrdinalIgnoreCase)) with
@@ -58,8 +58,8 @@ module DashflowModuleParser =
                     | _ -> None
 
     let private resolveProducerPort
-        (sources: DashflowSourceDef[])
-        (transformers: DashflowTransformerDef[])
+        (sources: DataFlowSourceDef[])
+        (transformers: DataFlowTransformerDef[])
         (nodeId: string)
         (port: string option)
         =
@@ -75,7 +75,7 @@ module DashflowModuleParser =
                     )
                 )
 
-    let private resolveConsumerPort (transformer: DashflowTransformerDef) (port: string option) =
+    let private resolveConsumerPort (transformer: DataFlowTransformerDef) (port: string option) =
         match port with
         | Some value -> value
         | None ->
@@ -111,7 +111,7 @@ module DashflowModuleParser =
                 raise (DashSpecParseException($"nested flow ports: node '{nodeId}' has no port '{portName}'."))
             | Some port -> port.Type
 
-    let private compositePortsFromWires (nested: DashflowNestedFlowDef) =
+    let private compositePortsFromWires (nested: DataFlowNestedFlowDef) =
         let inputs =
             nested.ExternalInputs
             |> Array.map (fun wire ->
@@ -141,7 +141,7 @@ module DashflowModuleParser =
             && String.Equals(edge.To.PortName, portName, StringComparison.OrdinalIgnoreCase))
 
     /// Composite <see cref="FlowPort.Name"/> must be unique; use <c>node.port</c> when the same inner port name appears on multiple boundary nodes.
-    let private assignBoundaryExternalNames (wires: DashflowCompositePortWire[]) =
+    let private assignBoundaryExternalNames (wires: DataFlowCompositePortWire[]) =
         let portNameCounts =
             wires
             |> Array.countBy (fun wire -> wire.InnerPortName.ToLowerInvariant())
@@ -162,7 +162,7 @@ module DashflowModuleParser =
     let private tryResolveBoundaryPortRef
         (flowId: string)
         (role: string)
-        (wires: DashflowCompositePortWire[])
+        (wires: DataFlowCompositePortWire[])
         (portRef: string)
         =
         match wires |> Array.tryFind (fun wire -> String.Equals(wire.ExternalName, portRef, StringComparison.OrdinalIgnoreCase)) with
@@ -197,7 +197,7 @@ module DashflowModuleParser =
                             $"ambiguous {role} port '{portRef}' on nested flow '{flowId}'; use [node.port] (e.g. [{matches.[0].InnerNodeId}.{portRef}])."
                         ))
 
-    let private resolveCompositeConsumerPort (nested: DashflowNestedFlowDef) (port: string option) =
+    let private resolveCompositeConsumerPort (nested: DataFlowNestedFlowDef) (port: string option) =
         match port with
         | Some value -> tryResolveBoundaryPortRef nested.Id "input" nested.ExternalInputs value
         | None ->
@@ -210,7 +210,7 @@ module DashflowModuleParser =
                     )
                 )
 
-    let private resolveCompositeProducerPort (nested: DashflowNestedFlowDef) (port: string option) =
+    let private resolveCompositeProducerPort (nested: DataFlowNestedFlowDef) (port: string option) =
         match port with
         | Some value -> tryResolveBoundaryPortRef nested.Id "output" nested.ExternalOutputs value
         | None ->
@@ -227,10 +227,10 @@ module DashflowModuleParser =
     let private deriveSubprocessBoundary
         (flowId: string)
         (innerGraph: FlowGraph)
-        (sources: DashflowSourceDef[])
-        (transformers: DashflowTransformerDef[])
+        (sources: DataFlowSourceDef[])
+        (transformers: DataFlowTransformerDef[])
         =
-        let inputWires = ResizeArray<DashflowCompositePortWire>()
+        let inputWires = ResizeArray<DataFlowCompositePortWire>()
 
         for transformer in transformers do
             if not (hasInnerIncoming innerGraph transformer.Id) then
@@ -244,7 +244,7 @@ module DashflowModuleParser =
                                   InnerNodeId = transformer.Id
                                   InnerPortName = inputPort.Name }
 
-        let outputWires = ResizeArray<DashflowCompositePortWire>()
+        let outputWires = ResizeArray<DataFlowCompositePortWire>()
 
         for source in sources do
             if not (hasInnerOutgoing innerGraph source.Id) then
@@ -277,16 +277,16 @@ module DashflowModuleParser =
         assignBoundaryExternalNames externalInputs, assignBoundaryExternalNames externalOutputs
 
     let private buildScopeGraph
-        (sources: DashflowSourceDef[])
-        (transformers: DashflowTransformerDef[])
-        (nestedFlows: DashflowNestedFlowDef[])
+        (sources: DataFlowSourceDef[])
+        (transformers: DataFlowTransformerDef[])
+        (nestedFlows: DataFlowNestedFlowDef[])
         (links: FlowLinkDef[])
         =
         let nodeList = ResizeArray<FlowNode>()
         let edges = ResizeArray<FlowEdge>()
 
         let nestedById =
-            let map = Dictionary<string, DashflowNestedFlowDef>(StringComparer.OrdinalIgnoreCase)
+            let map = Dictionary<string, DataFlowNestedFlowDef>(StringComparer.OrdinalIgnoreCase)
 
             for nested in nestedFlows do
                 map.[nested.Id] <- nested
@@ -415,7 +415,7 @@ module DashflowModuleParser =
     /// loaded batch). A Database step may never follow a Runtime one — neither inside
     /// one transformer's step sequence nor across a link between transformers.
     /// </summary>
-    let private checkStepLayering (transformers: DashflowTransformerDef[]) (links: FlowLinkDef[]) =
+    let private checkStepLayering (transformers: DataFlowTransformerDef[]) (links: FlowLinkDef[]) =
         let locality (pluginId: string) = TransformDeclarations.localityOf pluginId
 
         for transformer in transformers do
@@ -430,11 +430,11 @@ module DashflowModuleParser =
                             $"transformer '{transformer.Id}': '{step.PluginId}' is a database transform and must precede runtime transforms (to_zone, group, reduce…)."))
                 | _ -> ()
 
-        let hasDatabaseStep (transformer: DashflowTransformerDef) =
+        let hasDatabaseStep (transformer: DataFlowTransformerDef) =
             transformer.Steps
             |> Array.exists (fun step -> locality step.PluginId = "database")
 
-        let hasRuntimeStep (transformer: DashflowTransformerDef) =
+        let hasRuntimeStep (transformer: DataFlowTransformerDef) =
             transformer.Steps
             |> Array.exists (fun step -> locality step.PluginId = "runtime")
 
@@ -458,8 +458,8 @@ module DashflowModuleParser =
     /// composition, v1); provider bindings must resolve equal (Infer always
     /// matches; two Named must be equal ids) and time_zone strings must match
     /// exactly. The composite inherits the resolved provider and time_zone.</summary>
-    let private validateCompositeOrigins (sources: DashflowSourceDef[]) =
-        let byId = Dictionary<string, DashflowSourceDef>(StringComparer.OrdinalIgnoreCase)
+    let private validateCompositeOrigins (sources: DataFlowSourceDef[]) =
+        let byId = Dictionary<string, DataFlowSourceDef>(StringComparer.OrdinalIgnoreCase)
 
         for s in sources do
             byId.[s.Id] <- s
@@ -478,12 +478,12 @@ module DashflowModuleParser =
                         DashSpecParseException(
                             $"source '{compositeId}': composite constituent '{constituentId}' is itself composite — nested composition is not supported in v1."))
 
-        let providerOf (def: DashflowSourceDef) =
+        let providerOf (def: DataFlowSourceDef) =
             match def.Provider with
-            | DashflowProviderBinding.Infer -> None
-            | DashflowProviderBinding.Named id -> Some id
+            | DataFlowProviderBinding.Infer -> None
+            | DataFlowProviderBinding.Named id -> Some id
 
-        let patch (compositeId: string) (leftId: string) (rightId: string) (source: DashflowSourceDef) =
+        let patch (compositeId: string) (leftId: string) (rightId: string) (source: DataFlowSourceDef) =
             let left = resolveConstituent compositeId leftId
             let right = resolveConstituent compositeId rightId
 
@@ -493,8 +493,8 @@ module DashflowModuleParser =
                     raise (
                         DashSpecParseException(
                             $"source '{compositeId}': composite constituents '{leftId}' (provider '{lp}') and '{rightId}' (provider '{rp}') resolve to different providers — cross-db composition is not supported."))
-                | Some lp, _ | _, Some lp -> DashflowProviderBinding.Named lp
-                | None, None -> DashflowProviderBinding.Infer
+                | Some lp, _ | _, Some lp -> DataFlowProviderBinding.Named lp
+                | None, None -> DataFlowProviderBinding.Infer
 
             let mergedTimeZone =
                 if not (String.Equals(left.TimeZone, right.TimeZone, StringComparison.Ordinal)) then
@@ -520,9 +520,9 @@ module DashflowModuleParser =
 
     let private finishNestedFlow
         (flowId: string)
-        (sources: DashflowSourceDef[])
-        (transformers: DashflowTransformerDef[])
-        (nestedFlows: DashflowNestedFlowDef[])
+        (sources: DataFlowSourceDef[])
+        (transformers: DataFlowTransformerDef[])
+        (nestedFlows: DataFlowNestedFlowDef[])
         (links: FlowLinkDef[])
         (typeCatalog: TypeCatalog)
         =
@@ -547,7 +547,7 @@ module DashflowModuleParser =
     /// <summary>ADR-0127 §4: a ports-less transformer gets the default unary
     /// ports — input <c>rows</c> (or the incoming edge's explicit target port),
     /// output <c>rows</c> — with the output type left empty for inference to fill.</summary>
-    let private applyDefaultPorts (transformers: DashflowTransformerDef[]) (links: FlowLinkDef[]) =
+    let private applyDefaultPorts (transformers: DataFlowTransformerDef[]) (links: FlowLinkDef[]) =
         transformers
         |> Array.map (fun transformer ->
             if transformer.Inputs.Length > 0 || transformer.Outputs.Length > 0 then
@@ -571,9 +571,9 @@ module DashflowModuleParser =
     /// inferred names, and typecheck against the catalog extended with the
     /// synthesized types.</summary>
     let private inferAndCheck
-        (sources: DashflowSourceDef[])
-        (transformers: DashflowTransformerDef[])
-        (nestedFlows: DashflowNestedFlowDef[])
+        (sources: DataFlowSourceDef[])
+        (transformers: DataFlowTransformerDef[])
+        (nestedFlows: DataFlowNestedFlowDef[])
         (links: FlowLinkDef[])
         (typeCatalog: TypeCatalog)
         =
@@ -635,9 +635,9 @@ module DashflowModuleParser =
 
     let private finishModule
         (flowId: string)
-        (sources: DashflowSourceDef[])
-        (transformers: DashflowTransformerDef[])
-        (nestedFlows: DashflowNestedFlowDef[])
+        (sources: DataFlowSourceDef[])
+        (transformers: DataFlowTransformerDef[])
+        (nestedFlows: DataFlowNestedFlowDef[])
         (links: FlowLinkDef[])
         (typeCatalog: TypeCatalog)
         =
@@ -652,7 +652,7 @@ module DashflowModuleParser =
           NestedFlows = nestedFlows
           Links = links
           Graph = graph
-          InferredRowTypes = inferred |> List.toArray
+          InferredRowTypes = inferred |> List.map (RowTypeDef.withOrigin flowId None) |> List.toArray
           EmitViews = false
           Diagnostics = diagnostics |> List.toArray }
 
@@ -702,9 +702,9 @@ module DashflowModuleParser =
     let private projectSourceFromAst
         (sourceId: string)
         (block: BlockDeclarationSyntax)
-        (defaultProvider: DashflowProviderBinding option)
+        (defaultProvider: DataFlowProviderBinding option)
         (defaultTimeZone: string)
-        : DashflowSourceDef
+        : DataFlowSourceDef
         =
         let annotationRowType = block.TypeAnnotation
         let headerOrigin = block.Origin |> Option.map mapOriginSyntax
@@ -717,7 +717,7 @@ module DashflowModuleParser =
             | Some _ when block.Members.Length = 0 -> ()
             | _ -> raise (DashSpecParseException($"source '{sourceId}': expected '{{' after source header.", block.Span.Start))
 
-        let mutable providerBinding: DashflowProviderBinding option = defaultProvider
+        let mutable providerBinding: DataFlowProviderBinding option = defaultProvider
         let mutable from: SourceFrom option = None
         let mutable onKeys: string list = []
         let mutable leftKeys: string list = []
@@ -745,9 +745,9 @@ module DashflowModuleParser =
                 elif String.Equals(prop.Key, "provider", StringComparison.OrdinalIgnoreCase) then
                     let raw = prop.ValueText.Trim().Trim('"')
                     if String.Equals(raw, "infer", StringComparison.OrdinalIgnoreCase) then
-                        providerBinding <- Some DashflowProviderBinding.Infer
+                        providerBinding <- Some DataFlowProviderBinding.Infer
                     elif not (String.IsNullOrWhiteSpace raw) then
-                        providerBinding <- Some(DashflowProviderBinding.Named raw)
+                        providerBinding <- Some(DataFlowProviderBinding.Named raw)
                 elif String.Equals(prop.Key, "on", StringComparison.OrdinalIgnoreCase) then
                     onKeys <- readIdentListFromProperty sourceId prop
                 elif String.Equals(prop.Key, "left_key", StringComparison.OrdinalIgnoreCase) then
@@ -766,8 +766,8 @@ module DashflowModuleParser =
 
                     providerBinding <-
                         match providerSyntax with
-                        | ProviderBindingSyntax.Infer -> Some DashflowProviderBinding.Infer
-                        | ProviderBindingSyntax.Named id -> Some(DashflowProviderBinding.Named id)
+                        | ProviderBindingSyntax.Infer -> Some DataFlowProviderBinding.Infer
+                        | ProviderBindingSyntax.Named id -> Some(DataFlowProviderBinding.Named id)
                 | ClauseKind.UseClause(useKind, _) ->
                     if String.Equals(useKind, "connector", StringComparison.OrdinalIgnoreCase) then
                         raise (DashSpecParseException($"source '{sourceId}': use 'provider <id>', not 'connector' (connector is the runtime plugin; provider selects the manifest entry).", clause.Span.Start))
@@ -903,18 +903,18 @@ module DashflowModuleParser =
                 raise (DashSpecParseException($"source '{sourceId}' requires a ports block with an output port.", block.Span.Start))
 
             { Id = sourceId
-              Provider = match providerBinding with Some b -> b | None -> DashflowProviderBinding.Infer
+              Provider = match providerBinding with Some b -> b | None -> DataFlowProviderBinding.Infer
               Origin = originValue
               TimeZone = timeZone
               OutputPort = finalPort
               OutputRowType = finalRowType
               DefaultOutputPort = defaultOutputPort }
 
-    let private projectTransformerFromAst (transformerId: string) (block: BlockDeclarationSyntax) : DashflowTransformerDef =
-        let inputs = ResizeArray<DashflowInputDecl>()
+    let private projectTransformerFromAst (transformerId: string) (block: BlockDeclarationSyntax) : DataFlowTransformerDef =
+        let inputs = ResizeArray<DataFlowInputDecl>()
         let outputs = ResizeArray<string * string>()
-        let paramsDecls = ResizeArray<DashflowParamPortDef>()
-        let steps = ResizeArray<DashflowTransformStepDef>()
+        let paramsDecls = ResizeArray<DataFlowParamPortDef>()
+        let steps = ResizeArray<DataFlowTransformStepDef>()
         let mutable defaultInputPort = None
         let mutable defaultOutputPort = None
 
@@ -970,13 +970,13 @@ module DashflowModuleParser =
         (members: DashSpecAstNode[])
         (typeCatalog: TypeCatalog)
         (seenIds: HashSet<string>)
-        (initialProvider: DashflowProviderBinding option)
+        (initialProvider: DataFlowProviderBinding option)
         (initialTimeZone: string)
-        : DashflowSourceDef[] * DashflowTransformerDef[] * DashflowNestedFlowDef[] * FlowLinkDef[]
+        : DataFlowSourceDef[] * DataFlowTransformerDef[] * DataFlowNestedFlowDef[] * FlowLinkDef[]
         =
-        let sources = ResizeArray<DashflowSourceDef>()
-        let transformers = ResizeArray<DashflowTransformerDef>()
-        let nestedFlows = ResizeArray<DashflowNestedFlowDef>()
+        let sources = ResizeArray<DataFlowSourceDef>()
+        let transformers = ResizeArray<DataFlowTransformerDef>()
+        let nestedFlows = ResizeArray<DataFlowNestedFlowDef>()
         let links = ResizeArray<FlowLinkDef>()
         let mutable scopeProvider = initialProvider
         let mutable scopeTimeZone = initialTimeZone
@@ -985,9 +985,9 @@ module DashflowModuleParser =
             let v = rawVal.Trim().Trim('"')
             if String.Equals(key, "provider", StringComparison.OrdinalIgnoreCase) then
                 if String.Equals(v, "infer", StringComparison.OrdinalIgnoreCase) then
-                    scopeProvider <- Some DashflowProviderBinding.Infer
+                    scopeProvider <- Some DataFlowProviderBinding.Infer
                 elif not (String.IsNullOrWhiteSpace v) then
-                    scopeProvider <- Some(DashflowProviderBinding.Named v)
+                    scopeProvider <- Some(DataFlowProviderBinding.Named v)
             elif String.Equals(key, "time_zone", StringComparison.OrdinalIgnoreCase) then
                 let tz = v.ToLowerInvariant()
                 if tz <> "utc" && tz <> "local" then
@@ -1031,8 +1031,8 @@ module DashflowModuleParser =
                 | ClauseKind.UseProviderClause p ->
                     scopeProvider <-
                         match p with
-                        | ProviderBindingSyntax.Infer -> Some DashflowProviderBinding.Infer
-                        | ProviderBindingSyntax.Named id -> Some(DashflowProviderBinding.Named id)
+                        | ProviderBindingSyntax.Infer -> Some DataFlowProviderBinding.Infer
+                        | ProviderBindingSyntax.Named id -> Some(DataFlowProviderBinding.Named id)
                 | _ ->
                     let lineText = clause.Tokens |> Array.map (fun t -> t.Text) |> String.concat " "
                     raise (DashSpecParseException($"Unexpected clause '{lineText}' in flow scope.", clause.Span.Start))
@@ -1050,10 +1050,10 @@ module DashflowModuleParser =
     let parseModuleWithDefaults
         (text: string)
         (typeCatalog: TypeCatalog)
-        (defaultProvider: DashflowProviderBinding option)
+        (defaultProvider: DataFlowProviderBinding option)
         (defaultTimeZone: string)
         =
-        if String.IsNullOrWhiteSpace text then invalidArg "text" "Dashflow text is required."
+        if String.IsNullOrWhiteSpace text then invalidArg "text" "DataFlow text is required."
 
         let tree = DashSpecSurfaceSyntax.parse text
         let env = UnitGrammar.unwrap (DashSpecModuleKind.Flow false) tree.Root

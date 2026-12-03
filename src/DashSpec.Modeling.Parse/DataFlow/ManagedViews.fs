@@ -49,10 +49,10 @@ module ManagedViews =
         Convert.ToHexString(hash).[0..11].ToLowerInvariant()
 
     /// All transformer paths from a source to terminal nodes (each terminal = one view).
-    let private chainsFrom (module': DashflowModule) (sourceId: string) =
-        let chains = ResizeArray<DashflowTransformerDef list>()
+    let private chainsFrom (module': DataFlowModule) (sourceId: string) =
+        let chains = ResizeArray<DataFlowTransformerDef list>()
 
-        let rec walk (nodeId: string) (path: DashflowTransformerDef list) =
+        let rec walk (nodeId: string) (path: DataFlowTransformerDef list) =
             let next =
                 module'.Links
                 |> Array.filter (fun link -> String.Equals(link.FromNode, nodeId, StringComparison.OrdinalIgnoreCase))
@@ -71,7 +71,7 @@ module ManagedViews =
         walk sourceId []
         List.ofSeq chains
 
-    let private columnList (source: DashflowSourceDef) (catalog: TypeCatalog) =
+    let private columnList (source: DataFlowSourceDef) (catalog: TypeCatalog) =
         match TypeCatalog.tryGet catalog source.OutputRowType with
         | None -> "*"
         | Some def ->
@@ -84,7 +84,7 @@ module ManagedViews =
 
     /// ADR-0126 §2: composite join select list — every column rides a side-qualified
     /// expression over the l/r aliases; the composite row type is the schema contract.
-    let private compositeColumnList (module': DashflowModule) (source: DashflowSourceDef) (catalog: TypeCatalog) =
+    let private compositeColumnList (module': DataFlowModule) (source: DataFlowSourceDef) (catalog: TypeCatalog) =
         let compositeDef =
             match TypeCatalog.tryGet catalog source.OutputRowType with
             | Some def -> def
@@ -133,14 +133,14 @@ module ManagedViews =
                 field.Name)
         |> fun parts -> String.Join(", ", parts)
 
-    let private isBound (port: DashflowParamPortDef) =
+    let private isBound (port: DataFlowParamPortDef) =
         match port.ColumnBinding with
         | Some value -> not (String.IsNullOrWhiteSpace value)
         | None -> false
 
     /// iTVF parameters + the WHERE fragment they produce (ADR-0120 binding, ADR-0125 §3).
     /// daterange ports expand into a half-open [from, to) pair — the shape the reader pushes.
-    let private parametersOf (bound: DashflowParamPortDef list) =
+    let private parametersOf (bound: DataFlowParamPortDef list) =
         let mutable parameters = []
         let mutable predicates = []
 
@@ -167,7 +167,7 @@ module ManagedViews =
 
     /// The chain's terminal row type — the inferred (ADR-0127) or declared output
     /// of the last transformer; the source type for raw chains.
-    let private chainRowType (source: DashflowSourceDef) (chain: DashflowTransformerDef list) =
+    let private chainRowType (source: DataFlowSourceDef) (chain: DataFlowTransformerDef list) =
         match chain with
         | [] -> if String.IsNullOrWhiteSpace source.OutputRowType then None else Some source.OutputRowType
         | _ ->
@@ -179,14 +179,14 @@ module ManagedViews =
                 let (_, rowType) = terminal.Outputs[0]
                 if String.IsNullOrWhiteSpace rowType then None else Some rowType
 
-    let private stepParam (step: DashflowTransformStepDef) (key: string) =
+    let private stepParam (step: DataFlowTransformStepDef) (key: string) =
         step.Parameters
         |> Array.tryFind (fun p -> String.Equals(p.Key, key, StringComparison.OrdinalIgnoreCase))
         |> Option.map (fun p -> p.Value.Trim())
 
     /// The summarize step's SQL aggregate — the GroupByStepSpec contract:
     /// COUNT(*) for count (no value column), <c>AGG(value)</c> otherwise.
-    let private summarizeAggregate (step: DashflowTransformStepDef) =
+    let private summarizeAggregate (step: DataFlowTransformStepDef) =
         let agg = stepParam step "agg" |> Option.defaultValue "count"
 
         if agg = "count" then
@@ -201,9 +201,9 @@ module ManagedViews =
     /// cannot carry ORDER BY); unknown database transforms return None — the chain
     /// stays on the reader's graph path. The WHERE rides the innermost SELECT.
     let private selectFor
-        (module': DashflowModule)
-        (source: DashflowSourceDef)
-        (chain: DashflowTransformerDef list)
+        (module': DataFlowModule)
+        (source: DataFlowSourceDef)
+        (chain: DataFlowTransformerDef list)
         (from: string)
         (catalog: TypeCatalog)
         (whereClause: string option)
@@ -247,7 +247,7 @@ module ManagedViews =
     /// are loud — neither a flat VIEW nor an iTVF can carry a runtime filter.
     /// Composite row types (ADR-0127) synthesized at parse time ride the module —
     /// the emitter resolves them like any declared type (SSOT: the module).
-    let emit (module': DashflowModule) (catalog: TypeCatalog) : ManagedViewEntry list =
+    let emit (module': DataFlowModule) (catalog: TypeCatalog) : ManagedViewEntry list =
         if not module'.EmitViews then
             []
         else

@@ -273,7 +273,7 @@ default_severity = warning
 end registry
 """
 
-        let reg = DashSpec.Modeling.Parse.RegistryModuleParser.parse src
+        let reg = DashSpec.Modeling.Parse.UnitProjector.projectAs<DashSpec.Modeling.Parse.RegistryDocument> DashSpecModuleKind.Registry src None
         Assert.Equal("custom_rules", reg.Id)
         Assert.Equal(Some "Demo.Registries", reg.Namespace)
         Assert.Equal("warning", reg.Properties.["default_severity"])
@@ -281,3 +281,62 @@ end registry
         Assert.Equal(2, reg.Rows.Count)
         Assert.Equal("custom.rule1", reg.Rows.[0].["checker"])
         Assert.Equal("error", reg.Rows.[0].["severity"])
+
+    [<Fact>]
+    let ``Inductive Operator.Composite composes flow arrows, range dots, and empty grid cells from OperatorAtom`` () =
+        let src =
+            """
+module flow op_composite_flow
+date_range = -7d..today
+a [out] -> [in] b
+b --> c
+end flow
+"""
+        let tree = DashSpecSurfaceSyntax.parse src
+        let links =
+            DashSpecAst.descendants tree.Root
+            |> Seq.choose (function
+                | DashSpecAstNode.FlowLinkDeclaration l -> Some l
+                | _ -> None)
+            |> Seq.toArray
+
+        Assert.Equal(2, links.Length)
+        Assert.Equal(
+            DashSpec.Modeling.Parse.Lexing.Operator.Composite(
+                DashSpec.Modeling.Parse.Lexing.Operator.Atom DashSpec.Modeling.Parse.Lexing.OperatorAtom.Minus,
+                DashSpec.Modeling.Parse.Lexing.Operator.Atom DashSpec.Modeling.Parse.Lexing.OperatorAtom.Greater),
+            links.[0].Operator)
+        Assert.Equal(
+            DashSpec.Modeling.Parse.Lexing.Operator.Composite(
+                DashSpec.Modeling.Parse.Lexing.Operator.Atom DashSpec.Modeling.Parse.Lexing.OperatorAtom.Minus,
+                DashSpec.Modeling.Parse.Lexing.Operator.Composite(
+                    DashSpec.Modeling.Parse.Lexing.Operator.Atom DashSpec.Modeling.Parse.Lexing.OperatorAtom.Minus,
+                    DashSpec.Modeling.Parse.Lexing.Operator.Atom DashSpec.Modeling.Parse.Lexing.OperatorAtom.Greater)),
+            links.[1].Operator)
+
+        let prop =
+            DashSpecAst.descendants tree.Root
+            |> Seq.choose (function
+                | DashSpecAstNode.PropertyAssignment p -> Some p
+                | _ -> None)
+            |> Seq.head
+
+        Assert.Equal(
+            DashSpec.Modeling.Parse.Lexing.Operator.Atom DashSpec.Modeling.Parse.Lexing.OperatorAtom.Eq,
+            prop.Operator)
+        let dotDotTok =
+            prop.ValueTokens
+            |> Array.find (fun t -> t.LexKind = DashSpec.Modeling.Parse.Lexing.TokenKind.DotDot)
+        Assert.Equal(
+            Some(
+                DashSpec.Modeling.Parse.Lexing.Operator.Composite(
+                    DashSpec.Modeling.Parse.Lexing.Operator.Atom DashSpec.Modeling.Parse.Lexing.OperatorAtom.Dot,
+                    DashSpec.Modeling.Parse.Lexing.Operator.Atom DashSpec.Modeling.Parse.Lexing.OperatorAtom.Dot)),
+            dotDotTok.Operator)
+
+        Assert.NotEmpty(DashSpec.Modeling.Core.SubgrammarRegistry.operators)
+        Assert.NotEmpty(DashSpec.Modeling.Core.SubgrammarRegistry.subgrammars)
+        Assert.True(DashSpec.Modeling.Core.SubgrammarRegistry.isScopeForSubgrammar "flow_grammar" "flow")
+        Assert.True(DashSpec.Modeling.Core.SubgrammarRegistry.isScopeForSubgrammar "grid_grammar" "wide")
+        Assert.True(DashSpec.Modeling.Core.SubgrammarRegistry.isScopeForSubgrammar "port_grammar" "ports")
+        Assert.True(DashSpec.Modeling.Core.SubgrammarRegistry.isScopeForSubgrammar "type_field_grammar" "type")

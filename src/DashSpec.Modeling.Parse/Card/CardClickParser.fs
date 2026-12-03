@@ -6,8 +6,27 @@ open DashSpec.Modeling.Core
 open DashSpec.Modeling.Parse
 open DashSpec.Modeling.Parse.Lexing
 open DashSpec.Modeling.Parse.Phrase
+open DashSpec.Modeling.Parse.Syntax
 
 module CardClickParser =
+
+    let private parseDrillTarget (cardId: string) (raw: string) : DrillTarget =
+        let path = DotSyntax.parse raw
+        match path with
+        | DotSyntax.Ident slot when not (String.IsNullOrWhiteSpace slot) ->
+            { Path = path
+              SlotId = slot
+              PayloadId = None }
+        | DotSyntax.Member(DotSyntax.Ident slot, payload)
+            when not (String.IsNullOrWhiteSpace slot) && not (String.IsNullOrWhiteSpace payload) ->
+            { Path = path
+              SlotId = slot
+              PayloadId = Some payload }
+        | _ ->
+            raise (
+                DashSpecInvalidValueException(
+                    DashSpecRules.formatMessage("rule.InvalidValueLiteral.drill_target", cardId, raw),
+                    propertyName = "drill"))
 
     let private validateKnownHandler (cardId: string) (handlerId: string) (parseOptions: DashSpecParseOptions) =
         if parseOptions.KnownActionHandlers.Count = 0 && parseOptions.KnownInteractionHandlers.Count = 0 then ()
@@ -100,21 +119,12 @@ module CardClickParser =
 
     let private parseDrillTableFromCellEffect (reader: TokenReader) (cardId: string) =
         if not (reader.TryKeyword "table") then
-            raise (DashSpecParseException($"Card '{cardId}': drill requires 'table <slot>' or legacy 'table from cell'."))
+            raise (DashSpecMissingMemberException("table", $"Card '{cardId}': drill requires 'table <slot>'."))
 
-        // ADR-0107: `drill table <slot>` names the target slot (the click source lives in
-        // the handler header); legacy `drill table from cell` stays valid (slot = "").
-        let targetSlot =
-            if reader.TryKeyword "from" then
-                let source = reader.ReadIdent()
-                if not (String.Equals(source, "cell", StringComparison.OrdinalIgnoreCase)) then
-                    raise (DashSpecParseException($"Card '{cardId}': drill table source must be 'cell'; got '{source}'."))
-                ""
-            else
-                let slot = reader.ReadIdent()
-                if String.IsNullOrWhiteSpace slot then
-                    raise (DashSpecParseException($"Card '{cardId}': drill table requires a slot ref or legacy 'from cell'."))
-                slot.Trim()
+        let rawSlot = AccessorGrammar.readDotted reader
+        if String.IsNullOrWhiteSpace rawSlot then
+            raise (DashSpecMissingMemberException("slot", $"Card '{cardId}': drill table requires a slot ref."))
+        let targetSlot = parseDrillTarget cardId (rawSlot.Trim())
 
         let binds = ResizeArray<string * string>()
         reader.SkipNewlines()
@@ -122,7 +132,7 @@ module CardClickParser =
             binds.Add(parseSetBinding reader cardId)
             reader.SkipNewlines()
         if binds.Count = 0 then
-            raise (DashSpecParseException($"Card '{cardId}': drill table requires at least one 'set <filter> from x|y|value'."))
+            raise (DashSpecMissingMemberException("set", $"Card '{cardId}': drill table requires at least one 'set <filter> from x|y|value'."))
         DrillTableFromCell(binds :> IReadOnlyList<_>, targetSlot)
 
     // --- Sourced clicks (ADR-0107): the `on click` table form, via Construct (ADR-0106) ---
@@ -131,21 +141,40 @@ module CardClickParser =
         if not (field.Equals("x", StringComparison.OrdinalIgnoreCase)
                 || field.Equals("y", StringComparison.OrdinalIgnoreCase)
                 || field.Equals("value", StringComparison.OrdinalIgnoreCase)) then
-            raise (DashSpecParseException($"Card '{cardId}': click table set field must be x, y, or value; got '{field}' in '{raw}'."))
+            raise (
+                DashSpecInvalidValueException(
+                    DashSpecRules.formatMessage("rule.InvalidValueLiteral.click_set_field", cardId, field, raw),
+                    propertyName = "set"))
 
-    /// One `set` cell — `filter=x|y|value` pairs: `activity_hour=x, app_name=y`.
+    /// One `set` cell — `filter=x|y|value` pairs: `activity_hour=x, app_name=y`, tokenized via <see cref="DashSpecLexer"/>.
     let private parseSetCellBinds (cardId: string) (raw: string) : ResizeArray<string * string> =
         let binds = ResizeArray<string * string>()
+        let tokens =
+            DashSpecLexer.tokenize raw
+            |> Seq.filter (fun t -> t.Kind <> TokenKind.Newline && t.Kind <> TokenKind.Eof)
+            |> Seq.toArray
 
-        for pair in raw.Split(',') do
-            let parts = pair.Split('=')
-            if parts.Length <> 2 || String.IsNullOrWhiteSpace parts.[0] then
-                raise (DashSpecParseException($"Card '{cardId}': click table set cell expects 'filter=x|y|value' pairs; got '{pair.Trim()}' in '{raw}'."))
-
-            let filterName = parts.[0].Trim()
-            let field = parts.[1].Trim().ToLowerInvariant()
-            validateFieldWord cardId raw field
-            binds.Add((filterName, field))
+        let mutable i = 0
+        while i < tokens.Length do
+            let start = i
+            while i < tokens.Length && tokens.[i].Kind <> TokenKind.Comma do
+                i <- i + 1
+            let group = tokens.[start .. i - 1]
+            match group with
+            | [| { Kind = TokenKind.Ident; Value = filterName }
+                 { Kind = TokenKind.Eq }
+                 { Kind = TokenKind.Ident; Value = fieldRaw } |] ->
+                let field = fieldRaw.Trim().ToLowerInvariant()
+                validateFieldWord cardId raw field
+                binds.Add((filterName.Trim(), field))
+            | _ ->
+                let fragment = group |> Array.map (fun t -> t.Value) |> String.concat ""
+                raise (
+                    DashSpecInvalidValueException(
+                        DashSpecRules.formatMessage("rule.InvalidValueLiteral.click_set_cell", cardId, fragment, raw),
+                        propertyName = "set"))
+            if i < tokens.Length && tokens.[i].Kind = TokenKind.Comma then
+                i <- i + 1
 
         binds
 
@@ -161,14 +190,21 @@ module CardClickParser =
         let validateSource (source: string) =
             if knownSources.Count > 0 && not (knownSources.Contains source) then
                 let declaredList = String.Join(", ", knownSources)
-                raise (DashSpecParseException($"Card '{cardId}': unknown click source '{source}' (declared: {declaredList})."))
+                raise (
+                    DashSpecUnknownPropertyException(
+                        source,
+                        DashSpecRules.formatMessage("rule.UnknownPropertyOrColumn.click_source", cardId, source, declaredList)))
             source
 
         let cellsToHandler (m: Map<string, string>) : CardClickHandler =
             let source =
                 match Construct.tryCell m "source" with
                 | Some s -> validateSource (s.Trim())
-                | None -> raise (DashSpecParseException($"Card '{cardId}': click table row requires a 'source' cell."))
+                | None ->
+                    raise (
+                        DashSpecMissingMemberException(
+                            "source",
+                            DashSpecRules.formatMessage("rule.MissingRequiredMember.click_source", cardId)))
 
             let binds =
                 match Construct.tryCell m "set" with
@@ -180,9 +216,13 @@ module CardClickParser =
             match Construct.tryCell m "drill" with
             | Some slot ->
                 if binds.Count = 0 then
-                    raise (DashSpecParseException($"Card '{cardId}': click table row '{source}' with a drill cell requires a 'set' cell (filter=x|y|value pairs)."))
+                    raise (
+                        DashSpecMissingMemberException(
+                            "set",
+                            DashSpecRules.formatMessage("rule.MissingRequiredMember.click_drill_set", cardId, source)))
 
-                effects.Add(DrillTableFromCell(binds :> IReadOnlyList<_>, slot.Trim()))
+                let targetSlot = parseDrillTarget cardId (slot.Trim())
+                effects.Add(DrillTableFromCell(binds :> IReadOnlyList<_>, targetSlot))
             | None ->
                 for filterName, field in binds do
                     effects.Add(SetFilterFromField(filterName, field))

@@ -6,7 +6,7 @@ open DashSpec.Modeling.Parse
 open DashSpec.Modeling.Parse.Lexing
 open DashSpec.Modeling.Parse.Syntax
 
-module TypeModuleParser =
+module TypeProjector =
 
     let private parsePrimitive (reader: TokenReader) =
         let name = reader.ReadIdent()
@@ -174,17 +174,18 @@ module TypeModuleParser =
     /// Project RowTypeDef[] from a parsed syntax tree (`DashSpecAstNode`), raising
     /// `DashSpecParseException` on any malformed member, missing `end type`, or empty type block.
     let projectTypesFromAst (root: DashSpecAstNode) : RowTypeDef[] =
-        let containerMembers =
+        let unitId, unitNs, containerMembers =
             match root with
             | DashSpecAstNode.CompilationUnit cu ->
                 let hasModule =
                     cu.Members
                     |> Array.exists (function DashSpecAstNode.ModuleDeclaration _ -> true | _ -> false)
                 if hasModule then
-                    (UnitGrammar.unwrap DashSpecModuleKind.Types root).Body
+                    let env = UnitGrammar.unwrap DashSpecModuleKind.Types root
+                    env.Id, env.Namespace, env.Body
                 else
-                    cu.Members
-            | _ -> DashSpecAst.members root
+                    "default", None, cu.Members
+            | _ -> "default", None, DashSpecAst.members root
 
         let defs = ResizeArray<RowTypeDef>()
 
@@ -274,7 +275,7 @@ module TypeModuleParser =
                     if fields.Count = 0 then
                         raise (DashSpecParseException($"type '{typeName}' must declare at least one field.", block.Span.Start))
 
-                    defs.Add { Name = typeName; Fields = fields.ToArray() }
+                    defs.Add({ Name = typeName; Fields = fields.ToArray() } |> RowTypeDef.withOrigin unitId unitNs)
                 | _ ->
                     let headerText = block.Tokens |> Array.map (fun t -> t.Text) |> String.concat " "
                     raise (DashSpecParseException($"Unexpected block '{headerText}' in types module.", block.Span.Start))

@@ -97,7 +97,7 @@ module CardParser =
             elif reader.TryKeyword "layout" then
                 if chromeBoard.Value.IsSome then
                     raise (DashSpecParseException($"Card '{cardId}': duplicate filters layout block."))
-                chromeBoard.Value <- Some(LayoutModuleParser.parseBoard reader)
+                chromeBoard.Value <- Some(LayoutProjector.parseBoard reader)
             elif reader.TryKeyword "apply" then
                 reader.Expect TokenKind.Eq
                 let mode = reader.ReadIdent()
@@ -321,7 +321,7 @@ module CardParser =
             reader.SkipNewlines()
             if BlockSyntax.isBlockEnd reader "layout" None then ()
             elif reader.TryKeyword "place" then
-                placement <- Some(LayoutModuleParser.parsePlacement reader)
+                placement <- Some(LayoutProjector.parsePlacement reader)
                 reader.SkipNewlines()
             elif reader.TryKeyword "use" then
                 if reader.RawKind = TokenKind.Eq then reader.Advance()
@@ -329,7 +329,7 @@ module CardParser =
                 board <- Some(resolveCardLayoutPreset cardId presetId includes)
                 reader.SkipNewlines()
             else
-                board <- Some(LayoutModuleParser.parseBoardRows reader (Some "layout") None)
+                board <- Some(LayoutProjector.parseBoardRows reader (Some "layout") None)
                 reader.SkipNewlines()
         BlockSyntax.expectBlockEnd reader "layout" None
         placement, board
@@ -603,7 +603,7 @@ module CardParser =
             reader.SkipNewlines()
 
         let onPlace () =
-            placement.Value <- Some(LayoutModuleParser.parsePlacement reader)
+            placement.Value <- Some(LayoutProjector.parsePlacement reader)
             reader.SkipNewlines()
 
         let onLayout () =
@@ -637,7 +637,7 @@ module CardParser =
             let tooltipId = reader.ReadIdent()
             if String.IsNullOrWhiteSpace tooltipId then
                 raise (DashSpecParseException($"Card '{id}': inline tooltip requires an id."))
-            inlineTooltips.[tooltipId] <- TooltipModuleParser.parseInline reader tooltipId
+            inlineTooltips.[tooltipId] <- TooltipProjector.parseInline reader tooltipId
             reader.SkipNewlines()
 
         let onTransform () =
@@ -839,7 +839,7 @@ module CardParser =
         // all" check lives in that phase (ReportScopeDataFlowApplicator).
         let scopeFlowAvailable =
             includes
-            |> Option.bind (fun state -> state.DashflowModule)
+            |> Option.bind (fun state -> state.DataFlowModule)
             |> Option.isSome
 
         if dataSource.Value.IsNone
@@ -874,43 +874,38 @@ module CardParser =
 
         for effect in allClickEffects do
             match effect.TryGetDrillTarget with
-            | Some target when not (String.IsNullOrWhiteSpace target) ->
-                let parts = target.Split('.')
-                let slotPart = parts.[0].Trim()
+            | Some target ->
+                let slotPart = target.SlotId
                 if not (diagramSlotsFinal.ContainsKey slotPart) then
                     raise (
-                        DashSpecParseException(
-                            $"Card '{id}': drill table target slot '{target}' is not declared by this card (diagram ref {slotPart} <name>).")
-                    )
-                elif parts.Length > 2 then
-                    raise (
-                        DashSpecParseException($"Card '{id}': drill target '{target}' must be '<slot>' or '<slot>.<payload>'.")
-                    )
-                elif parts.Length = 2 then
-                    let payloadPart = parts.[1].Trim()
-                    let payloads = diagramSlotsFinal.[slotPart].Payloads
-                    if payloads.Count = 0 then
+                        DashSpecUnresolvedReferenceException(
+                            target.Text,
+                            DashSpecRules.formatMessage("rule.UnresolvedImportOrReference.drill_slot", id, target.Text, slotPart)))
+                else
+                    match target.PayloadId with
+                    | Some payloadPart ->
+                        let payloads = diagramSlotsFinal.[slotPart].Payloads
+                        if payloads.Count = 0 then
+                            raise (
+                                DashSpecScopeMismatchException(
+                                    DashSpecRules.formatMessage("rule.ScopeMismatch.drill_slot_no_payloads", id, target.Text, payloadPart, slotPart)))
+                        elif
+                            not (
+                                payloads
+                                |> Seq.exists (fun p -> String.Equals(p.Name, payloadPart, StringComparison.OrdinalIgnoreCase))
+                            )
+                        then
+                            let declared = String.Join(", ", payloads |> Seq.map (fun p -> p.Name))
+                            raise (
+                                DashSpecUnresolvedReferenceException(
+                                    target.Text,
+                                    DashSpecRules.formatMessage("rule.UnresolvedImportOrReference.drill_payload", id, target.Text, declared)))
+                    | None when diagramSlotsFinal.[slotPart].Payloads.Count > 0 ->
                         raise (
-                            DashSpecParseException(
-                                $"Card '{id}': drill target '{target}' names payload '{payloadPart}' but slot '{slotPart}' has no payloads.")
-                        )
-                    elif
-                        not (
-                            payloads
-                            |> Seq.exists (fun p -> String.Equals(p.Name, payloadPart, StringComparison.OrdinalIgnoreCase))
-                        )
-                    then
-                        let declared = String.Join(", ", payloads |> Seq.map (fun p -> p.Name))
-                        raise (
-                            DashSpecParseException(
-                                $"Card '{id}': drill target '{target}' names an unknown payload (declared: {declared}).")
-                        )
-                elif diagramSlotsFinal.[slotPart].Payloads.Count > 0 then
-                    raise (
-                        DashSpecParseException(
-                            $"Card '{id}': drill target '{slotPart}' is a switch slot — address a payload: '{slotPart}.<payload>'.")
-                    )
-            | _ -> ()
+                            DashSpecScopeMismatchException(
+                                DashSpecRules.formatMessage("rule.ScopeMismatch.drill_switch_slot", id, slotPart)))
+                    | None -> ()
+            | None -> ()
 
         { Id = id
           Title = title.Value

@@ -3,7 +3,7 @@ namespace DashSpec.Modeling.Parse.DataFlow
 open System
 
 /// <summary>Resolve dashflow path from card input back to source (ADR-0078).</summary>
-module DashflowPathResolver =
+module DataFlowPathResolver =
 
     type CardInputRef =
         { Alias: string
@@ -11,13 +11,13 @@ module DashflowPathResolver =
           PortName: string }
 
     type ResolvedPath =
-        { Source: DashflowSourceDef
-          Transformers: DashflowTransformerDef list }
+        { Source: DataFlowSourceDef
+          Transformers: DataFlowTransformerDef list }
 
     let private portMatches (expected: string) (actual: string) =
         String.Equals(expected, actual, StringComparison.OrdinalIgnoreCase)
 
-    let private resolveUpstreamPort (flow: DashflowModule) (inbound: FlowLinkDef) =
+    let private resolveUpstreamPort (flow: DataFlowModule) (inbound: FlowLinkDef) =
         match inbound.FromPort with
         | Some port when not (String.IsNullOrWhiteSpace port) -> port
         | _ ->
@@ -36,7 +36,7 @@ module DashflowPathResolver =
                 | Some t -> defaultArg t.DefaultOutputPort ""
                 | None -> ""
 
-    let rec private walk (flow: DashflowModule) (nodeId: string) (portName: string) (transformers: DashflowTransformerDef list) =
+    let rec private walk (flow: DataFlowModule) (nodeId: string) (portName: string) (transformers: DataFlowTransformerDef list) =
         let source =
             flow.Sources
             |> Seq.tryFind (fun s -> String.Equals(s.Id, nodeId, StringComparison.OrdinalIgnoreCase))
@@ -56,7 +56,7 @@ module DashflowPathResolver =
                 flow.Transformers
                 |> Seq.tryFind (fun t -> String.Equals(t.Id, nodeId, StringComparison.OrdinalIgnoreCase))
                 |> Option.defaultWith (fun () ->
-                    raise (InvalidOperationException($"Dashflow node '{nodeId}' was not found.")))
+                    raise (InvalidOperationException($"DataFlow node '{nodeId}' was not found.")))
 
             if not (transformer.Outputs |> Seq.exists (fun (name, _) -> portMatches name portName)) then
                 raise (InvalidOperationException($"Transformer '{nodeId}' has no output port '{portName}'."))
@@ -87,7 +87,7 @@ module DashflowPathResolver =
 
             walk flow inbound.FromNode (resolveUpstreamPort flow inbound) (transformer :: transformers)
 
-    let resolve (flow: DashflowModule) (input: CardInputRef) : ResolvedPath =
+    let resolve (flow: DataFlowModule) (input: CardInputRef) : ResolvedPath =
         try
             walk flow input.NodeId input.PortName []
         with

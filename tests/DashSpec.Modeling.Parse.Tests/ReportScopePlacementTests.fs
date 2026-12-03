@@ -79,7 +79,7 @@ end section placement_flow
 """
 
         try
-            let document = DocumentModuleParser.parseDocumentDefault specText (Some dir)
+            let document = DocumentProjector.parseDocumentDefault specText (Some dir)
             Assert.Contains("usage_date", document.DashboardFilters)
             let card = document.Cards.[0]
             Assert.Contains("app_name", card.LocalFilters)

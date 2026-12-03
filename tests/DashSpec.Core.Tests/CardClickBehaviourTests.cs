@@ -147,7 +147,7 @@ public class CardClickBehaviourTests
               end filter
               card peak as "Peak"
               on click
-              drill table from cell
+              drill table drill
               set usage_date from x
               set app_name from y
               end click
@@ -156,7 +156,11 @@ public class CardClickBehaviourTests
               y = value
               value = c
               end heatmap
-              data flow { fixture_src [rows] -> [rows] __diagram__ }
+              diagram ref drill cell_table
+              data flow
+              fixture_src [rows] -> [rows] __diagram__
+              fixture_src [rows] -> [rows] drill
+              end data flow
               end card
               end report
             end section
@@ -165,6 +169,7 @@ public class CardClickBehaviourTests
         var effect = doc.Cards[0].ClickBehaviour!.Value.Effects[0];
         Assert.Equal("DrillTableFromCell", CardClickEffectTestData.CaseName(effect));
         Assert.Equal(2, System.Linq.Enumerable.Count(System.Linq.Enumerable.Cast<object>((System.Collections.IEnumerable)CardClickEffectTestData.Fields(effect)[0]!)));
+        Assert.Equal("drill", effect.TryGetDrillTarget!.Value.SlotId);
     }
 
     [Fact]
@@ -264,7 +269,6 @@ public class CardClickBehaviourTests
             """);
 
         var targets = CardDrillSlotTargets.Resolve(doc.Cards[0]);
-        Assert.False(targets.LegacyAllSlots);
         Assert.True(targets.IsTarget("drill"));
         Assert.True(targets.IsTarget("app_drill"));
         Assert.False(targets.IsTarget("__diagram__"));
@@ -313,7 +317,6 @@ public class CardClickBehaviourTests
             """);
 
         var targets = CardDrillSlotTargets.Resolve(doc.Cards[0]);
-        Assert.False(targets.LegacyAllSlots);
         Assert.True(targets.IsTarget("drill"));
         Assert.False(targets.IsTarget("__diagram__"));
         // ADR-0113: both click sources fill the same switch slot.
@@ -324,7 +327,7 @@ public class CardClickBehaviourTests
     }
 
     [Fact]
-    public void CardDrillSlotTargets_legacy_drill_targets_all_slots()
+    public void CardDrillSlotTargets_block_drill_targets_named_slot()
     {
         var doc = DashSpecTestRowTypes.ParseDashboard("""
             module section t
@@ -351,7 +354,7 @@ public class CardClickBehaviourTests
               end filter
               card peak as "Peak"
               on click
-              drill table from cell
+              drill table drill
               set usage_date from x
               set app_name from y
               end click
@@ -360,16 +363,19 @@ public class CardClickBehaviourTests
               y = value
               value = c
               end heatmap
-              data flow { fixture_src [rows] -> [rows] __diagram__ }
+              diagram ref drill cell_table
+              data flow
+              fixture_src [rows] -> [rows] __diagram__
+              fixture_src [rows] -> [rows] drill
+              end data flow
               end card
               end report
             end section
             """);
 
         var targets = CardDrillSlotTargets.Resolve(doc.Cards[0]);
-        Assert.True(targets.LegacyAllSlots);
         Assert.True(targets.IsTarget("drill"));
-        Assert.True(targets.IsTarget("app_drill"));
+        Assert.False(targets.IsTarget("app_drill"));
         Assert.Equal("cell", targets.SourceOf("drill"));
     }
 
@@ -409,7 +415,7 @@ public class CardClickBehaviourTests
         var card = doc.Cards[0];
         var handler = Assert.Single(card.ClickHandlers);
         Assert.Equal("row", handler.Source);
-        Assert.Equal("users", handler.Effects[0].TryGetDrillTarget?.Value);
+        Assert.Equal("users", handler.Effects[0].TryGetDrillTarget?.Value.SlotId);
         var targets = CardDrillSlotTargets.Resolve(card);
         Assert.True(targets.IsTarget("users"));
         Assert.Equal("row", targets.SourceOf("users"));

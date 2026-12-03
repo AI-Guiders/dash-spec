@@ -134,6 +134,29 @@ module PropertySchemas =
 
     let cardsChrome = [ spec "fold" Scalar ]
 
+    let templateChrome =
+        [ spec "scroll" Scalar
+          spec "article_style" Scalar
+          spec "tree_width" Scalar
+          spec "toc_width" Scalar
+          spec "sidebar_width" Scalar
+          spec "breadcrumbs" Scalar
+          spec "search" Scalar
+          spec "toc" Scalar
+          spec "format_guide" Scalar
+          spec "expand_all" Scalar ]
+
+    let documentationPage =
+        [ spec "title" String
+          spec "symbols" Scalar
+          spec "role" Scalar
+          spec "locality" Scalar
+          spec "severity" Scalar
+          spec "kind" CommaList
+          spec "namespace" Scalar
+          spec "group_by" Scalar
+          spec "report" Scalar ]
+
     let legend =
         [ spec "min" String
           spec "max" String

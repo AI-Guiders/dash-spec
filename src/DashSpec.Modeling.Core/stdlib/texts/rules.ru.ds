@@ -33,3 +33,13 @@ language = "ru-RU"
 | rule.TypeMismatch.sort_column_missing     | Карточка '{0}': колонка сортировки '{1}' отсутствует в типе '{2}' (поля: {3}).                                                      |
 | rule.TypeMismatch.sort_segment_invalid    | Карточка '{0}': сегмент сортировки '{1}' не соответствует формату '<column> [ASC\|DESC]'.                                           |
 | rule.UnresolvedImportOrReference.row_type | Карточка '{0}': тип строки '{1}' не найден в каталоге документа — объявите его в типах или проверьте написание.                     |
+| rule.InvalidValueLiteral.drill_target     | Карточка '{0}': цель drill '{1}' должна быть '<slot>' или '<slot>.<payload>'.                                                       |
+| rule.UnresolvedImportOrReference.drill_slot | Карточка '{0}': целевой слот drill '{1}' не объявлен в карточке (diagram ref {2} <name>).                                         |
+| rule.ScopeMismatch.drill_slot_no_payloads | Карточка '{0}': цель drill '{1}' указывает payload '{2}', но у слота '{3}' нет payload.                                             |
+| rule.UnresolvedImportOrReference.drill_payload | Карточка '{0}': цель drill '{1}' указывает неизвестный payload (объявлены: {2}).                                               |
+| rule.ScopeMismatch.drill_switch_slot      | Карточка '{0}': цель drill '{1}' — переключаемый слот; укажите payload: '{1}.<payload>'.                                            |
+| rule.InvalidValueLiteral.click_set_field  | Карточка '{0}': поле set при клике должно быть x, y или value; получено '{1}' в '{2}'.                                              |
+| rule.InvalidValueLiteral.click_set_cell   | Карточка '{0}': ячейка set таблицы клика ожидает пары 'filter=x\|y\|value'; получено '{1}' в '{2}'.                                 |
+| rule.UnknownPropertyOrColumn.click_source | Карточка '{0}': неизвестный источник клика '{1}' (объявлены: {2}).                                                                  |
+| rule.MissingRequiredMember.click_source   | Карточка '{0}': строка таблицы клика требует ячейку 'source'.                                                                       |
+| rule.MissingRequiredMember.click_drill_set | Карточка '{0}': строка таблицы клика '{1}' с ячейкой drill требует ячейку 'set' (пары filter=x\|y\|value).                         |

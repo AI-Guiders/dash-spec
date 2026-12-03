@@ -14,6 +14,7 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <ProjectReference Include="..\DashSpec.Analyzers\DashSpec.Analyzers.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false" />
     <ProjectReference Include="..\DashSpec.Abstractions\DashSpec.Abstractions.csproj" />
     <ProjectReference Include="..\DashSpec.Modeling.Parse\DashSpec.Modeling.Parse.fsproj" />
     <ProjectReference Include="..\DashSpec.Execution.Runtime\DashSpec.Execution.Runtime.csproj" />
@@ -32,6 +33,9 @@
     <!-- Stdlib units ship inside the assembly (ADR-0017): the resolver reads them from
          the manifest (virtual stdlib:// paths) — no copy-to-output, no filesystem walks. -->
     <EmbeddedResource Include="stdlib\**\*.ds">
+      <LogicalName>stdlib/%(RecursiveDir)%(Filename)%(Extension)</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="stdlib\**\DashSpec.TypedRows.*.dll">
       <LogicalName>stdlib/%(RecursiveDir)%(Filename)%(Extension)</LogicalName>
     </EmbeddedResource>
   </ItemGroup>

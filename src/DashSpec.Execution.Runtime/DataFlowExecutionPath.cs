@@ -4,28 +4,28 @@ using DashSpec.Modeling.Parse.DataFlow;
 namespace DashSpec.Execution.Runtime;
 
 /// <summary>Resolved SQL source plus transformers from source to a card flow input (ADR-0078).</summary>
-public sealed record DashflowExecutionPath(
-    DashflowSourceDefinition Source,
-    IReadOnlyList<DashflowTransformerDefinition> Transformers)
+public sealed record DataFlowExecutionPath(
+    DataFlowSourceDefinition Source,
+    IReadOnlyList<DataFlowTransformerDefinition> Transformers)
 {
     /// <summary>
     /// Граф в обратную сторону (G⁻¹): шаги в обратном порядке, to_zone с обратным сдвигом.
     /// Данные идут по G от источника к диаграмме; выбор пользователя (клик по оси) идёт
     /// по G⁻¹ от диаграммы к источнику. Шаг без обратной операции делает инверсию невозможной.
     /// </summary>
-    public DashflowExecutionPath Invert()
+    public DataFlowExecutionPath Invert()
     {
-        var transformers = new List<DashflowTransformerDefinition>();
+        var transformers = new List<DataFlowTransformerDefinition>();
         for (var i = Transformers.Count - 1; i >= 0; i--)
         {
             var transformer = Transformers[i];
-            var steps = new List<DashflowTransformStepDefinition>();
+            var steps = new List<DataFlowTransformStepDefinition>();
             for (var s = transformer.Steps.Length - 1; s >= 0; s--)
             {
                 steps.Add(InvertStep(transformer.Steps[s]));
             }
 
-            transformers.Add(new DashflowTransformerDefinition(
+            transformers.Add(new DataFlowTransformerDefinition(
                 transformer.Id,
                 transformer.Inputs,
                 transformer.Outputs,
@@ -35,7 +35,7 @@ public sealed record DashflowExecutionPath(
                 steps.ToArray()));
         }
 
-        return new DashflowExecutionPath(Source, transformers);
+        return new DataFlowExecutionPath(Source, transformers);
     }
 
     /// <summary>Применить путь к времени суток: подписи оси и значения фильтров живут в этом кадре.</summary>
@@ -74,26 +74,26 @@ public sealed record DashflowExecutionPath(
         return value.AddMinutes(minutes);
     }
 
-    private static DashflowTransformStepDefinition InvertStep(DashflowTransformStepDefinition step)
+    private static DataFlowTransformStepDefinition InvertStep(DataFlowTransformStepDefinition step)
     {
         if (!step.PluginId.Equals(BuiltinScalarTransformIds.ToZone, StringComparison.OrdinalIgnoreCase))
         {
             throw new NotSupportedException(
-                $"Dashflow transform '{step.PluginId}' has no inverse; the graph cannot be applied backwards.");
+                $"DataFlow transform '{step.PluginId}' has no inverse; the graph cannot be applied backwards.");
         }
 
         var parameters = step.Parameters
             .Select(p => p.Key == "offset_minutes"
-                ? new DashflowTransformParameterDefinition(
+                ? new DataFlowTransformParameterDefinition(
                     p.Key,
                     (-int.Parse(p.Value, CultureInfo.InvariantCulture)).ToString(CultureInfo.InvariantCulture))
                 : p)
             .ToArray();
 
-        return new DashflowTransformStepDefinition(step.PluginId, parameters);
+        return new DataFlowTransformStepDefinition(step.PluginId, parameters);
     }
 
-    private static int ToZoneOffsetMinutes(DashflowTransformStepDefinition step)
+    private static int ToZoneOffsetMinutes(DataFlowTransformStepDefinition step)
     {
         foreach (var parameter in step.Parameters)
         {

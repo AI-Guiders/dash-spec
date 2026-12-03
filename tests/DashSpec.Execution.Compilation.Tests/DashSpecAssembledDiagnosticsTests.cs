@@ -221,7 +221,7 @@ public sealed class DashSpecAssembledDiagnosticsTests
             var batch = DashSpec.Abstractions.Data.TypedRowBatch.Create(
                 schema,
                 [[DashSpec.Abstractions.Data.DashValue.FromDecimal(231.89999389648438m), DashSpec.Abstractions.Data.DashValue.FromDecimal(31.700000762939453m)]]);
-            var rounded = DashSpec.Execution.Runtime.DashflowCardDataPipeline.ApplyTransforms(
+            var rounded = DashSpec.Execution.Runtime.DataFlowCardDataPipeline.ApplyTransforms(
                 compiled.Document,
                 compiled.Document.Cards.First(c => c.Id == "kpi_working_set"),
                 batch);
@@ -229,13 +229,22 @@ public sealed class DashSpecAssembledDiagnosticsTests
             Assert.Equal(31.7m, rounded[0].Get("ManagedHeapMb").AsDecimal());
 
             Assert.True(compiled.Document.ResolvedDocumentation.TryGetValue("kpi_working_set", out var kpiDoc));
-            Assert.Contains("Working Set", kpiDoc.Markdown);
+            Assert.Contains("Working Set", kpiDoc!.Markdown);
+            Assert.True(compiled.Document.ResolvedDocumentation.TryGetValue(
+                DashSpec.Modeling.Parse.Syntax.LanguageObjectRefModule.ofKindAndId(
+                    DashSpec.Modeling.Parse.Syntax.LanguageObjectKind.Card,
+                    "KPI_WORKING_SET"),
+                out var kpiByTypedRef));
+            Assert.Equal(kpiDoc.Target, kpiByTypedRef!.Target);
             Assert.True(compiled.Document.ResolvedDocumentation.TryGetValue("TelemetryQueryRow", out var rowDoc));
-            Assert.Contains("query_telemetry", rowDoc.Markdown);
+            Assert.Contains("query_telemetry", rowDoc!.Markdown);
+            var wsFromGraph = DashSpecDocGenerator.BuildWorkspaceCatalogFromResolvedDocs(compiled.Document.ResolvedDocumentation, "ru-RU");
+            Assert.NotEmpty(wsFromGraph.Sections);
 
             var stdlibCat = DashSpecDocGenerator.BuildStdlibCatalog("ru-RU");
             Assert.True(stdlibCat.SymbolIndex.TryGetValue("round", out var roundDoc));
             Assert.Contains("decimal", roundDoc.Markdown);
+            Assert.Contains("<p>", roundDoc.RenderedHtml);
             Assert.Equal("runtime", DashSpecDocGenerator.TryGetSymbolTag(roundDoc, "locality"));
             Assert.True(stdlibCat.SymbolIndex.TryGetValue("unit.flow", out var flowUnitDoc));
             Assert.Equal("consumer", DashSpecDocGenerator.TryGetSymbolTag(flowUnitDoc, "role"));

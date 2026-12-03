@@ -118,7 +118,7 @@ end table
         File.WriteAllText(Path.Combine(dir, "diag.ds"), diagramUnit)
         try
             try
-                DocumentModuleParser.parseDocumentDefault specText (Some dir) |> ignore
+                DocumentProjector.parseDocumentDefault specText (Some dir) |> ignore
                 "ok"
             with :? DashSpecParseException as ex ->
                 ex.Message
@@ -134,7 +134,7 @@ end table
         File.WriteAllText(Path.Combine(dir, "flow.ds"), flowText)
         File.WriteAllText(Path.Combine(dir, "diag.ds"), diagramUnit)
         try
-            DocumentModuleParser.parseDocumentDefault specText (Some dir)
+            DocumentProjector.parseDocumentDefault specText (Some dir)
         finally
             try
                 Directory.Delete(dir, true)

@@ -5,7 +5,7 @@ namespace DashSpec.Execution.Runtime;
 /// <summary>Apply <c>to_zone</c> on typed row batches (UTC DateTime/Time cells → fixed-offset civil).</summary>
 public static class ToZoneBatchTransform
 {
-    public static TypedRowBatch Apply(TypedRowBatch batch, IReadOnlyList<DashflowTransformParameterDefinition> parameters)
+    public static TypedRowBatch Apply(TypedRowBatch batch, IReadOnlyList<DataFlowTransformParameterDefinition> parameters)
     {
         ArgumentNullException.ThrowIfNull(batch);
         ArgumentNullException.ThrowIfNull(parameters);
@@ -76,7 +76,7 @@ public static class ToZoneBatchTransform
     }
 
     private static bool TryGetOffsetMinutes(
-        IReadOnlyList<DashflowTransformParameterDefinition> parameters,
+        IReadOnlyList<DataFlowTransformParameterDefinition> parameters,
         out int offsetMinutes)
     {
         offsetMinutes = 0;

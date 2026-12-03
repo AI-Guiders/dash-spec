@@ -77,31 +77,25 @@ module DashSpecSurfaceSyntax =
 
     let private isTypeParent (frame: MutableNode) =
         match frame.Payload with
-        | NodePayload.Block(DashSpecBlockOpener.Anonymous DashSpecBlockKeyword.Type, _, _)
-        | NodePayload.Block(DashSpecBlockOpener.Named(DashSpecBlockKeyword.Type, _), _, _) -> true
+        | NodePayload.Block(DashSpecBlockOpener.Anonymous kw, _, _)
+        | NodePayload.Block(DashSpecBlockOpener.Named(kw, _), _, _) ->
+            SubgrammarRegistry.isScopeForSubgrammar "type_field_grammar" (DashSpecBlockKeyword.toEndName kw)
         | _ -> false
 
     let private isPortsParent (frame: MutableNode) =
         match frame.Payload with
-        | NodePayload.Block(DashSpecBlockOpener.Anonymous DashSpecBlockKeyword.Ports, _, _)
-        | NodePayload.Block(DashSpecBlockOpener.Named(DashSpecBlockKeyword.Ports, _), _, _) -> true
+        | NodePayload.Block(DashSpecBlockOpener.Anonymous kw, _, _)
+        | NodePayload.Block(DashSpecBlockOpener.Named(kw, _), _, _) ->
+            SubgrammarRegistry.isScopeForSubgrammar "port_grammar" (DashSpecBlockKeyword.toEndName kw)
         | _ -> false
 
     let private isLayoutParent (frame: MutableNode) =
         match frame.Payload with
-        | NodePayload.Module(DashSpecModuleDirective.Module(DashSpecModuleKind.Layout, _)) -> true
+        | NodePayload.Module(DashSpecModuleDirective.Module(kind, _)) ->
+            SubgrammarRegistry.isScopeForSubgrammar "grid_grammar" (DashSpecModuleKind.toKeyword kind)
         | NodePayload.Block(DashSpecBlockOpener.Anonymous kw, _, _)
         | NodePayload.Block(DashSpecBlockOpener.Named(kw, _), _, _) ->
-            match kw with
-            | DashSpecBlockKeyword.Layout
-            | DashSpecBlockKeyword.VStack
-            | DashSpecBlockKeyword.HStack
-            | DashSpecBlockKeyword.Wide
-            | DashSpecBlockKeyword.Mid
-            | DashSpecBlockKeyword.Narrow
-            | DashSpecBlockKeyword.Group
-            | DashSpecBlockKeyword.Nest -> true
-            | _ -> false
+            SubgrammarRegistry.isScopeForSubgrammar "grid_grammar" (DashSpecBlockKeyword.toEndName kw)
         | _ -> false
 
     let private isLayoutSubBlock (kind: string) =
@@ -195,12 +189,7 @@ module DashSpecSurfaceSyntax =
                      && String.Equals(toks.[toks.Length - 2].Text, "as", StringComparison.OrdinalIgnoreCase) then
                     let innerToks = toks.[0 .. toks.Length - 3]
                     let innerText = innerToks |> Array.map (fun t -> t.Text) |> String.concat " "
-                    let rawTitle = toks.[toks.Length - 1].Text
-                    let title =
-                        if rawTitle.Length >= 2 && rawTitle.[0] = '"' && rawTitle.[rawTitle.Length - 1] = '"' then
-                            rawTitle.Substring(1, rawTitle.Length - 2)
-                        else
-                            rawTitle
+                    let title = toks.[toks.Length - 1].Value
                     PropertyValueSyntax.Aliased(parseAtom innerToks innerText, title)
                 elif toks.Length >= 2
                      && toks.[0].LexKind = TokenKind.LBracket
@@ -273,13 +262,7 @@ module DashSpecSurfaceSyntax =
                     let t = toks.[0]
                     match t.LexKind with
                     | TokenKind.String ->
-                        let raw = t.Text
-                        let s =
-                            if raw.Length >= 2 && raw.[0] = '"' && raw.[raw.Length - 1] = '"' then
-                                raw.Substring(1, raw.Length - 2)
-                            else
-                                raw
-                        PropertyValueSyntax.StringLiteral s
+                        PropertyValueSyntax.StringLiteral t.Value
                     | TokenKind.HexColor ->
                         match HexColorValue.tryParse t.Text with
                         | Result.Ok c -> PropertyValueSyntax.HexColor c
@@ -553,11 +536,15 @@ module DashSpecSurfaceSyntax =
                     None
                 else
                     let key = keyTokens |> Array.map (fun t -> t.Text) |> String.concat ""
-                    let valueText =
-                        valueTokens
-                        |> Array.map (fun t -> t.Text)
-                        |> String.concat " "
-                        |> fun s -> s.Replace(" / ", "/", StringComparison.Ordinal).Replace(" , ", ", ", StringComparison.Ordinal)
+                    let sb = System.Text.StringBuilder()
+                    for idx in 0 .. valueTokens.Length - 1 do
+                        let cur = valueTokens.[idx].Text
+                        if idx > 0 then
+                            let prev = valueTokens.[idx - 1].Text
+                            if cur <> "," && cur <> "/" && prev <> "/" then
+                                sb.Append(' ') |> ignore
+                        sb.Append(cur) |> ignore
+                    let valueText = sb.ToString()
                     Some(key, valueText, keyTokens, eqToken, valueTokens)
             else
                 None
@@ -956,13 +943,12 @@ module DashSpecSurfaceSyntax =
                 None
         | _ -> None
 
-    /// <summary>Table row (ADR-0130): `| a | b |` — one TableRow token, cells split on `|`.</summary>
+    /// <summary>Table row (ADR-0130): `| a | b |` — one TableRow token, cells extracted by lexer helper.</summary>
     let private tryParseTableRowLine (tokens: Token list) : string[] option =
         match tokens |> List.tryFind (fun t -> t.Kind = TokenKind.TableRow) with
         | None -> None
         | Some row ->
-            let cells =
-                row.Value.Split('|', StringSplitOptions.RemoveEmptyEntries ||| StringSplitOptions.TrimEntries)
+            let cells = DashSpecLexer.splitTableRowCells row.Value
 
             if cells.Length = 0 then None else Some cells
 
@@ -1013,9 +999,11 @@ module DashSpecSurfaceSyntax =
                       Settings = tryAttr "settings" }
             | Some DashSpecBlockKeyword.OnClick
             | Some DashSpecBlockKeyword.Click ->
+                let rawDrill = tryAttr "drill"
                 TableRowKind.Click
                     { Source = tryAttr "source" |> Option.defaultValue ""
-                      Drill = tryAttr "drill"
+                      DrillPath = rawDrill |> Option.map DotSyntax.parse
+                      Drill = rawDrill
                       Set = tryAttr "set" }
             | Some DashSpecBlockKeyword.When ->
                 TableRowKind.When
@@ -1487,8 +1475,10 @@ module DashSpecSurfaceSyntax =
                             if closeContainer && not closeOnBrace then
                                 continueParsing <- false
                         | BlockSurfaceLineClassifier.Blank -> ()
-                        | BlockSurfaceLineClassifier.BraceOpen
-                        | BlockSurfaceLineClassifier.BraceClose -> ()
+                        | BlockSurfaceLineClassifier.BraceOpen -> ()
+                        | BlockSurfaceLineClassifier.BraceClose when closesThisContainer -> ()
+                        | BlockSurfaceLineClassifier.BraceClose ->
+                            appendContentNode container id text allTokens line
                         | BlockSurfaceLineClassifier.BlockOpener _
                         | BlockSurfaceLineClassifier.Content ->
                             match tryParseImportLine line.Tokens with

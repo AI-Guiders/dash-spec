@@ -3,7 +3,7 @@ namespace DashSpec.Modeling.Core
 open System
 open System.Collections.Generic
 
-/// <summary>Unified document wiring IR (ADR-0091 / ADR-0092).</summary>
+/// <summary>Unified document wiring IR (ADR-0091 / ADR-0092 / ADR-0141).</summary>
 [<RequireQualifiedAccess>]
 type WiringNodeKind =
     | ModuleNode
@@ -15,12 +15,14 @@ type WiringNodeKind =
     | Page
     | Nest
     | Group
+    | RowType
 
 [<RequireQualifiedAccess>]
 type WiringEdgeKind =
     | Flow
     | Route
     | Event
+    | TypeBind
 
 type WiringNode =
     { Id: string
@@ -37,13 +39,18 @@ type WiringEdge =
 
 type WiringGraph =
     { Nodes: IReadOnlyDictionary<string, WiringNode>
-      Edges: WiringEdge[] }
+      Edges: WiringEdge[]
+      RowTypes: IReadOnlyDictionary<string, RowTypeOrigin> }
 
 module WiringGraph =
 
+    let private emptyRowTypes =
+        Dictionary<string, RowTypeOrigin>(StringComparer.OrdinalIgnoreCase) :> IReadOnlyDictionary<_, _>
+
     let empty =
         { Nodes = Map.empty :> IReadOnlyDictionary<_, _>
-          Edges = Array.empty }
+          Edges = Array.empty
+          RowTypes = emptyRowTypes }
 
     let private nodeKey (node: WiringNode) = node.Id
 
@@ -55,9 +62,17 @@ module WiringGraph =
             map.[node.Id] <- node
         map :> IReadOnlyDictionary<_, _>
 
-    let create (nodes: seq<WiringNode>) (edges: seq<WiringEdge>) =
+    let createWithRowTypes
+        (nodes: seq<WiringNode>)
+        (edges: seq<WiringEdge>)
+        (rowTypes: IReadOnlyDictionary<string, RowTypeOrigin>)
+        =
         { Nodes = mergeNodes nodes
-          Edges = edges |> Seq.toArray }
+          Edges = edges |> Seq.toArray
+          RowTypes = rowTypes }
+
+    let create (nodes: seq<WiringNode>) (edges: seq<WiringEdge>) =
+        createWithRowTypes nodes edges emptyRowTypes
 
     /// <summary>
     /// Slice the <see cref="WiringGraph"/> to the <paramref name="maxHops"/>-hop neighborhood around <paramref name="focusId"/>.
@@ -100,4 +115,4 @@ module WiringGraph =
                     graph.Edges
                     |> Array.filter (fun e -> visited.Contains e.From && visited.Contains e.To)
 
-                create nodes edges
+                createWithRowTypes nodes edges graph.RowTypes

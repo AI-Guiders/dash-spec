@@ -86,13 +86,13 @@ module ReportBodyParser =
             reader.ReadIdent() |> ignore
             raise (DashSpecParseException("Data provider belongs on dashflow source nodes (use provider <id> inside source { }), not on the report module."))
         elif reader.TryKeyword "layout" then
-            let grid = LayoutModuleParser.parseGrid reader
+            let grid = LayoutProjector.parseGrid reader
             if ctx.Mode = ReportCompileMode.Dashboard || ctx.Mode = ReportCompileMode.TabStandalone then
                 ctx.Layout <- grid
             reader.SkipNewlines()
             true
         elif reader.TryKeyword "type" then
-            let rowType = TypeModuleParser.parseTypeBlockAfterKeyword reader
+            let rowType = TypeProjector.parseTypeBlockAfterKeyword reader
             ctx.Includes.RegisterRowType rowType
             reader.SkipNewlines()
             true

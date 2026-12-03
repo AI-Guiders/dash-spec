@@ -103,7 +103,7 @@ end section card_interior_flow
 """
 
         try
-            let document = DocumentModuleParser.parseDocumentDefault specText (Some dir)
+            let document = DocumentProjector.parseDocumentDefault specText (Some dir)
             let card = document.Cards.[0]
             Assert.True(card.InteriorFlow.IsSome)
             Assert.Equal(6, FlowGraphSections.linksFor card.InteriorFlow.Value.Sections FlowGraphKind.Data |> Seq.length)

@@ -1,0 +1,88 @@
+module texts stdlib_surface_ru
+namespace DashSpec.Stdlib.Texts
+
+language = "ru-RU"
+
+| target                                        | label                                                                                                    |
+| portal.tree                                   | Разделы                                                                                                  |
+| portal.toc                                    | На странице                                                                                              |
+| portal.search_placeholder                     | Поиск по документации…                                                                                   |
+| portal.loading                                | Загрузка книги документации…                                                                             |
+| portal.col.id                                 | Символ                                                                                                   |
+| portal.col.signature                          | Сигнатура                                                                                                |
+| portal.col.description                        | Описание                                                                                                 |
+| admin.page.title                              | Настройки                                                                                                |
+| admin.page.subtitle                           | Настройки времени выполнения в WitDB. Начальные значения читаются из module host (host.ds).              |
+| admin.section.access.title                    | Доступ                                                                                                   |
+| admin.section.access.desc                     | Ключ доступа к API хоста                                                                                 |
+| admin.section.catalog.title                   | Каталог                                                                                                  |
+| admin.section.catalog.desc                    | Синхронизация Git-репозитория каталога отчётов                                                           |
+| admin.section.sync.title                      | Вебхук синхронизации                                                                                     |
+| admin.section.sync.desc                       | Входящий URL пуш-уведомлений и HMAC-секрет                                                               |
+| admin.section.presentation.title              | Представление                                                                                            |
+| admin.section.presentation.desc               | Часовой пояс, язык интерфейса и цветовая схема                                                           |
+| admin.section.monitoring.title                | Мониторинг и логи                                                                                        |
+| admin.section.monitoring.desc                 | Телеметрия самодиагностики, задержки запросов, память и логи хоста                                       |
+| admin.section.links.title                     | Ссылки                                                                                                   |
+| admin.section.links.desc                      | Внешние ссылки, объявленные в module host (host.ds)                                                      |
+| admin.section.export.title                    | Экспорт                                                                                                  |
+| admin.section.export.desc                     | Обезличенный снимок настроек из WitDB                                                                    |
+| admin.access.api_key                          | API-ключ                                                                                                 |
+| admin.access.secret_set_hint                  | (задан — оставьте пустым, чтобы сохранить текущий)                                                       |
+| admin.access.save                             | Сохранить доступ                                                                                         |
+| admin.catalog.enabled                         | Включено                                                                                                 |
+| admin.catalog.url                             | URL репозитория                                                                                          |
+| admin.catalog.branch                          | Ветка                                                                                                    |
+| admin.catalog.path                            | Путь к каталогу (catalog.ds в репозитории)                                                               |
+| admin.catalog.pull_interval                   | Интервал опроса (минуты)                                                                                 |
+| admin.catalog.username                        | Имя пользователя Git                                                                                     |
+| admin.catalog.password                        | Пароль / токен Git                                                                                       |
+| admin.catalog.sync_repo_slug                  | Фильтр репозитория для вебхука (необязательно)                                                           |
+| admin.catalog.sync_allow_unsigned             | Разрешить неподписанные вебхуки (только для стенда)                                                      |
+| admin.catalog.save                            | Сохранить каталог                                                                                        |
+| admin.catalog.sync_now                        | Синхронизировать сейчас                                                                                  |
+| admin.catalog.syncing                         | Синхронизация…                                                                                           |
+| admin.sync.hint                               | Укажите URL вебхука и общий секрет в настройках Git-сервера (FORGE_DASHSPEC_WEBHOOK_URL).                |
+| admin.sync.secret_label                       | Секрет:                                                                                                  |
+| admin.sync.secret_set                         | задан                                                                                                    |
+| admin.sync.secret_not_set                     | не задан                                                                                                 |
+| admin.sync.copy_now_hint                      | (скопируйте сейчас — повторно не отображается)                                                           |
+| admin.sync.generate                           | Сгенерировать секрет                                                                                     |
+| admin.presentation.timezone                   | Часовой пояс отображения (IANA, например Europe/Moscow)                                                  |
+| admin.presentation.timezone_hint              | Применяется после перезапуска хоста. Пусто = Europe/Moscow.                                              |
+| admin.presentation.language                   | Язык интерфейса                                                                                          |
+| admin.presentation.language_hint              | Применяется после перезапуска хоста. Пусто = ru-RU.                                                      |
+| admin.presentation.color_scheme               | Цветовая схема                                                                                           |
+| admin.presentation.color_scheme_hint          | Применяется после перезапуска хоста или обновления страницы.                                             |
+| admin.presentation.large_filter               | Длинные списки множественных фильтров (>80 элементов)                                                    |
+| admin.presentation.large_filter_scroll        | Прокрутка в фиксированной области (по умолчанию)                                                         |
+| admin.presentation.large_filter_expand        | Раскрывать вниз полностью                                                                                |
+| admin.presentation.large_filter_hint          | Применяется к фильтрам множественного выбора с большим числом значений.                                  |
+| admin.presentation.save                       | Сохранить представление                                                                                  |
+| admin.links.readonly_hint                     | Только чтение: внешние ссылки объявляются в module host (host.ds) блоками link, а не в WitDB.            |
+| admin.links.empty                             | В module host не объявлено внешних ссылок.                                                               |
+| admin.export.hint                             | Обезличенный снимок настроек из WitDB для резервного копирования и диагностики.                          |
+| admin.export.show                             | Показать экспорт                                                                                         |
+| admin.msg.access_saved                        | Настройки доступа сохранены.                                                                             |
+| admin.msg.catalog_saved                       | Настройки каталога сохранены.                                                                            |
+| admin.msg.presentation_saved                  | Настройки представления сохранены. Обновите страницу отчёта (F5) или перезапустите хост при смене языка. |
+| admin.msg.webhook_secret_saved                | Секрет вебхука сохранён в WitDB.                                                                         |
+| dashboard.cell_selection_empty                | Нет данных для выбранной ячейки                                                                          |
+| dashboard.catalog_picker_aria                 | Выбор отчёта                                                                                             |
+| dashboard.catalog_label                       | Отчёт                                                                                                    |
+| dashboard.filters_aria                        | Фильтры дашборда                                                                                         |
+| dashboard.apply                               | Применить                                                                                                |
+| dashboard.loading                             | Загрузка…                                                                                                |
+| dashboard.updating                            | обновление…                                                                                              |
+| dashboard.pages_aria                          | Страницы отчёта                                                                                          |
+| dashboard.tabs_aria                           | Вкладки дашборда                                                                                         |
+| dashboard.upload_ds                           | Загрузить .ds                                                                                            |
+| spec.dev_only                                 | Инспектор спецификации доступен только в режиме разработки.                                              |
+| spec.resolve_failed                           | Не удалось разрешить спецификацию                                                                        |
+| spec.refresh                                  | Обновить                                                                                                 |
+| spec.inspector_note                           | Результирующие свойства после слияния модулей и отчёта. Сохранение .ds обновляет дашборд автоматически.  |
+| spec.expand_params                            | Развернуть параметры                                                                                     |
+| spec.collapse_params                          | Свернуть параметры                                                                                       |
+| spec.col.param                                | Параметр                                                                                                 |
+| spec.col.value                                | Значение                                                                                                 |
+| spec.col.group                                | Группа                                                                                                   |

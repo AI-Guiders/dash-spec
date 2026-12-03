@@ -88,8 +88,20 @@ public sealed class HeadlessReportSessionContractTests
 
     private sealed class StubCompiler : IReportCompiler
     {
+        private readonly DashSpec.Execution.Compilation.ReportCompiler _inner = new();
+
         public ReportCompileResult Compile(string text, string? specDirectory) =>
             Compile(text, specDirectory, new DashSpecParseOptions());
+
+        public string? ReadRuntimePath(string text) => _inner.ReadRuntimePath(text);
+        public HostDocument ParseHost(string text, string? specDirectory = null) => _inner.ParseHost(text, specDirectory);
+        public HostDocument ParseHostFile(string path) => _inner.ParseHostFile(path);
+        public CatalogDocument ParseCatalog(string text) => _inner.ParseCatalog(text);
+        public CatalogDocument ParseCatalogFile(string path) => _inner.ParseCatalogFile(path);
+        public RuntimeDocument ParseRuntime(string text) => _inner.ParseRuntime(text);
+        public LayoutBoardDefinition ParseLayout(string text) => _inner.ParseLayout(text);
+        public string? TryDiscoverHostSpecPath(string directory, bool skipLocalConfig = false) => _inner.TryDiscoverHostSpecPath(directory, skipLocalConfig);
+        public string ReadEmbeddedUnit(string logicalPath) => _inner.ReadEmbeddedUnit(logicalPath);
 
         public ReportCompileResult Compile(string text, string? specDirectory, DashSpecParseOptions parseOptions)
         {

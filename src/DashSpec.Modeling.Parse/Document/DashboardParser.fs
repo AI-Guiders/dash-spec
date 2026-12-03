@@ -7,20 +7,20 @@ open DashSpec.Modeling.Parse.Lexing
 
 module rec DashboardParser =
 
-    let readRuntimePath (text: string) = DocumentModuleParser.readRuntimeManifest text
+    let readRuntimePath (text: string) = DocumentProjector.readRuntimeManifest text
 
     [<Obsolete("Use ReadRuntimePath. @config is a deprecated alias for @runtime.")>]
     let readConfigPath (text: string) = readRuntimePath text
 
-    let readDiagramLibraryPath (text: string) = DocumentModuleParser.readConfigurationValue text "diagramlibrary"
+    let readDiagramLibraryPath (text: string) = DocumentProjector.readConfigurationValue text "diagramlibrary"
 
     let readSqlDialect (text: string) =
-        match DocumentModuleParser.readConfigurationValue text "sqldialect" with
+        match DocumentProjector.readConfigurationValue text "sqldialect" with
         | Some dialect -> SqlDialectParser.parse dialect
         | None -> SqlDialect.TSql
 
     let readDashboardHeader (text: string) =
-        if not (DocumentModuleParser.isBlockModuleFormat text) then
+        if not (DocumentProjector.isBlockModuleFormat text) then
             raise (DashSpecParseException("ReadDashboardHeader requires block module format."))
         else
             readBlockDashboardHeader text

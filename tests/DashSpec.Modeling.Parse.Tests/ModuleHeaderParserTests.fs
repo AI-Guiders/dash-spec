@@ -171,7 +171,7 @@ end dashboard
                   "end section stk_demo" ]
                 |> String.concat "\n"
 
-            let doc = DocumentModuleParser.parseDocumentDefault spec (Some dir)
+            let doc = DocumentProjector.parseDocumentDefault spec (Some dir)
             let card = Assert.Single doc.Cards
             Assert.NotNull card.Diagram
             Assert.Equal("heatmap", card.Diagram.Kind)

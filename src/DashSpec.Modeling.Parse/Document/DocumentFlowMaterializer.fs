@@ -16,7 +16,7 @@ module DocumentFlowMaterializer =
         && not source.ProviderInfer
         && Option.forall String.IsNullOrWhiteSpace source.ProviderId
 
-    let private portRowType (flow: DashflowModule) (nodeId: string) (portName: string) =
+    let private portRowType (flow: DataFlowModule) (nodeId: string) (portName: string) =
         let source =
             flow.Sources
             |> Seq.tryFind (fun s -> String.Equals(s.Id, nodeId, StringComparison.OrdinalIgnoreCase))
@@ -32,9 +32,9 @@ module DocumentFlowMaterializer =
                 |> Seq.tryFind (fun (name, _) -> String.Equals(name, portName, StringComparison.OrdinalIgnoreCase))
                 |> Option.map (fun (_, rowType) -> rowType))
 
-    let private toDataSource (flow: DashflowModule) (source: DashflowSourceDef) (rowsType: string) =
-        let providerInfer = DashflowProviderBridge.isInfer source.Provider
-        let providerId = DashflowProviderBridge.tryNamedId source.Provider
+    let private toDataSource (flow: DataFlowModule) (source: DataFlowSourceDef) (rowsType: string) =
+        let providerInfer = DataFlowProviderBridge.isInfer source.Provider
+        let providerId = DataFlowProviderBridge.tryNamedId source.Provider
 
         match source.Origin with
         | SourceOrigin.Leaf(SourceFromKind.View, value, _) ->
@@ -92,13 +92,13 @@ module DocumentFlowMaterializer =
                     DashSpecFlowException(
                         $"flow source '{source.Id}' has a composite origin with no SQL material — sql-file/xlsx sides cannot compose server-side."))
 
-    let private toInputRef (input: CardFlowInput) : DashflowPathResolver.CardInputRef =
+    let private toInputRef (input: CardFlowInput) : DataFlowPathResolver.CardInputRef =
         { Alias = input.Alias
           NodeId = input.NodeId
           PortName = input.PortName }
 
-    let materializeDataSource (flow: DashflowModule) (input: CardFlowInput) =
-        let path = DashflowPathResolver.resolve flow (toInputRef input)
+    let materializeDataSource (flow: DataFlowModule) (input: CardFlowInput) =
+        let path = DataFlowPathResolver.resolve flow (toInputRef input)
         let rowType =
             portRowType flow input.NodeId input.PortName
             |> Option.defaultValue path.Source.OutputRowType
@@ -114,7 +114,7 @@ module DocumentFlowMaterializer =
     /// terminal, or the chain is an iTVF → the graph path, as before.</summary>
     let private materializeManaged
         (catalog: TypeCatalog)
-        (flow: DashflowModule)
+        (flow: DataFlowModule)
         (input: CardFlowInput)
         =
         if not flow.EmitViews then
@@ -127,7 +127,7 @@ module DocumentFlowMaterializer =
                 let rowType =
                     match entry.RowType with
                     | Some rt when not (String.IsNullOrWhiteSpace rt) -> rt
-                    | _ -> (DashflowPathResolver.resolve flow (toInputRef input)).Source.OutputRowType
+                    | _ -> (DataFlowPathResolver.resolve flow (toInputRef input)).Source.OutputRowType
 
                 Some
                     { Kind = DataSourceKind.View
@@ -140,7 +140,7 @@ module DocumentFlowMaterializer =
                       ProviderId = None }
             | _ -> None
 
-    let private materializeSlot (catalog: TypeCatalog) (flow: DashflowModule) (slot: CardDiagramSlot) =
+    let private materializeSlot (catalog: TypeCatalog) (flow: DataFlowModule) (slot: CardDiagramSlot) =
         match slot.FlowInput with
         | None -> slot
         | Some input when not (isFlowPlaceholder slot.DataSource) -> slot
@@ -151,7 +151,7 @@ module DocumentFlowMaterializer =
                 | None -> materializeDataSource flow input
             slot |> fun s -> { s with DataSource = dataSource }
 
-    let private materializeCard (catalog: TypeCatalog) (flow: DashflowModule) (card: CardDefinition) =
+    let private materializeCard (catalog: TypeCatalog) (flow: DataFlowModule) (card: CardDefinition) =
         let slots =
             if card.DiagramSlots.Count = 0 then
                 card.DiagramSlots
@@ -197,7 +197,7 @@ module DocumentFlowMaterializer =
     /// read the physical views by their deterministic names, computed from the same
     /// AST the DDL emitter uses (no on-disk manifest to go stale).</summary>
     let materialize (document: DashboardDocument) =
-        match document.Dashflow with
+        match document.DataFlow with
         | None -> document
         | Some flow ->
             // the card's type contract: author + inferred row types through the ONE

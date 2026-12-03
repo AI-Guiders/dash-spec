@@ -4,7 +4,7 @@ open Xunit
 open DashSpec.Modeling.Core
 open DashSpec.Modeling.Parse.Types
 
-module TypeModuleParserTests =
+module TypeProjectorTests =
 
     [<Fact>]
     let ``parse type block with optional fields`` () =
@@ -16,7 +16,7 @@ type StakeholderKpiRow
 end type
 """
 
-        let defs = TypeModuleParser.parseTypesModule text
+        let defs = TypeProjector.parseTypesModule text
         Assert.Equal(1, defs.Length)
         Assert.Equal("StakeholderKpiRow", defs.[0].Name)
         Assert.Equal(2, defs.[0].Fields.Length)
@@ -42,7 +42,7 @@ type Date
 end type
 """
 
-        let defs = TypeModuleParser.parseTypesModule text
+        let defs = TypeProjector.parseTypesModule text
         Assert.Equal(3, defs.Length)
 
         let usage =
@@ -85,7 +85,7 @@ end type
         Assert.False(typeFields.[1].Optional)
         Assert.Equal("name", typeFields.[1].FieldName)
 
-        let projected = TypeModuleParser.tryProjectTypesFromAst tree.Root
+        let projected = TypeProjector.tryProjectTypesFromAst tree.Root
         Assert.True(projected.IsSome)
         Assert.Single(projected.Value) |> ignore
         Assert.Equal("ModelRow", projected.Value.[0].Name)
@@ -129,7 +129,7 @@ type PropertyAndFieldRow
 end type
 """
 
-        let defs = TypeModuleParser.parseTypesModule text
+        let defs = TypeProjector.parseTypesModule text
         Assert.Equal(2, defs.Length)
 
         for def in defs do

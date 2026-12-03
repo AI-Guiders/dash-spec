@@ -24,7 +24,7 @@ module CompositeSql =
 
     /// <summary>The FROM-body of a composite side: the constituent must exist and
     /// be a composable leaf (ADR-0126 §1).</summary>
-    let private sideOf (source: DashflowSourceDef) (module': DashflowModule) (sideName: string) (constituentId: string) =
+    let private sideOf (source: DataFlowSourceDef) (module': DataFlowModule) (sideName: string) (constituentId: string) =
         let constituent =
             module'.Sources
             |> Array.tryFind (fun s -> String.Equals(s.Id, constituentId, StringComparison.OrdinalIgnoreCase))
@@ -48,7 +48,7 @@ module CompositeSql =
                     DashSpecFlowException(
                         $"composite source '{source.Id}': {sideName} side references unknown or non-leaf source '{constituentId}' — compose view/sql-query leaves only."))
 
-    let private sidesOf (source: DashflowSourceDef) (module': DashflowModule) =
+    let private sidesOf (source: DataFlowSourceDef) (module': DataFlowModule) =
         match source.Origin with
         | SourceOrigin.InnerJoin(left, right, _) -> (sideOf source module' "left" left, sideOf source module' "right" right)
         | SourceOrigin.LeftJoin(left, right, _) -> (sideOf source module' "left" left, sideOf source module' "right" right)
@@ -57,7 +57,7 @@ module CompositeSql =
         | SourceOrigin.UnionAll(left, right) -> (sideOf source module' "left" left, sideOf source module' "right" right)
         | SourceOrigin.Leaf _ -> ("", "")
 
-    let private conditionOf (source: DashflowSourceDef) (cond: JoinCondition) =
+    let private conditionOf (source: DataFlowSourceDef) (cond: JoinCondition) =
         if not cond.On.IsEmpty then
             cond.On |> List.map (fun key -> $"l.{key} = r.{key}") |> String.concat "\n  AND "
         elif not cond.LeftKey.IsEmpty && not cond.RightKey.IsEmpty then
@@ -79,7 +79,7 @@ module CompositeSql =
     /// material (an xlsx / sql-file leaf) — callers skip it. <paramref name="unionColumns"/>
     /// is the canonical projection (fields of the union row type, ADR-0126 §1) —
     /// a managed union never rides SELECT *.</summary>
-    let fromClause (module': DashflowModule) (source: DashflowSourceDef) (unionColumns: string option) : string option =
+    let fromClause (module': DataFlowModule) (source: DataFlowSourceDef) (unionColumns: string option) : string option =
         match source.Origin with
         | SourceOrigin.Leaf(kind, value, _) -> leafFrom kind value
         | SourceOrigin.InnerJoin(_, _, cond)
@@ -104,7 +104,7 @@ module CompositeSql =
     /// <summary>The reader-side query body for a composite source: a plain SELECT
     /// over the composed FROM, ready to ride the legacy card datasource (Sql/Query
     /// carrier). Leaf sources return None — they materialize as before.</summary>
-    let selectBody (module': DashflowModule) (source: DashflowSourceDef) : string option =
+    let selectBody (module': DataFlowModule) (source: DataFlowSourceDef) : string option =
         match source.Origin with
         | SourceOrigin.Leaf _ -> None
         | _ ->

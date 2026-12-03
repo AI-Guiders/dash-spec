@@ -181,7 +181,7 @@ public sealed partial class DashSpecAssembledCorpus(
 
             try
             {
-                foreach (var def in DashSpec.Modeling.Parse.Types.TypeModuleParser.parseTypesModule(pair.Value))
+                foreach (var def in DashSpec.Modeling.Parse.Types.TypeProjector.parseTypesModule(pair.Value))
                 {
                     defs.TryAdd(def.Name, def);
                 }

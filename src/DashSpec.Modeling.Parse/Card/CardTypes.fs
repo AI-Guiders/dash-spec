@@ -6,6 +6,7 @@ open DashSpec.Modeling.Parse.Diagram
 open DashSpec.Modeling.Parse.Filter
 open DashSpec.Modeling.Parse.Layout
 open DashSpec.Modeling.Parse.Presentation
+open DashSpec.Modeling.Parse.Syntax
 open DashSpec.Modeling.Parse.Tooltip
 open DashSpec.Modeling.Parse.Transform
 
@@ -28,11 +29,20 @@ type ShowSource =
     | Tooltip = 0
     | Cell = 1
 
+/// <summary>Structured target of a drill effect (<c>&lt;slot&gt;</c> or <c>&lt;slot&gt;.&lt;payload&gt;</c>), built directly from <see cref="DotSyntax"/>.</summary>
+type DrillTarget =
+    { Path: DotSyntax
+      SlotId: string
+      PayloadId: string option }
+
+    member this.Text = this.Path.Text
+    override this.ToString() = this.Path.Text
+
 type CardClickEffect =
     | ShowSelection of ShowPlacement * ShowFormat * ShowSource * bool * string option
     | SetFilterFromField of string * string
-    /// Drill table with click binds; the target slot ("" = legacy apply-to-all-drill-slots, ADR-0107).
-    | DrillTableFromCell of IReadOnlyList<string * string> * string
+    /// Drill table with click binds and structured target slot/payload (ADR-0107 / ADR-0113).
+    | DrillTableFromCell of IReadOnlyList<string * string> * DrillTarget
     | InvokeHandler of string * IReadOnlyDictionary<string, string>
     | GotoTab of string
     | FocusPhase of string
@@ -66,10 +76,10 @@ type CardClickEffect =
         | DrillTableFromCell(binds, _) -> Some binds
         | _ -> None
 
-    /// Target slot of a drill ("" = legacy untargeted); None for non-drill effects.
+    /// Structured target slot/payload of a drill; None for non-drill effects.
     member this.TryGetDrillTarget =
         match this with
-        | DrillTableFromCell(_, targetSlot) -> Some targetSlot
+        | DrillTableFromCell(_, target) -> Some target
         | _ -> None
 
     member this.TryGetShowSelection =

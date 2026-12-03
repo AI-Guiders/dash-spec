@@ -220,7 +220,7 @@ public static class DashSpecEditorIntelligence
 
                     try
                     {
-                        foreach (var def in TypeModuleParser.parseTypesModule(rawOpt.Value))
+                        foreach (var def in TypeProjector.parseTypesModule(rawOpt.Value))
                         {
                             if (seen.Add(def.Name))
                             {

@@ -1,0 +1,32 @@
+/// Декларативный реестр атомарных, составных (`Operator.Composite`) и обрамляющих (`Operator.Circumfix`)
+/// операторов синтаксического ядра языка DashSpec (DASHSPEC-ADR-0139).
+module registry operators
+namespace DashSpec.Stdlib.Subgrammars
+
+| id          | syntax | composition         | kind      | scopes                           |
+/// Индуктивный оператор точки (`DotSyntax.Member`): квалификация путей (`host.chrome.card`), пространств имён и точечной формы конструктов (`DottedForm`).
+| dot         | .      | Atom(Dot)           | atom      | *                                |
+/// Составной оператор интервала (`Operator.Composite(Atom Dot, Atom Dot)`): диапазоны дат (`-7d..today`, `2026-01-01..2026-12-31`) и числовые интервалы.
+| dot_dot     | ..     | Dot + Dot           | composite | defaults, filters, flow, report  |
+/// Атомарный оператор связывания свойства (`PropertySyntax`): `key.path = value` или дефолт параметра порта (`param p: string = all`).
+| eq          | =      | Atom(Eq)            | atom      | *                                |
+/// Атомарный оператор типизации и веса: аннотация типа порта/источника (`source s: RowType`, `input stream r: RowType`) и вес ячейки сетки (`kpi_a:4`).
+| colon       | :      | Atom(Colon)         | atom      | flow, ports, layout, template    |
+/// Составной оператор направленного ребра потока (`Operator.Composite(Atom Minus, Atom Greater)`): связывает выходной порт производителя с входным портом потребителя (`a [out] -> [in] b`).
+| flow_arrow  | ->     | Minus + Greater     | composite | flow, report, section, page, card |
+/// Составной удлинённый оператор направленного ребра потока (`Operator.Composite(Atom Minus, FlowArrow)`): эквивалентная запись ребра графа (`a --> b`).
+| long_arrow  | -->    | Minus + FlowArrow   | composite | flow, report, section, page, card |
+/// Составной оператор пустой ячейки матрицы раскладки (`Operator.Composite(Atom LBracket, Atom RBracket)`): пустой слот в строке сетки (`[ a:4 [] b:4 ]`) или линейка колонок (`[] [] [] []`).
+| empty_cell  | []     | LBracket + RBracket | composite | layout, grid, wide, mid, narrow  |
+/// Обрамляющий скобочный оператор (`Operator.Circumfix(Atom LBracket, Atom RBracket)`): селектор порта на ребре потока (`node [port]`), строка матрицы раскладки (`[ a:4 b:8 ]`) и списки значений (`[a, b, c]`).
+| brackets    | [ … ]  | Circumfix([, ])     | circumfix | *                                |
+/// Обрамляющий оператор вызова (`Operator.Circumfix(Atom LParen, Atom RParen)`): конструкторы источников данных (`View(dbo.v_events)`, `InnerJoin(a, b)`, `SqlFile("...")`).
+| parens      | ( … )  | Circumfix((, ))     | circumfix | flow, source, defaults           |
+/// Атомарный ролевой префикс слота раскладки: разворачивается на входе Tier 3 (`MatrixConstruct`) в слоты соответствующей роли (`@filters`, `@primary`).
+| role_prefix | @      | Atom(At)            | atom      | layout, grid, wide, mid, narrow  |
+/// Атомарный префикс закрепления фильтра или колонки (`!pinned`).
+| pin_prefix  | !      | Atom(Bang)          | atom      | filters, columns                 |
+/// Ключевой инфиксный оператор именования и заголовка (`PropertyValueSyntax.Aliased`): `entry id as "Title"`, `page id as "Title"`, `int count as "Количество"`.
+| alias_as    | as     | Atom(Word(as))      | atom      | *                                |
+
+end registry

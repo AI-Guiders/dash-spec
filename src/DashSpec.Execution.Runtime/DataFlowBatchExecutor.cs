@@ -4,9 +4,9 @@ using DashSpec.Execution.Runtime;
 namespace DashSpec.Execution.Runtime;
 
 /// <summary>Run dashflow transformer steps on a typed row batch (ADR-0078 / ADR-0080 v1).</summary>
-public static class DashflowBatchExecutor
+public static class DataFlowBatchExecutor
 {
-    public static TypedRowBatch Apply(TypedRowBatch batch, IReadOnlyList<DashflowTransformerDefinition> transformers)
+    public static TypedRowBatch Apply(TypedRowBatch batch, IReadOnlyList<DataFlowTransformerDefinition> transformers)
     {
         ArgumentNullException.ThrowIfNull(batch);
         ArgumentNullException.ThrowIfNull(transformers);
@@ -25,7 +25,7 @@ public static class DashflowBatchExecutor
 
     private static TypedRowBatch ApplyStep(
         TypedRowBatch batch,
-        DashflowTransformStepDefinition step,
+        DataFlowTransformStepDefinition step,
         string transformerId)
     {
         if (step.PluginId.Equals(BuiltinScalarTransformIds.ToZone, StringComparison.OrdinalIgnoreCase))
@@ -76,6 +76,6 @@ public static class DashflowBatchExecutor
         }
 
         throw new NotSupportedException(
-            $"Dashflow transform '{step.PluginId}' on transformer '{transformerId}' is not supported at runtime yet.");
+            $"DataFlow transform '{step.PluginId}' on transformer '{transformerId}' is not supported at runtime yet.");
     }
 }

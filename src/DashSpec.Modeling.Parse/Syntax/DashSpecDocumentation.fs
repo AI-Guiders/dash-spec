@@ -2,9 +2,38 @@ namespace DashSpec.Modeling.Parse.Syntax
 
 open System
 open System.Collections.Generic
-open System.Text.RegularExpressions
 open DashSpec.Modeling.Core
 open DashSpec.Modeling.Parse
+
+/// <summary>
+/// Compile-time bridge for documentation markup notations (Markdown, LaTeX math, fenced blocks — DASHSPEC-ADR-0143).
+/// Allows the outer execution layer (<c>DashSpec.Execution.Core</c> / markup plugins) to register a rich
+/// markup compiler (Markdig + KaTeX + DashSpecSyntaxClassifier) without adding external dependencies to <c>DashSpec.Modeling.Parse</c>.
+/// </summary>
+module DocMarkupBridge =
+
+    type ExternalCompilerDelegate = delegate of string -> string
+
+    let mutable private externalCompiler: ExternalCompilerDelegate option = None
+
+    /// Register the external Markdown + LaTeX + fenced-block HTML compiler.
+    let registerExternalCompiler (compiler: ExternalCompilerDelegate) =
+        externalCompiler <- Some compiler
+
+    let private fallbackCompile (markdown: string) : string =
+        if String.IsNullOrWhiteSpace markdown then
+            ""
+        else
+            $"<p>{System.Net.WebUtility.HtmlEncode markdown}</p>"
+
+    /// Compile raw Markdown/LaTeX/fenced-block documentation text into rendered HTML.
+    let compile (markdown: string) : string =
+        if String.IsNullOrWhiteSpace markdown then
+            ""
+        else
+            match externalCompiler with
+            | Some compiler -> compiler.Invoke markdown
+            | None -> fallbackCompile markdown
 
 /// <summary>
 /// Typed key-value facet attached to a <see cref="DashSpecSymbolDoc"/> for Doxygen query/filtering/grouping
@@ -17,21 +46,32 @@ type DashSpecSymbolTag =
 
 /// <summary>
 /// Typed documentation node extracted from <c>///</c> doc comments, AST structure, and <see cref="DashSpecGrammarGraph"/>
-/// during compilation (DASHSPEC-ADR-0138).
+/// during compilation (DASHSPEC-ADR-0138 / DASHSPEC-ADR-0142 / DASHSPEC-ADR-0143).
 /// </summary>
 [<CLIMutable>]
 type DashSpecSymbolDoc =
-    { Kind: string
-      Id: string
+    { Target: LanguageObjectRef
       Title: string option
       Namespace: string option
       Signature: string
       Markdown: string
+      RenderedHtml: string
       SourcePath: string option
       Line: int
       Tags: DashSpecSymbolTag[]
-      ReferencedSymbols: string[]
+      ReferencedSymbols: LanguageObjectRef[]
       Children: DashSpecSymbolDoc[] }
+
+    member this.ObjectKind : LanguageObjectKind option =
+        this.Target.Kind
+
+    member this.Kind : string =
+        match this.Target.Kind with
+        | Some k -> LanguageObjectKind.toKeyword k
+        | None -> ""
+
+    member this.Id : string =
+        this.Target.Path.Text
 
 module DashSpecSymbolDoc =
 
@@ -44,9 +84,6 @@ module DashSpecSymbolDoc =
                 None)
 
 module DashSpecDocumentationExtractor =
-
-    let private textRefPattern =
-        Regex(@"@text\(\s*([A-Za-z0-9_.\-]+)\s*\)", RegexOptions.Compiled ||| RegexOptions.CultureInvariant)
 
     let private lineOfOffset (text: string) (offset: int) : int =
         TextSpan.lineOfOffset text offset
@@ -74,16 +111,7 @@ module DashSpecDocumentationExtractor =
             |> List.tryPick tryResolveText
             |> Option.defaultValue rawMarkdown
 
-        if String.IsNullOrWhiteSpace baseText || not (baseText.Contains("@text(", StringComparison.OrdinalIgnoreCase)) then
-            baseText
-        else
-            textRefPattern.Replace(
-                baseText,
-                MatchEvaluator(fun m ->
-                    let key = m.Groups.[1].Value.Trim()
-                    match tryResolveText key with
-                    | Some resolved -> resolved
-                    | None -> m.Value))
+        DashSpec.Modeling.Parse.Lexing.DashSpecLexer.substituteTextPlaceholders tryResolveText baseText
 
     let private nodeDoc (docs: IReadOnlyDictionary<AIGuiders.Platform.Modeling.Core.Identity.NodeId, string>) (nodeId: AIGuiders.Platform.Modeling.Core.Identity.NodeId) =
         match docs.TryGetValue nodeId with
@@ -96,37 +124,40 @@ module DashSpecDocumentationExtractor =
         | DashType.Named name -> name
         | DashType.FixedArray(el, len) -> $"{DashPrimitive.toString el}[{len}]"
 
-    let private collectPropertyRefs (v: PropertyValueSyntax) : string[] =
+    let private targetOf (rawKind: string) (rawId: string) : LanguageObjectRef =
+        LanguageObjectRef.ofKindAndId (LanguageObjectKind.ofRawKind rawKind) rawId
+
+    let private collectPropertyRefs (v: PropertyValueSyntax) : LanguageObjectRef[] =
         match v with
-        | PropertyValueSyntax.Member d -> [| d.Text |]
+        | PropertyValueSyntax.Member d -> [| LanguageObjectRef.ofDotSyntax d |]
         | PropertyValueSyntax.Aliased(inner, _) ->
             match inner with
-            | PropertyValueSyntax.Member d -> [| d.Text |]
+            | PropertyValueSyntax.Member d -> [| LanguageObjectRef.ofDotSyntax d |]
             | _ -> [||]
         | _ -> [||]
 
-    let private collectBlockRefs (members: DashSpecAstNode[]) (typeAnnotation: string option) : string[] =
-        let refs = ResizeArray<string>()
+    let private collectBlockRefs (members: DashSpecAstNode[]) (typeAnnotation: string option) : LanguageObjectRef[] =
+        let refs = ResizeArray<LanguageObjectRef>()
         match typeAnnotation with
-        | Some t when not (String.IsNullOrWhiteSpace t) -> refs.Add t
+        | Some t when not (String.IsNullOrWhiteSpace t) -> refs.Add(LanguageObjectRef.parse t)
         | _ -> ()
         for m in members do
             match m with
             | DashSpecAstNode.ClauseDeclaration c ->
                 match c.Kind with
-                | ClauseKind.UsePresetClause target -> refs.Add target
-                | ClauseKind.UseClause(_, target) -> refs.Add target
-                | ClauseKind.DirectiveClause("rows", args) when args.Length > 0 -> refs.Add args.[0]
+                | ClauseKind.UsePresetClause target -> refs.Add(LanguageObjectRef.parse target)
+                | ClauseKind.UseClause(_, target) -> refs.Add(LanguageObjectRef.parse target)
+                | ClauseKind.DirectiveClause("rows", args) when args.Length > 0 -> refs.Add(LanguageObjectRef.parse args.[0])
                 | _ -> ()
             | DashSpecAstNode.PropertyAssignment p ->
                 for r in collectPropertyRefs p.Value do
                     refs.Add r
             | DashSpecAstNode.BlockDeclaration b ->
                 match b.Opener with
-                | DashSpecBlockOpener.Named(DashSpecBlockKeyword.Transform, pluginId) -> refs.Add pluginId
+                | DashSpecBlockOpener.Named(DashSpecBlockKeyword.Transform, pluginId) -> refs.Add(LanguageObjectRef.parse pluginId)
                 | _ -> ()
             | _ -> ()
-        refs |> Seq.distinctBy (fun s -> s.ToLowerInvariant()) |> Seq.toArray
+        refs |> Seq.distinct |> Seq.toArray
 
     let private collectPropertyTags (members: DashSpecAstNode[]) : DashSpecSymbolTag[] =
         let tags = ResizeArray<DashSpecSymbolTag>()
@@ -173,12 +204,12 @@ module DashSpecDocumentationExtractor =
             let dedupKey = $"{kind}:{id}"
             if seen.Add dedupKey then
                 items.Add
-                    { Kind = kind
-                      Id = id
+                    { Target = targetOf kind id
                       Title = None
                       Namespace = ns
                       Signature = sigText
                       Markdown = desc
+                      RenderedHtml = DocMarkupBridge.compile desc
                       SourcePath = sourcePath
                       Line = line
                       Tags = [||]
@@ -200,25 +231,26 @@ module DashSpecDocumentationExtractor =
                         |> List.choose (function
                             | DashSpecGrammarGraph.GrammarExpectation.Keyword(bw, bd) ->
                                 Some
-                                    { Kind = "clause"
-                                      Id = bw
+                                    { Target = targetOf "clause" bw
                                       Title = None
                                       Namespace = ns
                                       Signature = bw
                                       Markdown = bd
+                                      RenderedHtml = DocMarkupBridge.compile bd
                                       SourcePath = sourcePath
                                       Line = line
                                       Tags = [||]
                                       ReferencedSymbols = [||]
                                       Children = [||] }
                             | DashSpecGrammarGraph.GrammarExpectation.PropertyKey(spec, ctx) ->
+                                let propMd = $"Свойство блока `{ctx}`."
                                 Some
-                                    { Kind = "property"
-                                      Id = spec.Name
+                                    { Target = targetOf "property" spec.Name
                                       Title = None
                                       Namespace = ns
                                       Signature = $"{spec.Name} = <{spec.ValueType}>"
-                                      Markdown = $"Свойство блока `{ctx}`."
+                                      Markdown = propMd
+                                      RenderedHtml = DocMarkupBridge.compile propMd
                                       SourcePath = sourcePath
                                       Line = line
                                       Tags = [||]
@@ -282,18 +314,18 @@ module DashSpecDocumentationExtractor =
                 let typeName = formatDashType f.FieldType
                 let fieldRefs =
                     match f.FieldType with
-                    | DashType.Named name -> [| name |]
+                    | DashType.Named name -> [| LanguageObjectRef.parse name |]
                     | _ -> [||]
                 let sigText = $"{optPrefix}{typeName} {f.FieldName}"
                 let rawMd = nodeDoc docs f.Id
                 let md = resolveLocalizedMarkdown tryResolveText "field" f.FieldName (Some parentId) rawMd
                 children.Add
-                    { Kind = "field"
-                      Id = f.FieldName
+                    { Target = targetOf "field" f.FieldName
                       Title = None
                       Namespace = ns
                       Signature = sigText
                       Markdown = md
+                      RenderedHtml = DocMarkupBridge.compile md
                       SourcePath = sourcePath
                       Line = lineOfOffset text f.Span.Start
                       Tags = [| { TagKey = "field_type"; TagValue = typeName } |]
@@ -311,17 +343,17 @@ module DashSpecDocumentationExtractor =
                     | Some PortShapeSyntax.Scalar -> " scalar"
                     | None -> ""
                 let typeStr = p.ValueType |> Option.map (fun t -> $": {t}") |> Option.defaultValue ""
-                let portRefs = p.ValueType |> Option.map (fun t -> [| t |]) |> Option.defaultValue [||]
+                let portRefs = p.ValueType |> Option.map (fun t -> [| LanguageObjectRef.parse t |]) |> Option.defaultValue [||]
                 let sigText = $"{roleStr}{shapeStr} {p.PortName}{typeStr}"
                 let rawMd = nodeDoc docs p.Id
                 let md = resolveLocalizedMarkdown tryResolveText "port" p.PortName (Some parentId) rawMd
                 children.Add
-                    { Kind = "port"
-                      Id = p.PortName
+                    { Target = targetOf "port" p.PortName
                       Title = None
                       Namespace = ns
                       Signature = sigText
                       Markdown = md
+                      RenderedHtml = DocMarkupBridge.compile md
                       SourcePath = sourcePath
                       Line = lineOfOffset text p.Span.Start
                       Tags = [| { TagKey = "port_role"; TagValue = roleStr } |]
@@ -344,12 +376,12 @@ module DashSpecDocumentationExtractor =
                     let sigText = $"{p.Key} = {p.ValueText}"
                     let md = resolveLocalizedMarkdown tryResolveText propKind propId (Some parentId) rawMd
                     children.Add
-                        { Kind = propKind
-                          Id = propId
+                        { Target = targetOf propKind propId
                           Title = None
                           Namespace = ns
                           Signature = sigText
                           Markdown = md
+                          RenderedHtml = DocMarkupBridge.compile md
                           SourcePath = sourcePath
                           Line = lineOfOffset text p.Span.Start
                           Tags = [||]
@@ -368,12 +400,12 @@ module DashSpecDocumentationExtractor =
                     let md = resolveLocalizedMarkdown tryResolveText childKind childId (Some parentId) rawMd
                     let grandChildren = extractBlockChildren text sourcePath ns docs tryResolveText childKind childId innerBlock.Members
                     children.Add
-                        { Kind = childKind
-                          Id = childId
+                        { Target = targetOf childKind childId
                           Title = title
                           Namespace = ns
                           Signature = $"{childKind} {childId}"
                           Markdown = md
+                          RenderedHtml = DocMarkupBridge.compile md
                           SourcePath = sourcePath
                           Line = lineOfOffset text innerBlock.Span.Start
                           Tags = collectPropertyTags innerBlock.Members
@@ -385,12 +417,12 @@ module DashSpecDocumentationExtractor =
                     let grandChildren = extractBlockChildren text sourcePath ns docs tryResolveText childKind childKind innerBlock.Members
                     if not (String.IsNullOrWhiteSpace rawMd) || grandChildren.Length > 0 then
                         children.Add
-                            { Kind = childKind
-                              Id = childKind
+                            { Target = targetOf childKind childKind
                               Title = None
                               Namespace = ns
                               Signature = childKind
                               Markdown = rawMd
+                              RenderedHtml = DocMarkupBridge.compile rawMd
                               SourcePath = sourcePath
                               Line = lineOfOffset text innerBlock.Span.Start
                               Tags = collectPropertyTags innerBlock.Members
@@ -415,12 +447,12 @@ module DashSpecDocumentationExtractor =
                         let md = resolveLocalizedMarkdown tryResolveText "unit" rowId (Some parentId) rawMd
                         let grammarChildren = buildUnitGrammarChildren rowId ns sourcePath rowLine
                         children.Add
-                            { Kind = "unit"
-                              Id = rowId
+                            { Target = targetOf "unit" rowId
                               Title = Some $"module {rowId} ({role})"
                               Namespace = ns
                               Signature = importSig
                               Markdown = md
+                              RenderedHtml = DocMarkupBridge.compile md
                               SourcePath = sourcePath
                               Line = rowLine
                               Tags =
@@ -432,15 +464,59 @@ module DashSpecDocumentationExtractor =
                         let severity = row.Cells.[1].Trim().ToLowerInvariant()
                         let md = resolveLocalizedMarkdown tryResolveText "rule" rowId (Some parentId) rawMd
                         children.Add
-                            { Kind = "rule"
-                              Id = rowId
+                            { Target = targetOf "rule" rowId
                               Title = Some $"[{severity.ToUpperInvariant()}] {rowId}"
                               Namespace = ns
                               Signature = $"rule {rowId} (severity = {severity})"
                               Markdown = md
+                              RenderedHtml = DocMarkupBridge.compile md
                               SourcePath = sourcePath
                               Line = rowLine
                               Tags = [| { TagKey = "severity"; TagValue = severity } |]
+                              ReferencedSymbols = [||]
+                              Children = [||] }
+                    elif parentKind = "registry" && String.Equals(parentId, "operators", StringComparison.OrdinalIgnoreCase) && row.Cells.Length >= 5 then
+                        let syntax = row.Cells.[1].Trim()
+                        let composition = row.Cells.[2].Trim()
+                        let opKind = row.Cells.[3].Trim().ToLowerInvariant()
+                        let scopes = row.Cells.[4].Trim()
+                        let md = resolveLocalizedMarkdown tryResolveText "operator" rowId (Some parentId) rawMd
+                        children.Add
+                            { Target = targetOf "operator" rowId
+                              Title = Some $"operator {syntax} ({rowId})"
+                              Namespace = ns
+                              Signature = $"{syntax}  ≡  {composition}  [{opKind}, scopes: {scopes}]"
+                              Markdown = md
+                              RenderedHtml = DocMarkupBridge.compile md
+                              SourcePath = sourcePath
+                              Line = rowLine
+                              Tags =
+                                  [| { TagKey = "kind"; TagValue = opKind }
+                                     { TagKey = "syntax"; TagValue = syntax }
+                                     { TagKey = "composition"; TagValue = composition }
+                                     { TagKey = "scopes"; TagValue = scopes } |]
+                              ReferencedSymbols = [||]
+                              Children = [||] }
+                    elif parentKind = "registry" && String.Equals(parentId, "subgrammars", StringComparison.OrdinalIgnoreCase) && row.Cells.Length >= 5 then
+                        let subKind = row.Cells.[1].Trim().ToLowerInvariant()
+                        let ops = row.Cells.[2].Trim()
+                        let scopes = row.Cells.[3].Trim()
+                        let astNode = row.Cells.[4].Trim()
+                        let md = resolveLocalizedMarkdown tryResolveText "subgrammar" rowId (Some parentId) rawMd
+                        children.Add
+                            { Target = targetOf "subgrammar" rowId
+                              Title = Some $"subgrammar {rowId} ({subKind})"
+                              Namespace = ns
+                              Signature = $"subgrammar {rowId} → {astNode}  [operators: {ops} | scopes: {scopes}]"
+                              Markdown = md
+                              RenderedHtml = DocMarkupBridge.compile md
+                              SourcePath = sourcePath
+                              Line = rowLine
+                              Tags =
+                                  [| { TagKey = "kind"; TagValue = subKind }
+                                     { TagKey = "operators"; TagValue = ops }
+                                     { TagKey = "scopes"; TagValue = scopes }
+                                     { TagKey = "ast_node"; TagValue = astNode } |]
                               ReferencedSymbols = [||]
                               Children = [||] }
                     elif parentKind = "hotkeys" && row.Cells.Length >= 4 then
@@ -449,12 +525,12 @@ module DashSpecDocumentationExtractor =
                         let action = row.Cells.[3].Trim()
                         let md = resolveLocalizedMarkdown tryResolveText "hotkey" rowId (Some parentId) rawMd
                         children.Add
-                            { Kind = "hotkey"
-                              Id = rowId
+                            { Target = targetOf "hotkey" rowId
                               Title = Some $"{gesture} → {action}"
                               Namespace = ns
                               Signature = $"hotkey {rowId}: {gesture} (scope = {scope}, action = {action})"
                               Markdown = md
+                              RenderedHtml = DocMarkupBridge.compile md
                               SourcePath = sourcePath
                               Line = rowLine
                               Tags =
@@ -467,12 +543,12 @@ module DashSpecDocumentationExtractor =
                         let sigText = "| " + String.Join(" | ", row.Cells) + " |"
                         let md = resolveLocalizedMarkdown tryResolveText parentKind rowId (Some parentId) rawMd
                         children.Add
-                            { Kind = "row"
-                              Id = rowId
+                            { Target = targetOf "row" rowId
                               Title = if row.Cells.Length > 1 then Some(row.Cells.[1].Trim()) else None
                               Namespace = ns
                               Signature = sigText
                               Markdown = md
+                              RenderedHtml = DocMarkupBridge.compile md
                               SourcePath = sourcePath
                               Line = rowLine
                               Tags = [||]
@@ -525,12 +601,12 @@ module DashSpecDocumentationExtractor =
                                     | Some t -> $"{bKind} {blockId} as \"{t}\""
                                     | None -> $"{bKind} {blockId}"
                                 acc.Add
-                                    { Kind = bKind
-                                      Id = blockId
+                                    { Target = targetOf bKind blockId
                                       Title = bTitle
                                       Namespace = ns
                                       Signature = sigText
                                       Markdown = bMd
+                                      RenderedHtml = DocMarkupBridge.compile bMd
                                       SourcePath = sourcePath
                                       Line = lineOfOffset tree.Text b.Span.Start
                                       Tags = collectPropertyTags b.Members
@@ -546,12 +622,12 @@ module DashSpecDocumentationExtractor =
                                     let bChildren = extractBlockChildren tree.Text sourcePath ns docs tryResolveText bKind bKind b.Members
                                     if not (String.IsNullOrWhiteSpace rawBMd) || bChildren.Length > 0 then
                                         acc.Add
-                                            { Kind = bKind
-                                              Id = bKind
+                                            { Target = targetOf bKind bKind
                                               Title = None
                                               Namespace = ns
                                               Signature = bKind
                                               Markdown = rawBMd
+                                              RenderedHtml = DocMarkupBridge.compile rawBMd
                                               SourcePath = sourcePath
                                               Line = lineOfOffset tree.Text b.Span.Start
                                               Tags = collectPropertyTags b.Members
@@ -562,7 +638,7 @@ module DashSpecDocumentationExtractor =
                 let moduleChildren = ResizeArray<DashSpecSymbolDoc>()
                 collectNamedBlocks m.Members moduleChildren
                 for directChild in extractBlockChildren tree.Text sourcePath ns docs tryResolveText unitKind unitId m.Members do
-                    if not (moduleChildren |> Seq.exists (fun c -> c.Kind = directChild.Kind && String.Equals(c.Id, directChild.Id, StringComparison.OrdinalIgnoreCase))) then
+                    if not (moduleChildren |> Seq.exists (fun c -> c.Target = directChild.Target)) then
                         moduleChildren.Add directChild
 
                 let moduleTitle =
@@ -587,8 +663,7 @@ module DashSpecDocumentationExtractor =
                         ""
 
                 results.Add
-                    { Kind = $"module {unitKind}"
-                      Id = unitId
+                    { Target = targetOf $"module {unitKind}" unitId
                       Title = moduleTitle
                       Namespace = ns
                       Signature =
@@ -596,6 +671,7 @@ module DashSpecDocumentationExtractor =
                           | Some n -> $"module {unitKind} {unitId} (namespace {n}){sigSuffix}"
                           | None -> $"module {unitKind} {unitId}{sigSuffix}"
                       Markdown = moduleMd
+                      RenderedHtml = DocMarkupBridge.compile moduleMd
                       SourcePath = sourcePath
                       Line = lineOfOffset tree.Text m.Span.Start
                       Tags = moduleTags
@@ -617,69 +693,50 @@ module DashSpecDocumentationExtractor =
             let tree = SyntaxTree.parse text
             extractFromTree sourcePath tryResolveText tree
 
-    /// Flatten a <see cref="DashSpecSymbolDoc"/> hierarchy into a symbol dictionary (`Id -> DashSpecSymbolDoc` and `Kind.Id -> DashSpecSymbolDoc`).
-    let indexBySymbol (docs: DashSpecSymbolDoc seq) : IReadOnlyDictionary<string, DashSpecSymbolDoc> =
-        let map = Dictionary<string, DashSpecSymbolDoc>(StringComparer.OrdinalIgnoreCase)
+    /// Flatten a <see cref="DashSpecSymbolDoc"/> hierarchy into a typed symbol dictionary indexed by <see cref="LanguageObjectRef"/> (ADR-0142).
+    let indexBySymbol (docs: DashSpecSymbolDoc seq) : IReadOnlyDictionary<LanguageObjectRef, DashSpecSymbolDoc> =
+        let map = Dictionary<LanguageObjectRef, DashSpecSymbolDoc>()
         let rec visit (d: DashSpecSymbolDoc) =
-            if not (String.IsNullOrWhiteSpace d.Id) then
-                if not (map.ContainsKey d.Id) || not (String.IsNullOrWhiteSpace d.Markdown) then
-                    map.[d.Id] <- d
-                let shortKind =
-                    if d.Kind.StartsWith("module ", StringComparison.OrdinalIgnoreCase) then
-                        d.Kind.Substring(7).Trim()
-                    else
-                        d.Kind
-                map.[$"{shortKind}.{d.Id}"] <- d
-            for child in d.Children do
-                visit child
+            let isNavigable =
+                d.ObjectKind
+                |> Option.map LanguageObjectKind.isNavigableSymbol
+                |> Option.defaultValue true
+            if isNavigable && not (String.IsNullOrWhiteSpace d.Id) then
+                let unqualified = LanguageObjectRef.create None d.Target.Path
+                if not (map.ContainsKey unqualified) || not (String.IsNullOrWhiteSpace d.Markdown) then
+                    map.[unqualified] <- d
+                map.[d.Target] <- d
+                for child in d.Children do
+                    visit child
         for d in docs do
             visit d
         map :> IReadOnlyDictionary<_, _>
 
 /// <summary>
-/// First-class domain partition for <c>symbols = ...</c> in <c>module documentation &lt;id&gt;</c> (DASHSPEC-ADR-0138).
+/// Graph domain scope for <c>symbols = ...</c> in <c>module documentation &lt;id&gt;</c> (DASHSPEC-ADR-0142):
+/// selects whether a page queries the standard library graph (<c>stdlib</c>), the active workspace/report
+/// documentation subgraph (<c>workspace</c>), or both (<c>all</c>).
 /// </summary>
 [<RequireQualifiedAccess>]
-type DocumentationSymbolsCategory =
-    | Units
-    | Transforms
-    | Presentations
-    | Templates
-    | Types
-    | Hotkeys
-    | Monitoring
-    | Rules
+type DocumentationSymbolScope =
+    | Stdlib
     | Workspace
     | All
 
-module DocumentationSymbolsCategory =
+module DocumentationSymbolScope =
 
-    let tryParse (raw: string) : DocumentationSymbolsCategory option =
+    let tryParse (raw: string) : DocumentationSymbolScope option =
         match raw.Trim().ToLowerInvariant() with
-        | "units" -> Some DocumentationSymbolsCategory.Units
-        | "transforms" -> Some DocumentationSymbolsCategory.Transforms
-        | "presentations" -> Some DocumentationSymbolsCategory.Presentations
-        | "templates" -> Some DocumentationSymbolsCategory.Templates
-        | "types" -> Some DocumentationSymbolsCategory.Types
-        | "hotkeys" -> Some DocumentationSymbolsCategory.Hotkeys
-        | "monitoring" -> Some DocumentationSymbolsCategory.Monitoring
-        | "rules" -> Some DocumentationSymbolsCategory.Rules
-        | "workspace" -> Some DocumentationSymbolsCategory.Workspace
-        | "all" -> Some DocumentationSymbolsCategory.All
-        | _ -> None
+        | "workspace" | "report" | "project" -> Some DocumentationSymbolScope.Workspace
+        | "all" -> Some DocumentationSymbolScope.All
+        | "stdlib" | "std" -> Some DocumentationSymbolScope.Stdlib
+        | _ -> Some DocumentationSymbolScope.Stdlib
 
-    let toCategoryId (cat: DocumentationSymbolsCategory) : string =
-        match cat with
-        | DocumentationSymbolsCategory.Units -> "units"
-        | DocumentationSymbolsCategory.Transforms -> "transforms"
-        | DocumentationSymbolsCategory.Presentations -> "presentations"
-        | DocumentationSymbolsCategory.Templates -> "templates"
-        | DocumentationSymbolsCategory.Types -> "types"
-        | DocumentationSymbolsCategory.Hotkeys -> "hotkeys"
-        | DocumentationSymbolsCategory.Monitoring -> "monitoring"
-        | DocumentationSymbolsCategory.Rules -> "rules"
-        | DocumentationSymbolsCategory.Workspace -> "workspace"
-        | DocumentationSymbolsCategory.All -> "all"
+    let toScopeId (scope: DocumentationSymbolScope) : string =
+        match scope with
+        | DocumentationSymbolScope.Stdlib -> "stdlib"
+        | DocumentationSymbolScope.Workspace -> "workspace"
+        | DocumentationSymbolScope.All -> "all"
 
 /// <summary>
 /// Declarative grouping axis for <c>group_by = ...</c> inside <c>module documentation &lt;id&gt;</c>.
@@ -716,11 +773,11 @@ type DocumentationPageDefinition =
     { Id: string
       Title: string
       Markdown: string
-      SymbolsCategory: DocumentationSymbolsCategory option
+      SymbolScope: DocumentationSymbolScope option
       RoleFilter: string option
       LocalityFilter: string option
       SeverityFilter: string option
-      KindFilter: string option
+      KindFilters: LanguageObjectKind[]
       NamespaceFilter: string option
       GroupBy: DocumentationGroupBy option
       EmbeddedReportUnit: string option
@@ -728,6 +785,7 @@ type DocumentationPageDefinition =
 
 /// <summary>
 /// First-class <c>module documentation &lt;id&gt;</c> compilation unit (DASHSPEC-ADR-0138).
+/// Projected directly from <see cref="UnitGrammar.UnitEnvelope"/> inside <c>UnitProjector</c>.
 /// </summary>
 [<CLIMutable>]
 type DocumentationModuleDocument =
@@ -737,129 +795,6 @@ type DocumentationModuleDocument =
       TemplateId: string option
       Markdown: string
       Pages: DocumentationPageDefinition[] }
-
-module DocumentationModuleParser =
-
-    let rec private parsePageBlock
-        (docs: IReadOnlyDictionary<AIGuiders.Platform.Modeling.Core.Identity.NodeId, string>)
-        (block: BlockDeclarationSyntax)
-        (pageId: string)
-        : DocumentationPageDefinition =
-        let headerTitle =
-            DashSpecAst.tryTitle (DashSpecAstNode.BlockDeclaration block)
-        let mutable propTitle: string option = None
-        let mutable symbolsCat: DocumentationSymbolsCategory option = None
-        let mutable roleFilter: string option = None
-        let mutable localityFilter: string option = None
-        let mutable severityFilter: string option = None
-        let mutable kindFilter: string option = None
-        let mutable namespaceFilter: string option = None
-        let mutable groupBy: DocumentationGroupBy option = None
-        let mutable embeddedReport: string option = None
-        let subSections = ResizeArray<DocumentationPageDefinition>()
-
-        for m in block.Members do
-            match m with
-            | DashSpecAstNode.PropertyAssignment p ->
-                let v = p.Value.Text.Trim()
-                match p.Key.Trim().ToLowerInvariant() with
-                | "title" | "label" -> propTitle <- Some v
-                | "symbols" | "category" -> symbolsCat <- DocumentationSymbolsCategory.tryParse v
-                | "role" -> roleFilter <- Some v
-                | "locality" -> localityFilter <- Some v
-                | "severity" -> severityFilter <- Some v
-                | "kind" -> kindFilter <- Some v
-                | "namespace" -> namespaceFilter <- Some v
-                | "group_by" | "groupby" -> groupBy <- DocumentationGroupBy.tryParse v
-                | "report" | "embed" -> embeddedReport <- Some v
-                | _ -> ()
-            | DashSpecAstNode.BlockDeclaration childBlock ->
-                match childBlock.Opener with
-                | DashSpecBlockOpener.Named(DashSpecBlockKeyword.Tab, secId)
-                | DashSpecBlockOpener.Named(DashSpecBlockKeyword.Page, secId)
-                | DashSpecBlockOpener.Named(DashSpecBlockKeyword.Group, secId)
-                | DashSpecBlockOpener.Named(DashSpecBlockKeyword.Card, secId) ->
-                    subSections.Add(parsePageBlock docs childBlock secId)
-                | _ -> ()
-            | _ -> ()
-
-        let md =
-            match docs.TryGetValue block.Id with
-            | true, d -> d
-            | false, _ -> ""
-
-        { Id = pageId
-          Title = headerTitle |> Option.orElse propTitle |> Option.defaultValue pageId
-          Markdown = md
-          SymbolsCategory = symbolsCat
-          RoleFilter = roleFilter
-          LocalityFilter = localityFilter
-          SeverityFilter = severityFilter
-          KindFilter = kindFilter
-          NamespaceFilter = namespaceFilter
-          GroupBy = groupBy
-          EmbeddedReportUnit = embeddedReport
-          Sections = subSections.ToArray() }
-
-    let parse (text: string) : DocumentationModuleDocument =
-        if String.IsNullOrWhiteSpace text then
-            invalidArg "text" "Documentation module text is required."
-
-        let tree = SyntaxTree.parse text
-        let docs = DashSpecAst.collectLeadingDocs tree.Root
-
-        let moduleNode =
-            DashSpecAst.members tree.Root
-            |> Array.tryPick (function
-                | DashSpecAstNode.ModuleDeclaration m -> Some m
-                | _ -> None)
-            |> Option.defaultWith (fun () ->
-                raise (DashSpecParseException("Expected 'module documentation <id>'.")))
-
-        let unitId =
-            match moduleNode.Directive with
-            | DashSpecModuleDirective.Module(DashSpecModuleKind.Documentation, id) -> id
-            | DashSpecModuleDirective.Module(DashSpecModuleKind.Custom kw, id)
-                when String.Equals(kw, "documentation", StringComparison.OrdinalIgnoreCase) -> id
-            | _ ->
-                raise (DashSpecParseException("Expected 'module documentation <id>'."))
-
-        let mutable ns: string option = None
-        let mutable title = unitId
-        let mutable templateId: string option = None
-        let pages = ResizeArray<DocumentationPageDefinition>()
-
-        for m in moduleNode.Members do
-            match m with
-            | DashSpecAstNode.ClauseDeclaration { Kind = ClauseKind.NamespaceClause n } ->
-                ns <- Some n
-            | DashSpecAstNode.ClauseDeclaration { Kind = ClauseKind.UseClause("template", t) } ->
-                templateId <- Some t
-            | DashSpecAstNode.ClauseDeclaration { Kind = ClauseKind.UsePresetClause t } ->
-                templateId <- Some t
-            | DashSpecAstNode.PropertyAssignment p when String.Equals(p.Key, "title", StringComparison.OrdinalIgnoreCase) ->
-                title <- p.Value.Text
-            | DashSpecAstNode.PropertyAssignment p when String.Equals(p.Key, "template", StringComparison.OrdinalIgnoreCase) ->
-                templateId <- Some(p.Value.Text.Trim())
-            | DashSpecAstNode.BlockDeclaration b ->
-                match b.Opener with
-                | DashSpecBlockOpener.Named(DashSpecBlockKeyword.Page, pageId)
-                | DashSpecBlockOpener.Named(DashSpecBlockKeyword.Tab, pageId) ->
-                    pages.Add(parsePageBlock docs b pageId)
-                | _ -> ()
-            | _ -> ()
-
-        let moduleMd =
-            match docs.TryGetValue moduleNode.Id with
-            | true, d -> d
-            | false, _ -> ""
-
-        { Id = unitId
-          Namespace = ns
-          Title = title
-          TemplateId = templateId
-          Markdown = moduleMd
-          Pages = pages.ToArray() }
 
 [<CLIMutable>]
 type DashSpecDocSection =
@@ -872,13 +807,14 @@ type DashSpecDocCatalog =
     { Title: string
       Language: string
       Sections: IReadOnlyList<DashSpecDocSection>
-      SymbolIndex: IReadOnlyDictionary<string, DashSpecSymbolDoc> }
+      SymbolIndex: IReadOnlyDictionary<LanguageObjectRef, DashSpecSymbolDoc> }
 
 [<CLIMutable>]
 type DashSpecCompiledBookPage =
     { Id: string
       Title: string
       Markdown: string
+      RenderedHtml: string
       SymbolsCategory: string
       EmbeddedReportUnit: string
       SubSections: IReadOnlyList<DashSpecCompiledBookPage>
@@ -889,9 +825,13 @@ type DashSpecCompiledBook =
     { Id: string
       Title: string
       Markdown: string
+      RenderedHtml: string
       Language: string
-      Template: DashSpec.Modeling.Parse.Template.TemplateDocument
+      Template: DashSpec.Modeling.Parse.TemplateDocument
       ShellSlots: string[]
       ShellGridColumnsCss: string
       Pages: IReadOnlyList<DashSpecCompiledBookPage>
-      GlobalSymbolIndex: IReadOnlyDictionary<string, DashSpecSymbolDoc> }
+      GlobalSymbolIndex: IReadOnlyDictionary<LanguageObjectRef, DashSpecSymbolDoc> }
+
+    member this.FormatGridColumns(showTree: bool, showToc: bool) : string =
+        this.Template.FormatDocShellGridColumns(showTree, showToc)

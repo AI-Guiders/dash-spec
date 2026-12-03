@@ -33,3 +33,13 @@ language = "en-US"
 | rule.TypeMismatch.sort_column_missing     | Card '{0}': sort column '{1}' is not a field of row type '{2}' (fields: {3}).                                                       |
 | rule.TypeMismatch.sort_segment_invalid    | Card '{0}': sort segment '{1}' is not '<column> [ASC\|DESC]'.                                                                       |
 | rule.UnresolvedImportOrReference.row_type | Card '{0}': row type '{1}' is not defined in the document catalog — declare it among the document types or check the spelling.       |
+| rule.InvalidValueLiteral.drill_target     | Card '{0}': drill target '{1}' must be '<slot>' or '<slot>.<payload>'.                                                              |
+| rule.UnresolvedImportOrReference.drill_slot | Card '{0}': drill table target slot '{1}' is not declared by this card (diagram ref {2} <name>).                                  |
+| rule.ScopeMismatch.drill_slot_no_payloads | Card '{0}': drill target '{1}' names payload '{2}' but slot '{3}' has no payloads.                                                  |
+| rule.UnresolvedImportOrReference.drill_payload | Card '{0}': drill target '{1}' names an unknown payload (declared: {2}).                                                       |
+| rule.ScopeMismatch.drill_switch_slot      | Card '{0}': drill target '{1}' is a switch slot — address a payload: '{1}.<payload>'.                                               |
+| rule.InvalidValueLiteral.click_set_field  | Card '{0}': click set field must be x, y, or value; got '{1}' in '{2}'.                                                             |
+| rule.InvalidValueLiteral.click_set_cell   | Card '{0}': click table set cell expects 'filter=x\|y\|value' pairs; got '{1}' in '{2}'.                                            |
+| rule.UnknownPropertyOrColumn.click_source | Card '{0}': unknown click source '{1}' (declared: {2}).                                                                             |
+| rule.MissingRequiredMember.click_source   | Card '{0}': click table row requires a 'source' cell.                                                                               |
+| rule.MissingRequiredMember.click_drill_set | Card '{0}': click table row '{1}' with a drill cell requires a 'set' cell (filter=x\|y\|value pairs).                              |

@@ -97,7 +97,7 @@ end section tailreduce_flow
         try
             // series lives in diagram modules; the card-side sugar is the override
             // block — patch the parsed card to carry it, then synthesize directly
-            let document = DocumentModuleParser.parseDocumentDefault specText (Some dir)
+            let document = DocumentProjector.parseDocumentDefault specText (Some dir)
             let card = document.Cards.[0]
             let patched = card.WithSeriesTransform(Some { UsePreset = None; Max = Some 12; OtherLabel = Some "Другие" })
             let patchedDoc = { document with Cards = [| patched |] :> IReadOnlyList<CardDefinition> }
@@ -176,7 +176,7 @@ end section nodata_flow
 """
 
         try
-            let document = DocumentModuleParser.parseDocumentDefault specText (Some dir)
+            let document = DocumentProjector.parseDocumentDefault specText (Some dir)
             let card = document.Cards.[0]
             match card.Visibility with
             | Some r ->
@@ -249,7 +249,7 @@ end section nodata_bad
 
         try
             let ex = Assert.Throws<DashSpec.Modeling.Core.DashSpecParseException>(fun () ->
-                DocumentModuleParser.parseDocumentDefault specText (Some dir) |> ignore)
+                DocumentProjector.parseDocumentDefault specText (Some dir) |> ignore)
             Assert.Contains("no_data", ex.Message)
         finally
             try

@@ -251,7 +251,7 @@ public sealed class SlotPlaneBuilderTests
             end narrow
             """;
 
-        var board = DashSpec.Modeling.Parse.Layout.LayoutModuleParser.parseLayoutFile(layoutText);
+        var board = DashSpec.Modeling.Parse.Layout.LayoutProjector.parseLayoutFile(layoutText);
         Assert.Equal(LayoutScope.Tab, board.ModuleScope?.Value);
 
         // Wide: hstack of two vstacks synthesizes 2 NestRows (__stack_1, __stack_2) + 1 CardRow [ __stack_1:1 __stack_2:3 ].
@@ -403,7 +403,7 @@ public sealed class SlotPlaneBuilderTests
             end narrow
             """;
 
-        var board = DashSpec.Modeling.Parse.Layout.LayoutModuleParser.parseLayoutFile(layoutFormsText);
+        var board = DashSpec.Modeling.Parse.Layout.LayoutProjector.parseLayoutFile(layoutFormsText);
         Assert.Equal(2, board.RowCount);
         Assert.Equal(["c1:4", "c2:8"], board.Rows[0].ToArray());
         Assert.Equal(["c3", "c4"], board.Rows[1].ToArray());

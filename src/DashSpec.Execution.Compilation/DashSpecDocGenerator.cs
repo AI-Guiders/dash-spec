@@ -2,9 +2,9 @@ using System.Collections.Concurrent;
 using System.Text;
 using AIGuiders.Platform.Modeling.Paths;
 using DashSpec.Modeling.Core;
+using DashSpec.Modeling.Parse;
 using DashSpec.Modeling.Parse.Document;
 using DashSpec.Modeling.Parse.Syntax;
-using DashSpec.Modeling.Parse.Template;
 using DashSpec.Modeling.Parse.Texts;
 using Microsoft.FSharp.Core;
 
@@ -20,6 +20,7 @@ public static class DashSpecDocGenerator
 {
     private static readonly ConcurrentDictionary<string, DashSpecDocCatalog> StdlibCache = new(StringComparer.OrdinalIgnoreCase);
     private static readonly ConcurrentDictionary<string, DashSpecCompiledBook> BookCache = new(StringComparer.OrdinalIgnoreCase);
+    private static readonly ConcurrentDictionary<string, DashSpec.Modeling.Parse.Import.ModuleImportState> StdlibTextStateCache = new(StringComparer.OrdinalIgnoreCase);
 
     public static DashSpecDocCatalog BuildStdlibCatalog(string? language = null)
     {
@@ -35,21 +36,11 @@ public static class DashSpecDocGenerator
         FSharpFunc<string, FSharpOption<string>> resolver = FuncConvert.FromFunc<string, FSharpOption<string>>(
             state.TryResolveRawText);
 
-        var unitDocs = new List<DashSpecSymbolDoc>();
-        var transformDocs = new List<DashSpecSymbolDoc>();
-        var presentationDocs = new List<DashSpecSymbolDoc>();
-        var templateDocs = new List<DashSpecSymbolDoc>();
-        var typeDocs = new List<DashSpecSymbolDoc>();
-        var hotkeyDocs = new List<DashSpecSymbolDoc>();
-        var ruleDocs = new List<DashSpecSymbolDoc>();
-        var monitoringDocs = new List<DashSpecSymbolDoc>();
-
+        var allExtracted = new List<DashSpecSymbolDoc>();
         foreach (var resName in UnitSource.embeddedUnitPaths().OrderBy(n => n, StringComparer.OrdinalIgnoreCase))
         {
             if (!resName.StartsWith("stdlib/", StringComparison.OrdinalIgnoreCase) ||
-                !resName.EndsWith(".ds", StringComparison.OrdinalIgnoreCase) ||
-                resName.StartsWith("stdlib/texts/", StringComparison.OrdinalIgnoreCase) ||
-                resName.StartsWith("stdlib/documentation/", StringComparison.OrdinalIgnoreCase))
+                !resName.EndsWith(".ds", StringComparison.OrdinalIgnoreCase))
             {
                 continue;
             }
@@ -60,120 +51,57 @@ public static class DashSpecDocGenerator
                 continue;
             }
 
-            var text = textOpt.Value;
-            var extracted = DashSpecDocumentationExtractor.extractFromText(
+            allExtracted.AddRange(DashSpecDocumentationExtractor.extractFromText(
                 FSharpOption<string>.Some(resName),
                 resolver,
-                text);
-
-            foreach (var doc in extracted)
-            {
-                if (resName.StartsWith("stdlib/units/", StringComparison.OrdinalIgnoreCase))
-                {
-                    // Promote each language unit row from `module registry units` to a first-class navigable symbol
-                    var promotedUnits = doc.Children
-                        .Where(c => string.Equals(c.Kind, "unit", StringComparison.OrdinalIgnoreCase))
-                        .ToList();
-                    if (promotedUnits.Count > 0)
-                    {
-                        unitDocs.AddRange(promotedUnits);
-                    }
-                    else
-                    {
-                        unitDocs.Add(doc);
-                    }
-                }
-                else if (resName.StartsWith("stdlib/transforms/", StringComparison.OrdinalIgnoreCase))
-                {
-                    transformDocs.Add(doc);
-                }
-                else if (resName.StartsWith("stdlib/presentation/", StringComparison.OrdinalIgnoreCase))
-                {
-                    presentationDocs.Add(doc);
-                }
-                else if (resName.StartsWith("stdlib/templates/", StringComparison.OrdinalIgnoreCase))
-                {
-                    templateDocs.Add(doc);
-                }
-                else if (resName.StartsWith("stdlib/hotkeys/", StringComparison.OrdinalIgnoreCase))
-                {
-                    hotkeyDocs.Add(doc);
-                }
-                else if (resName.StartsWith("stdlib/types/", StringComparison.OrdinalIgnoreCase))
-                {
-                    // Promote individual `type <Name>` blocks to first-class navigable symbols
-                    var promotedTypes = doc.Children
-                        .Where(c => string.Equals(c.Kind, "type", StringComparison.OrdinalIgnoreCase))
-                        .ToList();
-                    if (promotedTypes.Count > 0)
-                    {
-                        typeDocs.AddRange(promotedTypes);
-                    }
-                    else
-                    {
-                        typeDocs.Add(doc);
-                    }
-                }
-                else if (resName.StartsWith("stdlib/rules/", StringComparison.OrdinalIgnoreCase))
-                {
-                    // Promote each compiler rule from `module registry rules` to a first-class navigable symbol
-                    var promotedRules = doc.Children
-                        .Where(c => string.Equals(c.Kind, "rule", StringComparison.OrdinalIgnoreCase))
-                        .ToList();
-                    if (promotedRules.Count > 0)
-                    {
-                        ruleDocs.AddRange(promotedRules);
-                    }
-                    else
-                    {
-                        ruleDocs.Add(doc);
-                    }
-                }
-                else if (resName.StartsWith("stdlib/monitoring/", StringComparison.OrdinalIgnoreCase))
-                {
-                    monitoringDocs.Add(doc);
-                }
-            }
+                textOpt.Value));
         }
 
-        var isRu = lang.StartsWith("ru", StringComparison.OrdinalIgnoreCase);
-        var sections = new List<DashSpecDocSection>
-        {
-            new("units", isRu ? "Модули языка (stdlib/units)" : "Language Units (stdlib/units)", unitDocs),
-            new("transforms", isRu ? "Трансформации потоков данных (stdlib/transforms)" : "Dataflow Transforms (stdlib/transforms)", transformDocs),
-            new("presentations", isRu ? "Стандартные пресеты оформления (stdlib/presentation)" : "Presentation Presets (stdlib/presentation)", presentationDocs),
-            new("templates", isRu ? "Шаблоны рабочей оболочки (stdlib/templates)" : "Workbench Templates (stdlib/templates)", templateDocs),
-            new("types", isRu ? "Стандартные типы данных (stdlib/types)" : "Standard Types (stdlib/types)", typeDocs),
-            new("hotkeys", isRu ? "Хоткеи и нотации жестов (stdlib/hotkeys)" : "Hotkeys & Gesture Notations (stdlib/hotkeys)", hotkeyDocs),
-            new("monitoring", isRu ? "Самодиагностика и мониторинг (stdlib/monitoring)" : "Self-Monitoring (stdlib/monitoring)", monitoringDocs),
-            new("rules", isRu ? "Правила и диагностики компилятора (stdlib/rules)" : "Compiler Rules & Diagnostics (stdlib/rules)", ruleDocs),
-        };
-
-        var allDocs = sections.SelectMany(s => s.Units).ToArray();
-        var index = DashSpecDocumentationExtractor.indexBySymbol(allDocs);
-
-        var catalog = new DashSpecDocCatalog(
-            isRu ? "Справочник стандартной библиотеки DashSpec (stdlib)" : "DashSpec Standard Library Reference (stdlib)",
+        var index = DashSpecDocumentationExtractor.indexBySymbol(allExtracted);
+        var manualTitle = TryReadStdlibManualTitle();
+        var catalog = BuildCatalogFromIndex(
+            !string.IsNullOrWhiteSpace(manualTitle) ? manualTitle : "stdlib",
             lang,
-            sections,
-            index);
+            index,
+            onlyRootModules: false);
         StdlibCache[lang] = catalog;
         return catalog;
+    }
+
+    private static DashSpecDocCatalog BuildCatalogFromIndex(
+        string title,
+        string lang,
+        IReadOnlyDictionary<LanguageObjectRef, DashSpecSymbolDoc> index,
+        bool onlyRootModules)
+    {
+        var nodes = index.Values
+            .Where(d => FSharpOption<LanguageObjectKind>.get_IsSome(d.ObjectKind) &&
+                        (!onlyRootModules || d.ObjectKind.Value.IsModule || d.ObjectKind.Value.IsReport || d.ObjectKind.Value.IsSection))
+            .DistinctBy(d => d.Target);
+
+        var sections = nodes
+            .GroupBy(d => d.Kind, StringComparer.OrdinalIgnoreCase)
+            .OrderBy(g => g.Key, StringComparer.OrdinalIgnoreCase)
+            .Select(g => new DashSpecDocSection(g.Key, g.Key, g.ToList()))
+            .ToList();
+
+        return new DashSpecDocCatalog(title, lang, sections, index);
     }
 
     public static DashSpecDocCatalog BuildWorkspaceCatalog(string workspaceDir, string? language = null)
     {
         UnitImport.ensureBuiltinUnitsRegistered();
         var lang = NormalizeLanguage(language);
-        var isRu = lang.StartsWith("ru", StringComparison.OrdinalIgnoreCase);
+        var state = CreateStdlibTextState(lang);
+        const string workspaceBaseTitle = "workspace";
 
         if (string.IsNullOrWhiteSpace(workspaceDir) || !Directory.Exists(workspaceDir))
         {
             return new DashSpecDocCatalog(
-                isRu ? "Каталог спецификаций" : "Workspace Specification Catalog",
+                workspaceBaseTitle,
                 lang,
                 [],
-                new Dictionary<string, DashSpecSymbolDoc>(StringComparer.OrdinalIgnoreCase));
+                new Dictionary<LanguageObjectRef, DashSpecSymbolDoc>());
         }
 
         var fullRoot = Path.GetFullPath(workspaceDir);
@@ -182,7 +110,6 @@ public static class DashSpecDocGenerator
             .ToList();
 
         var parsedUnits = new List<(string FilePath, string RawText, ParseTree Tree, FSharpOption<DashSpec.Modeling.Parse.UnitGrammar.UnitEnvelope> Envelope)>();
-        var state = CreateStdlibTextState(lang);
         foreach (var file in files)
         {
             try
@@ -201,10 +128,11 @@ public static class DashSpecDocGenerator
                 if (FSharpOption<DashSpec.Modeling.Parse.UnitGrammar.UnitEnvelope>.get_IsSome(envOpt) &&
                     envOpt.Value.Kind.IsTexts)
                 {
-                    var doc = TextsModuleParser.parseEnvelope(envOpt.Value);
+                    var (_, _, payload) = DashSpec.Modeling.Parse.UnitProjector.project(raw, FSharpOption<string>.Some(fullRoot));
+                    var doc = (TextsDocument)payload;
                     var docLang = FSharpOption<string>.get_IsSome(doc.Language) ? doc.Language.Value : "";
                     if (string.IsNullOrWhiteSpace(docLang) ||
-                        docLang.StartsWith(lang[..2], StringComparison.OrdinalIgnoreCase))
+                        LanguageMatches(docLang, lang))
                     {
                         state.RegisterTexts(doc);
                     }
@@ -219,25 +147,16 @@ public static class DashSpecDocGenerator
         FSharpFunc<string, FSharpOption<string>> resolver = FuncConvert.FromFunc<string, FSharpOption<string>>(
             state.TryResolveRawText);
 
-        var byKind = new Dictionary<string, List<DashSpecSymbolDoc>>(StringComparer.OrdinalIgnoreCase);
+        var allExtracted = new List<DashSpecSymbolDoc>();
         foreach (var (file, _, tree, _) in parsedUnits)
         {
             try
             {
                 var relPath = LogicalPath.Create(Path.GetRelativePath(fullRoot, file)).Value;
-                var extracted = DashSpecDocumentationExtractor.extractFromTree(
+                allExtracted.AddRange(DashSpecDocumentationExtractor.extractFromTree(
                     FSharpOption<string>.Some(relPath),
                     resolver,
-                    tree);
-                foreach (var doc in extracted)
-                {
-                    if (!byKind.TryGetValue(doc.Kind, out var list))
-                    {
-                        list = [];
-                        byKind[doc.Kind] = list;
-                    }
-                    list.Add(doc);
-                }
+                    tree));
             }
             catch
             {
@@ -245,23 +164,54 @@ public static class DashSpecDocGenerator
             }
         }
 
-        var sections = byKind
-            .OrderBy(kv => SectionOrder(kv.Key))
-            .ThenBy(kv => kv.Key, StringComparer.OrdinalIgnoreCase)
-            .Select(kv => new DashSpecDocSection(
-                kv.Key,
-                FormatWorkspaceKindTitle(kv.Key, isRu),
-                kv.Value))
-            .ToList();
-
-        var allDocs = sections.SelectMany(s => s.Units).ToArray();
-        var index = DashSpecDocumentationExtractor.indexBySymbol(allDocs);
-
-        return new DashSpecDocCatalog(
-            isRu ? $"Документация каталога ({Path.GetFileName(fullRoot)})" : $"Workspace Documentation ({Path.GetFileName(fullRoot)})",
+        var index = DashSpecDocumentationExtractor.indexBySymbol(allExtracted);
+        return BuildCatalogFromIndex(
+            $"{workspaceBaseTitle} ({Path.GetFileName(fullRoot)})",
             lang,
-            sections,
-            index);
+            index,
+            onlyRootModules: true);
+    }
+
+    public static DashSpecDocCatalog BuildWorkspaceCatalogFromResolvedDocs(
+        IReadOnlyDictionary<LanguageObjectRef, DashSpecSymbolDoc> resolvedDocs,
+        string? language = null)
+    {
+        var lang = NormalizeLanguage(language);
+        const string workspaceBaseTitle = "workspace";
+
+        if (resolvedDocs is null || resolvedDocs.Count == 0)
+        {
+            return new DashSpecDocCatalog(
+                workspaceBaseTitle,
+                lang,
+                [],
+                new Dictionary<LanguageObjectRef, DashSpecSymbolDoc>());
+        }
+
+        return BuildCatalogFromIndex(workspaceBaseTitle, lang, resolvedDocs, onlyRootModules: true);
+    }
+
+    public static DashSpecCompiledBook BuildDocumentationBook(
+        DashboardDocument? activeDocument,
+        string? workspaceDir = null,
+        string? language = null)
+    {
+        var lang = NormalizeLanguage(language);
+        var docId = activeDocument?.Id ?? "";
+        var docCount = activeDocument?.ResolvedDocumentation.Count ?? 0;
+        var normDir = string.IsNullOrWhiteSpace(workspaceDir) ? "" : Path.GetFullPath(workspaceDir);
+        var cacheKey = $"{lang}::{docId}::{docCount}::{normDir}";
+        if (BookCache.TryGetValue(cacheKey, out var cachedBook))
+        {
+            return cachedBook;
+        }
+
+        var stdlib = BuildStdlibCatalog(lang);
+        var workspace = docCount > 0
+            ? BuildWorkspaceCatalogFromResolvedDocs(activeDocument!.ResolvedDocumentation, lang)
+            : BuildWorkspaceCatalog(normDir, lang);
+
+        return CompileDocumentationBookCore(stdlib, workspace, normDir, lang, cacheKey);
     }
 
     public static DashSpecCompiledBook BuildDocumentationBook(string? workspaceDir = null, string? language = null)
@@ -277,7 +227,17 @@ public static class DashSpecDocGenerator
         var stdlib = BuildStdlibCatalog(lang);
         var workspace = BuildWorkspaceCatalog(normDir, lang);
 
-        var globalIndex = new Dictionary<string, DashSpecSymbolDoc>(StringComparer.OrdinalIgnoreCase);
+        return CompileDocumentationBookCore(stdlib, workspace, normDir, lang, cacheKey);
+    }
+
+    private static DashSpecCompiledBook CompileDocumentationBookCore(
+        DashSpecDocCatalog stdlib,
+        DashSpecDocCatalog workspace,
+        string? workspaceDir,
+        string lang,
+        string cacheKey)
+    {
+        var globalIndex = new Dictionary<LanguageObjectRef, DashSpecSymbolDoc>();
         foreach (var kv in stdlib.SymbolIndex)
         {
             globalIndex[kv.Key] = kv.Value;
@@ -317,10 +277,11 @@ public static class DashSpecDocGenerator
         if (string.IsNullOrWhiteSpace(docModuleText))
         {
             var fallbackTpl = ResolveDocTemplate("doxygen_doc", workspaceDir);
-            var (fallbackSlots, fallbackCss) = TemplateModuleParser.resolveDocShellColumns(fallbackTpl);
+            var (fallbackSlots, fallbackCss) = fallbackTpl.ResolveDocShellColumns();
             return new DashSpecCompiledBook(
                 "dashspec_manual",
                 stdlib.Title,
+                "",
                 "",
                 lang,
                 fallbackTpl,
@@ -330,22 +291,26 @@ public static class DashSpecDocGenerator
                 globalIndex);
         }
 
-        var parsed = DocumentationModuleParser.parse(docModuleText);
+        var (_, _, projectedObj) = DashSpec.Modeling.Parse.UnitProjector.project(
+            docModuleText,
+            string.IsNullOrWhiteSpace(workspaceDir) ? FSharpOption<string>.None : FSharpOption<string>.Some(workspaceDir));
+        var parsed = (DocumentationModuleDocument)projectedObj;
         var templateId = FSharpOption<string>.get_IsSome(parsed.TemplateId) && !string.IsNullOrWhiteSpace(parsed.TemplateId.Value)
             ? parsed.TemplateId.Value.Trim()
             : "doxygen_doc";
         var resolvedTemplate = ResolveDocTemplate(templateId, workspaceDir);
-        var (shellSlots, shellCss) = TemplateModuleParser.resolveDocShellColumns(resolvedTemplate);
+        var (shellSlots, shellCss) = resolvedTemplate.ResolveDocShellColumns();
 
-        var isRu = lang.StartsWith("ru", StringComparison.OrdinalIgnoreCase);
+        var state = CreateStdlibTextState(lang);
         var compiledPages = parsed.Pages
-            .Select(p => CompileBookPage(p, stdlib, workspace, isRu))
+            .Select(p => CompileBookPage(p, stdlib, workspace, state))
             .ToList();
 
         var compiledBook = new DashSpecCompiledBook(
             parsed.Id,
             parsed.Title,
             parsed.Markdown,
+            DocMarkupBridge.compile(parsed.Markdown),
             lang,
             resolvedTemplate,
             shellSlots,
@@ -356,27 +321,33 @@ public static class DashSpecDocGenerator
         return compiledBook;
     }
 
+    private static TemplateDocument ProjectTemplate(string text, string? workspaceDir = null)
+    {
+        var dirOpt = string.IsNullOrWhiteSpace(workspaceDir)
+            ? FSharpOption<string>.None
+            : FSharpOption<string>.Some(workspaceDir);
+        var (_, _, payload) = DashSpec.Modeling.Parse.UnitProjector.project(text, dirOpt);
+        return (TemplateDocument)payload;
+    }
+
     private static TemplateDocument ResolveDocTemplate(string templateId, string? workspaceDir)
     {
         if (!string.IsNullOrWhiteSpace(workspaceDir) && Directory.Exists(workspaceDir))
         {
-            foreach (var file in UnitIndexModule.corpusFiles(Path.GetFullPath(workspaceDir)))
+            var idx = UnitIndexModule.build(Path.GetFullPath(workspaceDir));
+            var entryOpt = idx.TryFindUnit("template", templateId);
+            if (FSharpOption<UnitIndexEntry>.get_IsSome(entryOpt))
             {
-                var rawOpt = UnitSource.tryReadRaw(file);
+                var rawOpt = UnitSource.tryReadRaw(entryOpt.Value.Path);
                 if (FSharpOption<string>.get_IsSome(rawOpt))
                 {
-                    var (kind, id) = UnitSource.tryKindAndId(rawOpt.Value);
-                    if (string.Equals(kind, "template", StringComparison.OrdinalIgnoreCase) &&
-                        string.Equals(id, templateId, StringComparison.OrdinalIgnoreCase))
+                    try
                     {
-                        try
-                        {
-                            return TemplateModuleParser.parse(rawOpt.Value);
-                        }
-                        catch
-                        {
-                            // Fall back to stdlib template
-                        }
+                        return ProjectTemplate(rawOpt.Value, workspaceDir);
+                    }
+                    catch
+                    {
+                        // Fall back to stdlib template
                     }
                 }
             }
@@ -389,7 +360,7 @@ public static class DashSpecDocGenerator
             {
                 try
                 {
-                    return TemplateModuleParser.parse(rawOpt.Value);
+                    return ProjectTemplate(rawOpt.Value);
                 }
                 catch
                 {
@@ -398,7 +369,7 @@ public static class DashSpecDocGenerator
             }
         }
 
-        return TemplateModuleParser.parse(
+        return ProjectTemplate(
             "module template doxygen_doc\nkind = doc\n[ tree:2 article:7 toc:2 ]\nend template");
     }
 
@@ -406,39 +377,38 @@ public static class DashSpecDocGenerator
         DocumentationPageDefinition page,
         DashSpecDocCatalog stdlib,
         DashSpecDocCatalog workspace,
-        bool isRu)
+        DashSpec.Modeling.Parse.Import.ModuleImportState state)
     {
-        var catOpt = FSharpOption<DocumentationSymbolsCategory>.get_IsSome(page.SymbolsCategory)
-            ? page.SymbolsCategory.Value
+        var scopeOpt = FSharpOption<DocumentationSymbolScope>.get_IsSome(page.SymbolScope)
+            ? page.SymbolScope.Value
             : null;
-        var catId = catOpt is not null
-            ? DocumentationSymbolsCategoryModule.toCategoryId(catOpt)
+        var scopeId = scopeOpt is not null
+            ? DocumentationSymbolScopeModule.toScopeId(scopeOpt)
             : null;
         var reportUnit = FSharpOption<string>.get_IsSome(page.EmbeddedReportUnit)
             ? page.EmbeddedReportUnit.Value.Trim()
             : null;
 
-        IReadOnlyList<DashSpecDocSection> rawSections = catOpt switch
+        IReadOnlyList<DashSpecDocSection> rawSections = scopeOpt switch
         {
             { IsWorkspace: true } => workspace.Sections,
             { IsAll: true } => stdlib.Sections.Concat(workspace.Sections).ToList(),
-            not null => stdlib.Sections
-                .Where(s => string.Equals(s.CategoryId, catId, StringComparison.OrdinalIgnoreCase))
-                .ToList(),
+            { IsStdlib: true } => stdlib.Sections,
             _ => [],
         };
 
-        var filteredSections = FilterAndGroupSections(page, rawSections, isRu);
+        var filteredSections = FilterAndGroupSections(page, rawSections, state);
 
         var subSections = page.Sections
-            .Select(s => CompileBookPage(s, stdlib, workspace, isRu))
+            .Select(s => CompileBookPage(s, stdlib, workspace, state))
             .ToList();
 
         return new DashSpecCompiledBookPage(
             page.Id,
             page.Title,
             page.Markdown,
-            catId ?? "",
+            DocMarkupBridge.compile(page.Markdown),
+            scopeId ?? "",
             reportUnit ?? "",
             subSections,
             filteredSections);
@@ -447,7 +417,7 @@ public static class DashSpecDocGenerator
     private static IReadOnlyList<DashSpecDocSection> FilterAndGroupSections(
         DocumentationPageDefinition page,
         IReadOnlyList<DashSpecDocSection> rawSections,
-        bool isRu)
+        DashSpec.Modeling.Parse.Import.ModuleImportState state)
     {
         if (rawSections.Count == 0)
         {
@@ -457,7 +427,7 @@ public static class DashSpecDocGenerator
         var roleFilter = FSharpOption<string>.get_IsSome(page.RoleFilter) ? page.RoleFilter.Value : null;
         var localityFilter = FSharpOption<string>.get_IsSome(page.LocalityFilter) ? page.LocalityFilter.Value : null;
         var severityFilter = FSharpOption<string>.get_IsSome(page.SeverityFilter) ? page.SeverityFilter.Value : null;
-        var kindFilter = FSharpOption<string>.get_IsSome(page.KindFilter) ? page.KindFilter.Value : null;
+        var allowedKinds = page.KindFilters ?? [];
         var nsFilter = FSharpOption<string>.get_IsSome(page.NamespaceFilter) ? page.NamespaceFilter.Value : null;
         var groupByOpt = FSharpOption<DocumentationGroupBy>.get_IsSome(page.GroupBy) ? page.GroupBy.Value : null;
 
@@ -490,13 +460,11 @@ public static class DashSpecDocGenerator
                 }
             }
 
-            if (!string.IsNullOrWhiteSpace(kindFilter))
+            if (allowedKinds.Length > 0)
             {
-                var normKind = doc.Kind.StartsWith("module ", StringComparison.OrdinalIgnoreCase)
-                    ? doc.Kind[7..].Trim()
-                    : doc.Kind;
-                if (!string.Equals(doc.Kind, kindFilter, StringComparison.OrdinalIgnoreCase) &&
-                    !string.Equals(normKind, kindFilter, StringComparison.OrdinalIgnoreCase))
+                var docKindOpt = doc.ObjectKind;
+                if (FSharpOption<LanguageObjectKind>.get_IsNone(docKindOpt) ||
+                    !allowedKinds.Contains(docKindOpt.Value))
                 {
                     return false;
                 }
@@ -505,7 +473,8 @@ public static class DashSpecDocGenerator
             if (!string.IsNullOrWhiteSpace(nsFilter))
             {
                 var ns = FSharpOption<string>.get_IsSome(doc.Namespace) ? doc.Namespace.Value : "";
-                if (!ns.StartsWith(nsFilter, StringComparison.OrdinalIgnoreCase))
+                if (!string.Equals(ns, nsFilter, StringComparison.OrdinalIgnoreCase) &&
+                    !ns.StartsWith(nsFilter + ".", StringComparison.OrdinalIgnoreCase))
                 {
                     return false;
                 }
@@ -549,43 +518,34 @@ public static class DashSpecDocGenerator
                 _ => "all",
             };
 
-        int GroupOrder(string key) =>
-            (groupByOpt, key.ToLowerInvariant()) switch
+        bool SubSectionMatchesKey(DocumentationPageDefinition s, string key) =>
+            groupByOpt switch
             {
-                ({ IsRole: true }, "declaration") => 0,
-                ({ IsRole: true }, "consumer") => 1,
-                ({ IsRole: true }, "root") => 2,
-                ({ IsLocality: true }, "database") => 0,
-                ({ IsLocality: true }, "runtime") => 1,
-                ({ IsSeverity: true }, "error") => 0,
-                ({ IsSeverity: true }, "warning") => 1,
-                ({ IsSeverity: true }, "info") => 2,
-                ({ IsKind: true }, var k) => SectionOrder(k),
-                _ => 10,
+                { IsRole: true } => FSharpOption<string>.get_IsSome(s.RoleFilter) &&
+                                    string.Equals(s.RoleFilter.Value, key, StringComparison.OrdinalIgnoreCase),
+                { IsLocality: true } => FSharpOption<string>.get_IsSome(s.LocalityFilter) &&
+                                        string.Equals(s.LocalityFilter.Value, key, StringComparison.OrdinalIgnoreCase),
+                { IsSeverity: true } => FSharpOption<string>.get_IsSome(s.SeverityFilter) &&
+                                        string.Equals(s.SeverityFilter.Value, key, StringComparison.OrdinalIgnoreCase),
+                { IsKind: true } => s.KindFilters is not null &&
+                                    s.KindFilters.Any(k => string.Equals(LanguageObjectKindModule.toKeyword(k), key, StringComparison.OrdinalIgnoreCase) ||
+                                                           string.Equals(LanguageObjectKindModule.toShortKeyword(k), key, StringComparison.OrdinalIgnoreCase)),
+                _ => false,
             };
 
-        string GroupTitle(string key) =>
-            (groupByOpt, key.ToLowerInvariant(), isRu) switch
-            {
-                ({ IsRole: true }, "declaration", true) => "Декларативные модули (role = declaration)",
-                ({ IsRole: true }, "declaration", false) => "Declaration Modules (role = declaration)",
-                ({ IsRole: true }, "consumer", true) => "Потребляющие и компонующие модули (role = consumer)",
-                ({ IsRole: true }, "consumer", false) => "Consumer & Composition Modules (role = consumer)",
-                ({ IsRole: true }, "root", true) => "Корневые точки входа (role = root)",
-                ({ IsRole: true }, "root", false) => "Root Entry Modules (role = root)",
-                ({ IsLocality: true }, "database", true) => "Реляционные SQL-трансформации на стороне БД (locality = database)",
-                ({ IsLocality: true }, "database", false) => "Database SQL Transforms (locality = database)",
-                ({ IsLocality: true }, "runtime", true) => "Трансформации в памяти хоста (locality = runtime)",
-                ({ IsLocality: true }, "runtime", false) => "In-Memory Runtime Transforms (locality = runtime)",
-                ({ IsSeverity: true }, "error", true) => "Ошибки компиляции (severity = error)",
-                ({ IsSeverity: true }, "error", false) => "Compiler Errors (severity = error)",
-                ({ IsSeverity: true }, "warning", true) => "Предупреждения анализатора (severity = warning)",
-                ({ IsSeverity: true }, "warning", false) => "Static Analysis Warnings (severity = warning)",
-                ({ IsSeverity: true }, "info", true) => "Информационные рекомендации (severity = info)",
-                ({ IsSeverity: true }, "info", false) => "Informational Hints (severity = info)",
-                ({ IsKind: true }, _, _) => FormatWorkspaceKindTitle(key, isRu),
-                _ => key,
-            };
+        int GroupOrder(string key)
+        {
+            var idx = Array.FindIndex(page.Sections, s => SubSectionMatchesKey(s, key));
+            return idx >= 0 ? idx : int.MaxValue;
+        }
+
+        string GroupTitle(string key)
+        {
+            var matchedSubSection = page.Sections.FirstOrDefault(s => SubSectionMatchesKey(s, key));
+            return matchedSubSection is not null && !string.IsNullOrWhiteSpace(matchedSubSection.Title)
+                ? matchedSubSection.Title
+                : key;
+        }
 
         return allMatching
             .GroupBy(GroupKey, StringComparer.OrdinalIgnoreCase)
@@ -628,7 +588,7 @@ public static class DashSpecDocGenerator
                 sb.AppendLine($"### `{unit.Signature}`{titleSuffix}");
                 if (FSharpOption<string>.get_IsSome(unit.SourcePath))
                 {
-                    sb.AppendLine($"*Источник:* `{unit.SourcePath.Value}:{unit.Line}`");
+                    sb.AppendLine($"`{unit.SourcePath.Value}:{unit.Line}`");
                 }
                 sb.AppendLine();
 
@@ -658,7 +618,7 @@ public static class DashSpecDocGenerator
                 ? $" (*{child.Title.Value}*)"
                 : "";
             var docPart = !string.IsNullOrWhiteSpace(child.Markdown)
-                ? $" — {child.Markdown.Replace("\n", " ")}"
+                ? $" — {child.Markdown}"
                 : "";
             sb.AppendLine($"{indent}- **`{child.Signature}`**{titlePart}{docPart}");
             if (child.Children.Length > 0)
@@ -670,13 +630,23 @@ public static class DashSpecDocGenerator
 
     private static DashSpec.Modeling.Parse.Import.ModuleImportState CreateStdlibTextState(string language)
     {
+        if (StdlibTextStateCache.TryGetValue(language, out var cachedState))
+        {
+            return cachedState;
+        }
+
         DashSpec.Execution.Parsing.DashSpecParser.EnsureStdlibRegistered();
         var state = new DashSpec.Modeling.Parse.Import.ModuleImportState();
-        var isRu = language.StartsWith("ru", StringComparison.OrdinalIgnoreCase);
-        var preferredRes = isRu ? "stdlib/texts/rules.ru.ds" : "stdlib/texts/rules.en.ds";
+        var textDocs = new List<TextsDocument>();
 
-        foreach (var resName in new[] { "stdlib/texts/rules.en.ds", preferredRes }.Distinct())
+        foreach (var resName in UnitSource.embeddedUnitPaths().OrderBy(n => n, StringComparer.OrdinalIgnoreCase))
         {
+            if (!resName.StartsWith("stdlib/texts/", StringComparison.OrdinalIgnoreCase) ||
+                !resName.EndsWith(".ds", StringComparison.OrdinalIgnoreCase))
+            {
+                continue;
+            }
+
             var textOpt = UnitSource.tryReadRaw(resName);
             if (FSharpOption<string>.get_IsNone(textOpt))
             {
@@ -685,7 +655,8 @@ public static class DashSpecDocGenerator
 
             try
             {
-                state.RegisterTexts(TextsModuleParser.parse(textOpt.Value));
+                var (_, _, payload) = DashSpec.Modeling.Parse.UnitProjector.project(textOpt.Value, FSharpOption<string>.None);
+                textDocs.Add((TextsDocument)payload);
             }
             catch
             {
@@ -693,45 +664,62 @@ public static class DashSpecDocGenerator
             }
         }
 
+        foreach (var doc in textDocs.Where(d =>
+                     !FSharpOption<string>.get_IsSome(d.Language) ||
+                     !LanguageMatches(d.Language.Value, language)))
+        {
+            state.RegisterTexts(doc);
+        }
+
+        foreach (var doc in textDocs.Where(d =>
+                     FSharpOption<string>.get_IsSome(d.Language) &&
+                     LanguageMatches(d.Language.Value, language)))
+        {
+            state.RegisterTexts(doc);
+        }
+
+        StdlibTextStateCache[language] = state;
         return state;
+    }
+
+    private static bool LanguageMatches(string docLang, string requestedLang)
+    {
+        if (string.IsNullOrWhiteSpace(docLang) || string.IsNullOrWhiteSpace(requestedLang))
+        {
+            return false;
+        }
+
+        try
+        {
+            var dIso = System.Globalization.CultureInfo.GetCultureInfo(docLang.Trim()).TwoLetterISOLanguageName;
+            var rIso = System.Globalization.CultureInfo.GetCultureInfo(requestedLang.Trim()).TwoLetterISOLanguageName;
+            return string.Equals(dIso, rIso, StringComparison.OrdinalIgnoreCase);
+        }
+        catch
+        {
+            return string.Equals(docLang.Trim(), requestedLang.Trim(), StringComparison.OrdinalIgnoreCase);
+        }
+    }
+
+    private static string TryReadStdlibManualTitle()
+    {
+        var manualOpt = UnitSource.tryReadRaw("stdlib/documentation/dashspec_manual.ds");
+        if (FSharpOption<string>.get_IsNone(manualOpt))
+        {
+            return "";
+        }
+
+        try
+        {
+            var (_, _, payload) = DashSpec.Modeling.Parse.UnitProjector.project(manualOpt.Value, FSharpOption<string>.None);
+            return ((DocumentationModuleDocument)payload).Title;
+        }
+        catch
+        {
+            return "";
+        }
     }
 
     private static string NormalizeLanguage(string? language) =>
         string.IsNullOrWhiteSpace(language) ? "ru-RU" : language.Trim();
-
-    private static int SectionOrder(string kind) =>
-        kind.ToLowerInvariant() switch
-        {
-            "module host" => 0,
-            "module catalog" => 1,
-            "module dashboard" => 2,
-            "module section" => 3,
-            "module types" => 4,
-            "module flow" => 5,
-            "module diagram" => 6,
-            "module layout" => 7,
-            "module presentation" => 8,
-            "module defaults" => 9,
-            "module texts" => 10,
-            "module documentation" => 11,
-            _ => 20,
-        };
-
-    private static string FormatWorkspaceKindTitle(string kind, bool isRu) =>
-        (kind.ToLowerInvariant(), isRu) switch
-        {
-            ("module host", true) => "Конфигурация хоста (module host)",
-            ("module catalog", true) => "Каталог отчётов (module catalog)",
-            ("module dashboard", true) => "Дашборды (module dashboard)",
-            ("module section", true) => "Секции и отчёты (module section)",
-            ("module types", true) => "Типы строк данных (module types)",
-            ("module flow", true) => "Потоки данных (module flow)",
-            ("module diagram", true) => "Диаграммы (module diagram)",
-            ("module layout", true) => "Сетки компоновки (module layout)",
-            ("module presentation", true) => "Пресеты оформления (module presentation)",
-            ("module defaults", true) => "Настройки по умолчанию (module defaults)",
-            ("module texts", true) => "Локализация и тексты (module texts)",
-            ("module documentation", true) => "Книги документации (module documentation)",
-            _ => kind,
-        };
 }

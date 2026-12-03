@@ -5,7 +5,7 @@ open Xunit
 open DashSpec.Modeling.Core
 open DashSpec.Modeling.Parse.Layout
 
-type LayoutModuleParserTests() =
+type LayoutProjectorTests() =
     [<Fact>]
     member _.``Parse_layout_module_requires_scope`` () =
         let text =
@@ -15,7 +15,7 @@ type LayoutModuleParserTests() =
                 [ Q ]
                 """
 
-        let ex = Assert.Throws<DashSpec.Modeling.Core.DashSpecParseException>(fun () -> LayoutModuleParser.parseLayoutFile text |> ignore)
+        let ex = Assert.Throws<DashSpec.Modeling.Core.DashSpecParseException>(fun () -> LayoutProjector.parseLayoutFile text |> ignore)
         Assert.Contains("requires scope", ex.Message, StringComparison.OrdinalIgnoreCase)
 
     [<Fact>]
@@ -29,7 +29,7 @@ type LayoutModuleParserTests() =
                 [ U ]
                 """
 
-        let board = LayoutModuleParser.parseLayoutFile text
+        let board = LayoutProjector.parseLayoutFile text
 
         Assert.Equal(Some LayoutScope.Toolbar, board.ModuleScope)
         Assert.Equal(2, board.RowCount)
@@ -46,7 +46,7 @@ type LayoutModuleParserTests() =
                 [ Q ]
                 """
 
-        let ex = Assert.Throws<DashSpec.Modeling.Core.DashSpecParseException>(fun () -> LayoutModuleParser.parseLayoutFile text |> ignore)
+        let ex = Assert.Throws<DashSpec.Modeling.Core.DashSpecParseException>(fun () -> LayoutProjector.parseLayoutFile text |> ignore)
         Assert.Contains("toolbar, tab, page, card, or host", ex.Message, StringComparison.OrdinalIgnoreCase)
 
     [<Fact>]
@@ -63,7 +63,7 @@ type LayoutModuleParserTests() =
                 [ C ]
                 """
 
-        let board = LayoutModuleParser.parseLayoutFile text
+        let board = LayoutProjector.parseLayoutFile text
 
         Assert.Equal(2, board.RowCount)
         match board.Entries[0] with
@@ -90,7 +90,7 @@ type LayoutModuleParserTests() =
                 [ C panel ]
                 """
 
-        let board = LayoutModuleParser.parseLayoutFile text
+        let board = LayoutProjector.parseLayoutFile text
 
         Assert.Equal(1, board.RowCount)
         Assert.Equal(2, board.Entries.Count)

@@ -1,6 +1,7 @@
 using System.Globalization;
 using DashSpec.Core.Interaction;
 using DashSpec.Execution.Runtime;
+using DashSpec.Modeling.Parse.Card;
 
 namespace DashSpec.Execution.Runtime;
 
@@ -13,22 +14,15 @@ public static class HeatmapCellFilterResolver
         IReadOnlyDictionary<string, FilterDefinition> filterIndex,
         FilterState filters,
         IEnumerable<string>? anchorDateFilterNames = null,
-        string? drillTarget = null)
+        DrillTarget? drillTarget = null)
     {
         var overlay = new CardCellDrillOverlay();
-        if (!string.IsNullOrWhiteSpace(drillTarget))
+        if (drillTarget is not null)
         {
-            // ADR-0113: "slot.payload" targets one payload of a switch slot.
-            var target = drillTarget.Trim();
-            var dot = target.IndexOf('.');
-            if (dot > 0)
+            overlay.SetTargetSlot(drillTarget.SlotId);
+            if (drillTarget.PayloadId?.Value is { } payloadId)
             {
-                overlay.SetTargetSlot(target[..dot]);
-                overlay.SetTargetPayload(target[(dot + 1)..]);
-            }
-            else
-            {
-                overlay.SetTargetSlot(target);
+                overlay.SetTargetPayload(payloadId);
             }
         }
 
@@ -142,11 +136,11 @@ public static class HeatmapCellFilterResolver
         }
     }
 
-    /// <summary>Target slot of the drill effect (ADR-0107): "" = legacy apply-to-all.</summary>
-    public static string ResolveDrillTarget(IReadOnlyList<CardClickEffect> effects)
+    /// <summary>Structured target slot/payload of the drill effect (ADR-0107 / ADR-0113).</summary>
+    public static DrillTarget? ResolveDrillTarget(IReadOnlyList<CardClickEffect> effects)
     {
         var drill = effects.FirstOrDefault(static effect => effect.TryGetDrillBinds?.Value is not null);
-        return drill?.TryGetDrillTarget?.Value ?? string.Empty;
+        return drill?.TryGetDrillTarget?.Value;
     }
 
     public static IEnumerable<SetFilterFromFieldEffect> CollectDrillBinds(IReadOnlyList<CardClickEffect> effects)

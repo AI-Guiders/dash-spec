@@ -74,7 +74,7 @@ end heatmap
         Directory.CreateDirectory dir |> ignore
         try
             writeTempDiagram dir
-            let document = DocumentModuleParser.parseDocumentDefault specText (Some dir)
+            let document = DocumentProjector.parseDocumentDefault specText (Some dir)
             let card = document.Cards.[0]
 
             Assert.Equal(2, card.ClickHandlers.Count)
@@ -82,12 +82,14 @@ end heatmap
             let cell = card.ClickHandlers.[0]
             Assert.Equal("cell", cell.Source)
             let cellDrill = cell.Effects.[0]
-            Assert.Equal("drill", cellDrill.TryGetDrillTarget.Value)
+            Assert.Equal("drill", cellDrill.TryGetDrillTarget.Value.SlotId)
+            Assert.True(cellDrill.TryGetDrillTarget.Value.PayloadId.IsNone)
 
             let category = card.ClickHandlers.[1]
             Assert.Equal("category item", category.Source)
             let appDrill = category.Effects.[0]
-            Assert.Equal("app_drill", appDrill.TryGetDrillTarget.Value)
+            Assert.Equal("app_drill", appDrill.TryGetDrillTarget.Value.SlotId)
+            Assert.True(appDrill.TryGetDrillTarget.Value.PayloadId.IsNone)
             let binds = appDrill.TryGetDrillBinds.Value
             Assert.Equal(1, binds.Count)
             Assert.Equal("app_name", fst binds.[0])
@@ -104,7 +106,7 @@ end heatmap
         Directory.CreateDirectory dir |> ignore
         try
             writeTempDiagram dir
-            let document = DocumentModuleParser.parseDocumentDefault specText (Some dir)
+            let document = DocumentProjector.parseDocumentDefault specText (Some dir)
             let card = document.Cards.[0]
 
             let slots = card.DiagramSlots
@@ -168,7 +170,7 @@ end section switch_slot
         Directory.CreateDirectory dir |> ignore
         try
             writeTempDiagram dir
-            let document = DocumentModuleParser.parseDocumentDefault switchSlotSpec (Some dir)
+            let document = DocumentProjector.parseDocumentDefault switchSlotSpec (Some dir)
             let card = document.Cards.[0]
 
             Assert.True(card.DiagramSlots.ContainsKey("drill"))
@@ -187,8 +189,10 @@ end section switch_slot
             Assert.Contains("app_name", slot.BoundFilters)
             Assert.Contains("the_day", slot.BoundFilters)
             // Dotted click targets keep slot.payload addressing.
-            Assert.Equal("drill.peak_table", card.ClickHandlers.[0].Effects.[0].TryGetDrillTarget.Value)
-            Assert.Equal("drill.users_table", card.ClickHandlers.[1].Effects.[0].TryGetDrillTarget.Value)
+            Assert.Equal("drill", card.ClickHandlers.[0].Effects.[0].TryGetDrillTarget.Value.SlotId)
+            Assert.Equal(Some "peak_table", card.ClickHandlers.[0].Effects.[0].TryGetDrillTarget.Value.PayloadId)
+            Assert.Equal("drill", card.ClickHandlers.[1].Effects.[0].TryGetDrillTarget.Value.SlotId)
+            Assert.Equal(Some "users_table", card.ClickHandlers.[1].Effects.[0].TryGetDrillTarget.Value.PayloadId)
         finally
             try
                 Directory.Delete(dir, true)

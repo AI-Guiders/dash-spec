@@ -38,7 +38,10 @@ public sealed class ReportCompilerTests
             end hotkeys
             """;
 
-        var doc = DashSpec.Modeling.Parse.Hotkeys.HotkeysModuleParser.parse(ds);
+        var doc = DashSpec.Modeling.Parse.UnitProjector.projectAs<DashSpec.Modeling.Parse.Hotkeys.HotkeysDocument>(
+            DashSpec.Modeling.Parse.Syntax.DashSpecModuleKind.Hotkeys,
+            ds,
+            Microsoft.FSharp.Core.FSharpOption<string>.None);
         Assert.Equal("multi_notation_test", doc.Id);
         Assert.Equal("Ctrl+K", doc.ChordRoot?.Value);
         Assert.Equal(6, doc.Bindings.Count);

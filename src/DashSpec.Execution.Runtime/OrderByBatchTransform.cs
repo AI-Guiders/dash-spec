@@ -10,7 +10,7 @@ public static class OrderByBatchTransform
 {
     public static TypedRowBatch Apply(
         TypedRowBatch batch,
-        Modeling.Parse.DataFlow.DashflowTransformParam[] parameters)
+        Modeling.Parse.DataFlow.DataFlowTransformParam[] parameters)
     {
         ArgumentNullException.ThrowIfNull(batch);
 
@@ -35,7 +35,7 @@ public static class OrderByBatchTransform
         value.IsNull ? string.Empty : (value.ToClr()?.ToString() ?? string.Empty);
 
     private static string ResolveColumn(
-        Modeling.Parse.DataFlow.DashflowTransformParam[] parameters,
+        Modeling.Parse.DataFlow.DataFlowTransformParam[] parameters,
         TypedRowBatch batch)
     {
         var column = parameters.FirstOrDefault(p =>
@@ -56,7 +56,7 @@ public static class OrderByBatchTransform
             $"sort: unknown column '{column}' — not in the row schema.");
     }
 
-    private static bool ResolveDirection(Modeling.Parse.DataFlow.DashflowTransformParam[] parameters)
+    private static bool ResolveDirection(Modeling.Parse.DataFlow.DataFlowTransformParam[] parameters)
     {
         var direction = parameters.FirstOrDefault(p =>
             string.Equals(p.Key, "direction", StringComparison.OrdinalIgnoreCase))?.Value;

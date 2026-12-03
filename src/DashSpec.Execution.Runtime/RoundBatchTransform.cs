@@ -11,7 +11,7 @@ public static class RoundBatchTransform
 {
     public static TypedRowBatch Apply(
         TypedRowBatch batch,
-        IReadOnlyList<DashflowTransformParameterDefinition> parameters)
+        IReadOnlyList<DataFlowTransformParameterDefinition> parameters)
     {
         ArgumentNullException.ThrowIfNull(batch);
         ArgumentNullException.ThrowIfNull(parameters);

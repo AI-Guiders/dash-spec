@@ -1,13 +1,13 @@
 /// Официальное руководство и справочник стандартной библиотеки языка DashSpec (`stdlib`),
 /// автоматически собираемое компилятором из документирующих комментариев `///`, графа грамматики `DashSpecGrammarGraph`
-/// и таблиц локализации `module texts` (DASHSPEC-ADR-0138).
+/// и таблиц локализации `module texts` (DASHSPEC-ADR-0138 / DASHSPEC-ADR-0142).
 module documentation dashspec_manual
 namespace DashSpec.Std.Documentation
 
 from DashSpec.Std.Templates import templates
 
 use template doxygen_doc
-title = "DashSpec Language & Standard Library Reference"
+title = "Справочник языка и стандартной библиотеки DashSpec"
 
 /// **DashSpec** — декларативный строго типизированный язык описания аналитических дашбордов, потоков данных (`module flow`),
 /// схем строк (`module types`), диаграмм (`module diagram`) и сеток компоновки (`module layout`).
@@ -35,136 +35,258 @@ page overview as "Обзор и архитектура"
   ///
   /// Для мультиязычных каталогов поддерживается локализация через `module texts`:
   /// достаточно объявить строку `<kind>.<id>.doc` или вставить ссылку `@text(key)` внутрь `///`.
-  section self_documenting as "Самодокументируемый код и i18n"
+  section self_documenting as "Самодокументируемый код и локализация"
   end section
 
   /// Подъязык `module documentation <id>` позволяет декларативно собирать документацию по языку и рабочему каталогу:
-  /// - **`symbols`** — выбор домена символов (`units`, `transforms`, `presentations`, `types`, `monitoring`, `rules`, `workspace`, `all`).
-  /// - **`role` / `locality` / `severity` / `kind` / `namespace`** — фильтрация символов внутри главы или подсекции (`section`).
+  /// - **`symbols`** — выбор области графа (`stdlib`, `workspace`, `all`).
+  /// - **`kind` / `namespace` / `role` / `locality` / `severity`** — фильтрация символов по типизированным атрибутам узла графа (`LanguageObjectRef`).
   /// - **`group_by`** — автоматическая разбивка символов по классам (`role`, `locality`, `severity`, `kind`, `namespace`).
   /// - **`report`** — встраивание живого интерактивного `.ds`-отчёта прямо внутрь страницы документации.
-  section documentation_dsl as "Подъязык книг документации (module documentation)"
+  /// - **Вложенные нотации разметки (`DASHSPEC-ADR-0143`):** таблицы Markdown, математические формулы LaTeX (`$...$`, `$$...$$`, ` ```math `)
+  ///   и подсвечиваемые кодовые блоки (` ```ds `, ` ```sql `) прямо внутри тел `page` и `section`.
+  section documentation_dsl as "Подъязык книг документации"
+    ```ds
+    module documentation my_methodology
+    namespace My.Project.Docs
+
+    page kpi_formulas as "Методика расчёта KPI"
+      report = "license_overview"
+    end page
+    end documentation
+    ```
+    ```math
+    \text{Availability} = \frac{\sum_{i=1}^{N} t_{\text{up}, i}}{\sum_{i=1}^{N} \left(t_{\text{up}, i} + t_{\text{down}, i}\right)} \times 100\%
+    ```
   end section
 
   /// В веб-интерфейсе `DashSpec.Host`:
   /// - **Левое меню и вкладки** переключают отчёты, секции и подстраницы с сохранением истории браузера (кнопки «Назад» и «Вперёд»).
   /// - **Панель фильтров** позволяет сузить диапазон дат, измерения и лимит `TOP N`.
   /// - **Шапка каждой карточки** содержит кнопки полноэкранного просмотра и выгрузки данных в `CSV` / `XLSX`.
-  /// - **Администрирование (`/admin/access`, `/admin/monitoring`)** и **CLI `dsc`** (`dsc validate`, `dsc build types`, `dsc build views`, `dsc doc`) обеспечивают диагностику и сборку.
-  section viewer_and_cli as "Работа с дашбордом, администрирование и CLI dsc"
+  /// - **Администрирование (`/admin`)** и **CLI `dsc`** (`dsc validate`, `dsc build types`, `dsc build views`, `dsc doc`) обеспечивают диагностику и сборку.
+  section viewer_and_cli as "Работа с дашбордом и CLI dsc"
   end section
 
 end page
 
-/// Полный справочник всех 18 видов модулей (`module <kind> <id>`), их синтаксиса импорта (`import <import_as> from <Namespace>`),
+/// Полный справочник всех видов модулей (`module <kind> <id>`), их синтаксиса импорта (`import <import_as> from <Namespace>`),
 /// допустимых блоков и свойств из графа грамматики `DashSpecGrammarGraph`, сгруппированных по роли в конвейере компиляции.
-page language_units as "Модули языка (Units)"
-  symbols = "units"
+page language_units as "Модули языка"
+  kind = "unit"
   group_by = "role"
 
   /// Базовые кирпичики спецификации: схемы типов, трансформации, пресеты оформления, сетки, локализация и настройки среды.
   /// Импортируются потребляющими модулями через `import <import_as> from <Namespace>`.
-  section declaration_units as "Декларативные модули (Declaration)"
-    symbols = "units"
+  section declaration_units as "Декларативные модули"
+    kind = "unit"
     role = "declaration"
   end section
 
   /// Модули композиции, собирающие декларации в направленные потоки данных (`flow`), диаграммы (`diagram`),
   /// вкладки (`section`), дашборды (`dashboard`), каталоги (`catalog`) и книги документации (`documentation`).
-  section consumer_units as "Потребляющие модули (Consumer)"
-    symbols = "units"
+  section consumer_units as "Потребляющие модули"
+    kind = "unit"
     role = "consumer"
   end section
 
   /// Корневая точка входа хоста (`module host`), определяющая стартовый каталог и параметры оболочки.
-  section root_units as "Корневые модули (Root)"
-    symbols = "units"
+  section root_units as "Корневые модули"
+    kind = "unit"
     role = "root"
+  end section
+end page
+
+/// Декларативный реестр внутриблочных подграмматик (`stdlib/subgrammars/subgrammars.ds`)
+/// и индуктивной алгебры операторов `Operator.Composite` (`stdlib/subgrammars/operators.ds`).
+page subgrammars_and_operators as "Подграмматики и операторы"
+  kind = "operator, subgrammar"
+  group_by = "kind"
+
+  /// Атомарные (`OperatorAtom`), составные (`Operator.Composite`: `..`, `->`, `-->`, `[]`) и обрамляющие (`Operator.Circumfix`: `[ … ]`, `( … )`) операторы ядра.
+  section language_operators as "Операторы языка"
+    kind = "operator"
+  end section
+
+  /// Специализированные внутриблочные подграмматики (`flow_grammar`, `grid_grammar`, `port_grammar`, `type_field_grammar`, `property_grammar`, `table_grammar`).
+  section block_subgrammars as "Внутриблочные подграмматики"
+    kind = "subgrammar"
   end section
 end page
 
 /// Встроенные декларации трансформаций потоков данных (`transform use <id>`).
 /// Разделяются по классу исполнения (`locality`) на **`database`** (компилируются в SQL-запрос слота на стороне СУБД)
 /// и **`runtime`** (исполняются в памяти хоста над `TypedRowBatch`).
-page dataflow_transforms as "Трансформации (Transforms)"
-  symbols = "transforms"
+page dataflow_transforms as "Трансформации потоков"
+  kind = "module transform"
   group_by = "locality"
 
   /// Трансформации с `locality = database`: транслируются компилятором непосредственно в SQL (`GROUP BY`, `ORDER BY`)
   /// и выполняются движком базы данных до передачи строк в память хоста.
-  section database_transforms as "SQL-трансформации на стороне БД (Database)"
-    symbols = "transforms"
+  section database_transforms as "SQL-трансформации на стороне БД"
+    kind = "module transform"
     locality = "database"
   end section
 
-  /// Трансформации с `locality = runtime`: выполняются конвейером `DashflowCardDataPipeline` в памяти над типизированным батчем `TypedRowBatch`
+  /// Трансформации с `locality = runtime`: выполняются конвейером `DataFlowCardDataPipeline` в памяти над типизированным батчем `TypedRowBatch`
   /// (часовые пояса, округление, визуальная группировка, ранжирование `TOP N` с бакетом «Прочие»).
-  section runtime_transforms as "Трансформации в памяти (Runtime)"
-    symbols = "transforms"
+  section runtime_transforms as "Трансформации в памяти"
+    kind = "module transform"
     locality = "runtime"
   end section
 end page
 
 /// Стандартные пресеты визуального оформления карточек, графиков и таблиц из пространства имён `DashSpec.Std`.
 /// Подключаются через `from DashSpec.Std import presentations` и `use <preset_id>`.
-page presentation_presets as "Пресеты оформления (Presentations)"
-  symbols = "presentations"
+page presentation_presets as "Пресеты оформления"
+  kind = "module presentation"
 end page
 
-/// Декларативные шаблоны рабочей оболочки и хрома (`module template <id>`) для отчётов (`kind = report`: `sidebar`, `tabs`, `toolbar`, `board`)
-/// и порталов документации (`kind = doc`: `tree`, `article`, `toc`).
-page workbench_templates as "Шаблоны оболочки (Templates)"
-  symbols = "templates"
+/// Декларативные шаблоны рабочей оболочки и хрома (`module template <id>`) для порталов документации (`tree`, `article`, `toc`).
+page workbench_templates as "Шаблоны оболочки"
+  kind = "module template"
 end page
 
 /// Базовые структурные типы времени, дат и календарных периодов стандартной библиотеки (`DashSpec.Std`),
 /// доступные во всех модулях `types` и `flow`.
-page standard_types as "Стандартные типы (Types)"
-  symbols = "types"
+page standard_types as "Стандартные типы"
+  kind = "type"
+  namespace = "DashSpec.Std"
 end page
 
 /// Декларативная таблица клавиатурных и мышиных привязок (`module hotkeys <id>`, `stdlib/hotkeys/hotkeys.ds`),
 /// поддерживающая запись жестов в нотациях `key-gesture` (`Ctrl+K`, `Ctrl+LMB`), `vim` (`<C-k>`, `<C-LMB>`),
 /// `neovim-kbd` (`<CR>`, `<Esc>`, `<Tab>`) и `emacs-kbd` (`C-k`, `M-x`).
-page standard_hotkeys as "Хоткеи и нотации (Hotkeys)"
-  symbols = "hotkeys"
+page standard_hotkeys as "Хоткеи и нотации"
+  kind = "module hotkeys"
 end page
 
 /// Встроенные модули, типы, потоки данных и диаграммы самодиагностики хоста (`DashSpec.Std.Monitoring.*`),
 /// работающие поверх реляционной БД `host-telemetry.witdb`.
-page self_monitoring_docs as "Самодиагностика (Self-Monitoring)"
-  symbols = "monitoring"
+page self_monitoring_docs as "Самодиагностика"
+  kind = "module section, module types, module flow, module diagram"
+  namespace = "DashSpec.Std.Monitoring"
   group_by = "kind"
+
+  section mon_sections as "Секции и отчёты"
+    kind = "module section"
+    namespace = "DashSpec.Std.Monitoring"
+  end section
+
+  section mon_types as "Типы строк данных"
+    kind = "module types"
+    namespace = "DashSpec.Std.Monitoring"
+  end section
+
+  section mon_flows as "Потоки данных"
+    kind = "module flow"
+    namespace = "DashSpec.Std.Monitoring"
+  end section
+
+  section mon_diagrams as "Диаграммы"
+    kind = "module diagram"
+    namespace = "DashSpec.Std.Monitoring"
+  end section
 end page
 
 /// Полный перечень правил статического анализатора и проверок компилятора (`stdlib/rules/rules.ds`)
 /// с разбивкой по уровню критичности (`error`, `warning`, `info`) и локализованными текстами диагностик.
-page compiler_rules as "Правила компилятора (Rules)"
-  symbols = "rules"
+page compiler_rules as "Правила компилятора"
+  kind = "rule"
   group_by = "severity"
 
   /// Нарушения синтаксиса, структуры блоков, областей видимости и системы типов, блокирующие сборку спецификации.
-  section error_rules as "Ошибки компиляции (Error)"
-    symbols = "rules"
+  section error_rules as "Ошибки компиляции"
+    kind = "rule"
     severity = "error"
   end section
 
   /// Предупреждения статического анализатора о потенциальных проблемах (неиспользуемые фильтры, отсутствие пресета или фильтрации потока).
-  section warning_rules as "Предупреждения (Warning)"
-    symbols = "rules"
+  section warning_rules as "Предупреждения"
+    kind = "rule"
     severity = "warning"
   end section
 
   /// Рекомендации по стилю, заголовкам и явному оформлению карточек и вкладок.
-  section info_rules as "Рекомендации (Info)"
-    symbols = "rules"
+  section info_rules as "Рекомендации"
+    kind = "rule"
     severity = "info"
   end section
 end page
 
 /// Автоматически извлечённая документация по всем модулям, типам строк (`type`), потокам (`flow`),
 /// диаграммам (`diagram`) и отчётам (`section` / `dashboard`) текущего рабочего каталога с группировкой по виду модуля.
-page workspace_reference as "Каталог отчётов (Workspace API)"
+page workspace_reference as "Каталог отчётов"
   symbols = "workspace"
   group_by = "kind"
+
+  section ws_host as "Конфигурация хоста"
+    symbols = "workspace"
+    kind = "module host"
+  end section
+
+  section ws_catalog as "Каталог отчётов"
+    symbols = "workspace"
+    kind = "module catalog"
+  end section
+
+  section ws_dashboard as "Дашборды"
+    symbols = "workspace"
+    kind = "module dashboard"
+  end section
+
+  section ws_section as "Секции и отчёты"
+    symbols = "workspace"
+    kind = "module section"
+  end section
+
+  section ws_types as "Типы строк данных"
+    symbols = "workspace"
+    kind = "module types"
+  end section
+
+  section ws_flow as "Потоки данных"
+    symbols = "workspace"
+    kind = "module flow"
+  end section
+
+  section ws_diagram as "Диаграммы"
+    symbols = "workspace"
+    kind = "module diagram"
+  end section
+
+  section ws_layout as "Сетки компоновки"
+    symbols = "workspace"
+    kind = "module layout"
+  end section
+
+  section ws_presentation as "Пресеты оформления"
+    symbols = "workspace"
+    kind = "module presentation"
+  end section
+
+  section ws_defaults as "Настройки по умолчанию"
+    symbols = "workspace"
+    kind = "module defaults"
+  end section
+
+  section ws_texts as "Локализация и тексты"
+    symbols = "workspace"
+    kind = "module texts"
+  end section
+
+  section ws_palette as "Цветовые палитры"
+    symbols = "workspace"
+    kind = "module palette"
+  end section
+
+  section ws_runtime as "Среда исполнения"
+    symbols = "workspace"
+    kind = "module runtime"
+  end section
+
+  section ws_documentation as "Книги документации"
+    symbols = "workspace"
+    kind = "module documentation"
+  end section
 end page

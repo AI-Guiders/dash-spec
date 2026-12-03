@@ -1,56 +1,75 @@
+using System.Collections.Concurrent;
 using System.Reflection;
 using System.Runtime.Loader;
 using DashSpec.Abstractions.Data;
+using DashSpec.Modeling.Core;
 
 namespace DashSpec.Execution.Runtime;
 
 /// <summary>
-/// ADR-0124: the compiled row types (TypedRows.dll built by <c>dsc build types</c>) loaded
-/// next to the catalog. One assembly load at host bootstrap; afterwards the hot path is a
-/// dictionary lookup and a compiled delegate — no reflection per call. Absent assembly =
-/// the wire mode (DashValue[] rows), everything works as before.
+/// ADR-0124 / ADR-0141: multi-assembly compiled row types registry.
+/// Each <c>module types &lt;unit_id&gt;</c> (or <c>module flow &lt;flow_id&gt;</c>) compiles into its own
+/// modular assembly <c>DashSpec.TypedRows.&lt;unit_id&gt;.dll</c>, and its graph origin
+/// (<see cref="RowTypeOrigin"/>: <c>UnitId</c>, <c>Namespace</c>, <c>AssemblyName</c>) is stored
+/// both in <see cref="WiringGraph.RowTypes"/> and here.
 /// </summary>
 public static class CompiledRowTypes
 {
-    private static readonly Dictionary<string, Func<DashValue[], string[], object>> Factories =
+    private static readonly ConcurrentDictionary<string, Func<DashValue[], string[], object>> Factories =
         new(StringComparer.OrdinalIgnoreCase);
 
-    private static readonly Dictionary<string, Type> Types = new(StringComparer.OrdinalIgnoreCase);
+    private static readonly ConcurrentDictionary<string, Type> Types =
+        new(StringComparer.OrdinalIgnoreCase);
 
-    private static AssemblyLoadContext? _context;
+    private static readonly ConcurrentDictionary<string, RowTypeOrigin> TypeOrigins =
+        new(StringComparer.OrdinalIgnoreCase);
+
+    private static readonly ConcurrentDictionary<string, AssemblyLoadContext> Contexts =
+        new(StringComparer.OrdinalIgnoreCase);
 
     public static string? LoadedFrom { get; private set; }
 
-    /// <summary>Loads a TypedRows.dll (idempotent per path). The generated RowTypeRegistry's
-    /// Create is bound to a compiled delegate once; the load context stays alive for the host's
-    /// lifetime.</summary>
+    public static IReadOnlyCollection<string> LoadedAssemblies => Contexts.Keys.ToList();
+
+    public static IReadOnlyDictionary<string, RowTypeOrigin> Origins => TypeOrigins;
+
+    public static RowTypeOrigin? TryGetOrigin(string rowTypeName) =>
+        TypeOrigins.TryGetValue(rowTypeName, out var origin) ? origin : null;
+
     public static void Load(string assemblyPath) =>
         LoadCore(
             Path.GetFullPath(assemblyPath ?? throw new ArgumentNullException(nameof(assemblyPath))),
-            ctx => ctx.LoadFromAssemblyPath(Path.GetFullPath(assemblyPath)));
+            ctx => ctx.LoadFromAssemblyPath(Path.GetFullPath(assemblyPath)),
+            originOverride: null);
 
-    public static void Load(string assemblyPath, byte[] assemblyBytes)
+    public static void Load(string assemblyPath, byte[] assemblyBytes, RowTypeOrigin? originOverride = null)
     {
         ArgumentNullException.ThrowIfNull(assemblyPath);
         ArgumentNullException.ThrowIfNull(assemblyBytes);
         var key = assemblyPath.StartsWith("memory://", StringComparison.OrdinalIgnoreCase)
             ? assemblyPath
             : Path.GetFullPath(assemblyPath);
-        LoadCore(key, ctx =>
-        {
-            using var stream = new MemoryStream(assemblyBytes, writable: false);
-            return ctx.LoadFromStream(stream);
-        });
+        LoadCore(
+            key,
+            ctx =>
+            {
+                using var stream = new MemoryStream(assemblyBytes, writable: false);
+                return ctx.LoadFromStream(stream);
+            },
+            originOverride);
     }
 
-    private static void LoadCore(string fullPath, Func<AssemblyLoadContext, Assembly> loader)
+    private static void LoadCore(
+        string fullPath,
+        Func<AssemblyLoadContext, Assembly> loader,
+        RowTypeOrigin? originOverride)
     {
-        if (string.Equals(LoadedFrom, fullPath, StringComparison.OrdinalIgnoreCase))
+        if (Contexts.ContainsKey(fullPath))
         {
             return;
         }
 
-        var context = new AssemblyLoadContext("DashSpec.TypedRows", isCollectible: false);
+        var context = new AssemblyLoadContext($"DashSpec.TypedRows:{Path.GetFileNameWithoutExtension(fullPath)}", isCollectible: false);
         var assembly = loader(context);
         var registry = assembly.GetType("DashSpec.TypedRows.RowTypeRegistry")
             ?? throw new InvalidOperationException(
@@ -60,21 +79,55 @@ public static class CompiledRowTypes
             ?? throw new InvalidOperationException($"{fullPath}: RowTypeRegistry.Create not found.");
 
         var factory = create.CreateDelegate<Func<string, DashValue[], string[], object>>();
+        var asmName = assembly.GetName().Name ?? Path.GetFileNameWithoutExtension(fullPath);
 
         foreach (var typeName in ListTypeNames(registry))
         {
-            if (Factories.TryGetValue(typeName, out _))
+            Factories[typeName] = (cells, names) => factory(typeName, cells, names);
+            var clrType = assembly.GetExportedTypes()
+                .FirstOrDefault(t =>
+                    string.Equals(t.FullName, typeName, StringComparison.OrdinalIgnoreCase) ||
+                    string.Equals(t.Name, typeName, StringComparison.OrdinalIgnoreCase))
+                ?? assembly.GetType($"DashSpec.TypedRows.{typeName}")
+                ?? typeof(object);
+            Types[typeName] = clrType;
+            if (!string.IsNullOrWhiteSpace(clrType.FullName))
             {
-                continue;
+                Types[clrType.FullName] = clrType;
+            }
+            if (!string.IsNullOrWhiteSpace(clrType.Name))
+            {
+                Types[clrType.Name] = clrType;
             }
 
-            // Bind a per-name delegate upfront — the name check happens here, once.
-            Factories[typeName] = (cells, names) => factory(typeName, cells, names);
-            Types[typeName] = assembly.GetType($"DashSpec.TypedRows.{typeName}")
-                ?? typeof(object);
+            RowTypeOrigin resolvedOrigin;
+            if (originOverride is not null)
+            {
+                resolvedOrigin = originOverride;
+            }
+            else
+            {
+                var unitId = asmName.StartsWith("DashSpec.TypedRows.", StringComparison.OrdinalIgnoreCase)
+                    ? asmName["DashSpec.TypedRows.".Length..]
+                    : "default";
+                var nsOpt = !string.IsNullOrWhiteSpace(clrType.Namespace) &&
+                            !string.Equals(clrType.Namespace, "DashSpec.TypedRows", StringComparison.OrdinalIgnoreCase)
+                    ? Microsoft.FSharp.Core.FSharpOption<string>.Some(clrType.Namespace)
+                    : Microsoft.FSharp.Core.FSharpOption<string>.None;
+                resolvedOrigin = new RowTypeOrigin(unitId, nsOpt, asmName);
+            }
+
+            TypeOrigins[typeName] = resolvedOrigin;
+            if (!string.IsNullOrWhiteSpace(clrType.Name))
+            {
+                TypeOrigins[clrType.Name] = resolvedOrigin;
+                TypeOrigins[$"{resolvedOrigin.UnitId}:{clrType.Name}"] = resolvedOrigin;
+                Types[$"{resolvedOrigin.UnitId}:{clrType.Name}"] = clrType;
+                Factories[$"{resolvedOrigin.UnitId}:{clrType.Name}"] = (cells, names) => factory(clrType.Name, cells, names);
+            }
         }
 
-        _context = context;
+        Contexts[fullPath] = context;
         LoadedFrom = fullPath;
     }
 
@@ -82,20 +135,17 @@ public static class CompiledRowTypes
 
     /// <summary>The compiled CLR type of a row type (for generic component instantiation).</summary>
     public static Type TypeOf(string rowTypeName) =>
-        Types.TryGetValue(rowTypeName, out var type) ? type : throw new InvalidOperationException($"Row type '{rowTypeName}' is not compiled into TypedRows.");
+        Types.TryGetValue(rowTypeName, out var type)
+            ? type
+            : throw new InvalidOperationException($"Row type '{rowTypeName}' is not compiled into TypedRows.");
 
     public static object Create(string rowTypeName, DashValue[] cells, string[] fieldNames) =>
         Factories.TryGetValue(rowTypeName, out var factory)
             ? factory(cells, fieldNames)
             : throw new InvalidOperationException($"Row type '{rowTypeName}' is not compiled into TypedRows.");
 
-
-
     private static IEnumerable<string> ListTypeNames(Type registry)
     {
-        // The registry closes over the POCOs directly; the type names ride the factory keys —
-        // surfaced via Contains probes is not viable, so read the generated map through the
-        // registry's own static field (single reflective read at load time).
         var field = registry.GetField("Factories", BindingFlags.NonPublic | BindingFlags.Static);
         if (field?.GetValue(null) is System.Collections.IDictionary map)
         {

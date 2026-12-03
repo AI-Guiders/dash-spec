@@ -16,7 +16,10 @@ public class CardClickRefreshPlannerTests
                     System.Tuple.Create("usage_date", "x"),
                     System.Tuple.Create("app_name", "y"),
                 },
-                ""),
+                new DashSpec.Modeling.Parse.Card.DrillTarget(
+                    DashSpec.Modeling.Parse.Syntax.DotSyntax.NewIdent("drill"),
+                    "drill",
+                    Microsoft.FSharp.Core.FSharpOption<string>.None)),
         };
 
         Assert.Equal(CardInteractionRefresh.CardInteriorSlots, CardClickRefreshPlanner.Plan(effects));

@@ -249,7 +249,7 @@ module ReportScopeFlowApplicator =
             if card.InteriorBoard.IsSome then
                 let primaryToken = card.DiagramSlotRef |> Option.defaultValue "diagram"
                 let expandedBoard =
-                    DashSpec.Modeling.Parse.Layout.LayoutModuleParser.expandCardRoleTokens
+                    DashSpec.Modeling.Parse.Layout.LayoutProjector.expandCardRoleTokens
                         card.LocalFilters
                         primaryToken
                         card.InteriorBoard.Value

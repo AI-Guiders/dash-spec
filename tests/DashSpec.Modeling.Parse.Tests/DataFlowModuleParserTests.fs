@@ -7,7 +7,7 @@ open DashSpec.Modeling.Core
 open DashSpec.Modeling.Parse.Types
 open DashSpec.Modeling.Parse.DataFlow
 
-module DashflowModuleParserTests =
+module DataFlowProjectorTests =
 
     [<Fact>]
     let ``stdlib time unit defines DateTime shape`` () =
@@ -23,7 +23,7 @@ module DashflowModuleParserTests =
                     "time.ds"))
 
         let text = DashSpec.Modeling.Parse.Document.UnitSource.readUnit stdlibPath
-        let defs = TypeModuleParser.parseTypesModule text
+        let defs = TypeProjector.parseTypesModule text
         let catalog = TypeCatalog.ofDefinitions defs
 
         match TypeCatalog.validate catalog with
@@ -54,9 +54,9 @@ source utilization {
 end flow infer_default
 """
 
-        let catalog = TypeCatalog.ofDefinitions(TypeModuleParser.parseTypesModule typesText)
-        let module' = DashflowModuleParser.parseModule flowText catalog
-        Assert.Equal(DashflowProviderBinding.Infer, module'.Sources.[0].Provider)
+        let catalog = TypeCatalog.ofDefinitions(TypeProjector.parseTypesModule typesText)
+        let module' = DataFlowProjector.parseModule flowText catalog
+        Assert.Equal(DataFlowProviderBinding.Infer, module'.Sources.[0].Provider)
 
     [<Fact>]
     let ``parse dashflow source transformer ports and link`` () =
@@ -98,8 +98,8 @@ utilization [utilization] -> [raw] reporting_calendar
 end flow demo_peak_report
 """
 
-        let catalog = TypeCatalog.ofDefinitions(TypeModuleParser.parseTypesModule typesText)
-        let module' = DashflowModuleParser.parseModule flowText catalog
+        let catalog = TypeCatalog.ofDefinitions(TypeProjector.parseTypesModule typesText)
+        let module' = DataFlowProjector.parseModule flowText catalog
 
         Assert.Equal("demo_peak_report", module'.FlowId)
         Assert.Empty(module'.Diagnostics)
@@ -155,8 +155,8 @@ utilization -> reporting_calendar
 end flow demo_peak_report
 """
 
-        let catalog = TypeCatalog.ofDefinitions(TypeModuleParser.parseTypesModule typesText)
-        let module' = DashflowModuleParser.parseModule flowText catalog
+        let catalog = TypeCatalog.ofDefinitions(TypeProjector.parseTypesModule typesText)
+        let module' = DataFlowProjector.parseModule flowText catalog
 
         Assert.Equal("demo_peak_report", module'.FlowId)
         Assert.Empty(module'.Diagnostics)
@@ -207,8 +207,8 @@ utilization -> joiner
 end flow multi_in
 """
 
-        let catalog = TypeCatalog.ofDefinitions(TypeModuleParser.parseTypesModule typesText)
-        let module' = DashflowModuleParser.parseModule flowText catalog
+        let catalog = TypeCatalog.ofDefinitions(TypeProjector.parseTypesModule typesText)
+        let module' = DataFlowProjector.parseModule flowText catalog
 
         Assert.Empty(module'.Diagnostics)
         let edge = module'.Graph.Edges |> Array.exactlyOne
@@ -270,8 +270,8 @@ enrich [out] -> publish
 end flow pipeline
 """
 
-        let catalog = TypeCatalog.ofDefinitions(TypeModuleParser.parseTypesModule typesText)
-        let module' = DashflowModuleParser.parseModule flowText catalog
+        let catalog = TypeCatalog.ofDefinitions(TypeProjector.parseTypesModule typesText)
+        let module' = DataFlowProjector.parseModule flowText catalog
 
         Assert.Equal(1, module'.NestedFlows.Length)
         Assert.Equal("enrich", module'.NestedFlows.[0].Id)
@@ -341,11 +341,11 @@ feedA [out] -> [alpha1] joinBox
 end flow parent
 """
 
-        let catalog = TypeCatalog.ofDefinitions(TypeModuleParser.parseTypesModule typesText)
+        let catalog = TypeCatalog.ofDefinitions(TypeProjector.parseTypesModule typesText)
 
         let ex =
             Assert.Throws<DashSpecParseException>(fun () ->
-                DashflowModuleParser.parseModule flowText catalog |> ignore)
+                DataFlowProjector.parseModule flowText catalog |> ignore)
 
         Assert.Contains("ambiguous", ex.Message)
 
@@ -399,8 +399,8 @@ feedA [out] -> [alpha.alpha1] joinBox
 end flow parent
 """
 
-        let catalog = TypeCatalog.ofDefinitions(TypeModuleParser.parseTypesModule typesText)
-        let module' = DashflowModuleParser.parseModule flowText catalog
+        let catalog = TypeCatalog.ofDefinitions(TypeProjector.parseTypesModule typesText)
+        let module' = DataFlowProjector.parseModule flowText catalog
 
         Assert.Empty(module'.Diagnostics)
         let edge = module'.Graph.Edges |> Array.exactlyOne
@@ -417,7 +417,7 @@ end flow x
 """
 
         Assert.Throws<DashSpecUnitHeaderException>(fun () ->
-            DashflowModuleParser.parseModule dataflowRoot catalog |> ignore)
+            DataFlowProjector.parseModule dataflowRoot catalog |> ignore)
         |> ignore
 
         let bareFlow =
@@ -427,7 +427,7 @@ end flow x
 """
 
         Assert.Throws<DashSpecUnitHeaderException>(fun () ->
-            DashflowModuleParser.parseModule bareFlow catalog |> ignore)
+            DataFlowProjector.parseModule bareFlow catalog |> ignore)
         |> ignore
 
     [<Fact>]
@@ -470,8 +470,8 @@ utilization -> reporting_calendar
 end flow iana_zone
 """
 
-            let catalog = TypeCatalog.ofDefinitions(TypeModuleParser.parseTypesModule typesText)
-            let module' = DashflowModuleParser.parseModule flowText catalog
+            let catalog = TypeCatalog.ofDefinitions(TypeProjector.parseTypesModule typesText)
+            let module' = DataFlowProjector.parseModule flowText catalog
             let step = module'.Transformers.[0].Steps |> Array.exactlyOne
 
             Assert.Equal("iana_to_timeshift", step.PluginId)
@@ -516,10 +516,10 @@ utilization -> reporting_calendar
 end flow bad_to_zone
 """
 
-        let catalog = TypeCatalog.ofDefinitions(TypeModuleParser.parseTypesModule typesText)
+        let catalog = TypeCatalog.ofDefinitions(TypeProjector.parseTypesModule typesText)
 
         Assert.Throws<DashSpecParseException>(fun () ->
-            DashflowModuleParser.parseModule flowText catalog |> ignore)
+            DataFlowProjector.parseModule flowText catalog |> ignore)
         |> ignore
 
     [<Fact>]
@@ -558,10 +558,10 @@ utilization -> reporting_calendar
 end flow bad_zone
 """
 
-        let catalog = TypeCatalog.ofDefinitions(TypeModuleParser.parseTypesModule typesText)
+        let catalog = TypeCatalog.ofDefinitions(TypeProjector.parseTypesModule typesText)
 
         Assert.Throws<DashSpecParseException>(fun () ->
-            DashflowModuleParser.parseModule flowText catalog |> ignore)
+            DataFlowProjector.parseModule flowText catalog |> ignore)
         |> ignore
 
     [<Fact>]
@@ -604,8 +604,8 @@ utilization -> zone_label
 end flow reverse_zone
 """
 
-            let catalog = TypeCatalog.ofDefinitions(TypeModuleParser.parseTypesModule typesText)
-            let module' = DashflowModuleParser.parseModule flowText catalog
+            let catalog = TypeCatalog.ofDefinitions(TypeProjector.parseTypesModule typesText)
+            let module' = DataFlowProjector.parseModule flowText catalog
             let step = module'.Transformers.[0].Steps |> Array.exactlyOne
 
             Assert.Equal("timeshift_to_iana", step.PluginId)
@@ -651,8 +651,8 @@ utilization -> reporting_calendar
 end flow minutes_only
 """
 
-        let catalog = TypeCatalog.ofDefinitions(TypeModuleParser.parseTypesModule typesText)
-        let module' = DashflowModuleParser.parseModule flowText catalog
+        let catalog = TypeCatalog.ofDefinitions(TypeProjector.parseTypesModule typesText)
+        let module' = DataFlowProjector.parseModule flowText catalog
         let step = module'.Transformers.[0].Steps |> Array.exactlyOne
         Assert.Equal("180", step.Parameters |> Array.exactlyOne |> fun p -> p.Value)
 
@@ -680,8 +680,8 @@ source utilization {
 end flow legacy_leaf
 """
 
-        let catalog = TypeCatalog.ofDefinitions(TypeModuleParser.parseTypesModule typesText)
-        let module' = DashflowModuleParser.parseModule flowText catalog
+        let catalog = TypeCatalog.ofDefinitions(TypeProjector.parseTypesModule typesText)
+        let module' = DataFlowProjector.parseModule flowText catalog
 
         Assert.Equal(
             SourceOrigin.Leaf(SourceFromKind.View, "demo.v_daily_peak", None),
@@ -709,14 +709,14 @@ source s1: MyRow = View(demo.v_a) {
 end flow new_form_leaf
 """
 
-        let catalog = TypeCatalog.ofDefinitions(TypeModuleParser.parseTypesModule typesText)
-        let module' = DashflowModuleParser.parseModule flowText catalog
+        let catalog = TypeCatalog.ofDefinitions(TypeProjector.parseTypesModule typesText)
+        let module' = DataFlowProjector.parseModule flowText catalog
         let source = module'.Sources.[0]
 
         Assert.Equal("s1", source.Id)
         Assert.Equal(SourceOrigin.Leaf(SourceFromKind.View, "demo.v_a", None), source.Origin)
         Assert.Equal("MyRow", source.OutputRowType)
-        Assert.Equal(DashflowProviderBinding.Infer, source.Provider)
+        Assert.Equal(DataFlowProviderBinding.Infer, source.Provider)
 
     [<Fact>]
     let ``new-form InnerJoin source parses with join condition`` () =
@@ -742,14 +742,14 @@ end flow new_form_join
 """
 
         let catalog = TypeCatalog.empty
-        let module' = DashflowModuleParser.parseModule flowText catalog
+        let module' = DataFlowProjector.parseModule flowText catalog
 
         Assert.Equal(3, module'.Sources.Length)
         let join = module'.Sources.[2]
         Assert.Equal(SourceOrigin.InnerJoin("a", "b", { On = [ "user_id"; "usage_day" ]; LeftKey = []; RightKey = [] }), join.Origin)
         Assert.Equal("JR", join.OutputRowType)
         // provider/time_zone are inherited from the constituents
-        Assert.Equal(DashflowProviderBinding.Infer, join.Provider)
+        Assert.Equal(DataFlowProviderBinding.Infer, join.Provider)
         Assert.Equal("utc", join.TimeZone)
 
     [<Fact>]
@@ -774,7 +774,7 @@ end flow provider_mismatch
 """
 
         let catalog = TypeCatalog.empty
-        Assert.Throws<DashSpecParseException>(fun () -> DashflowModuleParser.parseModule flowText catalog |> ignore)
+        Assert.Throws<DashSpecParseException>(fun () -> DataFlowProjector.parseModule flowText catalog |> ignore)
 
     [<Fact>]
     let ``composite with mismatched time_zone raises parse error`` () =
@@ -800,7 +800,7 @@ end flow tz_mismatch
 """
 
         let catalog = TypeCatalog.empty
-        Assert.Throws<DashSpecParseException>(fun () -> DashflowModuleParser.parseModule flowText catalog |> ignore)
+        Assert.Throws<DashSpecParseException>(fun () -> DataFlowProjector.parseModule flowText catalog |> ignore)
 
     [<Fact>]
     let ``composite referencing a composite source raises parse error`` () =
@@ -828,7 +828,7 @@ end flow nested_composition
 """
 
         let catalog = TypeCatalog.empty
-        Assert.Throws<DashSpecParseException>(fun () -> DashflowModuleParser.parseModule flowText catalog |> ignore)
+        Assert.Throws<DashSpecParseException>(fun () -> DataFlowProjector.parseModule flowText catalog |> ignore)
 
     [<Fact>]
     let ``new-form UnionAll source parses with empty body`` () =
@@ -850,7 +850,7 @@ end flow union_all
 """
 
         let catalog = TypeCatalog.empty
-        let module' = DashflowModuleParser.parseModule flowText catalog
+        let module' = DataFlowProjector.parseModule flowText catalog
 
         Assert.Equal(SourceOrigin.UnionAll("a", "b"), module'.Sources.[2].Origin)
 
@@ -869,7 +869,7 @@ end flow leaf_condition
 """
 
         let catalog = TypeCatalog.empty
-        Assert.Throws<DashSpecParseException>(fun () -> DashflowModuleParser.parseModule flowText catalog |> ignore)
+        Assert.Throws<DashSpecParseException>(fun () -> DataFlowProjector.parseModule flowText catalog |> ignore)
 
     [<Fact>]
     let ``composite source with unknown constituent raises parse error`` () =
@@ -889,7 +889,7 @@ end flow unknown_constituent
 """
 
         let catalog = TypeCatalog.empty
-        Assert.Throws<DashSpecParseException>(fun () -> DashflowModuleParser.parseModule flowText catalog |> ignore)
+        Assert.Throws<DashSpecParseException>(fun () -> DataFlowProjector.parseModule flowText catalog |> ignore)
 
     [<Fact>]
     let ``source without origin raises parse error`` () =
@@ -905,4 +905,4 @@ end flow no_origin
 """
 
         let catalog = TypeCatalog.empty
-        Assert.Throws<DashSpecParseException>(fun () -> DashflowModuleParser.parseModule flowText catalog |> ignore)
+        Assert.Throws<DashSpecParseException>(fun () -> DataFlowProjector.parseModule flowText catalog |> ignore)

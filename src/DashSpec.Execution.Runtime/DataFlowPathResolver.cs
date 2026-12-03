@@ -2,14 +2,14 @@
 namespace DashSpec.Execution.Runtime;
 
 /// <summary>Resolve dashflow path from card input back to source (ADR-0078).</summary>
-public static class DashflowPathResolver
+public static class DataFlowPathResolver
 {
-    public static DashflowExecutionPath Resolve(DashflowModuleDefinition flow, CardFlowInputDefinition input)
+    public static DataFlowExecutionPath Resolve(DataFlowModuleDefinition flow, CardFlowInputDefinition input)
     {
         ArgumentNullException.ThrowIfNull(flow);
         ArgumentNullException.ThrowIfNull(input);
 
-        var transformers = new List<DashflowTransformerDefinition>();
+        var transformers = new List<DataFlowTransformerDefinition>();
         var nodeId = input.NodeId;
         var portName = input.PortName;
 
@@ -25,7 +25,7 @@ public static class DashflowPathResolver
                         $"Source '{nodeId}' has no output port '{portName}' (output is '{source.OutputPort}').");
                 }
 
-                return new DashflowExecutionPath(source, transformers);
+                return new DataFlowExecutionPath(source, transformers);
             }
 
             var transformer = flow.Transformers.FirstOrDefault(t =>
@@ -62,7 +62,7 @@ public static class DashflowPathResolver
         }
     }
 
-    private static string ResolveUpstreamPort(DashflowModuleDefinition flow, DashflowLinkDefinition inbound)
+    private static string ResolveUpstreamPort(DataFlowModuleDefinition flow, DataFlowLinkDefinition inbound)
     {
         if (!string.IsNullOrWhiteSpace(inbound.FromPort?.Value))
         {

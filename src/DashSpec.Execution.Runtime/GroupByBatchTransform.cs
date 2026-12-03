@@ -10,7 +10,7 @@ public static class GroupByBatchTransform
 {
     public static TypedRowBatch Apply(
         TypedRowBatch batch,
-        Modeling.Parse.DataFlow.DashflowTransformParam[] parameters)
+        Modeling.Parse.DataFlow.DataFlowTransformParam[] parameters)
     {
         ArgumentNullException.ThrowIfNull(batch);
 

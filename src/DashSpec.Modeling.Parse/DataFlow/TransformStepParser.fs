@@ -71,7 +71,7 @@ module TransformStepParser =
 
     /// <summary>ADR-0130: project a `transform use &lt;pluginId&gt; { … }` block directly from
     /// its typed AST `BlockDeclaration` and `PropertyAssignment` members.</summary>
-    let projectStepFromAst (transformerId: string) (pluginId: string) (block: BlockDeclarationSyntax) : DashflowTransformStepDef =
+    let projectStepFromAst (transformerId: string) (pluginId: string) (block: BlockDeclarationSyntax) : DataFlowTransformStepDef =
         TransformDeclarationParser.ensureStdlibRegistered ()
 
         if not (TransformDeclarations.isKnown pluginId) then
@@ -122,5 +122,5 @@ module TransformStepParser =
             { PluginId = pluginId; Parameters = normalized }
 
     /// Compatibility wrapper returning `Some` over `projectStepFromAst`.
-    let tryProjectStepFromAst (transformerId: string) (pluginId: string) (block: BlockDeclarationSyntax) : DashflowTransformStepDef option =
+    let tryProjectStepFromAst (transformerId: string) (pluginId: string) (block: BlockDeclarationSyntax) : DataFlowTransformStepDef option =
         Some(projectStepFromAst transformerId pluginId block)

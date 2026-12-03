@@ -29,8 +29,8 @@ internal static class DocumentTestData
         CardsChromeDefinition? cardsChrome = null,
         ReportTimePolicy? timePolicy = null,
         IReadOnlyDictionary<string, DashSpec.Modeling.Core.RowTypeDef>? rowTypes = null,
-        string? dashflowPath = null,
-        DashflowModuleDefinition? dashflow = null,
+        string? dataFlowPath = null,
+        DataFlowModuleDefinition? dashflow = null,
         ScopeFlowDefinition? reportScopeFlow = null,
         WiringGraph? wiringGraph = null) =>
         new()
@@ -59,8 +59,8 @@ internal static class DocumentTestData
             FormatDefaults = formatDefaults ?? ReportFormatDefaults.Empty,
             TimePolicy = ToOption(timePolicy),
             RowTypes = ToOption(rowTypes),
-            DashflowPath = ToOption(dashflowPath),
-            Dashflow = ToOption(dashflow),
+            DataFlowPath = ToOption(dataFlowPath),
+            DataFlow = ToOption(dashflow),
             ReportScopeFlow = ToOption(reportScopeFlow),
             WiringGraph = wiringGraph ?? DashSpec.Modeling.Core.WiringGraphModule.empty,
         };

@@ -245,9 +245,13 @@ public static class DashSpecParser
         };
         foreach (var assembly in assemblies.Distinct())
         {
-            var units = assembly
+            var resourceNames = assembly
                 .GetManifestResourceNames()
                 .Where(name => name.StartsWith(prefix, StringComparison.OrdinalIgnoreCase))
+                .ToArray();
+
+            var units = resourceNames
+                .Where(name => name.EndsWith(".ds", StringComparison.OrdinalIgnoreCase))
                 .Select(name =>
                 {
                     using var stream = assembly.GetManifestResourceStream(name)
@@ -257,6 +261,16 @@ public static class DashSpecParser
                     return System.Tuple.Create(normalizedName, reader.ReadToEnd());
                 });
             ParseDoc.UnitSource.registerEmbeddedUnits(units);
+
+            foreach (var dllResource in resourceNames.Where(name => name.EndsWith(".dll", StringComparison.OrdinalIgnoreCase)))
+            {
+                using var stream = assembly.GetManifestResourceStream(dllResource)
+                    ?? throw new InvalidOperationException($"Embedded stdlib assembly '{dllResource}' not found in manifest.");
+                using var ms = new System.IO.MemoryStream();
+                stream.CopyTo(ms);
+                var normalizedName = LogicalPath.Create(dllResource).Value;
+                CompiledRowTypes.Load($"memory://{normalizedName}", ms.ToArray());
+            }
         }
     }
 
@@ -324,7 +338,7 @@ public static class DashSpecParser
         EnsureModuleParsersRegistered();
         try
         {
-            return ParseDoc.DocumentModuleParser.isBlockModuleFormat(text);
+            return ParseDoc.DocumentProjector.isBlockModuleFormat(text);
         }
         catch (DashSpec.Modeling.Core.DashSpecParseException ex)
         {
@@ -405,7 +419,10 @@ public static class DashSpecParser
         try
         {
             var directory = string.IsNullOrWhiteSpace(specDirectory) ? null : specDirectory;
-            return DashSpec.Modeling.Parse.Host.HostModuleParser.parse(text, directory);
+            return DashSpec.Modeling.Parse.UnitProjector.projectAs<HostDocument>(
+                DashSpec.Modeling.Parse.Syntax.DashSpecModuleKind.Host,
+                text,
+                ToFsharpOption(directory));
         }
         catch (DashSpec.Modeling.Core.DashSpecParseException ex)
         {
@@ -430,7 +447,10 @@ public static class DashSpecParser
         EnsureModuleParsersRegistered();
         try
         {
-            return DashSpec.Modeling.Parse.Layout.LayoutModuleParser.parseLayoutFile(text);
+            return DashSpec.Modeling.Parse.UnitProjector.projectAs<LayoutBoardDefinition>(
+                DashSpec.Modeling.Parse.Syntax.DashSpecModuleKind.Layout,
+                text,
+                Microsoft.FSharp.Core.FSharpOption<string>.None);
         }
         catch (DashSpec.Modeling.Core.DashSpecParseException ex)
         {
@@ -444,7 +464,10 @@ public static class DashSpecParser
         EnsureModuleParsersRegistered();
         try
         {
-            return DashSpec.Modeling.Parse.Catalog.CatalogParser.parse(text);
+            return DashSpec.Modeling.Parse.UnitProjector.projectAs<CatalogDocument>(
+                DashSpec.Modeling.Parse.Syntax.DashSpecModuleKind.Catalog,
+                text,
+                Microsoft.FSharp.Core.FSharpOption<string>.None);
         }
         catch (DashSpec.Modeling.Core.DashSpecParseException ex)
         {
@@ -458,7 +481,11 @@ public static class DashSpecParser
         EnsureModuleParsersRegistered();
         try
         {
-            return ToCore(DashSpec.Modeling.Parse.Tooltip.TooltipModuleParser.parseTooltipFile(text));
+            var def = DashSpec.Modeling.Parse.UnitProjector.projectAs<DashSpec.Modeling.Parse.Tooltip.TooltipDefinition>(
+                DashSpec.Modeling.Parse.Syntax.DashSpecModuleKind.Tooltip,
+                text,
+                Microsoft.FSharp.Core.FSharpOption<string>.None);
+            return ToCore(def);
         }
         catch (DashSpec.Modeling.Core.DashSpecParseException ex)
         {
@@ -472,8 +499,11 @@ public static class DashSpecParser
         EnsureModuleParsersRegistered();
         try
         {
-            var (id, def) = DashSpec.Modeling.Parse.Tooltip.TooltipModuleParser.parseTooltipFileWithId(text);
-            return (id, ToCore(def));
+            var def = DashSpec.Modeling.Parse.UnitProjector.projectAs<DashSpec.Modeling.Parse.Tooltip.TooltipDefinition>(
+                DashSpec.Modeling.Parse.Syntax.DashSpecModuleKind.Tooltip,
+                text,
+                Microsoft.FSharp.Core.FSharpOption<string>.None);
+            return (def.Id, ToCore(def));
         }
         catch (DashSpec.Modeling.Core.DashSpecParseException ex)
         {
@@ -487,7 +517,10 @@ public static class DashSpecParser
         EnsureModuleParsersRegistered();
         try
         {
-            return DashSpec.Modeling.Parse.Transform.TransformModuleParser.parseTransformFile(text);
+            return DashSpec.Modeling.Parse.UnitProjector.projectAs<SeriesTransformBlock>(
+                DashSpec.Modeling.Parse.Syntax.DashSpecModuleKind.Transform,
+                text,
+                Microsoft.FSharp.Core.FSharpOption<string>.None);
         }
         catch (DashSpec.Modeling.Core.DashSpecParseException ex)
         {
@@ -501,7 +534,10 @@ public static class DashSpecParser
         EnsureModuleParsersRegistered();
         try
         {
-            var doc = DashSpec.Modeling.Parse.Palette.PaletteModuleParser.parsePaletteFile(text);
+            var doc = DashSpec.Modeling.Parse.UnitProjector.projectAs<DashSpec.Modeling.Parse.Palette.PaletteDocument>(
+                DashSpec.Modeling.Parse.Syntax.DashSpecModuleKind.Palette,
+                text,
+                Microsoft.FSharp.Core.FSharpOption<string>.None);
             return (doc.Id, doc.Properties.ToDictionary(x => x.Key, x => x.Value, StringComparer.OrdinalIgnoreCase));
         }
         catch (DashSpec.Modeling.Core.DashSpecParseException ex)
@@ -559,7 +595,10 @@ public static class DashSpecParser
         EnsureModuleParsersRegistered();
         try
         {
-            var doc = DashSpec.Modeling.Parse.Presentation.PresentationModuleParser.parsePresentationModule(text);
+            var doc = DashSpec.Modeling.Parse.UnitProjector.projectAs<DashSpec.Modeling.Parse.Presentation.PresentationModuleDocument>(
+                DashSpec.Modeling.Parse.Syntax.DashSpecModuleKind.Presentation,
+                text,
+                Microsoft.FSharp.Core.FSharpOption<string>.None);
             return (doc.Id, ParsePresentationBlock(text));
         }
         catch (DashSpec.Modeling.Core.DashSpecParseException ex)

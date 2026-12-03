@@ -149,7 +149,7 @@ module ReportScopeDataFlowApplicator =
     /// through to <c>validateCards</c>'s "no module data flow".</summary>
     let private synthesizeDefaultWiring (shell: ReportCompileContext) =
         let sources =
-            match shell.Includes.DashflowModule with
+            match shell.Includes.DataFlowModule with
             | Some flowModule -> flowModule.Sources |> Array.toList
             | None -> []
 

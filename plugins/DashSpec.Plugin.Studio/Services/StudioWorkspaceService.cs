@@ -559,10 +559,10 @@ public sealed class StudioWorkspaceService(
             {
                 var corpus = DashSpecCompilerServicesHost.GetCorpus(ResolveWorkspaceRoot());
                 var typeCatalog = corpus.GetTypeCatalog();
-                var flowModule = DashflowModuleParser.parseModuleWithDefaults(
+                var flowModule = DataFlowProjector.parseModuleWithDefaults(
                     text,
                     typeCatalog,
-                    Microsoft.FSharp.Core.FSharpOption<DashflowProviderBinding>.Some(DashflowProviderBinding.Infer),
+                    Microsoft.FSharp.Core.FSharpOption<DataFlowProviderBinding>.Some(DataFlowProviderBinding.Infer),
                     "utc");
                 return (null, flowModule.Graph, null, $"Поток данных '{flowModule.FlowId}': узлов {flowModule.Graph.Nodes.Count}, связей {flowModule.Graph.Edges.Length}.");
             }

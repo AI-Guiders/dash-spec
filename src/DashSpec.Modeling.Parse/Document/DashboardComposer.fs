@@ -71,10 +71,10 @@ module rec DashboardComposer =
         if String.IsNullOrWhiteSpace text then
             invalidArg "text" "Text is required."
 
-        if not (DocumentModuleParser.isBlockModuleFormat text) then
+        if not (DocumentProjector.isBlockModuleFormat text) then
             raise (DashSpecParseException("DashSpec requires block module format: module dashboard id … end dashboard, or module tab id … end tab. See ADR-0024, ADR-0036, ADR-0101."))
 
-        let document = DocumentModuleParser.parseDocument text specDirectory parseOptions
+        let document = DocumentProjector.parseDocument text specDirectory parseOptions
 
         let merged =
             if parseOptions.MergeReferencedTabModules && document.Tabs |> Seq.exists (fun t -> t.CardIds.Count = 0) then
@@ -90,7 +90,7 @@ module rec DashboardComposer =
         parse text specDirectory DashSpecParseOptions.defaultOptions
 
     let isTabRootDocument (text: string) =
-        DocumentModuleParser.isBlockModuleFormat text && isTabBlockRoot text
+        DocumentProjector.isBlockModuleFormat text && isTabBlockRoot text
 
     let mergeTabModules (document: DashboardDocument) (specDirectory: string) (parseOptions: DashSpecParseOptions) =
         let filters = ResizeArray<FilterDefinition>(document.Filters)
@@ -115,12 +115,12 @@ module rec DashboardComposer =
             Dictionary<string, DashSpec.Modeling.Core.RowTypeDef>(document.ResolvedRowTypes, StringComparer.OrdinalIgnoreCase)
 
         let documentation =
-            Dictionary<string, DashSpec.Modeling.Parse.Syntax.DashSpecSymbolDoc>(document.ResolvedDocumentation, StringComparer.OrdinalIgnoreCase)
+            Dictionary<DashSpec.Modeling.Parse.Syntax.LanguageObjectRef, DashSpec.Modeling.Parse.Syntax.DashSpecSymbolDoc>(document.ResolvedDocumentation)
 
         let mutable formatDefaults = document.FormatDefaults
         let mutable timePolicy = document.TimePolicy
-        let mutable dashflow = document.Dashflow
-        let mutable dashflowPath = document.DashflowPath
+        let mutable dashflow = document.DataFlow
+        let mutable dataFlowPath = document.DataFlowPath
 
         for tab in document.Tabs do
             if tab.CardIds.Count > 0 then
@@ -133,11 +133,11 @@ module rec DashboardComposer =
 
                 let moduleText = File.ReadAllText modulePath
 
-                if not (DocumentModuleParser.isBlockModuleFormat moduleText) then
+                if not (DocumentProjector.isBlockModuleFormat moduleText) then
                     raise (DashSpecParseException($"Tab module '{modulePath}' must use block format (module tab <id> with end tab)."))
 
                 let tabModule =
-                    DocumentModuleParser.parseTabEmbedded moduleText tab.Id (Some specDirectory) (Some(filters :> IReadOnlyList<_>)) parseOptions
+                    DocumentProjector.parseTabEmbedded moduleText tab.Id (Some specDirectory) (Some(filters :> IReadOnlyList<_>)) parseOptions
 
                 formatDefaults <- ReportFormatDefaults.merge formatDefaults tabModule.FormatDefaults
                 timePolicy <- ReportTimePolicyParser.mergePolicyOptions timePolicy tabModule.TimePolicy
@@ -204,14 +204,14 @@ module rec DashboardComposer =
                     if not (documentation.ContainsKey pair.Key) || not (String.IsNullOrWhiteSpace pair.Value.Markdown) then
                         documentation.[pair.Key] <- pair.Value
 
-                match tabModule.Dashflow with
+                match tabModule.DataFlow with
                 | None -> ()
                 | Some moduleFlow ->
                     // ADR-0127: synthesized row types ride the flow module into the
                     // document's catalog — same merge as the dashboard-level connect
-                    // path (DashflowDocumentResolver.mergeInferredRowTypes).
+                    // path (DataFlowDocumentResolver.mergeInferredRowTypes).
                     let merged =
-                        DashflowDocumentResolver.mergeInferredRowTypes
+                        DataFlowDocumentResolver.mergeInferredRowTypes
                             $"Tab module '{tab.Id}'"
                             (rowTypes :> System.Collections.Generic.IReadOnlyDictionary<_, _>)
                             (Some moduleFlow)
@@ -222,7 +222,7 @@ module rec DashboardComposer =
                     match dashflow with
                     | None ->
                         dashflow <- Some moduleFlow
-                        dashflowPath <- tabModule.DashflowPath
+                        dataFlowPath <- tabModule.DataFlowPath
                     | Some _ ->
                         raise (DashSpecParseException($"Tab module '{tab.Id}' declares dashflow but parent dashboard already has a module flow graph."))
 
@@ -253,8 +253,8 @@ module rec DashboardComposer =
                 FormatDefaults = formatDefaults
                 TimePolicy = timePolicy
                 RowTypes = Some(rowTypes :> IReadOnlyDictionary<_, _>)
-                Dashflow = dashflow
-                DashflowPath = dashflowPath
+                DataFlow = dashflow
+                DataFlowPath = dataFlowPath
                 Documentation = Some(documentation :> IReadOnlyDictionary<_, _>) }
 
         merged

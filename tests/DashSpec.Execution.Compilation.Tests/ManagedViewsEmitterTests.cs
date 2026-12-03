@@ -25,10 +25,10 @@ public sealed class ManagedViewsEmitterTests
 
     private static TypeCatalog Catalog() =>
         TypeCatalogModule.ofDefinitions(
-            DashSpec.Modeling.Parse.Types.TypeModuleParser.parseTypesModule(TypesText));
+            DashSpec.Modeling.Parse.Types.TypeProjector.parseTypesModule(TypesText));
 
-    private static DashSpec.Modeling.Parse.DataFlow.DashflowModule ParseFlow(string flowText) =>
-        DashSpec.Modeling.Parse.DataFlow.DashflowModuleParser.parseModule(flowText, Catalog());
+    private static DashSpec.Modeling.Parse.DataFlow.DataFlowModule ParseFlow(string flowText) =>
+        DashSpec.Modeling.Parse.DataFlow.DataFlowProjector.parseModule(flowText, Catalog());
 
     private const string ViewFlow = """
         module flow usage_report view
@@ -130,8 +130,8 @@ public sealed class ManagedViewsEmitterTests
         Assert.StartsWith("CREATE OR REPLACE VIEW", view.Ddl);
     }
 
-    private static DashSpec.Modeling.Parse.DataFlow.DashflowModule WithFilterBefore(
-        DashSpec.Modeling.Parse.DataFlow.DashflowModule module,
+    private static DashSpec.Modeling.Parse.DataFlow.DataFlowModule WithFilterBefore(
+        DashSpec.Modeling.Parse.DataFlow.DataFlowModule module,
         string paramType,
         string column) =>
         module.WithTransformers([.. module.Transformers, FilterNode(paramType, column)])
@@ -149,12 +149,12 @@ public sealed class ManagedViewsEmitterTests
                     "raw"),
             ]);
 
-    private static DashSpec.Modeling.Parse.DataFlow.DashflowTransformerDef FilterNode(string paramType, string column) =>
+    private static DashSpec.Modeling.Parse.DataFlow.DataFlowTransformerDef FilterNode(string paramType, string column) =>
         new(
             "filter.product",
             [],
             [System.Tuple.Create("rows", "")],
-            [new DashSpec.Modeling.Parse.DataFlow.DashflowParamPortDef(
+            [new DashSpec.Modeling.Parse.DataFlow.DataFlowParamPortDef(
                 "product",
                 paramType,
                 null,

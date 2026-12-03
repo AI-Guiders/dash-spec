@@ -19,6 +19,60 @@ public static class TypedRowsCompiler
 {
     public record BuildResult(string AssemblyPath, IReadOnlyList<string> TypeNames);
 
+    public record UnitBuildResult(string UnitId, string? Namespace, string AssemblyPath, IReadOnlyList<string> TypeNames);
+
+    /// <summary>Loads all <c>DashSpec.TypedRows*.dll</c> assemblies from a catalog directory (ADR-0141).</summary>
+    public static void LoadDirectory(string directory)
+    {
+        if (string.IsNullOrWhiteSpace(directory) || !Directory.Exists(directory))
+        {
+            return;
+        }
+
+        foreach (var dll in Directory.EnumerateFiles(directory, "DashSpec.TypedRows*.dll", SearchOption.TopDirectoryOnly)
+                     .OrderBy(static p => p, StringComparer.OrdinalIgnoreCase))
+        {
+            DashSpec.Execution.Runtime.CompiledRowTypes.Load(dll, File.ReadAllBytes(dll));
+        }
+    }
+
+    /// <summary>
+    /// ADR-0141: Compiles row types grouped by their owning <c>module types &lt;unit_id&gt;</c>
+    /// (or <c>module flow &lt;flow_id&gt;</c>) into separate modular assemblies
+    /// <c>DashSpec.TypedRows.&lt;unit_id&gt;.dll</c>.
+    /// </summary>
+    public static IReadOnlyList<UnitBuildResult> CompileUnits(
+        IReadOnlyList<RowTypeDef> definitions,
+        string outputDirectory)
+    {
+        ArgumentNullException.ThrowIfNull(definitions);
+        ArgumentNullException.ThrowIfNull(outputDirectory);
+
+        var clrTypes = definitions
+            .Where(d => d.Fields.All(f => !f.Name.Contains('.')))
+            .ToList();
+
+        Directory.CreateDirectory(outputDirectory);
+        var results = new List<UnitBuildResult>();
+
+        foreach (var group in clrTypes.GroupBy(d => d.Origin.UnitId, StringComparer.OrdinalIgnoreCase))
+        {
+            var unitTypes = group.ToList();
+            var origin = unitTypes[0].Origin;
+            var asmName = origin.AssemblyName;
+            var ns = Microsoft.FSharp.Core.FSharpOption<string>.get_IsSome(origin.Namespace)
+                ? origin.Namespace.Value
+                : null;
+            var source = EmitSource(unitTypes);
+            var path = Path.Combine(outputDirectory, asmName + ".dll");
+            var bytes = CompileToBytes(source, asmName);
+            File.WriteAllBytes(path, bytes);
+            results.Add(new UnitBuildResult(origin.UnitId, ns, path, unitTypes.Select(d => d.Name).ToList()));
+        }
+
+        return results;
+    }
+
     public static BuildResult Compile(
         IReadOnlyList<RowTypeDef> definitions,
         string outputDirectory,
@@ -27,10 +81,6 @@ public static class TypedRowsCompiler
         ArgumentNullException.ThrowIfNull(definitions);
         ArgumentNullException.ThrowIfNull(outputDirectory);
 
-        // Composite join types carry side-qualified fields (`r.col`, ADR-0126 §2) —
-        // a SQL-facing surface, not CLR row shape (no runtime code constructs them:
-        // managed views read the database). They ship in the .ds catalog; the CLR
-        // assembly carries the plain-identifier types only.
         var clrTypes = definitions
             .Where(d => d.Fields.All(f => !f.Name.Contains('.')))
             .ToList();
@@ -45,8 +95,10 @@ public static class TypedRowsCompiler
     }
 
     /// <summary>
-    /// Compiles any missing <see cref="RowTypeDef"/> from a loaded document into an in-memory
-    /// Roslyn assembly and registers them in <see cref="DashSpec.Execution.Runtime.CompiledRowTypes"/>.
+    /// ADR-0141: Compiles missing <see cref="RowTypeDef"/> from a loaded document into modular
+    /// in-memory Roslyn assemblies grouped by their <see cref="RowTypeOrigin"/> in
+    /// <c>document.WiringGraph.RowTypes</c>, and registers them in
+    /// <see cref="DashSpec.Execution.Runtime.CompiledRowTypes"/>.
     /// </summary>
     public static void EnsureDocumentRowTypesCompiled(DashSpec.Modeling.Parse.Document.DashboardDocument document)
     {
@@ -56,6 +108,13 @@ public static class TypedRowsCompiler
         {
             return;
         }
+
+        var graphRowTypes = document.WiringGraph?.RowTypes;
+
+        RowTypeOrigin ResolveOrigin(RowTypeDef def) =>
+            graphRowTypes is not null && graphRowTypes.TryGetValue(def.Name, out var fromGraph)
+                ? fromGraph
+                : def.Origin;
 
         var missing = rowTypes.Values
             .Where(d => d.Fields.All(f => !f.Name.Contains('.')))
@@ -67,25 +126,55 @@ public static class TypedRowsCompiler
             return;
         }
 
-        var assemblyName = $"DashSpec.TypedRows.Dynamic.{Guid.NewGuid():N}";
-        var source = EmitSource(missing);
-        var bytes = CompileToBytes(source, assemblyName);
-        DashSpec.Execution.Runtime.CompiledRowTypes.Load($"memory://{assemblyName}.dll", bytes);
+        foreach (var unitGroup in missing.GroupBy(d => ResolveOrigin(d).UnitId, StringComparer.OrdinalIgnoreCase))
+        {
+            var unitDefs = unitGroup.ToList();
+            var origin = ResolveOrigin(unitDefs[0]);
+            var assemblyName = $"{origin.AssemblyName}.{Guid.NewGuid():N}";
+            var source = EmitSource(unitDefs, ResolveOrigin);
+            var bytes = CompileToBytes(source, assemblyName);
+            DashSpec.Execution.Runtime.CompiledRowTypes.Load($"memory://{assemblyName}.dll", bytes, origin);
+        }
     }
+
+    private static readonly Lazy<IReadOnlyList<MetadataReference>> CachedReferences = new(() =>
+    {
+        var refs = new List<MetadataReference>();
+        var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
+        void AddAssemblyLocation(string? location)
+        {
+            if (!string.IsNullOrWhiteSpace(location) && File.Exists(location) && seen.Add(location))
+            {
+                refs.Add(MetadataReference.CreateFromFile(location));
+            }
+        }
+
+        AddAssemblyLocation(typeof(object).Assembly.Location);
+        AddAssemblyLocation(typeof(DashValue).Assembly.Location);
+
+        foreach (var asmName in new[] { "System.Runtime", "System.Collections" })
+        {
+            try
+            {
+                AddAssemblyLocation(Assembly.Load(asmName).Location);
+            }
+            catch
+            {
+                AddAssemblyLocation(Path.Combine(AppContext.BaseDirectory, asmName + ".dll"));
+            }
+        }
+
+        return refs;
+    });
 
     private static byte[] CompileToBytes(string source, string assemblyName)
     {
-        var references = new List<MetadataReference>
-        {
-            MetadataReference.CreateFromFile(typeof(DashValue).Assembly.Location),
-        };
-        references.AddRange(FrameworkReferences());
-
         var syntax = CSharpSyntaxTree.ParseText(source, new CSharpParseOptions(LanguageVersion.Latest));
         var compilation = CSharpCompilation.Create(
             assemblyName,
             [syntax],
-            references,
+            CachedReferences.Value,
             new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary)
                 .WithNullableContextOptions(NullableContextOptions.Enable)
                 .WithOptimizationLevel(OptimizationLevel.Release));
@@ -101,52 +190,6 @@ public static class TypedRowsCompiler
         }
 
         return stream.ToArray();
-    }
-
-    /// <summary>Framework reference assemblies for compilation: the SDK's
-    /// Microsoft.NETCore.App.Ref pack when present, else the app directory's facades.</summary>
-    private static IEnumerable<MetadataReference> FrameworkReferences()
-    {
-        var dotnetRoot = Environment.GetEnvironmentVariable("DOTNET_ROOT")
-            ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), "dotnet");
-        if (!Directory.Exists(dotnetRoot))
-        {
-            dotnetRoot = Path.GetDirectoryName(Environment.ProcessPath) ?? AppContext.BaseDirectory;
-        }
-
-        var refPack = Path.Combine(dotnetRoot, "packs", "Microsoft.NETCore.App.Ref");
-        if (Directory.Exists(refPack))
-        {
-            // the emitted assembly runs on THIS process's runtime — a ref pack of a
-            // newer major (e.g. 11 packs after an SDK 11 install) makes the host
-            // unable to load it (System.Runtime 11 vs net10 runtime)
-            var runtimeMajor = Environment.Version.Major;
-            var version = Directory.EnumerateDirectories(refPack)
-                .Where(d => Version.TryParse(Path.GetFileName(d), out _))
-                .Where(d => Version.Parse(Path.GetFileName(d)).Major == runtimeMajor)
-                .OrderByDescending(d => Version.Parse(Path.GetFileName(d)))
-                .Select(d => Path.Combine(d, "ref"))
-                .SelectMany(refRoot => Directory.EnumerateDirectories(refRoot))
-                .FirstOrDefault();
-            if (version is not null)
-            {
-                foreach (var file in Directory.EnumerateFiles(version, "*.dll"))
-                {
-                    yield return MetadataReference.CreateFromFile(file);
-                }
-
-                yield break;
-            }
-        }
-
-        foreach (var facade in new[] { "System.Runtime.dll", "System.Linq.dll", "System.Collections.dll", "netstandard.dll" })
-        {
-            var file = Path.Combine(AppContext.BaseDirectory, facade);
-            if (File.Exists(file))
-            {
-                yield return MetadataReference.CreateFromFile(file);
-            }
-        }
     }
 
     /// <summary>Scans a corpus directory for types-units (<c>module types &lt;id&gt;</c>) and
@@ -166,7 +209,10 @@ public static class TypedRowsCompiler
             }
         }
 
-        return new RowTypeDef(existing.Name, merged.ToArray());
+        return DashSpec.Modeling.Core.RowTypeDefModule.withOrigin(
+            existing.Origin.UnitId,
+            existing.Origin.Namespace,
+            new RowTypeDef(existing.Name, merged.ToArray()));
     }
 
     public static IReadOnlyList<RowTypeDef> LoadCorpusTypes(string directory)
@@ -196,7 +242,7 @@ public static class TypedRowsCompiler
             var catalog = DashSpec.Modeling.Core.TypeCatalogModule.ofDefinitions(definitions.Values);
             foreach (var file in flowFiles)
             {
-                var module = DashSpec.Modeling.Parse.DataFlow.DashflowModuleParser.parseModule(
+                var module = DashSpec.Modeling.Parse.DataFlow.DataFlowProjector.parseModule(
                     DashSpec.Modeling.Parse.Document.UnitSource.readUnit(file), catalog);
                 foreach (var inferred in module.InferredRowTypes)
                 {
@@ -276,7 +322,7 @@ public static class TypedRowsCompiler
                 var rawText = DashSpec.Modeling.Parse.Document.UnitSource.tryReadRaw(file).Value;
                 var unitRoot = DashSpec.Modeling.Parse.Syntax.DashSpecSurfaceSyntax.parse(rawText).Root;
                 loadedUnitAsts[fullPath] = unitRoot;
-                var projectedOpt = DashSpec.Modeling.Parse.Types.TypeModuleParser.tryProjectTypesFromAst(unitRoot);
+                var projectedOpt = DashSpec.Modeling.Parse.Types.TypeProjector.tryProjectTypesFromAst(unitRoot);
                 var definitions = Microsoft.FSharp.Core.FSharpOption<RowTypeDef[]>.get_IsSome(projectedOpt)
                     ? projectedOpt.Value
                     : ParseTypes(rawText);
@@ -318,7 +364,7 @@ public static class TypedRowsCompiler
         foreach (var file in flowFiles)
         {
             var text = DashSpec.Modeling.Parse.Document.UnitSource.readUnit(file);
-            var module = DashSpec.Modeling.Parse.DataFlow.DashflowModuleParser.parseModule(text, catalog);
+            var module = DashSpec.Modeling.Parse.DataFlow.DataFlowProjector.parseModule(text, catalog);
             candidates.AddRange(module.InferredRowTypes);
         }
 
@@ -420,7 +466,7 @@ public static class TypedRowsCompiler
                 continue;
             }
 
-            var module = DashSpec.Modeling.Parse.DataFlow.DashflowModuleParser.parseModule(
+            var module = DashSpec.Modeling.Parse.DataFlow.DataFlowProjector.parseModule(
                 DashSpec.Modeling.Parse.Document.UnitSource.readUnit(file), catalog);
 
             // Composite row types synthesized during this parse ride the module; the
@@ -432,7 +478,7 @@ public static class TypedRowsCompiler
     }
 
     private static IEnumerable<RowTypeDef> ParseTypes(string text) =>
-        DashSpec.Modeling.Parse.Types.TypeModuleParser.parseTypesModule(text);
+        DashSpec.Modeling.Parse.Types.TypeProjector.parseTypesModule(text);
 
     private static string FirstLines(string path, int count)
     {
@@ -449,72 +495,104 @@ public static class TypedRowsCompiler
         return builder.ToString();
     }
 
-    internal static string EmitSource(IReadOnlyList<RowTypeDef> definitions)
+    internal static string EmitSource(
+        IReadOnlyList<RowTypeDef> definitions,
+        Func<RowTypeDef, RowTypeOrigin>? resolveOrigin = null)
     {
+        static string ResolveNamespace(RowTypeDef def, Func<RowTypeDef, RowTypeOrigin>? resolver)
+        {
+            var origin = resolver is not null ? resolver(def) : def.Origin;
+            if (Microsoft.FSharp.Core.FSharpOption<string>.get_IsSome(origin.Namespace) &&
+                !string.IsNullOrWhiteSpace(origin.Namespace.Value))
+            {
+                var parts = origin.Namespace.Value
+                    .Split('.', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+                    .Select(Sanitize);
+                var joined = string.Join(".", parts);
+                if (!string.IsNullOrWhiteSpace(joined))
+                {
+                    return joined;
+                }
+            }
+
+            return "DashSpec.TypedRows";
+        }
+
         var builder = new StringBuilder();
         builder.AppendLine("// <auto-generated> dsc build types — row types compiled from the spec. </auto-generated>");
         builder.AppendLine("#nullable enable");
-        builder.AppendLine("namespace DashSpec.TypedRows;");
         builder.AppendLine();
         builder.AppendLine("""
-            public static class RowCells
+            namespace DashSpec.TypedRows
             {
-                public static string? ToString(DashSpec.Abstractions.Data.DashValue v) => v.IsNull ? null : v.AsString();
-                public static int? ToInt(DashSpec.Abstractions.Data.DashValue v) => v.IsNull ? null : v.AsInt32();
-                public static decimal? ToDecimal(DashSpec.Abstractions.Data.DashValue v) => v.IsNull ? null : v.AsDecimal();
-                public static bool? ToBool(DashSpec.Abstractions.Data.DashValue v) => v.IsNull ? null : v.AsBool();
-                public static System.DateOnly? ToDate(DashSpec.Abstractions.Data.DashValue v) => v.IsNull ? null : v.AsDate();
-                public static System.TimeOnly? ToTime(DashSpec.Abstractions.Data.DashValue v) => v.IsNull ? null : v.AsTime();
-                public static System.DateTime? ToDateTime(DashSpec.Abstractions.Data.DashValue v) => v.IsNull ? null : v.AsDateTimeUtc();
-                public static System.TimeSpan? ToDuration(DashSpec.Abstractions.Data.DashValue v) => v.IsNull ? null : v.AsDuration();
-            }
-
-            public static class RowTypeRegistry
-            {
-                private static readonly System.Collections.Generic.Dictionary<string, System.Func<DashSpec.Abstractions.Data.DashValue[], string[], object>> Factories = new(System.StringComparer.OrdinalIgnoreCase);
-
-                public static bool Contains(string name) => Factories.ContainsKey(name);
-
-                public static object Create(string name, DashSpec.Abstractions.Data.DashValue[] cells, string[] fieldNames) => Factories[name](cells, fieldNames);
-
-                static RowTypeRegistry()
+                public static class RowCells
                 {
+                    public static string? ToString(DashSpec.Abstractions.Data.DashValue v) => v.IsNull ? null : v.AsString();
+                    public static int? ToInt(DashSpec.Abstractions.Data.DashValue v) => v.IsNull ? null : v.AsInt32();
+                    public static decimal? ToDecimal(DashSpec.Abstractions.Data.DashValue v) => v.IsNull ? null : v.AsDecimal();
+                    public static bool? ToBool(DashSpec.Abstractions.Data.DashValue v) => v.IsNull ? null : v.AsBool();
+                    public static System.DateOnly? ToDate(DashSpec.Abstractions.Data.DashValue v) => v.IsNull ? null : v.AsDate();
+                    public static System.TimeOnly? ToTime(DashSpec.Abstractions.Data.DashValue v) => v.IsNull ? null : v.AsTime();
+                    public static System.DateTime? ToDateTime(DashSpec.Abstractions.Data.DashValue v) => v.IsNull ? null : v.AsDateTimeUtc();
+                    public static System.TimeSpan? ToDuration(DashSpec.Abstractions.Data.DashValue v) => v.IsNull ? null : v.AsDuration();
+                }
+
+                public static class RowTypeRegistry
+                {
+                    private static readonly System.Collections.Generic.Dictionary<string, System.Func<DashSpec.Abstractions.Data.DashValue[], string[], object>> Factories = new(System.StringComparer.OrdinalIgnoreCase);
+
+                    public static bool Contains(string name) => Factories.ContainsKey(name);
+
+                    public static object Create(string name, DashSpec.Abstractions.Data.DashValue[] cells, string[] fieldNames) => Factories[name](cells, fieldNames);
+
+                    static RowTypeRegistry()
+                    {
             """);
 
         foreach (var definition in definitions)
         {
-            builder.AppendLine($"        Factories[\"{definition.Name}\"] = (cells, names) => new {Sanitize(definition.Name)}(cells, names);");
+            var ns = ResolveNamespace(definition, resolveOrigin);
+            var safeType = Sanitize(definition.Name);
+            var fqType = $"global::{ns}.{safeType}";
+            builder.AppendLine($"            Factories[\"{definition.Name}\"] = (cells, names) => new {fqType}(cells, names);");
+            builder.AppendLine($"            Factories[\"{ns}.{definition.Name}\"] = (cells, names) => new {fqType}(cells, names);");
         }
 
         builder.AppendLine("""
+                    }
                 }
             }
             """);
 
         foreach (var definition in definitions)
         {
+            var ns = ResolveNamespace(definition, resolveOrigin);
+            var safeType = Sanitize(definition.Name);
             builder.AppendLine();
-            builder.AppendLine($"public sealed class {Sanitize(definition.Name)}");
+            builder.AppendLine($"namespace {ns}");
             builder.AppendLine("{");
+            builder.AppendLine($"    public sealed class {safeType}");
+            builder.AppendLine("    {");
             foreach (var field in definition.Fields)
             {
-                builder.AppendLine($"    public {ClrType(field)} {Sanitize(field.Name)} {{ get; set; }}");
+                builder.AppendLine($"        public {ClrType(field)} {Sanitize(field.Name)} {{ get; set; }}");
             }
 
             builder.AppendLine();
-            builder.AppendLine($"    public {Sanitize(definition.Name)}(DashSpec.Abstractions.Data.DashValue[] cells, string[] fieldNames)");
-            builder.AppendLine("    {");
-            builder.AppendLine("        for (var i = 0; i < fieldNames.Length && i < cells.Length; i++)");
+            builder.AppendLine($"        public {safeType}(DashSpec.Abstractions.Data.DashValue[] cells, string[] fieldNames)");
             builder.AppendLine("        {");
-            builder.AppendLine("            switch (fieldNames[i])");
+            builder.AppendLine("            for (var i = 0; i < fieldNames.Length && i < cells.Length; i++)");
             builder.AppendLine("            {");
+            builder.AppendLine("                switch (fieldNames[i])");
+            builder.AppendLine("                {");
             foreach (var field in definition.Fields)
             {
-                builder.AppendLine($"                case \"{field.Name}\":");
-                builder.AppendLine($"                    {Sanitize(field.Name)} = {WireRead(field)}(cells[i]);");
-                builder.AppendLine("                    break;");
+                builder.AppendLine($"                    case \"{field.Name}\":");
+                builder.AppendLine($"                        {Sanitize(field.Name)} = global::DashSpec.TypedRows.{WireRead(field)}(cells[i]);");
+                builder.AppendLine("                        break;");
             }
 
+            builder.AppendLine("                }");
             builder.AppendLine("            }");
             builder.AppendLine("        }");
             builder.AppendLine("    }");

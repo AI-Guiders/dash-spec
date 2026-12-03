@@ -5,13 +5,13 @@ using Xunit;
 namespace DashSpec.Execution.Core.Tests;
 public sealed class FlowCardExecutionTests
 {
-    private static readonly DashflowModuleDefinition Flow = CreatePeakFlow();
+    private static readonly DataFlowModuleDefinition Flow = CreatePeakFlow();
 
-    private static DashflowModuleDefinition CreatePeakFlow()
+    private static DataFlowModuleDefinition CreatePeakFlow()
     {
         var source = Source("utilization", "demo.v_daily_peak", "utilization", "UtilizationRow");
         var transformer = Transformer("reporting_calendar", "raw", "localized");
-        var link = new DashflowLinkDefinition(
+        var link = new DataFlowLinkDefinition(
             "utilization",
             Microsoft.FSharp.Core.FSharpOption<string>.Some("utilization"),
             "reporting_calendar",
@@ -20,16 +20,16 @@ public sealed class FlowCardExecutionTests
         return CreateModule([source], [transformer], [link]);
     }
 
-    private static DashflowSourceDefinition Source(
+    private static DataFlowSourceDefinition Source(
         string id,
         string fromValue,
         string outputPort,
         string outputRowType) =>
         new(
             id,
-            DashSpec.Modeling.Parse.DataFlow.DashflowProviderBinding.NewNamed("postgres"),
+            DashSpec.Modeling.Parse.DataFlow.DataFlowProviderBinding.NewNamed("postgres"),
             DashSpec.Modeling.Parse.DataFlow.SourceOrigin.NewLeaf(
-                DashflowSourceFromKind.View,
+                DataFlowSourceFromKind.View,
                 fromValue,
                 Microsoft.FSharp.Core.FSharpOption<string>.None),
             string.Empty,
@@ -37,11 +37,11 @@ public sealed class FlowCardExecutionTests
             outputRowType,
             Microsoft.FSharp.Core.FSharpOption<string>.None);
 
-    private static DashflowTransformerDefinition Transformer(
+    private static DataFlowTransformerDefinition Transformer(
         string id,
         string defaultInputPort,
         string defaultOutputPort,
-        params DashflowTransformStepDefinition[] steps) =>
+        params DataFlowTransformStepDefinition[] steps) =>
         new(
             id,
             [],
@@ -51,10 +51,10 @@ public sealed class FlowCardExecutionTests
             Microsoft.FSharp.Core.FSharpOption<string>.Some(defaultOutputPort),
             steps);
 
-    private static DashflowModuleDefinition CreateModule(
-        DashflowSourceDefinition[] sources,
-        DashflowTransformerDefinition[] transformers,
-        DashflowLinkDefinition[] links) =>
+    private static DataFlowModuleDefinition CreateModule(
+        DataFlowSourceDefinition[] sources,
+        DataFlowTransformerDefinition[] transformers,
+        DataFlowLinkDefinition[] links) =>
         new(
             "peak",
             sources,
@@ -175,9 +175,9 @@ public sealed class FlowCardExecutionTests
                 "reporting_calendar",
                 "raw",
                 "localized",
-                new DashflowTransformStepDefinition(
+                new DataFlowTransformStepDefinition(
                     BuiltinScalarTransformIds.ToZone,
-                    [new DashflowTransformParameterDefinition("offset_minutes", "180")])),
+                    [new DataFlowTransformParameterDefinition("offset_minutes", "180")])),
         ]);
 
         var document = DocumentTestData.Create(
@@ -217,7 +217,7 @@ public sealed class FlowCardExecutionTests
                 new[] { DashValue.FromDateTimeUtc(utc) },
             });
 
-        var transformed = DashflowCardDataPipeline.ApplyTransforms(document, card, batch);
+        var transformed = DataFlowCardDataPipeline.ApplyTransforms(document, card, batch);
 
         Assert.Equal(12, transformed[0].Get("bucket_start_utc").AsDateTimeUtc().Hour);
         Assert.True(transformed[0].Get("bucket_start_utc").IsDisplayWallClockDateTime);
@@ -294,13 +294,13 @@ public sealed class FlowCardExecutionTests
 
     // === ADR-0126 slice 3: composite source materialization ===
 
-    private static DashflowSourceDefinition CompositeSource(
+    private static DataFlowSourceDefinition CompositeSource(
         string id,
         DashSpec.Modeling.Parse.DataFlow.SourceOrigin origin,
         string rowsType = "") =>
         new(
             id,
-            DashSpec.Modeling.Parse.DataFlow.DashflowProviderBinding.NewNamed("postgres"),
+            DashSpec.Modeling.Parse.DataFlow.DataFlowProviderBinding.NewNamed("postgres"),
             origin,
             string.Empty,
             "rows",

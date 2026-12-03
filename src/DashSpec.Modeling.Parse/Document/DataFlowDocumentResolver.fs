@@ -4,18 +4,18 @@ open System
 open DashSpec.Modeling.Core
 open DashSpec.Modeling.Parse.DataFlow
 
-module DashflowDocumentResolver =
+module DataFlowDocumentResolver =
 
     /// <summary>Resolve module data flow from an imported <c>flows</c> unit, selected by <c>connect { use flow &lt;symbol&gt; }</c> (ADR-0098).
     /// Managed views (ADR-0125) need no manifest: the materializer computes the
     /// deterministic view names from the parsed module itself.</summary>
-    let resolve (shell: ReportCompileContext) : DashflowModule option * string option =
-        match shell.FlowConnectSymbol, shell.Includes.DashflowModule with
+    let resolve (shell: ReportCompileContext) : DataFlowModule option * string option =
+        match shell.FlowConnectSymbol, shell.Includes.DataFlowModule with
         | None, Some included ->
-            Some included, shell.Includes.DashflowPath
-        | None, None -> None, shell.Includes.DashflowPath
+            Some included, shell.Includes.DataFlowPath
+        | None, None -> None, shell.Includes.DataFlowPath
         | Some symbol, Some included when shell.Includes.FlowImportQualifiers.Contains symbol ->
-            Some included, shell.Includes.DashflowPath
+            Some included, shell.Includes.DataFlowPath
         | Some symbol, Some _ ->
             raise (
                 DashSpecParseException(
@@ -37,7 +37,7 @@ module DashflowDocumentResolver =
     let mergeInferredRowTypes
         (sourceLabel: string)
         (rowTypes: System.Collections.Generic.IReadOnlyDictionary<string, RowTypeDef>)
-        (moduleFlow: DashflowModule option)
+        (moduleFlow: DataFlowModule option)
         : System.Collections.Generic.IReadOnlyDictionary<string, RowTypeDef> =
         match moduleFlow with
         | None -> rowTypes

@@ -32,14 +32,14 @@ type SourceFrom =
       Sheet: string option }
 
 /// <summary>Manifest data plugin selection on a <c>source</c> node.</summary>
-type DashflowProviderBinding =
+type DataFlowProviderBinding =
     /// Same as legacy card <c>datasource</c> — runtime <c>default_provider_id</c>.
     | Infer
     | Named of id: string
 
-type DashflowSourceDef =
+type DataFlowSourceDef =
     { Id: string
-      Provider: DashflowProviderBinding
+      Provider: DataFlowProviderBinding
       /// <summary>Where the source comes from (ADR-0126 §1): a leaf storage
       /// constructor or a composition of two other sources.</summary>
       Origin: SourceOrigin
@@ -55,17 +55,17 @@ type FlowLinkDef =
       ToNode: string
       ToPort: string option }
 
-type DashflowInputDecl =
+type DataFlowInputDecl =
     { Name: string
       PortType: DashPortType option }
 
-type DashflowTransformParam =
+type DataFlowTransformParam =
     { Key: string
       Value: string }
 
-type DashflowTransformStepDef =
+type DataFlowTransformStepDef =
     { PluginId: string
-      Parameters: DashflowTransformParam[] }
+      Parameters: DataFlowTransformParam[] }
 
 /// <summary>Typed widget-value port of a filter transformer (ADR-0120):
 /// <c>param event_type: string = all</c>. <c>DependsOn</c> carries the
@@ -74,45 +74,45 @@ type DashflowTransformStepDef =
 /// <c>ColumnBinding</c> (ADR-0125 §3) is the pushed-down predicate column —
 /// the binding the placement resolver carries on the edge; iTVF emission
 /// turns it into <c>WHERE col @param</c>.</summary>
-type DashflowParamPortDef =
+type DataFlowParamPortDef =
     { Name: string
       ValueType: string
       Default: string option
       DependsOn: string option
       ColumnBinding: string option }
 
-type DashflowTransformerDef =
+type DataFlowTransformerDef =
     { Id: string
-      Inputs: DashflowInputDecl[]
+      Inputs: DataFlowInputDecl[]
       Outputs: (string * string)[]
-      Params: DashflowParamPortDef[]
+      Params: DataFlowParamPortDef[]
       DefaultInputPort: string option
       DefaultOutputPort: string option
-      Steps: DashflowTransformStepDef[] }
+      Steps: DataFlowTransformStepDef[] }
 
 /// <summary>Parent port name wired to an inner node port on a nested <c>flow</c>.</summary>
-type DashflowCompositePortWire =
+type DataFlowCompositePortWire =
     { ExternalName: string
       InnerNodeId: string
       InnerPortName: string }
 
 /// <summary>Named nested <c>flow &lt;id&gt;</c> — same body rules as <c>@flow</c> (ADR-0088).</summary>
-type DashflowNestedFlowDef =
+type DataFlowNestedFlowDef =
     { Id: string
-      ExternalInputs: DashflowCompositePortWire[]
-      ExternalOutputs: DashflowCompositePortWire[]
-      Sources: DashflowSourceDef[]
-      Transformers: DashflowTransformerDef[]
+      ExternalInputs: DataFlowCompositePortWire[]
+      ExternalOutputs: DataFlowCompositePortWire[]
+      Sources: DataFlowSourceDef[]
+      Transformers: DataFlowTransformerDef[]
       Links: FlowLinkDef[]
-      NestedFlows: DashflowNestedFlowDef[]
+      NestedFlows: DataFlowNestedFlowDef[]
       InnerGraph: FlowGraph
       Diagnostics: FlowGraphDiagnostic[] }
 
-type DashflowModule =
+type DataFlowModule =
     { FlowId: string
-      Sources: DashflowSourceDef[]
-      Transformers: DashflowTransformerDef[]
-      NestedFlows: DashflowNestedFlowDef[]
+      Sources: DataFlowSourceDef[]
+      Transformers: DataFlowTransformerDef[]
+      NestedFlows: DataFlowNestedFlowDef[]
       Links: FlowLinkDef[]
       Graph: FlowGraph
       /// ADR-0127: row types synthesized by port type inference (projection
@@ -123,10 +123,10 @@ type DashflowModule =
       EmitViews: bool
       Diagnostics: FlowGraphDiagnostic[] }
 
-    member this.WithSources(sources: DashflowSourceDef[]) =
+    member this.WithSources(sources: DataFlowSourceDef[]) =
         { this with Sources = sources }
 
-    member this.WithTransformers(transformers: DashflowTransformerDef[]) =
+    member this.WithTransformers(transformers: DataFlowTransformerDef[]) =
         { this with Transformers = transformers }
 
     member this.WithLinks(links: FlowLinkDef[]) =

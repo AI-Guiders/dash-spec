@@ -54,7 +54,7 @@ module TypeInference =
         |> Array.map capitalize
         |> String.concat ""
 
-    let private baseNameForEffect (inputStem: string) (step: DashflowTransformStepDef) =
+    let private baseNameForEffect (inputStem: string) (step: DataFlowTransformStepDef) =
         match TransformDeclarations.effectOf step.PluginId with
         | TransformTypeEffect.Projection ->
             // The by-column distinguishes same-stem projections (Model+domain,
@@ -90,7 +90,7 @@ module TypeInference =
         (diagnostics: ResizeArray<InferenceDiagnostic>)
         (transformerId: string)
         (currentType: string)
-        (step: DashflowTransformStepDef)
+        (step: DataFlowTransformStepDef)
         : string option =
         let paramValue key =
             step.Parameters
@@ -198,9 +198,9 @@ module TypeInference =
     /// annotation is the verified contract (DFLOW013 on mismatch); an untyped
     /// composite synthesizes a deterministic name (<c>ModelRowJoinOrgRow</c>).</summary>
     let resolveCompositeSources
-        (sources: DashflowSourceDef[])
+        (sources: DataFlowSourceDef[])
         (catalog: TypeCatalog)
-        : DashflowSourceDef[] * RowTypeDef list * InferenceDiagnostic list =
+        : DataFlowSourceDef[] * RowTypeDef list * InferenceDiagnostic list =
         let synthesized = ResizeArray<RowTypeDef>()
         let diagnostics = ResizeArray<InferenceDiagnostic>()
         let takenNames = HashSet<string>(StringComparer.OrdinalIgnoreCase)
@@ -309,8 +309,8 @@ module TypeInference =
     /// steps. Transformers that declared output types keep them (verified);
     /// untyped outputs receive inferred names.</summary>
     let inferScope
-        (sources: DashflowSourceDef[])
-        (transformers: DashflowTransformerDef[])
+        (sources: DataFlowSourceDef[])
+        (transformers: DataFlowTransformerDef[])
         (links: FlowLinkDef[])
         (catalog: TypeCatalog)
         : InferenceOutcome =
@@ -345,12 +345,12 @@ module TypeInference =
                             Some declared
                     | _ -> None)
 
-        let inputTypeOf (transformer: DashflowTransformerDef) =
+        let inputTypeOf (transformer: DataFlowTransformerDef) =
             links
             |> Array.tryFind (fun link -> String.Equals(link.ToNode, transformer.Id, StringComparison.OrdinalIgnoreCase))
             |> Option.bind (fun link -> producerType link.FromNode)
 
-        let explicitOutput (transformer: DashflowTransformerDef) =
+        let explicitOutput (transformer: DataFlowTransformerDef) =
             match transformer.Outputs with
             | [| (name, declared) |] when not (String.IsNullOrWhiteSpace declared) -> Some(name, declared)
             | _ -> None

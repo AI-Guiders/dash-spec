@@ -67,7 +67,7 @@ end section report_data_flow
 """
 
         try
-            let document = DocumentModuleParser.parseDocumentDefault specText (Some dir)
+            let document = DocumentProjector.parseDocumentDefault specText (Some dir)
             let card = document.Cards.[0]
             let heatmap = card.DiagramSlots.["heatmap"]
             Assert.True(heatmap.FlowInput.IsSome)
