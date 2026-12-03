@@ -17,11 +17,10 @@
   </ItemGroup>
 
   <ItemGroup>
-    <PackageReference Include="Microsoft.Data.SqlClient" Version="7.1.0" />
     <PackageReference Include="Microsoft.EntityFrameworkCore" Version="10.0.12" />
     <PackageReference Include="Microsoft.EntityFrameworkCore.Relational" Version="10.0.12" />
     <PackageReference Include="Microsoft.Extensions.Hosting.WindowsServices" Version="10.0.12" />
-    <PackageReference Include="OutWit.Database.EntityFramework" Version="14.0.1" />
+    <PackageReference Include="OutWit.Database.EntityFramework" Version="14.0.2" />
     <PackageReference Include="Tomlyn" Version="2.10.1" />
   </ItemGroup>
 

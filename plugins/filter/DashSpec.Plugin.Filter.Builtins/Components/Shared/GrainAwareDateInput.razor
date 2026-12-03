@@ -1,15 +1,10 @@
 @namespace DashSpec.Plugin.Filter.Builtins.Components.Shared
 
 @using System.Globalization
+@using DashSpec.Abstractions.Viz
 @using DashSpec.Execution.Runtime
 @using DashSpec.Presentation.Filters
-@inject DashSpec.Plugin.Filter.Builtins.Components.IFilterDateInputOverride DateInputOverride
-
-@{
-    // ADR-0118: the stack may bind the single-date input per grain (enum seam);
-    // absent an override the flatpickr builtins render below — unchanged path.
-    var stackDateInput = DateInputOverride.ResolveDateInput(ResolvedGrain);
-}
+@inject IRenderStackControlsSpecification StackControls
 
 @if (Filter.IsDayWidget)
 {
@@ -19,52 +14,8 @@
     }
 
     <div class="date-range date-range-day">
-        @if (stackDateInput is not null)
-        {
-            <DynamicComponent Type="stackDateInput"
-                              Parameters="@SingleInputParameters(WireValueFor(ResolvedGrain), SingleWireChanged)" />
-        }
-        else if (HasGrainFilter)
-        {
-            @switch (Grain)
-            {
-                case "month":
-                    <CultureAwareDateInput Mode="month"
-                                           Value="@MonthValue"
-                                           ValueChanged="OnMonthWireChanged"
-                                           InputClass="date-input-grain filter-grain-input"
-                                           AriaLabel="@Label"
-                                           Disabled="@Disabled" />
-                    break;
-
-                case "year":
-                    <CultureAwareDateInput Mode="year"
-                                           Value="@YearValue"
-                                           ValueChanged="OnYearWireChanged"
-                                           InputClass="date-input-grain date-input-year filter-grain-input"
-                                           AriaLabel="@Label"
-                                           Disabled="@Disabled" />
-                    break;
-
-                default:
-                    <CultureAwareDateInput Mode="day"
-                                           Value="@DayValue"
-                                           ValueChanged="OnDayWireChanged"
-                                           InputClass="filter-grain-input"
-                                           AriaLabel="@Label"
-                                           Disabled="@Disabled" />
-                    break;
-            }
-        }
-        else
-        {
-            <CultureAwareDateInput Mode="day"
-                                   Value="@DayValue"
-                                   ValueChanged="OnDayWireChanged"
-                                   InputClass="filter-grain-input"
-                                   AriaLabel="@Label"
-                                   Disabled="@Disabled" />
-        }
+        <DynamicComponent Type="StackControls.FilterDateInputComponent"
+                          Parameters="@SingleInputParameters(WireValueFor(ResolvedGrain), SingleWireChanged)" />
     </div>
 }
 else
@@ -75,19 +26,11 @@ else
     }
 
     <div class="date-range">
-        <CultureAwareDateInput Mode="day"
-                               Value="@DayValue"
-                               ValueChanged="OnRangeFromWireChanged"
-                               InputClass="filter-grain-input"
-                               AriaLabel="@($"{Filter.Name} from")"
-                               Disabled="@Disabled" />
+        <DynamicComponent Type="StackControls.FilterDateInputComponent"
+                          Parameters="@RangeEndInputParameters(DayValue, OnRangeFromWireChanged, $"{Filter.Name} from")" />
         <span class="date-sep">—</span>
-        <CultureAwareDateInput Mode="day"
-                               Value="@RangeToValue"
-                               ValueChanged="OnRangeToWireChanged"
-                               InputClass="filter-grain-input"
-                               AriaLabel="@($"{Filter.Name} to")"
-                               Disabled="@Disabled" />
+        <DynamicComponent Type="StackControls.FilterDateInputComponent"
+                          Parameters="@RangeEndInputParameters(RangeToValue, OnRangeToWireChanged, $"{Filter.Name} to")" />
     </div>
 }
 
@@ -147,6 +90,16 @@ else
         ["ValueChanged"] = EventCallback.Factory.Create<string>(this, changed),
         ["InputClass"] = "filter-grain-input",
         ["AriaLabel"] = Label,
+        ["Disabled"] = Disabled,
+    };
+
+    private Dictionary<string, object?> RangeEndInputParameters(string value, Func<string, Task> changed, string ariaLabel) => new()
+    {
+        ["Grain"] = DateGrain.Day,
+        ["Value"] = value,
+        ["ValueChanged"] = EventCallback.Factory.Create<string>(this, changed),
+        ["InputClass"] = "filter-grain-input",
+        ["AriaLabel"] = ariaLabel,
         ["Disabled"] = Disabled,
     };
 

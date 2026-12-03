@@ -1,12 +1,10 @@
-@namespace DashSpec.Plugin.Viz.RadzenUI.Components
+@namespace DashSpec.Stack.Radzen.Components
 @using System.Globalization
-@using Radzen.Blazor
+@using global::Radzen.Blazor
 
 @* ADR-0118: the Radzen stack's selector/values control — ONE RadzenDropDown covering
    the whole role: Multiple=true (collapsed density), Chips=true (inline density),
-   Multiple=false (single-select). AllowFiltering gives the search; AllowClear the
-   reset; the theme paints it. Wire surface matches FieldMultiSelect: Options,
-   Selected (HashSet), SelectedChanged (HashSet), Disabled, SingleSelect, Label. *@
+   Multiple=false (single-select). *@
 
 @if (SingleSelect)
 {
@@ -60,14 +58,12 @@ else
 @code {
     [Parameter, EditorRequired] public IReadOnlyList<string> Options { get; set; } = [];
 
-    /// <summary>Selected values (HashSet semantics on the wire).</summary>
     [Parameter, EditorRequired] public HashSet<string> Selected { get; set; } = new(StringComparer.OrdinalIgnoreCase);
 
     [Parameter] public EventCallback<HashSet<string>> SelectedChanged { get; set; }
 
     [Parameter] public bool Disabled { get; set; }
 
-    /// <summary>inline | collapsed (ADR-0118 selector density).</summary>
     [Parameter, EditorRequired] public string Density { get; set; } = "collapsed";
 
     [Parameter, EditorRequired] public bool SingleSelect { get; set; }

@@ -39,15 +39,14 @@ public sealed class LayerDependencyTests
             .HaveDependencyOnAny(
                 "DashSpec.Execution.Parsing.DashSpecParser",
                 "DashSpec.Execution.Parsing.CatalogReader",
+                "DashSpec.Modeling.Parse.UnitProjector",
                 "DashSpec.Modeling.Parse.Lexing",
                 "DashSpec.Modeling.Parse.Syntax",
                 "DashSpec.Modeling.Parse.Document.DashSpecCompiler",
                 "DashSpec.Modeling.Parse.Document.DashboardComposer",
                 "DashSpec.Modeling.Parse.Document.DashboardParser",
-                "DashSpec.Modeling.Parse.Document.DocumentModuleParser",
+                "DashSpec.Modeling.Parse.Document.DocumentProjector",
                 "DashSpec.Modeling.Parse.Document.TabParser",
-                "DashSpec.Modeling.Parse.Host.HostModuleParser",
-                "DashSpec.Modeling.Parse.Runtime.RuntimeModuleParser",
                 "DashSpec.Modeling.Parse.Catalog.CatalogParser")
             .GetResult();
 
@@ -206,6 +205,79 @@ public sealed class LayerDependencyTests
                 "DashSpec.Plugin.Commands")
             .GetResult();
         Assert.True(hostResult.IsSuccessful, string.Join("; ", hostResult.FailingTypeNames ?? []));
+    }
+
+    [Fact]
+    public void Composition_must_not_reference_UI_plugins()
+    {
+        var referencedAssemblies = CompositionAssembly
+            .GetReferencedAssemblies()
+            .Select(a => a.Name ?? string.Empty)
+            .Where(n => n.StartsWith("DashSpec.Plugin.", StringComparison.OrdinalIgnoreCase)
+                     || n.StartsWith("DashSpec.Stack.", StringComparison.OrdinalIgnoreCase))
+            .ToList();
+
+        Assert.Empty(referencedAssemblies);
+    }
+
+    [Fact]
+    public void Modeling_Parse_must_have_zero_ModuleParser_types_and_UI_layers_must_not_reference_parsers()
+    {
+        var parseAssembly = typeof(DashSpec.Modeling.Parse.UnitProjector).Assembly;
+        var moduleParserTypes = parseAssembly
+            .GetTypes()
+            .Where(t => t.Name.EndsWith("ModuleParser", StringComparison.Ordinal))
+            .Select(t => t.FullName ?? t.Name)
+            .ToArray();
+
+        Assert.Empty(moduleParserTypes);
+
+        var forbiddenParsers = parseAssembly
+            .GetTypes()
+            .Where(t => t.FullName is not null &&
+                        (t.Name.EndsWith("Projector", StringComparison.Ordinal) ||
+                         t.Name.EndsWith("Parser", StringComparison.Ordinal)))
+            .Select(t => t.FullName!)
+            .ToArray();
+
+        Assert.NotEmpty(forbiddenParsers);
+
+        var assembliesToCheck = new[]
+        {
+            HostAssembly,
+            SurfaceBlazorAssembly,
+            PresentationAssembly,
+            VizAssembly,
+            FiltersAssembly,
+        };
+
+        foreach (var asm in assembliesToCheck)
+        {
+            var result = Types.InAssembly(asm)
+                .ShouldNot()
+                .HaveDependencyOnAny(forbiddenParsers)
+                .GetResult();
+            Assert.True(result.IsSuccessful, $"{asm.GetName().Name}: " + string.Join("; ", result.FailingTypeNames ?? []));
+        }
+    }
+
+    [Fact]
+    public void Stack_controls_live_in_their_owning_stack_assembly_and_Viz_Radzen_does_not_reference_Filter_Builtins()
+    {
+        var radzenStack = new DashSpec.Stack.Radzen.RadzenRenderStack();
+        var radzenStackAsm = typeof(DashSpec.Stack.Radzen.RadzenRenderStack).Assembly;
+        Assert.Equal(radzenStackAsm, radzenStack.Controls.ViewSwitchComponent.Assembly);
+        Assert.Equal(radzenStackAsm, radzenStack.Controls.ButtonComponent.Assembly);
+        Assert.Equal(radzenStackAsm, radzenStack.Controls.SidebarComponent.Assembly);
+        Assert.Equal(radzenStackAsm, radzenStack.Controls.TabBarComponent.Assembly);
+        Assert.Equal(radzenStackAsm, radzenStack.Controls.FilterSelectorComponent.Assembly);
+        Assert.Equal(radzenStackAsm, radzenStack.Controls.FilterDateInputComponent.Assembly);
+        Assert.Equal(radzenStackAsm, radzenStack.Controls.FilterRangeInputComponent.Assembly);
+
+        var vizRadzenAsm = typeof(DashSpec.Plugin.Viz.RadzenUI.Plugins.RadzenVizDashSpecPlugin).Assembly;
+        var vizRefs = vizRadzenAsm.GetReferencedAssemblies().Select(a => a.Name ?? string.Empty).ToList();
+        Assert.DoesNotContain("DashSpec.Plugin.Filter.Builtins", vizRefs, StringComparer.OrdinalIgnoreCase);
+        Assert.DoesNotContain("DashSpec.Stack.Radzen", vizRefs, StringComparer.OrdinalIgnoreCase);
     }
 
     static string FindRepoRoot()

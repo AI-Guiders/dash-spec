@@ -20,11 +20,6 @@ public sealed class FilterWidgetsBuiltinPlugin : IDashSpecPlugin
 
     public void ConfigureServices(IServiceCollection services, IConfiguration configuration)
     {
-        // TryAdd: the builtins defaults stand only when no stack registered its own
-        // controls — viz plugins configure before filter plugins, so a plain
-        // AddSingleton here would silently stomp the stack override (DI last-wins).
-        services.TryAddSingleton<Components.IFilterSelectorOverride>(new Components.DefaultFilterSelectorOverride());
-        services.TryAddSingleton<Components.IFilterDateInputOverride>(new Components.DefaultFilterDateInputOverride());
     }
 
     public void RegisterContributors(IDashSpecContributorRegistry registry)

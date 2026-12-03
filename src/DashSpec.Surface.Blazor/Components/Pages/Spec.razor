@@ -208,11 +208,8 @@ else if (_export is not null)
         }
     }
 
-    private static string ShortSource(string value)
-    {
-        const int max = 36;
-        return value.Length <= max ? value : value[..(max - 1)] + "…";
-    }
+    private static string ShortSource(string value) =>
+        value;
 
     private static string FormatCsv(IReadOnlyList<string> items) =>
         items.Count == 0 ? "—" : string.Join(", ", items);

@@ -155,7 +155,9 @@ public sealed class DashboardPageController : IDisposable
     public IReadOnlyList<CatalogGroupDefinition> CatalogGroups =>
         _catalogState.Current.Document.Groups?.Value ?? [];
 
-    public bool HasPages => ActiveTabPages().Count > 1;
+    public bool HasTabs => DisplayResolution.ShouldShowTabBar(_session.Document);
+
+    public bool HasPages => DisplayResolution.ShouldShowPagePicker(ActiveTabPages());
 
     public IReadOnlyList<CatalogEntryDefinition> CatalogEntries =>
         _catalogState.Current.Document.Entries;
@@ -483,15 +485,16 @@ public sealed class DashboardPageController : IDisposable
             return;
         }
 
-        // Stacked field filters from sequential chart clicks often yield empty detail cards
-        // (e.g. location=/PROJECTHUB AND program=DESIGN). Plain click keeps date and replaces
-        // sibling fields; <C-LMB> (AccumulateFilters = true) stacks sequential filters across
-        // diagrams (e.g. Location -> User -> Program) and toggles values on multi-select filters.
+        // Only clear sibling field filters when jumping away to a detail catalog entry
+        // (unless <C-LMB> / AccumulateFilters is active). On the same board, sequential
+        // clicks across different charts (e.g. Location -> Project -> Program -> User)
+        // preserve previously set sibling filters.
+        var hasCatalogGoto = effects.Any(effect => effect.TryGetGotoCatalogEntry?.Value is { });
         var fieldFiltersThisClick = effects
             .Where(effect => effect.TryGetFilterBind?.Value is not null)
             .Select(effect => effect.TryGetFilterBind!.Value.Item1)
             .ToHashSet(StringComparer.OrdinalIgnoreCase);
-        if (fieldFiltersThisClick.Count > 0 && !context.AccumulateFilters)
+        if (hasCatalogGoto && fieldFiltersThisClick.Count > 0 && !context.AccumulateFilters)
         {
             foreach (var name in SelectedFields.Keys.ToList())
             {

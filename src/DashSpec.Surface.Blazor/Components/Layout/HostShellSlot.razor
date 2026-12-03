@@ -1,5 +1,6 @@
 @using DashSpec.Abstractions.Plugins
 @using DashSpec.Abstractions.Viewer
+@using DashSpec.Abstractions.Viz
 @using DashSpec.Composition.Plugins
 @using DashSpec.Surface.Blazor.Components.Dashboard
 @using DashSpec.Surface.Blazor.Services.Presentation
@@ -11,7 +12,7 @@
 @inject HostPresentationSignals PresentationSignals
 @inject IViewerExternalLinksProvider ExternalLinks
 @inject IViewerShellChrome HostShell
-@inject ICardChromeControlsOverride ChromeControls
+@inject IRenderStackControlsSpecification StackControls
 @inject DashSpecContributorRegistry Contributors
 @implements IDisposable
 
@@ -26,7 +27,7 @@ else if (Slot.SlotId == ViewerShellSlotIds.Catalog && Coordinator.HasCatalog)
 {
     // ADR-0112 §5: when the active stack provides a left sidebar menu, the topbar
     // catalog combobox steps aside so it does not duplicate the sidebar.
-    if (ChromeControls.ResolveSidebar() is null)
+    if (!StackControls.UsesSidebarNavigation)
     {
         <DashboardCatalogPicker Entries="Coordinator.CatalogEntries"
                                 Groups="Coordinator.CatalogGroups"

@@ -18,7 +18,7 @@ public sealed record CardSlotRenderResult(
     string? AwaitingSource = null,
     string? Error = null,
     ReportFormatDefaults? FormatDefaults = null,
-    DashflowExecutionPath? FlowPath = null,
+    DataFlowExecutionPath? FlowPath = null,
     ChartPresentation? ChartPresentation = null,
     ChartPayload? DetailChart = null,
     MatrixPayload? DetailMatrix = null,

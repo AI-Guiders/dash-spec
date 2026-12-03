@@ -6,12 +6,13 @@
 @using DashSpec.Composition.Plugins
 @using DashSpec.Modeling.Core
 @using DashSpec.Modeling.Parse.Layout
+@using DashSpec.Abstractions.Viz
 @using DashSpec.Surface.Blazor.Services.Presentation
 @using DashSpec.Surface.Blazor.Services.Localization
 @inject ILayoutSlotRendererRegistry SlotRegistry
 @inject DashSpecContributorRegistry Contributors
 @inject DashboardLocalizer Loc
-@inject DashSpec.Viz.ICardChromeControlsOverride ChromeControls
+@inject IRenderStackControlsSpecification StackControls
 
 @if (Owner is not null && !SlotRegistry.Supports(Slot.Scope, Slot.Node.Kind))
 {
@@ -43,63 +44,32 @@ else if (Owner is not null)
                             @* Drill UX (ADR-0107): the ✕ dismisses the loaded drill table — the
                                slot returns to its awaiting-click hint; without it a drill could
                                only be replaced by another click, never closed. *@
-                            var stackClear = ChromeControls.ResolveButton();
-                            if (stackClear is not null)
-                            {
-                                <DynamicComponent Type="stackClear"
-                                                  Parameters="@(new Dictionary<string, object?>
+                            <DynamicComponent Type="StackControls.ButtonComponent"
+                                              Parameters="@(new Dictionary<string, object?>
+                                              {
+                                                  ["Context"] = new StackButtonContext
                                                   {
-                                                      ["Context"] = new StackButtonContext
-                                                      {
-                                                          Label = Loc.T("Close drill table"),
-                                                          Disabled = false,
-                                                          Clicked = EventCallback.Factory.Create(this, () => Owner.CloseCellDrillAsync()),
-                                                          TestId = $"drill-clear-{Owner.Card.Id}",
-                                                          Icon = CloseDrillIcon(),
-                                                      },
-                                                  })" />
-                            }
-                            else
-                            {
-                                <button type="button"
-                                        class="secondary card-icon-btn slot-drill-clear-btn"
-                                        title="@Loc.T("Close drill table")"
-                                        aria-label="@(Loc.T("Close drill table") + ": " + Slot.Node.Id)"
-                                        data-testid="drill-clear-@(Owner.Card.Id)"
-                                        @onclick="() => Owner.CloseCellDrillAsync()"
-                                        @onclick:stopPropagation="true">
-                                    @CloseDrillIcon()
-                                </button>
-                            }
+                                                      Label = Loc.T("Close drill table"),
+                                                      Disabled = false,
+                                                      Clicked = EventCallback.Factory.Create(this, () => Owner.CloseCellDrillAsync()),
+                                                      TestId = $"drill-clear-{Owner.Card.Id}",
+                                                      Icon = CloseDrillIcon(),
+                                                  },
+                                              })" />
                         }
                         @if (CanExpandSlot)
                         {
-                            var stackExpand = ChromeControls.ResolveButton();
-                            if (stackExpand is not null)
-                            {
-                                <DynamicComponent Type="stackExpand"
-                                                  Parameters="@(new Dictionary<string, object?>
+                            <DynamicComponent Type="StackControls.ButtonComponent"
+                                              Parameters="@(new Dictionary<string, object?>
+                                              {
+                                                  ["Context"] = new StackButtonContext
                                                   {
-                                                      ["Context"] = new StackButtonContext
-                                                      {
-                                                          Label = Loc.T("Expand diagram"),
-                                                          Disabled = false,
-                                                          Clicked = EventCallback.Factory.Create(this, () => Owner.OpenSlotFullscreen(Slot.Node.Id)),
-                                                          Icon = ExpandSlotIcon(),
-                                                      },
-                                                  })" />
-                            }
-                            else
-                            {
-                                <button type="button"
-                                        class="secondary card-icon-btn slot-maximize-btn"
-                                        title="@Loc.T("Expand diagram")"
-                                        aria-label="@(Loc.T("Expand diagram") + ": " + Slot.Node.Id)"
-                                        @onclick="() => Owner.OpenSlotFullscreen(Slot.Node.Id)"
-                                        @onclick:stopPropagation="true">
-                                    <CardIcon Kind="CardIconKind.Expand" />
-                                </button>
-                            }
+                                                      Label = Loc.T("Expand diagram"),
+                                                      Disabled = false,
+                                                      Clicked = EventCallback.Factory.Create(this, () => Owner.OpenSlotFullscreen(Slot.Node.Id)),
+                                                      Icon = ExpandSlotIcon(),
+                                                  },
+                                              })" />
                         }
                     </div>
                 </div>
@@ -107,14 +77,17 @@ else if (Owner is not null)
             else if (CanExpandSlot)
             {
                 <div class="card-slot-floating-actions">
-                    <button type="button"
-                            class="secondary card-icon-btn slot-maximize-btn"
-                            title="@Loc.T("Expand diagram")"
-                            aria-label="@(Loc.T("Expand diagram") + ": " + Slot.Node.Id)"
-                            @onclick="() => Owner.OpenSlotFullscreen(Slot.Node.Id)"
-                            @onclick:stopPropagation="true">
-                        <CardIcon Kind="CardIconKind.Expand" />
-                    </button>
+                    <DynamicComponent Type="StackControls.ButtonComponent"
+                                      Parameters="@(new Dictionary<string, object?>
+                                      {
+                                          ["Context"] = new StackButtonContext
+                                          {
+                                              Label = Loc.T("Expand diagram"),
+                                              Disabled = false,
+                                              Clicked = EventCallback.Factory.Create(this, () => Owner.OpenSlotFullscreen(Slot.Node.Id)),
+                                              Icon = ExpandSlotIcon(),
+                                          },
+                                      })" />
                 </div>
             }
             @if (_diagramType is not null)

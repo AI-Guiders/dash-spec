@@ -1,16 +1,6 @@
 /* Radzen stack chrome (ADR-0112 §4/§5): the stack mounts its own surface css —
-   the parts are this stack's copy of the plane projection (tokens read --rz-*),
-   the rules below are the stack's own chrome (left menu + board column). Colors
-   ride the --rz-* theme variables — the theme file owns the palette. */
-@import url("parts/tokens.css?v=20261125c");
-@import url("parts/layout.css?v=20261125c");
-@import url("parts/filters.css?v=20261125c");
-@import url("parts/cards.css?v=20261125c");
-@import url("parts/charts.css?v=20261125c");
-@import url("parts/viz-misc.css?v=20261125c");
-@import url("parts/gantt-timeline.css?v=20261125c");
-@import url("parts/spec-inspector.css?v=20261125c");
-@import url("parts/command-palette.css?v=20261125c");
+   the parts are linked directly via @Assets[...] in RadzenStackHead so each part
+   gets its own content-hash fingerprint. */
 
 .dash-home-flow-sidebar,
 .dash-home-flow-radzen {
@@ -27,96 +17,11 @@
   padding: 1rem 1.25rem 2rem 0.75rem;
 }
 
-.shell-content:has(.help-page) {
-  padding: 0;
-  overflow: hidden;
-  display: flex;
-  flex-direction: column;
-}
-
 /* The board column takes the rest of the row — as a default flex item it
    shrink-to-fits the grid's content width and the spec'd spans never fill. */
 .dash-home-column {
   flex: 1 1 auto;
   min-width: 0;
-}
-
-.dash-sidebar {
-  flex: 0 0 16rem;
-  position: sticky;
-  top: 0.75rem;
-  min-height: calc(100vh - 3.5rem);
-  max-height: calc(100vh - 1.5rem);
-  overflow: auto;
-  background: var(--rz-base-background-color, var(--rz-base-800));
-  border: 1px solid var(--rz-base-700);
-  border-radius: var(--rz-border-radius, 6px);
-  padding: 0.25rem 0 0.5rem;
-  transition: flex-basis 0.16s ease, width 0.16s ease;
-}
-
-.dash-sidebar--collapsed {
-  flex: 0 0 2.5rem;
-  width: 2.5rem;
-  overflow: hidden;
-}
-
-.dash-sidebar--collapsed .dash-sidebar-body {
-  display: none;
-}
-
-.dash-sidebar-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 0.35rem 0.65rem 0.25rem;
-  border-bottom: 1px solid rgba(148, 163, 184, 0.14);
-}
-
-.dash-sidebar--collapsed .dash-sidebar-header {
-  justify-content: center;
-  padding: 0.35rem 0.2rem;
-  border-bottom: none;
-}
-
-.dash-sidebar-header-title {
-  font-size: 0.74rem;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-  color: var(--rz-text-tertiary-color, var(--muted));
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.dash-sidebar-collapse-btn {
-  border: 1px solid rgba(148, 163, 184, 0.25);
-  background: transparent;
-  color: var(--rz-text-secondary-color, var(--text));
-  border-radius: 4px;
-  width: 1.55rem;
-  height: 1.55rem;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 0.85rem;
-  line-height: 1;
-  cursor: pointer;
-  flex: 0 0 auto;
-}
-
-.dash-sidebar-collapse-btn:hover {
-  background: rgba(148, 163, 184, 0.15);
-}
-
-.dash-sidebar .rz-menu {
-  background: transparent;
-}
-
-.dash-sidebar .rzi-chevron-down,
-.dash-sidebar .rzi-chevron-right {
-  color: var(--rz-text-tertiary-color, var(--rz-base-400));
 }
 
 /* Dashboard filter toolbar (radzen stack): a real panel row — surface, wrap,
@@ -134,79 +39,6 @@ section.filters {
 section.filters .filter-cell,
 section.filters [class*=filter] {
   min-width: 0;
-}
-
-.dash-sidebar-toggle {
-  display: none;
-}
-
-/* Responsive: screens narrower than 1100px collapse the sidebar into a compact
-   hamburger bar above the board; clicking opens the menu drawer. */
-@media (max-width: 1100px) {
-  .dash-home-flow-sidebar,
-  .dash-home-flow-radzen {
-    flex-direction: column;
-  }
-
-  .dash-sidebar-header {
-    display: none;
-  }
-
-  .dash-sidebar {
-    position: static;
-    min-height: 0;
-    max-height: none;
-    flex: 0 0 auto;
-    width: 100%;
-    padding: 0;
-  }
-
-  .dash-sidebar-toggle {
-    display: flex;
-    align-items: center;
-    gap: 0.6rem;
-    width: 100%;
-    padding: 0.55rem 0.85rem;
-    background: transparent;
-    border: none;
-    color: var(--rz-text-color, inherit);
-    font: inherit;
-    font-weight: 600;
-    cursor: pointer;
-    text-align: left;
-  }
-
-  .dash-sidebar-toggle-icon {
-    width: 1.25rem;
-    height: 1.25rem;
-    flex: 0 0 auto;
-  }
-
-  .dash-sidebar-body {
-    display: none;
-    border-top: 1px solid var(--rz-base-700, var(--border));
-    padding: 0.25rem 0 0.5rem;
-  }
-
-  .dash-sidebar--open .dash-sidebar-body {
-    display: block;
-  }
-
-  .dash-sidebar .rz-menu {
-    columns: 2;
-    column-gap: 1rem;
-  }
-}
-
-@media (max-width: 800px) {
-  .dash-sidebar .rz-menu {
-    columns: 1;
-  }
-
-  .dash-toolbar-radzen,
-  section.filters {
-    overflow-x: auto;
-  }
 }
 
 .rviz-chart-wrap {
@@ -232,4 +64,3 @@ section.filters [class*=filter] {
   background-color: color-mix(in srgb, var(--rz-primary, #3b82f6) 22%, transparent) !important;
   box-shadow: inset 0 1px 0 var(--rz-primary, #3b82f6), inset 0 -1px 0 var(--rz-primary, #3b82f6);
 }
-

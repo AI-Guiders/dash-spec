@@ -1,5 +1,5 @@
-@namespace DashSpec.Plugin.Viz.RadzenUI.Components
-@using Radzen.Blazor
+@namespace DashSpec.Stack.Radzen.Components
+@using global::Radzen.Blazor
 @using DashSpec.Viz
 
 @* ADR-0112: the Radzen stack's card chrome button — RadzenButton, the theme paints
@@ -7,7 +7,6 @@
    optional Icon, optional TestId). *@
 
 @{
-    // object? values: a null TestId renders no attribute — the renderer drops it.
     var extra = Context.Pressed is { } pressed
         ? new Dictionary<string, object?> { ["aria-pressed"] = pressed ? "true" : "false" }
         : new Dictionary<string, object?>();

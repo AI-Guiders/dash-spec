@@ -10,11 +10,11 @@ public partial class Home : IDisposable
     [Inject] private DashboardPageController Page { get; set; } = default!;
     [Inject] private DashboardHostCommandCoordinator CommandCoordinator { get; set; } = default!;
     [Inject] private NavigationManager Navigation { get; set; } = default!;
-    [Inject] private DashSpec.Viz.ICardChromeControlsOverride ChromeControls { get; set; } = default!;
+    [Inject] private DashSpec.Abstractions.Viz.IRenderStackControlsSpecification StackControls { get; set; } = default!;
 
     [Inject] private DashSpec.Abstractions.Viewer.IViewerShellChrome HostShell { get; set; } = default!;
 
-    private bool HasSidebarChrome => ChromeControls.ResolveSidebar() is not null;
+    private bool HasSidebarChrome => StackControls.UsesSidebarNavigation;
 
     protected override async Task OnInitializedAsync()
     {

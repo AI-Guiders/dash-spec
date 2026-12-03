@@ -1,13 +1,7 @@
 @namespace DashSpec.Plugin.Filter.Builtins.Components
+@using DashSpec.Abstractions.Viz
 @using DashSpec.Filters
-@using DashSpec.Plugin.Filter.Builtins.Components.Shared
-@inject DashSpec.Plugin.Filter.Builtins.Components.IFilterDateInputOverride DateInputOverride
-
-@{
-    // ADR-0118: the stack may bind the range control (RadzenDateRangePicker on the
-    // Radzen stack); absent an override the flatpickr builtin renders — unchanged.
-    var stackRangeInput = DateInputOverride.ResolveRangeInput();
-}
+@inject IRenderStackControlsSpecification StackControls
 
 <div class="@WrapperClass" style="@Context.PlacementStyle">
     @if (Context.ShowLabel && Context.ShowDateLabel)
@@ -15,20 +9,8 @@
         <span class="filter-inline-label">@Context.Label</span>
     }
     <div class="date-range date-range-picker">
-        @if (stackRangeInput is not null)
-        {
-            <DynamicComponent Type="stackRangeInput"
-                              Parameters="@RangeParameters" />
-        }
-        else
-        {
-            <RangeDateInput From="@FromWire"
-                            To="@ToWire"
-                            RangePicked="OnRangePickedAsync"
-                            Disabled="@Context.Disabled"
-                            InputClass="filter-range-input"
-                            AriaLabel="@Context.Label" />
-        }
+        <DynamicComponent Type="StackControls.FilterRangeInputComponent"
+                          Parameters="@RangeParameters" />
     </div>
 </div>
 

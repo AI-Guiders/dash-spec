@@ -101,9 +101,9 @@ public sealed class CardRenderService(
             ? null
             : card.DataSource.RowsType;
 
-    private static DashflowExecutionPath? ResolveFlowPath(DashboardDocument document, CardDefinition effective)
+    private static DataFlowExecutionPath? ResolveFlowPath(DashboardDocument document, CardDefinition effective)
     {
-        if (document.Dashflow is null || effective.FlowInput?.Value is null)
+        if (document.DataFlow is null || effective.FlowInput?.Value is null)
         {
             return null;
         }
@@ -145,7 +145,7 @@ public sealed class CardRenderService(
             specDirectory,
             reportTimePolicy: reportTime);
         var rows = await connector.QueryAsync(query, cancellationToken).ConfigureAwait(false);
-        rows = DashflowCardDataPipeline.ApplyTransforms(document, effective, rows);
+        rows = DataFlowCardDataPipeline.ApplyTransforms(document, effective, rows);
         var kind = DiagramKindRegistry.Resolve(effective.Diagram.Kind);
         var chartPresentation = kind.DataFamily is DiagramDataFamily.Chart
             ? CompositionResolution.ResolveChartPresentation(effective, library)
@@ -229,7 +229,7 @@ public sealed class CardRenderService(
                     specDirectory,
                     reportTimePolicy: reportTime);
                 var priorRows = await connector.QueryAsync(priorQuery, cancellationToken).ConfigureAwait(false);
-                priorRows = DashflowCardDataPipeline.ApplyTransforms(document, effective, priorRows);
+                priorRows = DataFlowCardDataPipeline.ApplyTransforms(document, effective, priorRows);
                 if (KpiPriorPeriod.TryReadScalar(priorRows, effective.Diagram, out var priorValue))
                 {
                     (numberDelta, numberDeltaTone) = KpiPriorPeriod.FormatDelta(currentValue, priorValue);
@@ -494,7 +494,7 @@ public sealed class CardRenderService(
         IDataSourceConnector connector,
         string? specDirectory,
         string primarySlotRef,
-        DashflowExecutionPath? flowPath,
+        DataFlowExecutionPath? flowPath,
         CancellationToken cancellationToken)
     {
         var slots = CardDiagramSlotCatalog.ResolveSlots(card);
@@ -608,7 +608,7 @@ public sealed class CardRenderService(
                     slotOverlay,
                     ResolveReportTime(document));
                 var rows = await connector.QueryAsync(query, cancellationToken).ConfigureAwait(false);
-                rows = DashflowCardDataPipeline.ApplyTransforms(document, effective.FlowInput?.Value, rows);
+                rows = DataFlowCardDataPipeline.ApplyTransforms(document, effective.FlowInput?.Value, rows);
                 var kind = DiagramKindRegistry.Resolve(effective.Diagram.Kind);
                 var renderPluginId = vizPlugins.Resolve(kind.DataFamily, kind.Id);
                 var chartPresentation = kind.DataFamily is DiagramDataFamily.Chart

@@ -29,7 +29,7 @@ public static class SurfaceCompositionServices
             onPluginRegistered(plugin);
         }
 
-        // Ensure core builtin UI plugin assemblies referenced by the surface/kernel are loaded into AppDomain.
+        // Ensure core builtin UI plugin assemblies and stacks referenced by the surface/kernel are loaded into AppDomain.
         _ = typeof(DashSpec.Plugin.Viz.Builtins.Plugins.VizBuiltinsPluginCatalog).Assembly;
         _ = typeof(DashSpec.Plugin.Filter.Builtins.FilterBuiltinsPluginCatalog).Assembly;
         _ = typeof(DashSpec.Plugin.Viz.EChartsUI.Plugins.EChartsVizDashSpecPlugin).Assembly;
@@ -53,12 +53,6 @@ public static class SurfaceCompositionServices
                 }
             }
         }
-
-        // The builtin chrome markup stands only when no stack bound its own controls —
-        // viz plugins configure before this point, so TryAdd (a plain AddSingleton
-        // would stomp the stack registration, DI last-wins).
-        services.TryAddSingleton<DashSpec.Viz.ICardChromeControlsOverride>(
-            new DashSpec.Viz.DefaultCardChromeControlsOverride());
     }
 
     public static void RegisterComponentRegistries(IServiceCollection services, DashSpecContributorRegistry registry)

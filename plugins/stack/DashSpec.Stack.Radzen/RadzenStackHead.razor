@@ -5,13 +5,21 @@
    warning fires once at bootstrap (HostBootstrapService). Dark = the stock
    dark.css base + this stack's palette override (theme-dark.css): deep navy +
    cyan, the BI surface — not the stock gray. *@
-<link rel="stylesheet" href="@ThemeReading.BaseCss" />
+<link rel="stylesheet" href="@Assets[ThemeReading.BaseCss]" />
 @if (ThemeReading.OverrideCss is { } overrideCss)
 {
-    <link rel="stylesheet" href="@overrideCss" />
+    <link rel="stylesheet" href="@Assets[overrideCss]" />
 }
-<link rel="stylesheet" href="_content/DashSpec.Stack.Radzen/css/chrome.css?v=20261123b" />
-<link rel="stylesheet" href="_content/DashSpec.Plugin.Viz.Radzen/css/card-viz.css?v=6" />
+<link rel="stylesheet" href="@Assets["_content/DashSpec.Stack.Radzen/css/parts/tokens.css"]" />
+<link rel="stylesheet" href="@Assets["_content/DashSpec.Stack.Radzen/css/parts/layout.css"]" />
+<link rel="stylesheet" href="@Assets["_content/DashSpec.Stack.Radzen/css/parts/filters.css"]" />
+<link rel="stylesheet" href="@Assets["_content/DashSpec.Stack.Radzen/css/parts/cards.css"]" />
+<link rel="stylesheet" href="@Assets["_content/DashSpec.Stack.Radzen/css/parts/charts.css"]" />
+<link rel="stylesheet" href="@Assets["_content/DashSpec.Stack.Radzen/css/parts/viz-misc.css"]" />
+<link rel="stylesheet" href="@Assets["_content/DashSpec.Stack.Radzen/css/parts/gantt-timeline.css"]" />
+<link rel="stylesheet" href="@Assets["_content/DashSpec.Stack.Radzen/css/parts/spec-inspector.css"]" />
+<link rel="stylesheet" href="@Assets["_content/DashSpec.Stack.Radzen/css/parts/command-palette.css"]" />
+<link rel="stylesheet" href="@Assets["_content/DashSpec.Stack.Radzen/css/chrome.css"]" />
 
 @code {
     /// <summary>Theme token (ADR-0112 §2): the author's intent, not a palette.</summary>

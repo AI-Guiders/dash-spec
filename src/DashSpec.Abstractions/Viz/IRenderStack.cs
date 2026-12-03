@@ -32,6 +32,41 @@ public interface IRenderStack
 
     /// <summary>Scripts component type mounting this stack's JS assets.</summary>
     Type? ScriptsComponent => null;
+
+    /// <summary>Complete specification of UI chrome and filter controls owned by this render stack (ADR-0112 / ADR-0118).</summary>
+    IRenderStackControlsSpecification Controls { get; }
+}
+
+/// <summary>
+/// Specification pattern (ADR-0112 / ADR-0118): declares the concrete UI component types
+/// for every chrome and filter control role in a render stack. Every component type is
+/// non-null — each stack (SelfMade, Radzen, etc.) owns its complete set of controls.
+/// </summary>
+public interface IRenderStackControlsSpecification
+{
+    /// <summary>Component for card view-switcher (<c>StackViewSwitchContext</c>).</summary>
+    Type ViewSwitchComponent { get; }
+
+    /// <summary>Component for card chrome action/icon buttons (<c>StackButtonContext</c>).</summary>
+    Type ButtonComponent { get; }
+
+    /// <summary>Component for left navigation sidebar (<c>StackSidebarContext</c>).</summary>
+    Type SidebarComponent { get; }
+
+    /// <summary>Component for horizontal section tab bar (<c>StackTabBarContext</c>).</summary>
+    Type TabBarComponent { get; }
+
+    /// <summary>Whether this stack navigates sections via the left sidebar instead of topbar catalog + horizontal tabs.</summary>
+    bool UsesSidebarNavigation { get; }
+
+    /// <summary>Component for field selector/multi-select filters (<c>Options</c>, <c>Selected</c>, <c>SelectedChanged</c>, <c>Density</c>, <c>SingleSelect</c>, <c>Label</c>, <c>Disabled</c>).</summary>
+    Type FilterSelectorComponent { get; }
+
+    /// <summary>Component for single-date / grain-aware date inputs (<c>Grain</c>, <c>Value</c>, <c>ValueChanged</c>, <c>Disabled</c>, <c>InputClass</c>, <c>AriaLabel</c>).</summary>
+    Type FilterDateInputComponent { get; }
+
+    /// <summary>Component for date-range inputs (<c>From</c>, <c>To</c>, <c>RangePicked</c>, <c>Disabled</c>, <c>InputClass</c>, <c>AriaLabel</c>).</summary>
+    Type FilterRangeInputComponent { get; }
 }
 
 /// <summary>A theme the active stack can render (ADR-0112 §2): the token is the

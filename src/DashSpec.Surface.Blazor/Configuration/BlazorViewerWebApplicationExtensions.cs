@@ -14,8 +14,8 @@ public static class BlazorViewerWebApplicationExtensions
     {
         app.UseRequestLocalization(app.Services.GetRequiredService<IOptions<RequestLocalizationOptions>>().Value);
         app.UseAntiforgery();
-        app.UseStaticFiles();
         app.MapStaticAssets();
+        app.UseStaticFiles();
         return app;
     }
 

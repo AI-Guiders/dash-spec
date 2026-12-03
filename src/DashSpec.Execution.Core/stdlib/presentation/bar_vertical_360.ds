@@ -4,3 +4,4 @@ namespace DashSpec.Std
 
 legend = bottom
 height = 360
+stretch_mode = fill

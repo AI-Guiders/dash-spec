@@ -1,0 +1,270 @@
+@namespace DashSpec.Stack.SelfMade.Components
+@using DashSpec.Plugin.Filter.Builtins.Resources
+@using Microsoft.Extensions.Localization
+@inject IStringLocalizer<FilterStrings> Loc
+
+@* ADR-0118: SelfMade stack's selector/values control — native select, dropdown combobox,
+   or inline chip list implementing the shared selector parameter surface. *@
+
+@if (Density == "select")
+{
+    <select class="field-select"
+            aria-label="@Label"
+            disabled="@Disabled"
+            value="@SelectedValue()"
+            @onchange="OnNativeSelectChanged">
+        @foreach (var option in Options)
+        {
+            <option value="@option">@option</option>
+        }
+    </select>
+}
+else if (Density == "collapsed")
+{
+    <div class="field-combobox">
+        <button type="button"
+                class="combobox-trigger"
+                aria-haspopup="listbox"
+                aria-expanded="@_open"
+                disabled="@Disabled"
+                @onclick="ToggleOpen">
+            <span class="combobox-summary">@SummaryText()</span>
+            <span class="combobox-chevron" aria-hidden="true">▾</span>
+        </button>
+
+        @if (_open)
+        {
+            <div class="combobox-backdrop" @onclick="Close"></div>
+            <div class="combobox-panel" role="listbox" aria-multiselectable="@(!SingleSelect)" aria-label="@Label">
+                @if (!SingleSelect && Options.Count > 6)
+                {
+                    <input class="combobox-search filter-search"
+                           type="search"
+                           placeholder="@SearchPlaceholder"
+                           @bind="_search"
+                           @bind:event="oninput"
+                           @onclick:stopPropagation="true" />
+                }
+
+                <div class="combobox-options">
+                    @foreach (var option in FilteredOptions)
+                    {
+                        var active = Selected.Contains(option);
+                        if (SingleSelect)
+                        {
+                            <button type="button"
+                                    class="combobox-option combobox-option-single @(active ? "combobox-option-active" : null)"
+                                    @onclick="() => SelectSingleAsync(option)">
+                                @option
+                            </button>
+                        }
+                        else
+                        {
+                            <label class="combobox-option @(active ? "combobox-option-active" : null)">
+                                <input type="checkbox"
+                                       checked="@active"
+                                       @onchange="() => ToggleAsync(option)" />
+                                <span>@option</span>
+                            </label>
+                        }
+                    }
+                </div>
+
+                @if (!SingleSelect)
+                {
+                    <div class="combobox-actions chip-actions">
+                        <button type="button" class="link-btn" @onclick="SelectAllAsync">@Loc["All"]</button>
+                        <button type="button" class="link-btn" @onclick="ClearAsync">@Loc["Reset"]</button>
+                    </div>
+                }
+            </div>
+        }
+    </div>
+}
+else
+{
+    @if (!SingleSelect && Options.Count > 8)
+    {
+        <input class="filter-search"
+               type="search"
+               placeholder="@SearchPlaceholder"
+               @bind="_search"
+               @bind:event="oninput" />
+    }
+
+    <div class="chip-list" role="listbox" aria-multiselectable="@(!SingleSelect)" aria-label="@Label">
+        @foreach (var option in FilteredOptions)
+        {
+            var active = Selected.Contains(option);
+            <button type="button"
+                    class="chip @(active ? "chip-active" : null)"
+                    role="option"
+                    aria-selected="@active"
+                    disabled="@Disabled"
+                    @onclick="() => OnChipClickAsync(option)">
+                @option
+            </button>
+        }
+    </div>
+
+    @if (!SingleSelect)
+    {
+        <div class="chip-actions">
+            <button type="button" class="link-btn" @onclick="SelectAllAsync">@Loc["All"]</button>
+            <button type="button" class="link-btn" @onclick="ClearAsync">@Loc["Reset"]</button>
+        </div>
+    }
+}
+
+@code {
+    [Parameter, EditorRequired] public IReadOnlyList<string> Options { get; set; } = [];
+
+    [Parameter, EditorRequired] public HashSet<string> Selected { get; set; } = new(StringComparer.OrdinalIgnoreCase);
+
+    [Parameter] public EventCallback<HashSet<string>> SelectedChanged { get; set; }
+
+    [Parameter] public bool Disabled { get; set; }
+
+    /// <summary>inline | collapsed | select.</summary>
+    [Parameter, EditorRequired] public string Density { get; set; } = "collapsed";
+
+    [Parameter, EditorRequired] public bool SingleSelect { get; set; }
+
+    [Parameter] public string Label { get; set; } = string.Empty;
+
+    private string _search = string.Empty;
+    private bool _open;
+    private int _optionsCount;
+
+    private string SearchPlaceholder => Loc["Search…"];
+
+    protected override void OnParametersSet()
+    {
+        if (_optionsCount != Options.Count)
+        {
+            _optionsCount = Options.Count;
+            if (_open && Options.Count > 0)
+            {
+                _ = InvokeAsync(StateHasChanged);
+            }
+        }
+    }
+
+    private IEnumerable<string> FilteredOptions =>
+        string.IsNullOrWhiteSpace(_search)
+            ? Options
+            : Options.Where(x => x.Contains(_search, StringComparison.OrdinalIgnoreCase));
+
+    private string SelectedValue()
+    {
+        if (Options.Count == 0)
+        {
+            return Selected.FirstOrDefault() ?? string.Empty;
+        }
+
+        var value = Options.FirstOrDefault(Selected.Contains);
+        return value ?? Options.FirstOrDefault() ?? string.Empty;
+    }
+
+    private string SummaryText()
+    {
+        if (SingleSelect)
+        {
+            return SelectedValue();
+        }
+
+        if (Selected.Count == 0)
+        {
+            return Loc["All"];
+        }
+
+        var ordered = Options.Where(Selected.Contains).ToList();
+        if (ordered.Count == 0)
+        {
+            return string.Join(", ", Selected);
+        }
+
+        if (ordered.Count == 1)
+        {
+            return ordered[0];
+        }
+
+        if (ordered.Count == 2)
+        {
+            return $"{ordered[0]}, {ordered[1]}";
+        }
+
+        return $"{ordered[0]}, {ordered[1]} +{ordered.Count - 2}";
+    }
+
+    private void ToggleOpen()
+    {
+        if (!Disabled)
+        {
+            _open = !_open;
+        }
+    }
+
+    private void Close() => _open = false;
+
+    private async Task OnChipClickAsync(string option)
+    {
+        if (Disabled)
+        {
+            return;
+        }
+
+        if (SingleSelect)
+        {
+            await SelectSingleAsync(option);
+            return;
+        }
+
+        await ToggleAsync(option);
+    }
+
+    private async Task ToggleAsync(string option)
+    {
+        var next = new HashSet<string>(Selected, StringComparer.OrdinalIgnoreCase);
+        if (!next.Add(option))
+        {
+            next.Remove(option);
+        }
+
+        Selected = next;
+        await SelectedChanged.InvokeAsync(next);
+    }
+
+    private async Task SelectSingleAsync(string option)
+    {
+        Selected = new HashSet<string>([option], StringComparer.OrdinalIgnoreCase);
+        _open = false;
+        await SelectedChanged.InvokeAsync(Selected);
+    }
+
+    private async Task OnNativeSelectChanged(ChangeEventArgs args)
+    {
+        if (Disabled)
+        {
+            return;
+        }
+
+        var value = args.Value?.ToString();
+        if (!string.IsNullOrWhiteSpace(value))
+        {
+            await SelectSingleAsync(value);
+        }
+    }
+
+    private async Task SelectAllAsync()
+    {
+        Selected = new HashSet<string>(Options, StringComparer.OrdinalIgnoreCase);
+        await SelectedChanged.InvokeAsync(Selected);
+    }
+
+    private async Task ClearAsync()
+    {
+        Selected = new(StringComparer.OrdinalIgnoreCase);
+        await SelectedChanged.InvokeAsync(Selected);
+    }
+}

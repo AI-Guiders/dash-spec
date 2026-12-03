@@ -1,0 +1,124 @@
+@namespace DashSpec.Stack.SelfMade.Components
+@using DashSpec.Abstractions.Viewer
+@using DashSpec.Execution.Runtime
+@using DashSpec.Modeling.Parse.Catalog
+@using DashSpec.Modeling.Parse.Document
+@using DashSpec.Viz
+
+@* ADR-0073 / ADR-0112 §5: SelfMade stack's left navigation sidebar implementing StackSidebarContext. *@
+
+<aside class="dash-sidebar @(_desktopCollapsed ? "dash-sidebar--collapsed" : null)" aria-label="@Context.SidebarLabel">
+    <div class="dash-sidebar-header">
+        @if (!_desktopCollapsed)
+        {
+            <span class="dash-sidebar-header-title">@Context.SidebarLabel</span>
+        }
+        <button type="button"
+                class="dash-sidebar-collapse-btn"
+                title="@(_desktopCollapsed ? "Expand navigation" : "Collapse navigation")"
+                aria-label="@Context.SidebarLabel"
+                @onclick="() => _desktopCollapsed = !_desktopCollapsed">
+            @(_desktopCollapsed ? "»" : "«")
+        </button>
+    </div>
+    @if (!_desktopCollapsed)
+    {
+        <ul class="dash-sidebar-menu" role="menu">
+            @foreach (var group in Context.Groups)
+            {
+                <li class="dash-sidebar-group" role="menuitem">
+                    <span class="dash-sidebar-group-title">@DisplayResolution.ResolveCatalogGroupTitle(group)</span>
+                    <ul class="dash-sidebar-submenu" role="menu">
+                        @foreach (var entry in EntriesOf(group))
+                        {
+                            @EntryNode(entry)
+                        }
+                    </ul>
+                </li>
+            }
+            @foreach (var entry in Context.Entries.Where(entry => string.IsNullOrWhiteSpace(entry.GroupId?.Value)))
+            {
+                @EntryNode(entry)
+            }
+        </ul>
+    }
+</aside>
+
+@code {
+    [Parameter, EditorRequired] public StackSidebarContext Context { get; set; } = default!;
+
+    private bool _desktopCollapsed;
+
+    private RenderFragment EntryNode(CatalogEntryDefinition entry) => __builder =>
+    {
+        var entryId = entry.Id;
+        var isActive = IsEntryActive(entry);
+        var sections = SectionsFor(entry, isActive);
+        <li class="dash-sidebar-entry @(isActive ? "is-active" : null)" role="menuitem">
+            <button type="button"
+                    class="dash-sidebar-link"
+                    disabled="@Context.Busy"
+                    @onclick="() => Context.OnSelectEntry.InvokeAsync(entryId)">
+                @DisplayResolution.ResolveCatalogEntryTitle(entry)
+            </button>
+            @if (sections.Count > 0)
+            {
+                <ul class="dash-sidebar-sections" role="menu">
+                    @foreach (var tab in sections)
+                    {
+                        var tabId = tab.Id;
+                        var tabActive = string.Equals(tab.Id, Context.ActiveTabId, StringComparison.OrdinalIgnoreCase);
+                        <li class="dash-sidebar-section @(tabActive ? "is-active" : null)" role="menuitem">
+                            <button type="button"
+                                    class="dash-sidebar-link"
+                                    @onclick="() => Context.OnSelectTab.InvokeAsync(tabId)">
+                                @(Context.ResolveTabLabel?.Invoke(tab) ?? tab.Label?.Value ?? tab.Id)
+                            </button>
+                        </li>
+                    }
+                </ul>
+            }
+        </li>
+    };
+
+    private IReadOnlyList<TabDefinition> SectionsFor(CatalogEntryDefinition entry, bool isActive)
+    {
+        if (!isActive || Context.SectionsMode is ViewerMenuSectionsMode.None || Context.Tabs is not { Count: > 0 })
+        {
+            return [];
+        }
+
+        var pinned = entry.InitialTabId?.Value;
+        IEnumerable<TabDefinition> sections = Context.Tabs;
+        if (Context.SectionsMode is ViewerMenuSectionsMode.Siblings && !string.IsNullOrWhiteSpace(pinned))
+        {
+            sections = sections.Where(tab =>
+                !string.Equals(tab.Id, pinned, StringComparison.OrdinalIgnoreCase));
+        }
+
+        var list = sections.ToList();
+        if (Context.CollapseDuplicateSection &&
+            list.Count == 1 &&
+            string.Equals(
+                Context.ResolveTabLabel?.Invoke(list[0]) ?? list[0].Label?.Value ?? list[0].Id,
+                DisplayResolution.ResolveCatalogEntryTitle(entry),
+                StringComparison.OrdinalIgnoreCase))
+        {
+            return [];
+        }
+
+        return list;
+    }
+
+    private bool IsEntryActive(CatalogEntryDefinition entry)
+    {
+        var active = string.IsNullOrWhiteSpace(Context.ActiveEntryId)
+            ? Context.Entries.FirstOrDefault()?.Id
+            : Context.ActiveEntryId;
+        return string.Equals(entry.Id, active, StringComparison.OrdinalIgnoreCase);
+    }
+
+    private IEnumerable<CatalogEntryDefinition> EntriesOf(CatalogGroupDefinition group) =>
+        Context.Entries.Where(entry =>
+            string.Equals(entry.GroupId?.Value, group.Id, StringComparison.OrdinalIgnoreCase));
+}

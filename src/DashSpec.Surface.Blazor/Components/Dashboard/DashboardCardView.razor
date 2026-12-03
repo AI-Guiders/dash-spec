@@ -1,6 +1,7 @@
 @namespace DashSpec.Surface.Blazor.Components.Dashboard
 @using DashSpec.Execution.Runtime
 @using DashSpec.Abstractions.Plugins
+@using DashSpec.Abstractions.Viz
 @using DashSpec.Core.Interaction
 @using DashSpec.Filters
 @using DashSpec.Viz
@@ -11,7 +12,7 @@
 @using DashSpec.Plugin.Filter.Builtins.Components
 @using DashSpec.Presentation.Components
 @inject DashboardLocalizer Loc
-@inject DashSpec.Viz.ICardChromeControlsOverride ChromeControls
+@inject IRenderStackControlsSpecification StackControls
 @inject ICardCellDrillState CellDrill
 @implements IDisposable
 
@@ -22,46 +23,25 @@
             <div class="card-head-title">
                 @if (CanFoldBody)
                 {
-                    // ADR-0112: the fold chevron is a chrome role — the stack paints the
-                    // button, the surface owns the fold state and the glyph.
-                    var stackFold = ChromeControls.ResolveButton();
                     var foldLabel = BodyFolded ? Loc.T("Expand") : Loc.T("Collapse");
-                    if (stackFold is not null)
-                    {
-                        <DynamicComponent Type="stackFold"
-                                          Parameters="@(new Dictionary<string, object?>
+                    <DynamicComponent Type="StackControls.ButtonComponent"
+                                      Parameters="@(new Dictionary<string, object?>
+                                      {
+                                          ["Context"] = new StackButtonContext
                                           {
-                                              ["Context"] = new StackButtonContext
+                                              Label = foldLabel,
+                                              Disabled = false,
+                                              Clicked = EventCallback.Factory.Create(this, ToggleBodyFoldAsync),
+                                              TestId = $"card-fold-{Card.Id}",
+                                              Icon = builder =>
                                               {
-                                                  Label = foldLabel,
-                                                  Disabled = false,
-                                                  Clicked = EventCallback.Factory.Create(this, ToggleBodyFoldAsync),
-                                                  TestId = $"card-fold-{Card.Id}",
-                                                  Icon = builder =>
-                                                  {
-                                                      builder.OpenComponent<CardIcon>(0);
-                                                      builder.AddAttribute(1, nameof(CardIcon.Kind), CardIconKind.ChevronDown);
-                                                      builder.AddAttribute(2, nameof(CardIcon.Collapsed), BodyFolded);
-                                                      builder.CloseComponent();
-                                                  },
+                                                  builder.OpenComponent<CardIcon>(0);
+                                                  builder.AddAttribute(1, nameof(CardIcon.Kind), CardIconKind.ChevronDown);
+                                                  builder.AddAttribute(2, nameof(CardIcon.Collapsed), BodyFolded);
+                                                  builder.CloseComponent();
                                               },
-                                          })" />
-                    }
-                    else
-                    {
-                        <button type="button"
-                                class="secondary card-icon-btn card-fold-btn"
-                                data-testid="@($"card-fold-{Card.Id}")"
-                                title="@foldLabel"
-                                aria-expanded="@(!BodyFolded)"
-                                aria-label="@foldLabel"
-                                @onclick="ToggleBodyFoldAsync"
-                                @onclick:stopPropagation="true">
-                            <svg class="card-icon card-fold-icon @(BodyFolded ? "card-fold-icon--collapsed" : null)" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                                <polyline points="6 9 12 15 18 9" />
-                            </svg>
-                        </button>
-                    }
+                                          },
+                                      })" />
                 }
                 @if (Card.ShowChromeTitle)
                 {
@@ -154,36 +134,22 @@
                     }
                     else
                     {
-                        var stackCollapseSlot = ChromeControls.ResolveButton();
-                        if (stackCollapseSlot is not null)
-                        {
-                            <DynamicComponent Type="stackCollapseSlot"
-                                              Parameters="@(new Dictionary<string, object?>
+                        <DynamicComponent Type="StackControls.ButtonComponent"
+                                          Parameters="@(new Dictionary<string, object?>
+                                          {
+                                              ["Context"] = new StackButtonContext
                                               {
-                                                  ["Context"] = new StackButtonContext
+                                                  Label = Loc.T("Collapse"),
+                                                  Disabled = false,
+                                                  Clicked = EventCallback.Factory.Create(this, CloseFullscreen),
+                                                  Icon = builder =>
                                                   {
-                                                      Label = Loc.T("Collapse"),
-                                                      Disabled = false,
-                                                      Clicked = EventCallback.Factory.Create(this, CloseFullscreen),
-                                                      Icon = builder =>
-                                                      {
-                                                          builder.OpenComponent<CardIcon>(0);
-                                                          builder.AddAttribute(1, nameof(CardIcon.Kind), CardIconKind.Collapse);
-                                                          builder.CloseComponent();
-                                                      },
+                                                      builder.OpenComponent<CardIcon>(0);
+                                                      builder.AddAttribute(1, nameof(CardIcon.Kind), CardIconKind.Collapse);
+                                                      builder.CloseComponent();
                                                   },
-                                              })" />
-                        }
-                        else
-                        {
-                            <button type="button"
-                                    class="secondary card-icon-btn card-fullscreen-close"
-                                    title="@Loc.T("Collapse")"
-                                    aria-label="@Loc.T("Collapse")"
-                                    @onclick="CloseFullscreen">
-                                <CardIcon Kind="CardIconKind.Collapse" />
-                            </button>
-                        }
+                                              },
+                                          })" />
                     }
                 </header>
                 <div class="card-fullscreen-body">
@@ -288,43 +254,24 @@
             }
             @if (showFullscreenToggle && CanFullscreen)
             {
-                var stackFullscreen = ChromeControls.ResolveButton();
-                if (stackFullscreen is not null)
-                {
-                    @* ADR-0112: the stack paints the button; the role (expand) and the
-                       action stay surface-owned. *@
-                    <DynamicComponent Type="stackFullscreen"
-                                      Parameters="@(new Dictionary<string, object?>
+                <DynamicComponent Type="StackControls.ButtonComponent"
+                                  Parameters="@(new Dictionary<string, object?>
+                                  {
+                                      ["Context"] = new StackButtonContext
                                       {
-                                          ["Context"] = new StackButtonContext
+                                          Label = Loc.T("Expand diagram"),
+                                          Disabled = Card.Loading,
+                                          Pressed = _fullscreen,
+                                          Clicked = EventCallback.Factory.Create(this, ToggleFullscreen),
+                                          TestId = $"card-expand-{Card.Id}",
+                                          Icon = builder =>
                                           {
-                                              Label = Loc.T("Expand diagram"),
-                                              Disabled = Card.Loading,
-                                              Pressed = _fullscreen,
-                                              Clicked = EventCallback.Factory.Create(this, ToggleFullscreen),
-                                              TestId = $"card-expand-{Card.Id}",
-                                              Icon = builder =>
-                                              {
-                                                  builder.OpenComponent<CardIcon>(0);
-                                                  builder.AddAttribute(1, nameof(CardIcon.Kind), CardIconKind.Expand);
-                                                  builder.CloseComponent();
-                                              },
+                                              builder.OpenComponent<CardIcon>(0);
+                                              builder.AddAttribute(1, nameof(CardIcon.Kind), CardIconKind.Expand);
+                                              builder.CloseComponent();
                                           },
-                                      })" />
-                }
-                else
-                {
-                    <button type="button"
-                            class="secondary card-icon-btn card-fullscreen-btn"
-                            data-testid="@($"card-expand-{Card.Id}")"
-                            title="@Loc.T("Expand diagram")"
-                            disabled="@Card.Loading"
-                            aria-pressed="@_fullscreen"
-                            aria-label="@Loc.T("Expand diagram")"
-                            @onclick="ToggleFullscreen">
-                        <CardIcon Kind="CardIconKind.Expand" />
-                    </button>
-                }
+                                      },
+                                  })" />
             }
             <CardExtensionChrome Blocks="Card.ExtensionBlocks"
                                    Card="Card"
@@ -340,38 +287,23 @@
             }
             @if (showCloseFullscreen)
             {
-                var stackCloseFs = ChromeControls.ResolveButton();
-                if (stackCloseFs is not null)
-                {
-                    <DynamicComponent Type="stackCloseFs"
-                                      Parameters="@(new Dictionary<string, object?>
+                <DynamicComponent Type="StackControls.ButtonComponent"
+                                  Parameters="@(new Dictionary<string, object?>
+                                  {
+                                      ["Context"] = new StackButtonContext
                                       {
-                                          ["Context"] = new StackButtonContext
+                                          Label = Loc.T("Collapse"),
+                                          Disabled = false,
+                                          Clicked = EventCallback.Factory.Create(this, CloseFullscreen),
+                                          TestId = $"card-collapse-{Card.Id}",
+                                          Icon = builder =>
                                           {
-                                              Label = Loc.T("Collapse"),
-                                              Disabled = false,
-                                              Clicked = EventCallback.Factory.Create(this, CloseFullscreen),
-                                              TestId = $"card-collapse-{Card.Id}",
-                                              Icon = builder =>
-                                              {
-                                                  builder.OpenComponent<CardIcon>(0);
-                                                  builder.AddAttribute(1, nameof(CardIcon.Kind), CardIconKind.Collapse);
-                                                  builder.CloseComponent();
-                                              },
+                                              builder.OpenComponent<CardIcon>(0);
+                                              builder.AddAttribute(1, nameof(CardIcon.Kind), CardIconKind.Collapse);
+                                              builder.CloseComponent();
                                           },
-                                      })" />
-                }
-                else
-                {
-                    <button type="button"
-                            class="secondary card-icon-btn card-fullscreen-close"
-                            data-testid="@($"card-collapse-{Card.Id}")"
-                            title="@Loc.T("Collapse")"
-                            aria-label="@Loc.T("Collapse")"
-                            @onclick="CloseFullscreen">
-                        <CardIcon Kind="CardIconKind.Collapse" />
-                    </button>
-                }
+                                      },
+                                  })" />
             }
         </div>
     };

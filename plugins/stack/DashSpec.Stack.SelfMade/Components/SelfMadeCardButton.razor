@@ -1,0 +1,26 @@
+@namespace DashSpec.Stack.SelfMade.Components
+@using DashSpec.Viz
+
+@* ADR-0112: SelfMade stack's card chrome button — native HTML <button> implementing StackButtonContext. *@
+
+<button type="button"
+        class="secondary @(Context.Icon is not null ? "card-icon-btn" : "card-export-btn")"
+        data-testid="@Context.TestId"
+        title="@(Context.Icon is not null ? Context.Label : null)"
+        disabled="@Context.Disabled"
+        aria-pressed="@Context.Pressed"
+        aria-label="@Context.Label"
+        @onclick="() => Context.Clicked.InvokeAsync()">
+    @if (Context.Icon is not null)
+    {
+        @Context.Icon
+    }
+    else
+    {
+        @Context.Label
+    }
+</button>
+
+@code {
+    [Parameter, EditorRequired] public StackButtonContext Context { get; set; } = default!;
+}

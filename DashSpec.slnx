@@ -50,7 +50,11 @@
   <Project Path="src\DashSpec.Cli\DashSpec.Cli.csproj" />
 
   <Project Path="plugins\DashSpec.Plugin.Commands\DashSpec.Plugin.Commands.csproj" />
+  <Project Path="plugins\DashSpec.Plugin.Export\DashSpec.Plugin.Export.csproj" />
   <Project Path="plugins\DashSpec.Plugin.Studio\DashSpec.Plugin.Studio.csproj" />
+  <Project Path="plugins\DashSpec.Plugin.ViewSwitch\DashSpec.Plugin.ViewSwitch.csproj" />
+  <Project Path="plugins\stack\DashSpec.Stack.Radzen\DashSpec.Stack.Radzen.csproj" />
+  <Project Path="plugins\stack\DashSpec.Stack.SelfMade\DashSpec.Stack.SelfMade.csproj" />
   <Project Path="plugins\viz\DashSpec.Plugin.Viz.ECharts\DashSpec.Plugin.Viz.ECharts.csproj" />
 
   <Project Path="tests\DashSpec.Analyzers.Tests\DashSpec.Analyzers.Tests.csproj" />

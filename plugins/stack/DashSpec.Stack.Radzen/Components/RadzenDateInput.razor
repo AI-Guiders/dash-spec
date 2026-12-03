@@ -1,12 +1,9 @@
-@namespace DashSpec.Plugin.Viz.RadzenUI.Components
+@namespace DashSpec.Stack.Radzen.Components
 @using System.Globalization
-@using Radzen.Blazor
+@using global::Radzen.Blazor
 @using DashSpec.Execution.Runtime
 
-@* ADR-0118: the Radzen stack's own date-domain control — binds via the enum seam
-   (IFilterDateInputOverride.ResolveDateInput(DateGrain)). Same wire surface as
-   CultureAwareDateInput (wire Value yyyy-MM-dd | yyyy-MM | yyyy; ValueChanged<string>;
-   Grain DateGrain). The theme paints it — no extra skin. *@
+@* ADR-0118: the Radzen stack's own date-domain control. *@
 
 <RadzenDatePicker TValue="DateTime?"
                   Value="@Parsed"
@@ -23,10 +20,8 @@
                   AriaLabel="@AriaLabel" />
 
 @code {
-    /// <summary>The date-domain grain (ADR-0118 enum seam).</summary>
     [Parameter, EditorRequired] public DateGrain Grain { get; set; } = DateGrain.Day;
 
-    /// <summary>Wire value: yyyy-MM-dd | yyyy-MM | yyyy (the shared wire, ADR-0118).</summary>
     [Parameter, EditorRequired] public string Value { get; set; } = string.Empty;
 
     [Parameter] public EventCallback<string> ValueChanged { get; set; }

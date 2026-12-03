@@ -1,201 +1,23 @@
 @namespace DashSpec.Plugin.Filter.Builtins.Components.Shared
-@inject IStringLocalizer<FilterStrings> Loc
-@inject DashSpec.Plugin.Filter.Builtins.Components.IFilterSelectorOverride SelectorControls
-@using DashSpec.Plugin.Filter.Builtins.Components
+@using DashSpec.Abstractions.Viz
 @using DashSpec.Presentation.Filters
+@inject IRenderStackControlsSpecification StackControls
 
-@* ADR-0118: when the stack binds its own selector/values control (RadzenDropDown on
-   the Radzen stack), the whole body is replaced by the override component — the
-   parameter surface (Options/Selected/SelectedChanged/Disabled/SingleSelect/Density)
-   is the contract. Absent override — the builtin markup controls render. *@
-@if (SelectorControls.ResolveSelector(Combobox ? "collapsed" : "inline", SingleSelect) is { } selectorOverride)
-{
-    // The stack control carries its own visible label (RadzenDropDown's placeholder),
-    // so the widget-level label row is dropped here — Label still rides the parameters
-    // as aria-label/placeholder. The scope hint stays reachable when there is no label.
-    <div class="filter filter-field @(Compact ? "filter-inline" : null) @(Combobox ? "filter-combobox-wrap" : null) @(DashSpec.Presentation.Filters.FilterLargeListOptions.IsLargeList(Options.Count) ? "filter-large-list" : null)">
-        @if (string.IsNullOrWhiteSpace(Hint))
-        {
-        }
-        else if (!Compact || !ShowLabel)
-        {
-            <FilterScopeHintTrigger Text="@Hint" AriaLabel="@Hint" />
-        }
+@* ADR-0118: the active render stack provides its FilterSelectorComponent implementing
+   the shared selector parameter surface (Options, Selected, SelectedChanged, Disabled,
+   SingleSelect, Density, Label). *@
 
-        <DynamicComponent Type="selectorOverride"
-                          Parameters="@SelectorParams" />
-    </div>
-}
-else
-{
 <div class="filter filter-field @(Compact ? "filter-inline" : null) @(Combobox ? "filter-combobox-wrap" : null) @(NativeSelect ? "filter-select-wrap" : null) @(DashSpec.Presentation.Filters.FilterLargeListOptions.IsLargeList(Options.Count) ? "filter-large-list" : null)">
-    @if (NativeSelect)
+    @if (!string.IsNullOrWhiteSpace(Hint) && (!Compact || !ShowLabel))
     {
-        @if (Compact)
-        {
-            @if (ShowLabel)
-            {
-                <span class="filter-inline-label">@Label</span>
-            }
-        }
-        else if (!string.IsNullOrWhiteSpace(Hint))
-        {
-            <FilterScopeHintTrigger Text="@Hint" AriaLabel="@Hint" />
-        }
-
-        <select class="field-select"
-                aria-label="@Label"
-                disabled="@Disabled"
-                value="@SelectedValue()"
-                @onchange="OnNativeSelectChanged">
-            @foreach (var option in Options)
-            {
-                <option value="@option">@option</option>
-            }
-        </select>
+        <FilterScopeHintTrigger Text="@Hint" AriaLabel="@Hint" />
     }
-    else if (Combobox)
-    {
-        @if (Compact)
-        {
-            @if (ShowLabel)
-            {
-                <span class="filter-inline-label">@Label</span>
-            }
-        }
 
-        <div class="field-combobox">
-            <button type="button"
-                    class="combobox-trigger"
-                    aria-haspopup="listbox"
-                    aria-expanded="@_open"
-                    disabled="@Disabled"
-                    @onclick="ToggleOpen">
-                <span class="combobox-summary">@SummaryText()</span>
-                <span class="combobox-chevron" aria-hidden="true">▾</span>
-            </button>
-
-            @if (_open)
-            {
-                <div class="combobox-backdrop" @onclick="Close"></div>
-                <div class="combobox-panel" role="listbox" aria-multiselectable="@(!SingleSelect)" aria-label="@Label">
-                    @if (!SingleSelect && Options.Count > 6)
-                    {
-                        <input class="combobox-search filter-search"
-                               type="search"
-                               placeholder="@SearchPlaceholder"
-                               @bind="_search"
-                               @bind:event="oninput"
-                               @onclick:stopPropagation="true" />
-                    }
-
-                    <div class="combobox-options">
-                        @foreach (var option in FilteredOptions)
-                        {
-                            var active = Selected.Contains(option);
-                            if (SingleSelect)
-                            {
-                                <button type="button"
-                                        class="combobox-option combobox-option-single @(active ? "combobox-option-active" : null)"
-                                        @onclick="() => SelectSingleAsync(option)">
-                                    @option
-                                </button>
-                            }
-                            else
-                            {
-                                <label class="combobox-option @(active ? "combobox-option-active" : null)">
-                                    <input type="checkbox"
-                                           checked="@active"
-                                           @onchange="() => ToggleAsync(option)" />
-                                    <span>@option</span>
-                                </label>
-                            }
-                        }
-                    </div>
-
-                    @if (!SingleSelect)
-                    {
-                        <div class="combobox-actions chip-actions">
-                            <button type="button" class="link-btn" @onclick="SelectAllAsync">@Loc["All"]</button>
-                            <button type="button" class="link-btn" @onclick="ClearAsync">@Loc["Reset"]</button>
-                        </div>
-                    }
-                </div>
-            }
-        </div>
-    }
-    else
-    {
-        @if (!Compact)
-        {
-            <div class="filter-field-head">
-                <div class="filter-label-row">
-                    <span class="filter-label">@Label</span>
-                    <FilterScopeHintTrigger Text="@Hint" AriaLabel="@Hint" />
-                </div>
-                @if (!SingleSelect)
-                {
-                    <span class="muted filter-count">
-                        @if (Selected.Count == 0)
-                        {
-                            <text>@Loc["AllCount"]</text>
-                        }
-                        else
-                        {
-                            <text>@(Loc["{0} of {1}", Selected.Count, Options.Count])</text>
-                        }
-                    </span>
-                }
-            </div>
-        }
-        else
-        {
-            @if (ShowLabel)
-            {
-                <span class="filter-inline-label">@Label</span>
-            }
-        }
-
-        @if (!SingleSelect && Options.Count > 8)
-        {
-            <input class="filter-search"
-                   type="search"
-                   placeholder="@SearchPlaceholder"
-                   @bind="_search"
-                   @bind:event="oninput" />
-        }
-
-        <div class="chip-list" role="listbox" aria-multiselectable="@(!SingleSelect)" aria-label="@Label">
-            @foreach (var option in FilteredOptions)
-            {
-                var active = Selected.Contains(option);
-                <button type="button"
-                        class="chip @(active ? "chip-active" : null)"
-                        role="option"
-                        aria-selected="@active"
-                        disabled="@Disabled"
-                        @onclick="() => OnChipClickAsync(option)">
-                    @option
-                </button>
-            }
-        </div>
-
-        @if (!SingleSelect)
-        {
-            <div class="chip-actions">
-                <button type="button" class="link-btn" @onclick="SelectAllAsync">@Loc["All"]</button>
-                <button type="button" class="link-btn" @onclick="ClearAsync">@Loc["Reset"]</button>
-            </div>
-        }
-    }
+    <DynamicComponent Type="StackControls.FilterSelectorComponent"
+                      Parameters="@SelectorParams" />
 </div>
-}
 
 @code {
-    private string SearchPlaceholder => Loc["Search…"];
-
-    /// <summary>ADR-0118: parameter surface for the stack-bound selector control.
-    /// Keys match the override component's parameter names.</summary>
     private Dictionary<string, object?> SelectorParams => new()
     {
         ["Options"] = Options,
@@ -203,179 +25,29 @@ else
         ["SelectedChanged"] = SelectedChanged,
         ["Disabled"] = Disabled,
         ["SingleSelect"] = SingleSelect,
-        ["Density"] = Combobox ? "collapsed" : "inline",
+        ["Density"] = NativeSelect ? "select" : (Combobox ? "collapsed" : "inline"),
         ["Label"] = Label,
     };
 
-    [Parameter, EditorRequired]
-    public string Label { get; set; } = string.Empty;
+    [Parameter, EditorRequired] public string Label { get; set; } = string.Empty;
 
-    /// <summary>Visual label switch — aria-labels ride Label regardless (the labeled
-    /// toolbar's section owns the visible label row).</summary>
     [Parameter] public bool ShowLabel { get; set; } = true;
 
-    [Parameter]
-    public string? Hint { get; set; }
+    [Parameter] public string? Hint { get; set; }
 
-    [Parameter]
-    public bool Compact { get; set; }
+    [Parameter] public bool Compact { get; set; }
 
-    [Parameter]
-    public bool Disabled { get; set; }
+    [Parameter] public bool Disabled { get; set; }
 
-    [Parameter]
-    public bool Combobox { get; set; }
+    [Parameter] public bool Combobox { get; set; }
 
-    [Parameter]
-    public bool NativeSelect { get; set; }
+    [Parameter] public bool NativeSelect { get; set; }
 
-    [Parameter]
-    public bool SingleSelect { get; set; }
+    [Parameter] public bool SingleSelect { get; set; }
 
-    [Parameter]
-    public IReadOnlyList<string> Options { get; set; } = [];
+    [Parameter] public IReadOnlyList<string> Options { get; set; } = [];
 
-    [Parameter]
-    public HashSet<string> Selected { get; set; } = new(StringComparer.OrdinalIgnoreCase);
+    [Parameter] public HashSet<string> Selected { get; set; } = new(StringComparer.OrdinalIgnoreCase);
 
-    [Parameter]
-    public EventCallback<HashSet<string>> SelectedChanged { get; set; }
-
-    private string _search = string.Empty;
-    private bool _open;
-    private int _optionsCount;
-
-    protected override void OnParametersSet()
-    {
-        if (_optionsCount != Options.Count)
-        {
-            _optionsCount = Options.Count;
-            if (_open && Options.Count > 0)
-            {
-                _ = InvokeAsync(StateHasChanged);
-            }
-        }
-    }
-
-    private IEnumerable<string> FilteredOptions =>
-        string.IsNullOrWhiteSpace(_search)
-            ? Options
-            : Options.Where(x => x.Contains(_search, StringComparison.OrdinalIgnoreCase));
-
-    private string SelectedValue()
-    {
-        if (Options.Count == 0)
-        {
-            return Selected.FirstOrDefault() ?? string.Empty;
-        }
-
-        var value = Options.FirstOrDefault(Selected.Contains);
-        return value ?? Options.FirstOrDefault() ?? string.Empty;
-    }
-
-    private string SummaryText()
-    {
-        if (SingleSelect)
-        {
-            return SelectedValue();
-        }
-
-        if (Selected.Count == 0)
-        {
-            return Loc["All"];
-        }
-
-        var ordered = Options.Where(Selected.Contains).ToList();
-        if (ordered.Count == 0)
-        {
-            return string.Join(", ", Selected);
-        }
-
-        if (ordered.Count == 1)
-        {
-            return ordered[0];
-        }
-
-        if (ordered.Count == 2)
-        {
-            return $"{ordered[0]}, {ordered[1]}";
-        }
-
-        return $"{ordered[0]}, {ordered[1]} +{ordered.Count - 2}";
-    }
-
-    private void ToggleOpen()
-    {
-        if (Disabled)
-        {
-            return;
-        }
-
-        _open = !_open;
-    }
-
-    private void Close() => _open = false;
-
-    private async Task OnChipClickAsync(string option)
-    {
-        if (Disabled)
-        {
-            return;
-        }
-
-        if (SingleSelect)
-        {
-            await SelectSingleAsync(option);
-            return;
-        }
-
-        await ToggleAsync(option);
-    }
-
-    private async Task ToggleAsync(string option)
-    {
-        var next = new HashSet<string>(Selected, StringComparer.OrdinalIgnoreCase);
-        if (!next.Add(option))
-        {
-            next.Remove(option);
-        }
-
-        Selected = next;
-        await SelectedChanged.InvokeAsync(next);
-    }
-
-    private async Task SelectSingleAsync(string option)
-    {
-        Selected = new HashSet<string>([option], StringComparer.OrdinalIgnoreCase);
-        _open = false;
-        await SelectedChanged.InvokeAsync(Selected);
-    }
-
-    private async Task OnNativeSelectChanged(ChangeEventArgs args)
-    {
-        if (Disabled)
-        {
-            return;
-        }
-
-        var value = args.Value?.ToString();
-        if (string.IsNullOrWhiteSpace(value))
-        {
-            return;
-        }
-
-        await SelectSingleAsync(value);
-    }
-
-    private async Task SelectAllAsync()
-    {
-        Selected = new HashSet<string>(Options, StringComparer.OrdinalIgnoreCase);
-        await SelectedChanged.InvokeAsync(Selected);
-    }
-
-    private async Task ClearAsync()
-    {
-        Selected = new(StringComparer.OrdinalIgnoreCase);
-        await SelectedChanged.InvokeAsync(Selected);
-    }
+    [Parameter] public EventCallback<HashSet<string>> SelectedChanged { get; set; }
 }

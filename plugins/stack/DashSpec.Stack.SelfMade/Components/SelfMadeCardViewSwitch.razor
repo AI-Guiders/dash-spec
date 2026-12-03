@@ -1,0 +1,28 @@
+@namespace DashSpec.Stack.SelfMade.Components
+@using DashSpec.Viz
+
+@* ADR-0112: SelfMade stack's card view-switcher — native HTML <select> implementing StackViewSwitchContext. *@
+
+<select class="card-view-select field-select"
+        aria-label="@Context.AriaLabel"
+        disabled="@Context.Disabled"
+        value="@Context.Active"
+        @onchange="OnChangedAsync">
+    @foreach (var view in Context.Views)
+    {
+        <option value="@view.Id">@view.Label</option>
+    }
+</select>
+
+@code {
+    [Parameter, EditorRequired] public StackViewSwitchContext Context { get; set; } = default!;
+
+    private async Task OnChangedAsync(ChangeEventArgs args)
+    {
+        var id = args.Value?.ToString() ?? string.Empty;
+        if (!string.IsNullOrWhiteSpace(id) && Context.ActiveChanged.HasDelegate)
+        {
+            await Context.ActiveChanged.InvokeAsync(id);
+        }
+    }
+}

@@ -1,42 +1,25 @@
 @namespace DashSpec.Surface.Blazor.Components.Dashboard
+@using DashSpec.Abstractions.Viz
 @using DashSpec.Viz
-@inject ICardChromeControlsOverride ChromeControls
+@inject IRenderStackControlsSpecification StackControls
 
-@* Tab chrome belongs to the stack (ADR-0112 §5): a stack may bind its own tab bar
-   component via ICardChromeControlsOverride; absent an override, native dash-tabs render. *@
+@* Tab chrome belongs to the stack (ADR-0112 §5): the active render stack provides its
+   TabBarComponent implementing StackTabBarContext. *@
 
 @if (Tabs is { Count: > 0 })
 {
-    if (ChromeControls.ResolveTabBar() is { } stackTabBar)
-    {
-        <DynamicComponent Type="stackTabBar"
-                          Parameters="@(new Dictionary<string, object?>
+    <DynamicComponent Type="StackControls.TabBarComponent"
+                      Parameters="@(new Dictionary<string, object?>
+                      {
+                          ["Context"] = new StackTabBarContext
                           {
-                              ["Context"] = new StackTabBarContext
-                              {
-                                  Tabs = Tabs,
-                                  ResolveLabel = ResolveLabel,
-                                  ActiveTabId = ActiveTabId,
-                                  Sticky = Sticky,
-                                  OnSelect = OnSelect,
-                              },
-                          })" />
-    }
-    else
-    {
-        <nav class="dash-tabs @(Sticky ? "dash-tabs-sticky" : null)" aria-label="Вкладки дашборда">
-            @foreach (var tab in Tabs)
-            {
-                var active = string.Equals(tab.Id, ActiveTabId, StringComparison.OrdinalIgnoreCase);
-                <button type="button"
-                        class="dash-tab @(active ? "dash-tab-active" : null)"
-                        aria-selected="@active"
-                        @onclick="() => OnSelect.InvokeAsync(tab.Id)">
-                    @(ResolveLabel?.Invoke(tab) ?? tab.Label?.Value ?? tab.Id)
-                </button>
-            }
-        </nav>
-    }
+                              Tabs = Tabs,
+                              ResolveLabel = ResolveLabel,
+                              ActiveTabId = ActiveTabId,
+                              Sticky = Sticky,
+                              OnSelect = OnSelect,
+                          },
+                      })" />
 }
 
 @code {

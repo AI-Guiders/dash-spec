@@ -85,11 +85,13 @@ public static class DashSpecHostApplicationBuilderExtensions
         var hostStackName = string.IsNullOrWhiteSpace(bootstrap.Presentation.RenderStack)
             ? "selfmade"
             : bootstrap.Presentation.RenderStack.Trim();
-        var registeredStacks = new IRenderStack[]
-        {
-            new SelfMadeRenderStack(),
-            new RadzenRenderStack(),
-        };
+        var registeredStacks = builder.Services
+            .Where(d => d.ServiceType == typeof(IRenderStack))
+            .Select(d => d.ImplementationInstance as IRenderStack
+                ?? (d.ImplementationType is { } t ? (IRenderStack)Activator.CreateInstance(t)! : null))
+            .Where(s => s is not null)
+            .Cast<IRenderStack>()
+            .ToArray();
         var activeStack = registeredStacks.FirstOrDefault(s =>
             string.Equals(s.Name, hostStackName, StringComparison.OrdinalIgnoreCase))
             ?? registeredStacks[0];
@@ -121,6 +123,7 @@ public static class DashSpecHostApplicationBuilderExtensions
 
         builder.Services.AddSingleton(renderStackSettings);
         builder.Services.AddSingleton<IRenderStackSettings>(renderStackSettings);
+        builder.Services.AddSingleton<IRenderStackControlsSpecification>(activeStack.Controls);
 
         var uiCulture = ResolveUiCulture(bootstrap.Presentation.Language);
         var displayTimeZone = DashboardCultureAmbient.ResolveTimeZone(bootstrap.Presentation.DisplayTimeZone);

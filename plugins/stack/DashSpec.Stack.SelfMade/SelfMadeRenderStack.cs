@@ -1,6 +1,30 @@
 using DashSpec.Abstractions.Viz;
+using DashSpec.Plugin.Filter.Builtins.Components.Shared;
+using DashSpec.Stack.SelfMade.Components;
 
 namespace DashSpec.Stack.SelfMade;
+
+/// <summary>
+/// Complete UI controls specification for the SelfMade render stack (ADR-0112 / ADR-0118).
+/// </summary>
+public sealed class SelfMadeStackControlsSpecification : IRenderStackControlsSpecification
+{
+    public Type ViewSwitchComponent => typeof(SelfMadeCardViewSwitch);
+
+    public Type ButtonComponent => typeof(SelfMadeCardButton);
+
+    public Type SidebarComponent => typeof(SelfMadeSidebar);
+
+    public Type TabBarComponent => typeof(SelfMadeTabBar);
+
+    public bool UsesSidebarNavigation => false;
+
+    public Type FilterSelectorComponent => typeof(SelfMadeSelectorValues);
+
+    public Type FilterDateInputComponent => typeof(CultureAwareDateInput);
+
+    public Type FilterRangeInputComponent => typeof(RangeDateInput);
+}
 
 /// <summary>
 /// SelfMade render stack (ADR-0112): the pre-Radzen visual language — every family is
@@ -27,4 +51,6 @@ public sealed class SelfMadeRenderStack : IRenderStack
     public Type? HeadComponent => typeof(SelfMadeStackHead);
 
     public Type? ScriptsComponent => typeof(SelfMadeStackScripts);
+
+    public IRenderStackControlsSpecification Controls { get; } = new SelfMadeStackControlsSpecification();
 }

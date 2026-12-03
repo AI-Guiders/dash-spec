@@ -1,6 +1,29 @@
 using DashSpec.Abstractions.Viz;
+using DashSpec.Stack.Radzen.Components;
 
 namespace DashSpec.Stack.Radzen;
+
+/// <summary>
+/// Complete UI controls specification for the Radzen render stack (ADR-0112 / ADR-0118).
+/// </summary>
+public sealed class RadzenStackControlsSpecification : IRenderStackControlsSpecification
+{
+    public Type ViewSwitchComponent => typeof(RadzenCardViewSwitch);
+
+    public Type ButtonComponent => typeof(RadzenCardButton);
+
+    public Type SidebarComponent => typeof(RadzenSidebar);
+
+    public Type TabBarComponent => typeof(RadzenTabBar);
+
+    public bool UsesSidebarNavigation => true;
+
+    public Type FilterSelectorComponent => typeof(RadzenSelectorValues);
+
+    public Type FilterDateInputComponent => typeof(RadzenDateInput);
+
+    public Type FilterRangeInputComponent => typeof(RadzenRangeDateInput);
+}
 
 /// <summary>
 /// Radzen render stack (ADR-0112): the surface speaks Radzen — chart, table, scalar and
@@ -43,4 +66,6 @@ public sealed class RadzenRenderStack : IRenderStack
     public Type? HeadComponent => typeof(RadzenStackHead);
 
     public Type? ScriptsComponent => typeof(RadzenStackScripts);
+
+    public IRenderStackControlsSpecification Controls { get; } = new RadzenStackControlsSpecification();
 }

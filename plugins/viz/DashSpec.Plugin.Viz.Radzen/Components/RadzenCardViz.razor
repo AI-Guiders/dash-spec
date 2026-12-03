@@ -53,7 +53,7 @@ else if (IsEmptyForFamily)
 }
 else if (IsChartFamily)
 {
-    <div class="rviz-chart-wrap rviz-chart-wrap--fixed" style="@ChartWrapStyle" data-testid="scroll-viz-@Context.EffectiveCard.Id">
+    <div class="rviz-chart-wrap @(ChartFill ? "rviz-chart-wrap--fill" : "rviz-chart-wrap--fixed")" style="@ChartWrapStyle" data-testid="scroll-viz-@Context.EffectiveCard.Id">
         @* The legend is a pie's only label surface (Radzen lists category labels for a pie
            series there — chartjs parity: slices are named in the legend, never on the chart).
            Categorical charts show it for real multi-series splits only — a single-series
@@ -317,6 +317,9 @@ else
     /// <summary>Card-authored chart height (chartjs parity): the presentation height on the
     /// board, expanded in the detail view so rotated axis labels keep their room.</summary>
     private string ChartWrapStyle => ChartHeightStyle.Resolve(Context.Card, Context.DetailView);
+
+    private bool ChartFill =>
+        Context.EffectiveCard.ChartPresentation is { StretchMode: VizStretchMode.Fill };
 
     /// <summary>stretch_mode = fill (matrix): the wrap stops capping at the fixed px height
     /// and takes the slot; the heatmap inside owns its own floor/cap.</summary>

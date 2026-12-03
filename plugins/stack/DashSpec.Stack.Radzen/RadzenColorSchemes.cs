@@ -22,21 +22,14 @@ public static class RadzenColorSchemes
     /// (the shell picker writes it; App.razor reads it on every page load).</summary>
     public const string ViewerCookieName = "dashspec_color_scheme";
 
-    /// <summary>The base css files ship inside the Radzen.Blazor package; the version
-    /// parameter pins the cache to the package version.</summary>
-    private const string V = "12.1.5-4";
-
-    /// <summary>The whole dictionary — one uniform list, no named side fields. The
-    /// default is reachable through <see cref="Default"/>; nothing else addresses a
-    /// theme individually.</summary>
     public static readonly IReadOnlyList<RadzenTheme> All =
     [
-        new("dark", "Морская (тёмная)", $"_content/Radzen.Blazor/css/dark.css?v={V}",
-            $"_content/DashSpec.Stack.Radzen/css/theme-dark.css?v=0.1.0"),
-        new("light", "Морская (светлая)", $"_content/Radzen.Blazor/css/default.css?v={V}",
-            $"_content/DashSpec.Stack.Radzen/css/theme-light.css?v=0.1.0"),
-        new("material", "Material (светлая)", $"_content/Radzen.Blazor/css/material.css?v={V}"),
-        new("material_dark", "Material (тёмная)", $"_content/Radzen.Blazor/css/material-dark.css?v={V}"),
+        new("dark", "Морская (тёмная)", "_content/Radzen.Blazor/css/dark.css",
+            "_content/DashSpec.Stack.Radzen/css/theme-dark.css"),
+        new("light", "Морская (светлая)", "_content/Radzen.Blazor/css/default.css",
+            "_content/DashSpec.Stack.Radzen/css/theme-light.css"),
+        new("material", "Material (светлая)", "_content/Radzen.Blazor/css/material.css"),
+        new("material_dark", "Material (тёмная)", "_content/Radzen.Blazor/css/material-dark.css"),
     ];
 
     /// <summary>The empty-token default — the theme <see cref="DefaultToken"/> names.</summary>

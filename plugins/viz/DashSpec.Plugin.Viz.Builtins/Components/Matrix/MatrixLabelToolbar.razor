@@ -1,15 +1,16 @@
 @namespace DashSpec.Plugin.Viz.Builtins.Components.Matrix
 @using DashSpec.Abstractions.Plugins
+@using DashSpec.Abstractions.Viz
 @using DashSpec.Execution.Runtime
 @using DashSpec.Viz
 @implements IDisposable
 @inject ICardVizDisplayState VizDisplayState
 @inject IStringLocalizer<VizStrings> Loc
-@inject ICardChromeControlsOverride ChromeControls
+@inject IRenderStackControlsSpecification StackControls
 
 @if (Context.Card.MatrixPresentation is not null || IsInteractiveChart)
 {
-    var stackButton = ChromeControls.ResolveButton();
+    var stackButton = StackControls.ButtonComponent;
 
     <div class="card-matrix-glyph-group" role="group" aria-label="@Loc["Matrix display"]"
          data-testid="viz-toolbar-@Context.Card.Id">
