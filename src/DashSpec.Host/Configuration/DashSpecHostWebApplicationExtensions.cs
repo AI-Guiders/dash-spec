@@ -31,39 +31,15 @@ public static class DashSpecHostWebApplicationExtensions
         app.MapPluginEndpoints();
 
         var contributorRegistry = app.Services.GetRequiredService<DashSpec.Composition.Plugins.DashSpecContributorRegistry>();
+
+        // One source of truth for routable assemblies: the core viewer surface plus every loaded
+        // plugin's assembly. The client-side <Router> reads the same set (Components/Routes.razor),
+        // so the two routers cannot drift — a plugin-owned @page is routable on both sides.
         var componentAssemblies = new HashSet<System.Reflection.Assembly>
         {
             typeof(SurfaceAssemblyMarker).Assembly,
         };
-        foreach (var type in contributorRegistry.VizComponents.Values)
-        {
-            componentAssemblies.Add(type.Assembly);
-        }
-
-        foreach (var type in contributorRegistry.FilterWidgetComponents.Values)
-        {
-            componentAssemblies.Add(type.Assembly);
-        }
-
-        foreach (var type in contributorRegistry.CardChromeComponents.Values)
-        {
-            componentAssemblies.Add(type.Assembly);
-        }
-
-        foreach (var type in contributorRegistry.PluginComponents.Values)
-        {
-            componentAssemblies.Add(type.Assembly);
-        }
-
-        foreach (var type in contributorRegistry.HeadComponents)
-        {
-            componentAssemblies.Add(type.Assembly);
-        }
-
-        foreach (var type in contributorRegistry.ScriptsComponents)
-        {
-            componentAssemblies.Add(type.Assembly);
-        }
+        componentAssemblies.UnionWith(contributorRegistry.ComponentAssemblies);
 
         app.MapDashSpecBlazorViewer<App>(componentAssemblies.ToArray());
 

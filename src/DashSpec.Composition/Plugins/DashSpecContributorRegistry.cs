@@ -1,3 +1,4 @@
+using System.Reflection;
 using DashSpec.Abstractions.Plugins;
 
 namespace DashSpec.Composition.Plugins;
@@ -45,6 +46,26 @@ public sealed class DashSpecContributorRegistry : IDashSpecContributorRegistry
     private readonly List<Type> _headComponents = [];
     private readonly List<Type> _scriptsComponents = [];
 
+    /// <summary>
+    /// Assemblies that contribute routable components to the viewer.
+    /// <para>
+    /// Every loaded plugin's assembly lands here, and so does the assembly of every registered
+    /// component. This is what makes a plugin-owned <c>@page</c> a first-class route: the host
+    /// hands this set to the Blazor router, so a vertical plugin can ship a page of its own
+    /// without the host or the surface naming a plugin type (ADR-0077, ADR-0086).
+    /// </para>
+    /// <para>
+    /// The set is the single source of truth: the host's server-side endpoint and the client-side
+    /// <c>&lt;Router&gt;</c> both read it, so they cannot drift apart. Adding a new kind of
+    /// component registration therefore needs no change here — track the component's assembly
+    /// and the set follows.
+    /// </para>
+    /// </summary>
+    private readonly HashSet<Assembly> _componentAssemblies = [];
+
+    /// <summary>Assemblies contributing routable components (see <see cref="_componentAssemblies"/>).</summary>
+    public IReadOnlyCollection<Assembly> ComponentAssemblies => _componentAssemblies;
+
     public IReadOnlyList<IDashSpecEndpointContributor> EndpointContributors => _endpointContributors;
 
     public IReadOnlyList<DashSpecCommandDescriptor> CommandDescriptors => _commands;
@@ -66,6 +87,12 @@ public sealed class DashSpecContributorRegistry : IDashSpecContributorRegistry
         }
 
         _plugins.Add(new LoadedPluginEntry(plugin.Id, plugin.DisplayName, plugin.Tier));
+
+        // A plugin's own assembly is routable: if it ships an @page component, the router must
+        // know the assembly (ADR-0086 surfaces-as-plugins). Tracked before contributions so a
+        // plugin that registers nothing is still routable.
+        TrackComponentAssembly(plugin.GetType());
+
         foreach (var property in plugin.PresentationProperties)
         {
             if (!string.IsNullOrWhiteSpace(property))
@@ -225,6 +252,8 @@ public sealed class DashSpecContributorRegistry : IDashSpecContributorRegistry
         {
             throw new InvalidOperationException($"Duplicate filter widget component registration for '{widgetId}'.");
         }
+
+        TrackComponentAssembly(componentType);
     }
 
     public IReadOnlyDictionary<string, Type> FilterWidgetComponents => _filterWidgetComponents;
@@ -304,6 +333,8 @@ public sealed class DashSpecContributorRegistry : IDashSpecContributorRegistry
         {
             throw new InvalidOperationException($"Duplicate viz component registration for '{rendererId}'.");
         }
+
+        TrackComponentAssembly(componentType);
     }
 
     public void RegisterVizCardToolbar(string rendererId, Type toolbarComponentType)
@@ -318,6 +349,8 @@ public sealed class DashSpecContributorRegistry : IDashSpecContributorRegistry
         {
             throw new InvalidOperationException($"Duplicate viz toolbar registration for '{rendererId}'.");
         }
+
+        TrackComponentAssembly(toolbarComponentType);
     }
 
     public void RegisterCardChromeComponent(string pluginId, Type componentType)
@@ -332,6 +365,8 @@ public sealed class DashSpecContributorRegistry : IDashSpecContributorRegistry
         {
             throw new InvalidOperationException($"Duplicate card chrome component registration for '{pluginId}'.");
         }
+
+        TrackComponentAssembly(componentType);
     }
 
     public void RegisterPluginComponent(string slotId, Type componentType)
@@ -355,6 +390,8 @@ public sealed class DashSpecContributorRegistry : IDashSpecContributorRegistry
         }
 
         _PluginComponents[slotId] = componentType;
+
+        TrackComponentAssembly(componentType);
     }
 
     public void RegisterHeadComponent(Type componentType)
@@ -364,6 +401,8 @@ public sealed class DashSpecContributorRegistry : IDashSpecContributorRegistry
         {
             _headComponents.Add(componentType);
         }
+
+        TrackComponentAssembly(componentType);
     }
 
     public void RegisterScriptsComponent(Type componentType)
@@ -373,7 +412,13 @@ public sealed class DashSpecContributorRegistry : IDashSpecContributorRegistry
         {
             _scriptsComponents.Add(componentType);
         }
+
+        TrackComponentAssembly(componentType);
     }
+
+    /// <summary>Remembers an assembly as a contributor of routable components (see <see cref="ComponentAssemblies"/>).</summary>
+    private void TrackComponentAssembly(Type componentType) =>
+        _componentAssemblies.Add(componentType.Assembly);
 
     public IReadOnlyDictionary<string, Type> VizComponents => _vizComponents;
 

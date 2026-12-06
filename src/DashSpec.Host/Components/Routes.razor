@@ -1,4 +1,11 @@
-<Router AppAssembly="@typeof(Program).Assembly" AdditionalAssemblies="new[] { typeof(DashSpec.Surface.Blazor.SurfaceAssemblyMarker).Assembly }">
+@inject DashSpec.Composition.Plugins.DashSpecContributorRegistry Contributors
+
+@* ADR-0086 surfaces-as-plugins: the routable assembly set is the core viewer surface plus every
+   loaded plugin's assembly — the same set the server hands to the Blazor endpoint builder
+   (DashSpecHostWebApplicationExtensions). A plugin that ships an @page owns a first-class route;
+   the host never names a plugin type. Keep this list sourced from the registry, not from a literal:
+   a hardcoded list is how plugin pages become invisible to the client router. *@
+<Router AppAssembly="@typeof(Program).Assembly" AdditionalAssemblies="@RoutableAssemblies">
     <Found Context="routeData">
         <RouteView RouteData="routeData" DefaultLayout="typeof(DashSpec.Surface.Blazor.Components.Layout.MainLayout)" />
         <FocusOnNavigate RouteData="routeData" Selector="h1" />
@@ -7,4 +14,9 @@
 
 @code {
     // Interactive render mode is declared on routable pages.
+    private System.Reflection.Assembly[] RoutableAssemblies =>
+        new[] { typeof(DashSpec.Surface.Blazor.SurfaceAssemblyMarker).Assembly }
+            .Concat(Contributors.ComponentAssemblies)
+            .Distinct()
+            .ToArray();
 }

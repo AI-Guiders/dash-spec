@@ -1,14 +1,14 @@
 ---
 type: Index
 title: "ADR index — dash-spec"
-description: "Автоматический индекс ADR (130 записей, обновлён unknown). Генерируется scripts/gen-adr-index.py из frontmatter — не редактировать руками."
+description: "Автоматический индекс ADR (141 записей, обновлён unknown). Генерируется scripts/gen-adr-index.py из frontmatter — не редактировать руками."
 tags: [adr, index, dashspec]
 ---
 
 # ADR index
 
 Производное состояние (OKF): таблица ниже собирается скриптом из frontmatter
-файлов ADR. Следующий номер — **0131**. Ручные правки будут перезаписаны:
+файлов ADR. Следующий номер — **0143**. Ручные правки будут перезаписаны:
 `python scripts/gen-adr-index.py` (CI-проверка актуальности: `--check`).
 
 | ADR | Title | Status |
@@ -145,3 +145,12 @@ tags: [adr, index, dashspec]
 | [0130](DASHSPEC-ADR-0130-unified-graph-pipeline-and-typed-ast.md) | Единый графовый конвейер (parse → graph → IR) и типизированный AST членов | Accepted |
 | [0131](DASHSPEC-ADR-0131-pluggable-compiler-microkernel-and-value-types.md) | Плагинное микроядро компилятора, единая контейнерная грамматика (UnitGrammar / ConstructForm), доменные ValueTypes и самодостаточные правила | Accepted |
 | [0132](DASHSPEC-ADR-0132-construct-hierarchy-three-tiers.md) | Иерархия конструктов — три уровня (ObjectConstruct → CollectionConstruct → MatrixConstruct) с единственными точками входа | Accepted |
+| [0133](DASHSPEC-ADR-0133-dashspec-studio-host-plugin.md) | DashSpec Studio как вертикальный плагин хоста с изолированными авторскими черновиками (Draft Overlay) и Git-публикацией | Accepted |
+| [0134](DASHSPEC-ADR-0134-declarative-syntax-grammar-graph.md) | Декларативный граф грамматики синтаксиса (DashSpecGrammarGraph) — единый автомат вложенности контейнеров и цепочек токенов | Accepted |
+| [0135](DASHSPEC-ADR-0135-language-ds-compiler-plugin-and-stdlib-presets.md) | Плагин компилятора языка (language_ds / IReportCompiler), стандартные презентационные пресеты в stdlib и отказ от нетипизированных дефолтов | Accepted |
+| [0136](DASHSPEC-ADR-0136-precompiled-report-bundles.md) | Предкомпилированные пакеты отчётов (Precompiled Report Bundles) и двухрежимная загрузка в IReportSpecBootstrap | Proposed |
+| [0137](DASHSPEC-ADR-0137-embedded-report-host-and-witdb-self-monitoring.md) | Встраиваемая поверхность отчёта (Embedded Report Surface), коннектор WitDB и самодиагностика хоста (Self-Monitoring & Logs) | Proposed |
+| [0138](DASHSPEC-ADR-0138-doc-comments-and-self-documenting-language.md) | Документирующие комментарии (/// Markdown Doc Comments), i18n через module texts и генератор самодокументируемой спецификации (dsc doc & /help) | Accepted |
+| [0139](DASHSPEC-ADR-0139-inductive-operator-composition.md) | Индуктивная композиция операторов (OperatorAtom и Operator.Composite / Circumfix) в лексере и синтаксическом дереве | Accepted |
+| [0141](DASHSPEC-ADR-0141-modular-typed-rows-in-wiring-graph.md) | Модульные сборки TypedRows и хранение соответствия типов строкам и сборкам прямо в WiringGraph | Accepted |
+| [0142](DASHSPEC-ADR-0142-plugin-owned-routes.md) | Маршруты плагина — множество маршрутизируемых сборок как единственный источник истины | Accepted |
