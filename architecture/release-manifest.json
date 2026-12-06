@@ -1,0 +1,54 @@
+{
+  "$schema": "./release-manifest.schema.json",
+  "comment": "ADR-0143 (release boundary): what a DashSpec release contains. The platform itself only — no closed-content / company material, no local-only files. scripts/release.ps1 reads this manifest; scripts/verify-release-content.ps1 checks a built artifact against it.",
+  "product": {
+    "versionSource": "Directory.Build.props / VersionPrefix",
+    "tagPrefix": "v"
+  },
+  "packages": [
+    {
+      "id": "DashSpec.Abstractions",
+      "project": "src/DashSpec.Abstractions/DashSpec.Abstractions.csproj",
+      "why": "The public SDK contract — the only surface plugin authors are promised (ARCHITECTURE_RU §4.4, ADR-0082). It versions on its own line and is the only NuGet package a release publishes."
+    }
+  ],
+  "apps": [
+    {
+      "id": "DashSpec.Host",
+      "project": "src/DashSpec.Host/DashSpec.Host.csproj",
+      "why": "The deployable viewer."
+    },
+    {
+      "id": "DashSpec.Cli",
+      "project": "src/DashSpec.Cli/DashSpec.Cli.csproj",
+      "why": "The dsc CLI — the second composition root (ADR-0117)."
+    }
+  ],
+  "forbiddenInArtifacts": [
+    {
+      "pattern": "*.local.*",
+      "why": "Local overrides (runtime manifests, host modules) — machine-specific by definition."
+    },
+    {
+      "pattern": "host.log",
+      "why": "Runtime log with real query traces."
+    },
+    {
+      "pattern": "*.local.ds",
+      "why": "Local .ds overrides."
+    },
+    {
+      "pattern": "samples/ai-landscape/**",
+      "why": "A product-shaped sample for another domain — not the platform's own reference sample (samples/demo). Company material by definition."
+    },
+    {
+      "pattern": ".local-workspace/**",
+      "why": "Local catalogs of a running product — never tracked, must never be packaged."
+    }
+  ],
+  "leakGate": {
+    "tool": "gitleaks",
+    "config": ".gitleaks.toml",
+    "why": "The repo's leak gate. A release that fails it is not cut — the scan runs over the release tree AND over the built artifacts."
+  }
+}

@@ -22,6 +22,7 @@
 |----------|------|
 | [FILTERS_RU.md](FILTERS_RU.md) | Где живут фильтры: spec → Core → Host → SQL |
 | [PLUGINS.md](PLUGINS.md) | Connectors и plugin load |
+| **[RELEASING.md](RELEASING.md)** | Релизы: что входит, граница содержимого, версии, команда |
 | [authoring/README.md](authoring/README.md) | Авторинг DSL; сгенерированный AUTHORING.md |
 
 ## Архитектура

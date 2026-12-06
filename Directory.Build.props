@@ -4,12 +4,19 @@
 
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
 
+    <!-- Product version: the version of the released platform (host, CLI, plugin set).
+         This is the single source of truth for the release tag (vX.Y.Z) and for the
+         artifacts attached to the GitHub release. The public SDK contract
+         (DashSpec.Abstractions) versions on its own line — semver, bumped only when the
+         contract itself changes (ARCHITECTURE_RU §4.4, ADR-0082) — and overrides this value. -->
+    <VersionPrefix>0.5.0</VersionPrefix>
+
     <NoWarn>$(NoWarn);MSB3277;NU1608</NoWarn>
 
     <RestoreIgnoreFailedSources>true</RestoreIgnoreFailedSources>
 
-    <!-- Local platform resolution (sibling guiders-platform): enabled by the
-         "SSCAD (LUS prod)" launch profile via DASHSPEC_LOCAL_PLATFORM=true.
+    <!-- Local platform resolution (sibling guiders-platform): enabled by a
+         local launch profile via DASHSPEC_LOCAL_PLATFORM=true.
          Plain dotnet run without the profile keeps the nuget-package path. -->
     <UseLocalGuidersPlatform Condition="'$(UseLocalGuidersPlatform)' == '' and '$(DASHSPEC_LOCAL_PLATFORM)' == 'true'">true</UseLocalGuidersPlatform>
     <GuidersPlatformRoot Condition="'$(GuidersPlatformRoot)' == '' and '$(DASHSPEC_LOCAL_PLATFORM)' == 'true'">$(MSBuildThisFileDirectory)..\guiders-platform</GuidersPlatformRoot>

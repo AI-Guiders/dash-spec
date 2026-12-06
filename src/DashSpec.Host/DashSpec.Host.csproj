@@ -6,7 +6,8 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <LangVersion>15</LangVersion>
     <RootNamespace>DashSpec.Host</RootNamespace>
-    <Version>0.5.0</Version>
+    <!-- Version comes from Directory.Build.props (VersionPrefix) — the product version is
+         declared in one place only. -->
   </PropertyGroup>
 
   <Import Project="..\..\build\ValidateJavaScriptSyntax.targets" />

@@ -18,6 +18,11 @@ description = "Closed content repo product/vendor names"
 regex = '''(?i)(AliveColors|Autodesk|ANSYS)'''
 
 [[rules]]
+id = "private-company-names"
+description = "Company and closed-product names that must not ship in an open release"
+regex = '''(?i)(LonelySoul|SSCAD)'''
+
+[[rules]]
 id = "private-spec-filenames"
 description = "Closed content repo spec/runtime filenames"
 regex = '''(?i)(lus-dev|lus-prod|sscad-luf|lus-runtime|lus-report)'''

@@ -5,6 +5,8 @@
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-07
+
 ### Added
 
 - **Filters pipe-table (ADR-0105)** — `filters { | id | bind | column | label | widget | ref | single | grain | min | max | bind_scope | range | limit | }` inside `filters … end filters`; rows desugar into the same `FilterDefinition` IR through the shared semantics path (date-range normalization, widget vocabulary, top rules); values use the platform words `range`/`limit`; nested `filter` blocks stay valid (legacy, file-by-file migration). `BlockGrammar` gains the reusable `TableRowRows` member; `parseFiltersBlock` consolidates onto the shared container.
@@ -65,5 +67,6 @@
 - Reference sample [`samples/demo/`](samples/demo/) (`demo-soak.dashspec`, `demo-analytics.dashspec`)
 - ADR trail в `design/` (connectors, bind-only filters, presentation, tab modules, …)
 
+[0.5.0]: https://github.com/AI-Guiders/dash-spec/compare/v0.3.0...v0.5.0
 [0.3.0]: https://github.com/AI-Guiders/dash-spec/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/AI-Guiders/dash-spec/releases/tag/v0.2.0

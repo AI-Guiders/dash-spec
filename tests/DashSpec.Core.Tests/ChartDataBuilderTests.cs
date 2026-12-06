@@ -161,27 +161,27 @@ public class ChartDataBuilderTests
             new Dictionary<string, object?>(StringComparer.OrdinalIgnoreCase)
             {
                 ["usage_date"] = new DateOnly(2026, 6, 24),
-                ["user_name"] = @"CORP\LonelySoul",
+                ["user_name"] = @"CORP\Acme",
                 ["peak_concurrent_apps"] = 10,
                 ["peak_apps"] = "AutoCAD, Revit",
             },
             new Dictionary<string, object?>(StringComparer.OrdinalIgnoreCase)
             {
                 ["usage_date"] = new DateOnly(2026, 6, 24),
-                ["user_name"] = "LonelySoul",
+                ["user_name"] = "Acme",
                 ["peak_concurrent_apps"] = 10,
                 ["peak_apps"] = "Tekla",
             },
             new Dictionary<string, object?>(StringComparer.OrdinalIgnoreCase)
             {
                 ["usage_date"] = new DateOnly(2026, 6, 23),
-                ["user_name"] = "LonelySoul",
+                ["user_name"] = "Acme",
                 ["peak_concurrent_apps"] = 3,
             },
             new Dictionary<string, object?>(StringComparer.OrdinalIgnoreCase)
             {
                 ["usage_date"] = new DateOnly(2026, 6, 25),
-                ["user_name"] = "LonelySoul",
+                ["user_name"] = "Acme",
                 ["peak_concurrent_apps"] = 6,
             },
         ]);
@@ -189,7 +189,7 @@ public class ChartDataBuilderTests
         var matrix = ChartDataBuilder.BuildHeatmap(rows, diagram, tooltip: PeakAppsTooltip);
 
         Assert.Single(matrix.YLabels);
-        Assert.Equal("LonelySoul", matrix.YLabels[0]);
+        Assert.Equal("Acme", matrix.YLabels[0]);
         Assert.Equal(3, matrix.Cells[0][0]);
         Assert.Equal(10, matrix.Cells[0][1]);
         Assert.Equal(6, matrix.Cells[0][2]);

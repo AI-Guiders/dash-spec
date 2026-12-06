@@ -1,14 +1,14 @@
 ---
 type: Index
 title: "ADR index — dash-spec"
-description: "Автоматический индекс ADR (141 записей, обновлён unknown). Генерируется scripts/gen-adr-index.py из frontmatter — не редактировать руками."
+description: "Автоматический индекс ADR (142 записей, обновлён unknown). Генерируется scripts/gen-adr-index.py из frontmatter — не редактировать руками."
 tags: [adr, index, dashspec]
 ---
 
 # ADR index
 
 Производное состояние (OKF): таблица ниже собирается скриптом из frontmatter
-файлов ADR. Следующий номер — **0143**. Ручные правки будут перезаписаны:
+файлов ADR. Следующий номер — **0144**. Ручные правки будут перезаписаны:
 `python scripts/gen-adr-index.py` (CI-проверка актуальности: `--check`).
 
 | ADR | Title | Status |
@@ -154,3 +154,4 @@ tags: [adr, index, dashspec]
 | [0139](DASHSPEC-ADR-0139-inductive-operator-composition.md) | Индуктивная композиция операторов (OperatorAtom и Operator.Composite / Circumfix) в лексере и синтаксическом дереве | Accepted |
 | [0141](DASHSPEC-ADR-0141-modular-typed-rows-in-wiring-graph.md) | Модульные сборки TypedRows и хранение соответствия типов строкам и сборкам прямо в WiringGraph | Accepted |
 | [0142](DASHSPEC-ADR-0142-plugin-owned-routes.md) | Маршруты плагина — множество маршрутизируемых сборок как единственный источник истины | Accepted |
+| [0143](DASHSPEC-ADR-0143-release-boundary.md) | Релизная граница — в релиз попадает только платформа, сборка идёт из git-дерева тега | Accepted |
