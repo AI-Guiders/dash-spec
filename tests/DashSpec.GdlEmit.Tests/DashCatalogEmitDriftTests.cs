@@ -15,7 +15,11 @@ public sealed class DashCatalogEmitDriftTests
         Assert.Contains("module commands dash_commands", text);
 
         Assert.Equal(8, DashCatalog.Phrases.Count);
-        Assert.Equal(2, DashCatalog.Bindings.Count);
+
+        // Bindings are the union of the stdlib hotkey bindings and the explicit `bindings`
+        // block of dash.commands.ds (9 + 2). The explicit block alone is 2 — the catalog grew
+        // when the stdlib hotkeys joined it and this count was not updated.
+        Assert.Equal(11, DashCatalog.Bindings.Count);
         Assert.Equal("view", DashCatalog.CardViewPhrase.LiteralPrefix);
         Assert.Equal("toggle matrix values", DashCatalog.MatrixValuesTogglePhrase.LiteralPrefix);
         Assert.Equal("toggle matrix axis-x", DashCatalog.MatrixAxisXTogglePhrase.LiteralPrefix);
