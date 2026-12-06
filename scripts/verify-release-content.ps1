@@ -71,9 +71,23 @@ if (-not $SkipLeakScan) {
         Write-Warning "gitleaks not found — leak scan skipped. Do not publish with this warning."
     }
     else {
-        & $gitleaks detect --source $target --config (Join-Path $RepoRoot $manifest.leakGate.config) --no-banner --redact
-        if ($LASTEXITCODE -ne 0) {
-            $violations.Add("leak gate failed (gitleaks exit $LASTEXITCODE) over $target")
+        # `gitleaks detect --source <dir>` expects a git repository: given a plain folder it
+        # scans 0 bytes and reports "no leaks found" — a vacuous pass. `gitleaks dir` scans the
+        # folder itself. The byte count is checked afterwards so an empty scan can never pass.
+        $output = & $gitleaks dir $target --config (Join-Path $RepoRoot $manifest.leakGate.config) --no-banner --redact 2>&1
+        $scanExit = $LASTEXITCODE
+        $output | ForEach-Object { Write-Host "    $_" }
+
+        if ($scanExit -ne 0) {
+            $violations.Add("leak gate failed (gitleaks exit $scanExit) over $target")
+        }
+
+        $scanned = $output | Select-String -Pattern 'scanned ~(\d+) bytes' | Select-Object -First 1
+        if (-not $scanned) {
+            $violations.Add("leak gate reported no scan result over $target — a vacuous pass")
+        }
+        elseif ([int64]$scanned.Matches[0].Groups[1].Value -eq 0) {
+            $violations.Add("leak gate scanned 0 bytes over $target — a vacuous pass")
         }
     }
 }
