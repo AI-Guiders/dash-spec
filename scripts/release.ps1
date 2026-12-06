@@ -122,6 +122,33 @@ if ($blocking.Count -gt 0) {
     throw "Refusing to cut the release: $($blocking.Count) blocking problem(s)."
 }
 
+# --- sibling repositories ----------------------------------------------------------
+# The F# side (AIGuiders.Platform.Modeling.*) and the platform side are referenced from the
+# sibling checkouts, not from packages: the relative paths in the project files resolve next
+# to the repository. The release tree lives in TEMP, so the roots are passed explicitly —
+# otherwise the build silently falls back to the package path and fails to restore.
+Step 'Sibling repositories'
+$parent = Split-Path $RepoRoot -Parent
+$platformRoot = Join-Path $parent 'guiders-platform'
+$fsharpRoot = Join-Path $parent 'guiders-fsharp'
+
+$msbuildArgs = @()
+if (Test-Path (Join-Path $platformRoot 'AIGuiders.Platform.slnx')) {
+    $msbuildArgs += "-p:GuidersPlatformRoot=$platformRoot"
+    Ok "guiders-platform : $platformRoot"
+}
+else {
+    Warn "guiders-platform not found next to the repo — the build will use published packages"
+}
+
+if (Test-Path $fsharpRoot) {
+    $msbuildArgs += "-p:GuidersFSharpRoot=$fsharpRoot"
+    Ok "guiders-fsharp   : $fsharpRoot"
+}
+else {
+    Warn "guiders-fsharp not found next to the repo — the F# projects cannot be built"
+}
+
 # --- materialize the release tree ------------------------------------------------
 Step 'Materialize release tree (git archive — tracked content only)'
 
@@ -140,7 +167,7 @@ Ok "release tree: $tree (tracked files only — no local catalogs, no overrides,
 # Everything below builds INSIDE the archive, never in the working tree: the artifact
 # must come from the tagged commit, and the working tree may hold anything.
 Step "Build ($Configuration) — from the release tree"
-Invoke-Native 'dotnet' @('build', 'DashSpec.slnx', '-c', $Configuration, '--nologo', '-v', 'q') $tree
+Invoke-Native 'dotnet' (@('build', 'DashSpec.slnx', '-c', $Configuration, '--nologo', '-v', 'q') + $msbuildArgs) $tree
 Ok 'build succeeded'
 
 if (-not $SkipTests) {
@@ -150,7 +177,7 @@ if (-not $SkipTests) {
         ForEach-Object { Join-Path $_.FullName "$($_.Name).csproj" } |
         Where-Object { Test-Path $_ }
     foreach ($proj in $testProjects) {
-        Invoke-Native 'dotnet' @('test', $proj, '-c', $Configuration, '--nologo', '-v', 'q') $tree
+        Invoke-Native 'dotnet' (@('test', $proj, '-c', $Configuration, '--nologo', '-v', 'q') + $msbuildArgs) $tree
     }
     Ok "$($testProjects.Count) test projects green"
 }
@@ -162,14 +189,14 @@ New-Item -ItemType Directory -Path $out | Out-Null
 
 foreach ($app in $manifest.apps) {
     $dir = Join-Path $out $app.id
-    Invoke-Native 'dotnet' @('publish', $app.project, '-c', $Configuration, '-o', $dir, '--nologo', '-v', 'q') $tree
+    Invoke-Native 'dotnet' (@('publish', $app.project, '-c', $Configuration, '-o', $dir, '--nologo', '-v', 'q') + $msbuildArgs) $tree
     Ok "published $($app.id)"
 }
 
 $pkgDir = Join-Path $out 'packages'
 New-Item -ItemType Directory -Path $pkgDir | Out-Null
 foreach ($pkg in $manifest.packages) {
-    Invoke-Native 'dotnet' @('pack', $pkg.project, '-c', $Configuration, '-o', $pkgDir, '--nologo', '-v', 'q') $tree
+    Invoke-Native 'dotnet' (@('pack', $pkg.project, '-c', $Configuration, '-o', $pkgDir, '--nologo', '-v', 'q') + $msbuildArgs) $tree
     Ok "packed $($pkg.id)"
 }
 
