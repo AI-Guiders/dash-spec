@@ -6,12 +6,17 @@
     <Description>DashSpec Modeling parse spine (ADR-0048).</Description>
     <PackageId>DashSpec.Modeling.Parse</PackageId>
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <!-- Sibling monorepo: guiders-fsharp Platform.Modeling.* (the F# half of the platform).
+         Addressed through a property so a build outside the workspace (a release tree in a
+         temp directory) can point elsewhere: -p:GuidersFSharpRoot=<path>. A hardcoded relative
+         path only resolves while this repository sits next to its siblings. -->
+    <GuidersFSharpRoot Condition="'$(GuidersFSharpRoot)' == ''">..\..\..\guiders-fsharp</GuidersFSharpRoot>
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="..\DashSpec.Abstractions\DashSpec.Abstractions.csproj" />
     <ProjectReference Include="..\DashSpec.Modeling.Core\DashSpec.Modeling.Core.fsproj" />
-    <ProjectReference Include="..\..\..\guiders-fsharp\src\AIGuiders.Platform.Modeling.Core\AIGuiders.Platform.Modeling.Core.fsproj" />
-    <ProjectReference Include="..\..\..\guiders-fsharp\src\AIGuiders.Platform.Modeling.Notations.Keyboard\AIGuiders.Platform.Modeling.Notations.Keyboard.fsproj" />
+    <ProjectReference Include="$(GuidersFSharpRoot)\src\AIGuiders.Platform.Modeling.Core\AIGuiders.Platform.Modeling.Core.fsproj" />
+    <ProjectReference Include="$(GuidersFSharpRoot)\src\AIGuiders.Platform.Modeling.Notations.Keyboard\AIGuiders.Platform.Modeling.Notations.Keyboard.fsproj" />
   </ItemGroup>
   <ItemGroup>
     <Compile Include="Lexing\TokenKind.fs" />

@@ -3,6 +3,9 @@
     <TargetFramework>net11.0</TargetFramework>
     <IsPackable>false</IsPackable>
     <IsTestProject>true</IsTestProject>
+    <!-- Sibling monorepo: guiders-platform — see DashSpec.Modeling.Parse.fsproj for why this is
+         a property and not a hardcoded relative path. -->
+    <GuidersPlatformRoot Condition="'$(GuidersPlatformRoot)' == ''">..\..\..\guiders-platform</GuidersPlatformRoot>
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Update="FSharp.Core" Version="11.0.101" />
@@ -53,8 +56,8 @@
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\..\src\DashSpec.Modeling.Parse\DashSpec.Modeling.Parse.fsproj" />
-    <ProjectReference Include="..\..\..\guiders-platform\src\AIGuiders.Platform.Execution.Ide.Session.Sources\AIGuiders.Platform.Execution.Ide.Session.Sources.csproj" />
-    <ProjectReference Include="..\..\..\guiders-platform\src\AIGuiders.Platform.Execution.Language.Adapters.Fcs\AIGuiders.Platform.Execution.Language.Adapters.Fcs.csproj" />
+    <ProjectReference Include="$(GuidersPlatformRoot)\src\AIGuiders.Platform.Execution.Ide.Session.Sources\AIGuiders.Platform.Execution.Ide.Session.Sources.csproj" />
+    <ProjectReference Include="$(GuidersPlatformRoot)\src\AIGuiders.Platform.Execution.Language.Adapters.Fcs\AIGuiders.Platform.Execution.Language.Adapters.Fcs.csproj" />
   </ItemGroup>
 </Project>
 

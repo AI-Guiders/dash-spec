@@ -6,11 +6,13 @@
     <Description>Federation Code Center adapter for DashSpec (plugin session + profile).</Description>
     <PackageId>DashSpec.CodeCenter</PackageId>
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <!-- Sibling monorepo: guiders-fsharp Platform.Modeling.* — see DashSpec.Modeling.Parse.fsproj. -->
+    <GuidersFSharpRoot Condition="'$(GuidersFSharpRoot)' == ''">..\..\..\guiders-fsharp</GuidersFSharpRoot>
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="..\DashSpec.Modeling.Core\DashSpec.Modeling.Core.fsproj" />
     <ProjectReference Include="..\DashSpec.Modeling.Parse\DashSpec.Modeling.Parse.fsproj" />
-    <ProjectReference Include="..\..\..\guiders-fsharp\src\AIGuiders.Platform.Modeling.CodeCenter\AIGuiders.Platform.Modeling.CodeCenter.fsproj" />
+    <ProjectReference Include="$(GuidersFSharpRoot)\src\AIGuiders.Platform.Modeling.CodeCenter\AIGuiders.Platform.Modeling.CodeCenter.fsproj" />
   </ItemGroup>
   <ItemGroup>
     <Compile Include="DashSpecConceptOntology.fs" />
