@@ -225,7 +225,7 @@ if ($plan) {
     Step 'PLAN COMPLETE — nothing was written'
     Ok "would tag      : $tag"
     Ok "would publish  : $(@($manifest.apps | ForEach-Object { $_.id }) -join ', ')"
-    Ok "would package  : $(@($manifest.artifacts | ForEach-Object { $_.id }) -join ', ')"
+    Ok "would attach   : $(@($manifest.artifacts | ForEach-Object { $_.id }) -join ', ')  (built, attached to the release — not published to NuGet)"
     Ok "would release  : GitHub release '$tag' (draft)"
     Ok "artifacts staged in: $out"
     exit 0
