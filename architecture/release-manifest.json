@@ -1,17 +1,10 @@
 {
   "$schema": "./release-manifest.schema.json",
-  "comment": "ADR-0143 (release boundary): what a DashSpec release contains. The platform itself only — no closed-content / company material, no local-only files. scripts/release.ps1 reads this manifest; scripts/verify-release-content.ps1 checks a built artifact against it.",
+  "comment": "ADR-0143 (release boundary): what a DashSpec release contains. The platform itself only — no closed-content material, no local-only files. scripts/release.ps1 reads this manifest; scripts/verify-release-content.ps1 checks a built artifact against it.",
   "product": {
     "versionSource": "Directory.Build.props / VersionPrefix",
     "tagPrefix": "v"
   },
-  "packages": [
-    {
-      "id": "DashSpec.Abstractions",
-      "project": "src/DashSpec.Abstractions/DashSpec.Abstractions.csproj",
-      "why": "The public SDK contract — the only surface plugin authors are promised (ARCHITECTURE_RU §4.4, ADR-0082). It versions on its own line and is the only NuGet package a release publishes."
-    }
-  ],
   "apps": [
     {
       "id": "DashSpec.Host",
@@ -24,6 +17,18 @@
       "why": "The dsc CLI — the second composition root (ADR-0117)."
     }
   ],
+  "artifacts": [
+    {
+      "id": "DashSpec.Abstractions",
+      "project": "src/DashSpec.Abstractions/DashSpec.Abstractions.csproj",
+      "why": "The public SDK contract — the only surface plugin authors are promised (ARCHITECTURE_RU §4.4, ADR-0082). It is built and attached to the release; it is NOT published to nuget.org yet."
+    }
+  ],
+  "nuget": {
+    "status": "deferred",
+    "why": "ADR-0082 is 'Accepted (packaging phased)' — the decision to publish the SDK on NuGet is taken, the packaging is not. Publishing now would serve no consumer: the plugin template takes the contract by ProjectReference into this monorepo, and the connectors do the same. Publishing needs three things that do not exist yet — a Trusted Publishing entry for this repo on nuget.org, the template delivered as a NuGet package that references the contract package, and sdk_min/sdk_max honoured in the plugin manifest.",
+    "when": "Publish together with the first external plugin author — not before."
+  },
   "forbiddenInArtifacts": [
     {
       "pattern": "*.local.*",
@@ -50,5 +55,12 @@
     "tool": "gitleaks",
     "config": ".gitleaks.toml",
     "why": "The repo's leak gate. A release that fails it is not cut — the scan runs over the release tree AND over the built artifacts."
-  }
+  },
+  "knownLimits": [
+    {
+      "what": "The release tree comes from the tagged commit, but the sibling repositories are taken from their working trees on the build machine (guiders-platform, guiders-fsharp), not from pinned commits.",
+      "why": "The federation topology is not machine-readable yet: the coupling lives as relative paths in project files. The same tag built later can differ.",
+      "fix": "Extend docs/adoption/planets.json into the federation workspace manifest and derive both the project files and CI from it."
+    }
+  ]
 }

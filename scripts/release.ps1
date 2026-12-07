@@ -22,7 +22,6 @@ param(
     [string]$Version,
     [string]$Configuration = 'Release',
     [string]$RepoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path,
-    [string]$NuGetSource = 'nuget.org',
 
     [switch]$Execute,
     [switch]$PublishRelease,
@@ -195,7 +194,7 @@ foreach ($app in $manifest.apps) {
 
 $pkgDir = Join-Path $out 'packages'
 New-Item -ItemType Directory -Path $pkgDir | Out-Null
-foreach ($pkg in $manifest.packages) {
+foreach ($pkg in $manifest.artifacts) {
     Invoke-Native 'dotnet' (@('pack', $pkg.project, '-c', $Configuration, '-o', $pkgDir, '--nologo', '-v', 'q') + $msbuildArgs) $tree
     Ok "packed $($pkg.id)"
 }
@@ -226,9 +225,8 @@ if ($plan) {
     Step 'PLAN COMPLETE — nothing was written'
     Ok "would tag      : $tag"
     Ok "would publish  : $(@($manifest.apps | ForEach-Object { $_.id }) -join ', ')"
-    Ok "would package  : $(@($manifest.packages | ForEach-Object { $_.id }) -join ', ')"
+    Ok "would package  : $(@($manifest.artifacts | ForEach-Object { $_.id }) -join ', ')"
     Ok "would release  : GitHub release '$tag' (draft)"
-    if ($PushPackages) { Warn '-PushPackages was requested but plan mode never pushes.' }
     Ok "artifacts staged in: $out"
     exit 0
 }
@@ -247,16 +245,12 @@ Invoke-Native 'gh' $releaseArgs
 Ok $(if ($PublishRelease) { "GitHub release $tag published" } else { "GitHub release $tag created as DRAFT" })
 
 if ($PushPackages) {
-    if (-not $env:NUGET_API_KEY) { throw '-PushPackages needs $env:NUGET_API_KEY.' }
-    Step "NuGet push ($NuGetSource)"
-    foreach ($nupkg in Get-ChildItem (Join-Path $out 'packages') -Filter '*.nupkg') {
-        Invoke-Native 'dotnet' @('nuget', 'push', $nupkg.FullName, '--source', $NuGetSource, '--api-key', $env:NUGET_API_KEY)
-        Ok "pushed $($nupkg.Name)"
-    }
+    throw '-PushPackages is gone: nuget publication is deferred (architecture/release-manifest.json → nuget).'
 }
-else {
-    Warn 'packages were built but NOT pushed (-PushPackages not given)'
-}
+
+Step 'NuGet'
+Warn "publication deferred: $($manifest.nuget.why)"
+Warn "when: $($manifest.nuget.when)"
 
 Step 'Done'
 Ok "release $tag"
