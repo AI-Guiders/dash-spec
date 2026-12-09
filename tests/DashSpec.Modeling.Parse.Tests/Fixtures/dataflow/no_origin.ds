@@ -1,0 +1,7 @@
+module flow no_origin
+
+source a: RowA {
+  use provider infer
+}
+
+end flow no_origin

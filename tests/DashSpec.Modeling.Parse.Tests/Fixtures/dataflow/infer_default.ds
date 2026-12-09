@@ -1,0 +1,11 @@
+module flow infer_default
+
+source utilization {
+  use provider infer
+  from view demo.v_daily_peak
+  ports
+    output stream utilization: UtilizationRow
+  end ports
+}
+
+end flow infer_default

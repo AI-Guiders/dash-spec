@@ -1,0 +1,37 @@
+module flow parent
+
+flow joinBox
+  transformer alpha {
+    ports
+      input stream alpha1: Row
+      output stream mid: Row
+    end ports
+  }
+  transformer beta {
+    ports
+      input stream alpha1: Row
+      output stream mid: Row
+    end ports
+  }
+  transformer merge {
+    ports
+      input stream a: Row
+      input stream b: Row
+      output stream out: Row
+    end ports
+  }
+  alpha [mid] -> [a] merge
+  beta [mid] -> [b] merge
+end flow
+
+source feedA {
+  use provider infer
+  from view demo.v_a
+  ports
+    output stream out: Row
+  end ports
+}
+
+feedA [out] -> [alpha1] joinBox
+
+end flow parent

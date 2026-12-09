@@ -1,0 +1,17 @@
+module flow tz_mismatch
+
+source a: RowA = View(demo.v_a) {
+  use provider infer
+  time_zone = utc
+}
+
+source b: RowB = View(demo.v_b) {
+  use provider infer
+  time_zone = local
+}
+
+source j: JR = InnerJoin(a, b) {
+  on = user_id
+}
+
+end flow tz_mismatch

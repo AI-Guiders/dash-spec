@@ -1,0 +1,15 @@
+module flow provider_mismatch
+
+source a: RowA = View(demo.v_a) {
+  use provider postgres
+}
+
+source b: RowB = View(demo.v_b) {
+  use provider sqlserver
+}
+
+source j: JR = InnerJoin(a, b) {
+  on = user_id
+}
+
+end flow provider_mismatch

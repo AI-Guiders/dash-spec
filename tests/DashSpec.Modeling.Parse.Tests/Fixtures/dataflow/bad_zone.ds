@@ -1,0 +1,23 @@
+module flow bad_zone
+
+source utilization {
+  use provider infer
+  from view demo.v_daily_peak
+  ports
+    output stream utilization: UtilizationRow
+  end ports
+}
+
+transformer reporting_calendar {
+  ports
+    input stream raw: UtilizationRow
+    output stream localized: UtilizationRow
+  end ports
+  transform use iana_to_timeshift {
+    zone = America/NotARealCity_XX
+  }
+}
+
+utilization -> reporting_calendar
+
+end flow bad_zone

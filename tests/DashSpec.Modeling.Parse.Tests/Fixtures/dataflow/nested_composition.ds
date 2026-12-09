@@ -1,0 +1,19 @@
+module flow nested_composition
+
+source a: RowA = View(demo.v_a) {
+  use provider infer
+}
+
+source b: RowB = View(demo.v_b) {
+  use provider infer
+}
+
+source j: JR = InnerJoin(a, b) {
+  on = user_id
+}
+
+source k: KR = InnerJoin(j, b) {
+  on = user_id
+}
+
+end flow nested_composition

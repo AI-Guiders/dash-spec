@@ -1,0 +1,11 @@
+module flow legacy_leaf
+
+source utilization {
+  use provider infer
+  from view demo.v_daily_peak
+  ports
+    output stream utilization: UtilizationRow
+  end ports
+}
+
+end flow legacy_leaf

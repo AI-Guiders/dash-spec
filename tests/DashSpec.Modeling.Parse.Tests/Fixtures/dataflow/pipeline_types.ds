@@ -1,0 +1,8 @@
+type RawRow
+  string Id
+end type
+
+type RichRow
+  string Id
+  string Label
+end type

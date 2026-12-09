@@ -1,0 +1,7 @@
+module flow new_form_leaf
+
+source s1: MyRow = View(demo.v_a) {
+  use provider infer
+}
+
+end flow new_form_leaf

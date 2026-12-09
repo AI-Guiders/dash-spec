@@ -1,0 +1,5 @@
+type UtilizationRow
+  string UserSam
+  int UsageDay
+  int ConcurrentApps
+end type

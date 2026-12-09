@@ -1,0 +1,11 @@
+module flow unknown_constituent
+
+source a: RowA = View(demo.v_a) {
+  use provider infer
+}
+
+source j: JR = InnerJoin(a, ghost) {
+  on = user_id
+}
+
+end flow unknown_constituent

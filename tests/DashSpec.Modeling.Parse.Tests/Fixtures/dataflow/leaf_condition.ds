@@ -1,0 +1,8 @@
+module flow leaf_condition
+
+source a: RowA = View(demo.v_a) {
+  use provider infer
+  on = user_id
+}
+
+end flow leaf_condition

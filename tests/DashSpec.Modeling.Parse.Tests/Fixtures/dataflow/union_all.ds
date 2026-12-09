@@ -1,0 +1,13 @@
+module flow union_all
+
+source a: RowA = View(demo.v_a) {
+  use provider infer
+}
+
+source b: RowA = View(demo.v_b) {
+  use provider infer
+}
+
+source all_events = UnionAll(a, b)
+
+end flow union_all

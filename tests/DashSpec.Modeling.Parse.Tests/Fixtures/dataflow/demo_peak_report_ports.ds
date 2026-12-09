@@ -1,0 +1,25 @@
+module flow demo_peak_report
+
+source utilization {
+  use provider sqlserver
+  from view demo.v_daily_peak
+  ports
+    default output utilization
+    output stream utilization: UtilizationRow
+  end ports
+}
+
+transformer reporting_calendar {
+  ports
+    default input raw
+    input stream raw: UtilizationRow
+    output stream localized: UtilizationRow
+  end ports
+  transform use to_zone {
+    zone = UTC+3
+  }
+}
+
+utilization [utilization] -> [raw] reporting_calendar
+
+end flow demo_peak_report
