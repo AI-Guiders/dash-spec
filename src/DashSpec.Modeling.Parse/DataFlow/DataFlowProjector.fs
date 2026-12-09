@@ -952,7 +952,7 @@ module DataFlowProjector =
             | DashSpecAstNode.EndBlock _ -> ()
             | memberNode when DashSpecAst.isTrivia memberNode -> ()
             | other ->
-                let trScope = DashSpecGrammarGraph.GrammarScope.Block(DashSpecBlockKeyword.Transformer, Some transformerId, DashSpecGrammarGraph.GrammarScope.Module(DashSpecModuleKind.Flow false))
+                let trScope = GrammarScope.Block(DashSpecBlockKeyword.Transformer, Some transformerId, GrammarScope.Module(DashSpecModuleKind.Flow false))
                 let offendingSpan, message = DashSpecGrammarGraph.diagnoseStatementTokens trScope other
                 raise (DashSpecParseException($"transformer '{transformerId}': {message}", offendingSpan.Start))
 
@@ -1041,7 +1041,7 @@ module DataFlowProjector =
             | DashSpecAstNode.EndBlock _ -> ()
             | memberNode when DashSpecAst.isTrivia memberNode -> ()
             | other ->
-                let flowScope = DashSpecGrammarGraph.GrammarScope.Module(DashSpecModuleKind.Flow false)
+                let flowScope = GrammarScope.Module(DashSpecModuleKind.Flow false)
                 let offendingSpan, message = DashSpecGrammarGraph.diagnoseStatementTokens flowScope other
                 raise (DashSpecParseException(message, offendingSpan.Start))
 

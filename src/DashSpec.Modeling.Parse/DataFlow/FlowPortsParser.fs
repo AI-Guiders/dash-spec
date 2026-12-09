@@ -94,7 +94,7 @@ module FlowPortsParser =
             | DashSpecAstNode.EndBlock _ -> ()
             | memberNode when DashSpecAst.isTrivia memberNode -> ()
             | other ->
-                let portScope = DashSpecGrammarGraph.GrammarScope.Block(DashSpecBlockKeyword.Ports, None, DashSpecGrammarGraph.GrammarScope.Root)
+                let portScope = GrammarScope.Block(DashSpecBlockKeyword.Ports, None, GrammarScope.Root)
                 let offendingSpan, message = DashSpecGrammarGraph.diagnoseStatementTokens portScope other
                 raise (DashSpecParseException(message, offendingSpan.Start))
 

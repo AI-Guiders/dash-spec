@@ -12,7 +12,7 @@ namespace DashSpec.Execution.Compilation;
 /// <summary>
 /// Declarative DashSpec editor intelligence (DASHSPEC-ADR-0134):
 /// delegates grammar transitions to <see cref="DashSpecGrammarGraph.expectedAt"/> and projects
-/// <see cref="DashSpecGrammarGraph.GrammarExpectation"/> into <see cref="CompletionSuggestion"/>.
+/// <see cref="GrammarExpectation"/> into <see cref="CompletionSuggestion"/>.
 /// </summary>
 public static class DashSpecEditorIntelligence
 {
@@ -60,8 +60,8 @@ public static class DashSpecEditorIntelligence
     }
 
     private static void ProjectExpectation(
-        DashSpecGrammarGraph.GrammarExpectation expectation,
-        DashSpecGrammarGraph.GrammarQueryResult query,
+        GrammarExpectation expectation,
+        GrammarQueryResult query,
         FSharpOption<UnitGrammar.UnitEnvelope> envOpt,
         string filePath,
         DashSpecWorkspaceIndex? workspaceIndex,
@@ -69,15 +69,15 @@ public static class DashSpecEditorIntelligence
     {
         switch (expectation)
         {
-            case DashSpecGrammarGraph.GrammarExpectation.Keyword kw:
+            case GrammarExpectation.Keyword kw:
                 results.Add(Token(kw.word, "keyword", kw.detail));
                 break;
 
-            case DashSpecGrammarGraph.GrammarExpectation.PropertyKey prop:
+            case GrammarExpectation.PropertyKey prop:
                 results.Add(Token(prop.spec.Name, "property", $"{prop.context} ({prop.spec.ValueType})"));
                 break;
 
-            case DashSpecGrammarGraph.GrammarExpectation.ClosingKeyword closing:
+            case GrammarExpectation.ClosingKeyword closing:
                 results.Add(Token("end", "keyword", $"end {closing.word}"));
                 results.Add(Token(closing.word, "keyword", $"Close '{closing.word}'"));
                 break;
@@ -125,22 +125,22 @@ public static class DashSpecEditorIntelligence
                 }
                 break;
 
-            case DashSpecGrammarGraph.GrammarExpectation.ValueDomain dom:
+            case GrammarExpectation.ValueDomain dom:
                 foreach (var val in dom.values)
                 {
                     results.Add(Token(val, "value", dom.propertyKey));
                 }
                 break;
 
-            case DashSpecGrammarGraph.GrammarExpectation.SymbolRef sym:
+            case GrammarExpectation.SymbolRef sym:
                 ProjectSymbolRef(sym.kind, query, envOpt, filePath, workspaceIndex, results);
                 break;
         }
     }
 
     private static void ProjectSymbolRef(
-        DashSpecGrammarGraph.GrammarSymbolKind symbolKind,
-        DashSpecGrammarGraph.GrammarQueryResult query,
+        GrammarSymbolKind symbolKind,
+        GrammarQueryResult query,
         FSharpOption<UnitGrammar.UnitEnvelope> envOpt,
         string filePath,
         DashSpecWorkspaceIndex? workspaceIndex,
@@ -148,7 +148,7 @@ public static class DashSpecEditorIntelligence
     {
         switch (symbolKind)
         {
-            case DashSpecGrammarGraph.GrammarSymbolKind.UnitOfKind unitOfKind:
+            case GrammarSymbolKind.UnitOfKind unitOfKind:
             {
                 if (workspaceIndex is null)
                 {
@@ -272,7 +272,7 @@ public static class DashSpecEditorIntelligence
                 break;
             }
 
-            case DashSpecGrammarGraph.GrammarSymbolKind.DeclaredPort portRole:
+            case GrammarSymbolKind.DeclaredPort portRole:
             {
                 if (FSharpOption<BlockDeclarationSyntax>.get_IsSome(query.EnclosingBlock))
                 {

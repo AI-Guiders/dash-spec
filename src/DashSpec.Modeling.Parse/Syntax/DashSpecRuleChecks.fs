@@ -132,9 +132,8 @@ module DashSpecRuleChecks =
                         signal DashSpecRule.ImportAfterCode $"'{import.Keyword}' belongs in the module header, before code sections." import.Span
                     | DashSpecAstNode.BlockDeclaration b when
                         (match b.Opener with
-                         | DashSpecBlockOpener.Named(DashSpecBlockKeyword.Other kw, _)
-                         | DashSpecBlockOpener.Anonymous(DashSpecBlockKeyword.Other kw) ->
-                             String.Equals(kw, "import", StringComparison.OrdinalIgnoreCase)
+                         | DashSpecBlockOpener.Named(DashSpecBlockKeyword.ImportBlock, _)
+                         | DashSpecBlockOpener.Anonymous DashSpecBlockKeyword.ImportBlock -> true
                          | _ -> false) ->
                         if seenCode then
                             signal DashSpecRule.ImportAfterCode "'import' belongs in the module header, before code sections." b.Span
