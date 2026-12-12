@@ -60,6 +60,7 @@ public sealed class DemoCatalogRegressionTests
             .Document;
         Assert.NotEmpty(doc.Filters);
         Assert.NotEmpty(doc.Cards);
+        Assert.Empty(DashSpec.Modeling.Core.WiringGraphModule.validate(doc.WiringGraph));
 
         foreach (var card in doc.Cards)
         {

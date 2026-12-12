@@ -15,6 +15,7 @@ public static class DashboardValidationCollector
         ("click_binding", (doc, errs) => Try(() => ClickBindingAnalyzer.Validate(doc), errs)),
         ("layout", (doc, errs) => Try(() => LayoutAnalyzer.Validate(doc), errs)),
         ("date_default", (doc, errs) => Try(() => DateDefaultAnalyzer.Validate(doc), errs)),
+        ("wiring_graph", WiringGraphAnalyzer.CollectErrors),
     ];
 
     private static readonly ConcurrentDictionary<string, Action<DashboardDocument, List<string>>> PluginCheckers =

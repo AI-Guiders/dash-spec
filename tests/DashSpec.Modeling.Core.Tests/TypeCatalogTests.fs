@@ -118,3 +118,33 @@ module TypeCatalogTests =
         Assert.True(slicedWiring.Nodes.ContainsKey (WiringNodeId.create "A"))
         Assert.True(slicedWiring.Nodes.ContainsKey (WiringNodeId.create "b"))
         Assert.False(slicedWiring.Nodes.ContainsKey (WiringNodeId.create "c"))
+
+    [<Fact>]
+    let ``wiring graph validate detects flow cycles (WIR001) while allowing event cycles`` () =
+        let graph =
+            WiringGraph.create
+                [ { Id = WiringNodeId.create "m1"; Kind = WiringNodeKind.ModuleNode; Scope = None }
+                  { Id = WiringNodeId.create "m2"; Kind = WiringNodeKind.ModuleNode; Scope = None }
+                  { Id = WiringNodeId.create "s1"; Kind = WiringNodeKind.Slot; Scope = None }
+                  { Id = WiringNodeId.create "f1"; Kind = WiringNodeKind.Filter; Scope = None } ]
+                [ { From = WiringNodeId.create "m1"; FromPort = None; To = WiringNodeId.create "m2"; ToPort = None; Kind = WiringEdgeKind.Flow; Scope = None }
+                  { From = WiringNodeId.create "m2"; FromPort = None; To = WiringNodeId.create "m1"; ToPort = None; Kind = WiringEdgeKind.Flow; Scope = None }
+                  { From = WiringNodeId.create "s1"; FromPort = None; To = WiringNodeId.create "f1"; ToPort = None; Kind = WiringEdgeKind.Event; Scope = None }
+                  { From = WiringNodeId.create "f1"; FromPort = None; To = WiringNodeId.create "s1"; ToPort = None; Kind = WiringEdgeKind.Route; Scope = None } ]
+
+        let issues = WiringGraph.validate graph
+        let issue = Assert.Single(issues)
+        Assert.Equal("WIR001", issue.Code)
+
+    [<Fact>]
+    let ``wiring graph validate detects dangling endpoints (WIR002) and invalid sort pairs (WIR003)`` () =
+        let graph =
+            WiringGraph.create
+                [ { Id = WiringNodeId.create "rt"; Kind = WiringNodeKind.RowType; Scope = None }
+                  { Id = WiringNodeId.create "chr"; Kind = WiringNodeKind.Chrome; Scope = None } ]
+                [ { From = WiringNodeId.create "rt"; FromPort = None; To = WiringNodeId.create "chr"; ToPort = None; Kind = WiringEdgeKind.TypeBind; Scope = None }
+                  { From = WiringNodeId.create "rt"; FromPort = None; To = WiringNodeId.create "missing"; ToPort = None; Kind = WiringEdgeKind.TypeBind; Scope = None } ]
+
+        let issues = WiringGraph.validate graph
+        Assert.Contains(issues, fun i -> i.Code = "WIR002")
+        Assert.Contains(issues, fun i -> i.Code = "WIR003")
