@@ -57,3 +57,61 @@ module TypeCatalogTests =
 
         let diagnostics = FlowGraph.typeCheck graph catalog
         Assert.Contains(diagnostics, fun diag -> diag.Code = "DFLOW003")
+
+    [<Fact>]
+    let ``flow graph type check reports cycle as DFLOW005`` () =
+        let catalog =
+            TypeCatalog.ofDefinitions
+                [ { Name = "A"
+                    Fields = [| RowFieldDef.create "X" (DashType.Primitive DashPrimitive.Int) false |] } ]
+
+        let graph =
+            FlowGraph.ofNodes
+                [ { Id = "t1"
+                    Kind = FlowNodeKind.Transformer
+                    InnerFlowId = None
+                    Inputs = [| { Name = "in"; Type = DashPortType.Stream "A" } |]
+                    Outputs = [| { Name = "out"; Type = DashPortType.Stream "A" } |] }
+                  { Id = "t2"
+                    Kind = FlowNodeKind.Transformer
+                    InnerFlowId = None
+                    Inputs = [| { Name = "in"; Type = DashPortType.Stream "A" } |]
+                    Outputs = [| { Name = "out"; Type = DashPortType.Stream "A" } |] } ]
+                [ { From = { NodeId = "t1"; PortName = "out" }
+                    To = { NodeId = "t2"; PortName = "in" } }
+                  { From = { NodeId = "t2"; PortName = "out" }
+                    To = { NodeId = "t1"; PortName = "in" } } ]
+
+        let diagnostics = FlowGraph.typeCheck graph catalog
+        Assert.Contains(diagnostics, fun diag -> diag.Code = "DFLOW005")
+
+    [<Fact>]
+    let ``flow graph and wiring graph sliceNeighborhood respect hop distance`` () =
+        let flow =
+            FlowGraph.ofNodes
+                [ { Id = "s"; Kind = FlowNodeKind.Source; InnerFlowId = None; Inputs = [||]; Outputs = [||] }
+                  { Id = "t1"; Kind = FlowNodeKind.Transformer; InnerFlowId = None; Inputs = [||]; Outputs = [||] }
+                  { Id = "t2"; Kind = FlowNodeKind.Transformer; InnerFlowId = None; Inputs = [||]; Outputs = [||] }
+                  { Id = "t3"; Kind = FlowNodeKind.Transformer; InnerFlowId = None; Inputs = [||]; Outputs = [||] } ]
+                [ { From = { NodeId = "s"; PortName = "out" }; To = { NodeId = "t1"; PortName = "in" } }
+                  { From = { NodeId = "t1"; PortName = "out" }; To = { NodeId = "t2"; PortName = "in" } }
+                  { From = { NodeId = "t2"; PortName = "out" }; To = { NodeId = "t3"; PortName = "in" } } ]
+
+        let slicedFlow = FlowGraph.sliceNeighborhood "S" 1 flow
+        Assert.True(slicedFlow.Nodes.ContainsKey "s")
+        Assert.True(slicedFlow.Nodes.ContainsKey "t1")
+        Assert.False(slicedFlow.Nodes.ContainsKey "t2")
+        Assert.False(slicedFlow.Nodes.ContainsKey "t3")
+
+        let wiring =
+            WiringGraph.create
+                [ { Id = "a"; Kind = WiringNodeKind.Filter; Scope = None }
+                  { Id = "b"; Kind = WiringNodeKind.Card; Scope = None }
+                  { Id = "c"; Kind = WiringNodeKind.Slot; Scope = None } ]
+                [ { From = "a"; FromPort = None; To = "B"; ToPort = None; Kind = WiringEdgeKind.Route; Scope = None }
+                  { From = "b"; FromPort = None; To = "c"; ToPort = None; Kind = WiringEdgeKind.Flow; Scope = None } ]
+
+        let slicedWiring = WiringGraph.sliceNeighborhood "a" 1 wiring
+        Assert.True(slicedWiring.Nodes.ContainsKey "a")
+        Assert.True(slicedWiring.Nodes.ContainsKey "b")
+        Assert.False(slicedWiring.Nodes.ContainsKey "c")

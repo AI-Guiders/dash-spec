@@ -2,6 +2,7 @@ namespace DashSpec.Modeling.Core
 
 open System
 open System.Collections.Generic
+open AIGuiders.Platform.Modeling.Graphs
 
 /// <summary>DataFlow data plane IR (ADR-0078).</summary>
 [<RequireQualifiedAccess>]
@@ -47,11 +48,13 @@ type FlowEdge =
       To: FlowNodePortRef }
 
 type FlowGraph =
-    { Nodes: IReadOnlyDictionary<string, FlowNode>
-      Edges: FlowEdge[] }
+    { Graph: Graph<string, FlowNode, FlowEdge> }
 
-/// <summary>Module dashflow subgraph alias (ADR-0091 P4).</summary>
-type Graph = FlowGraph
+    member this.Nodes : IReadOnlyDictionary<string, FlowNode> =
+        this.Graph.Nodes :> IReadOnlyDictionary<_, _>
+
+    member this.Edges : FlowEdge list =
+        this.Graph.Edges
 
 type FlowGraphDiagnostic =
     { Code: string
@@ -60,24 +63,32 @@ type FlowGraphDiagnostic =
 
 module FlowGraph =
 
-    let empty =
-        { Nodes = Map.empty :> IReadOnlyDictionary<_, _>
-          Edges = Array.empty }
+    let empty : FlowGraph = { Graph = Graph.empty }
 
-    let ofNodes (nodes: seq<FlowNode>) (edges: seq<FlowEdge>) =
-        let map = Dictionary<string, FlowNode>(StringComparer.OrdinalIgnoreCase)
+    let ofNodes (nodes: seq<FlowNode>) (edges: seq<FlowEdge>) : FlowGraph =
+        let nodeList = Seq.toList nodes
 
-        for node in nodes do
-            if String.IsNullOrWhiteSpace node.Id then
-                invalidArg "nodes" "Flow node id is required."
+        let canonical =
+            (Map.empty, nodeList)
+            ||> List.fold (fun acc node ->
+                if String.IsNullOrWhiteSpace node.Id then
+                    invalidArg "nodes" "Flow node id is required."
 
-            if map.ContainsKey node.Id then
-                raise (DashSpecParseException($"Duplicate flow node '{node.Id}'."))
+                let key = node.Id.ToLowerInvariant()
+                if Map.containsKey key acc then
+                    raise (DashSpecParseException($"Duplicate flow node '{node.Id}'."))
 
-            map.[node.Id] <- node
+                Map.add key node.Id acc)
 
-        { Nodes = map :> IReadOnlyDictionary<_, _>
-          Edges = edges |> Seq.toArray }
+        let canon (id: string) =
+            Map.tryFind (id.ToLowerInvariant()) canonical |> Option.defaultValue id
+
+        { Graph =
+            Graph.create
+                (fun n -> n.Id)
+                (fun e -> canon e.From.NodeId, canon e.To.NodeId)
+                nodeList
+                edges }
 
     /// <summary>
     /// Slice the <see cref="FlowGraph"/> to the <paramref name="maxHops"/>-hop neighborhood around <paramref name="focusId"/>.
@@ -97,88 +108,65 @@ module FlowGraph =
 
             match centerOpt with
             | None -> graph
-            | Some center ->
-                let visited = HashSet<string>(StringComparer.OrdinalIgnoreCase)
-                visited.Add center |> ignore
-                let mutable frontier = [ center ]
-
-                for _ in 1 .. (max 1 maxHops) do
-                    let next = ResizeArray<string>()
-                    for cur in frontier do
-                        for edge in graph.Edges do
-                            if String.Equals(edge.From.NodeId, cur, StringComparison.OrdinalIgnoreCase) && visited.Add edge.To.NodeId then
-                                next.Add edge.To.NodeId
-                            if String.Equals(edge.To.NodeId, cur, StringComparison.OrdinalIgnoreCase) && visited.Add edge.From.NodeId then
-                                next.Add edge.From.NodeId
-                    frontier <- List.ofSeq next
-
-                let nodes =
-                    graph.Nodes.Values
-                    |> Seq.filter (fun n -> visited.Contains n.Id)
-
-                let edges =
-                    graph.Edges
-                    |> Array.filter (fun e -> visited.Contains e.From.NodeId && visited.Contains e.To.NodeId)
-
-                ofNodes nodes edges
+            | Some center -> { Graph = GraphTraversal.sliceNeighborhood (max 1 maxHops) [ center ] graph.Graph }
 
     let private tryFindPort (node: FlowNode) (portName: string) (ports: FlowPort[]) =
         ports |> Array.tryFind (fun port -> String.Equals(port.Name, portName, StringComparison.OrdinalIgnoreCase))
 
-    let private tryResolveOutput (graph: FlowGraph) (ref: FlowNodePortRef) =
-        match graph.Nodes.TryGetValue ref.NodeId with
-        | false, _ -> None
-        | true, node -> tryFindPort node ref.PortName node.Outputs
+    let private describePortType = function
+        | DashPortType.Stream name -> $"stream {name}"
+        | DashPortType.Scalar name -> $"scalar {name}"
 
-    let private tryResolveInput (graph: FlowGraph) (ref: FlowNodePortRef) =
-        match graph.Nodes.TryGetValue ref.NodeId with
-        | false, _ -> None
-        | true, node -> tryFindPort node ref.PortName node.Inputs
+    let private checkEdge (graph: Graph<string, FlowNode, FlowEdge>) (catalog: TypeCatalog) (binding: EdgeBinding<string, FlowEdge>) =
+        let edge = binding.Edge
+        match Map.tryFind binding.From graph.Nodes, Map.tryFind binding.To graph.Nodes with
+        | None, _
+        | _, None ->
+            [ { Code = "DFLOW001"
+                Message = "Edge references unknown flow node."
+                Edge = Some edge } ]
+        | Some fromNode, Some toNode ->
+            match tryFindPort fromNode edge.From.PortName fromNode.Outputs, tryFindPort toNode edge.To.PortName toNode.Inputs with
+            | None, _
+            | _, None ->
+                [ { Code = "DFLOW002"
+                    Message = $"Unknown port on edge {edge.From.NodeId}.{edge.From.PortName} → {edge.To.NodeId}.{edge.To.PortName}."
+                    Edge = Some edge } ]
+            | Some outputPort, Some inputPort ->
+                let typeMismatch =
+                    if TypeCatalog.portTypesCompatible outputPort.Type inputPort.Type then []
+                    else
+                        [ { Code = "DFLOW003"
+                            Message =
+                                $"Port type mismatch: {describePortType outputPort.Type} → {describePortType inputPort.Type} on edge {edge.From.NodeId}.{edge.From.PortName} → {edge.To.NodeId}.{edge.To.PortName}."
+                            Edge = Some edge } ]
 
-    /// <summary>Prove row-type compatibility on every edge (ADR-0079 compile-time graph check).</summary>
-    let typeCheck (graph: FlowGraph) (catalog: TypeCatalog) : FlowGraphDiagnostic list =
-        let diagnostics = ResizeArray<FlowGraphDiagnostic>()
-
-        for edge in graph.Edges do
-            match graph.Nodes.TryGetValue edge.From.NodeId, graph.Nodes.TryGetValue edge.To.NodeId with
-            | (false, _), _
-            | _, (false, _) ->
-                diagnostics.Add
-                    { Code = "DFLOW001"
-                      Message = "Edge references unknown flow node."
-                      Edge = Some edge }
-            | (true, fromNode), (true, toNode) ->
-                match tryFindPort fromNode edge.From.PortName fromNode.Outputs, tryFindPort toNode edge.To.PortName toNode.Inputs with
-                | None, _
-                | _, None ->
-                    diagnostics.Add
-                        { Code = "DFLOW002"
-                          Message = $"Unknown port on edge {edge.From.NodeId}.{edge.From.PortName} → {edge.To.NodeId}.{edge.To.PortName}."
-                          Edge = Some edge }
-                | Some outputPort, Some inputPort ->
-                    if not (TypeCatalog.portTypesCompatible outputPort.Type inputPort.Type) then
-                        let describe (portType: DashPortType) =
-                            match portType with
-                            | DashPortType.Stream name -> $"stream {name}"
-                            | DashPortType.Scalar name -> $"scalar {name}"
-
-                        diagnostics.Add
-                            { Code = "DFLOW003"
-                              Message =
-                                $"Port type mismatch: {describe outputPort.Type} → {describe inputPort.Type} on edge {edge.From.NodeId}.{edge.From.PortName} → {edge.To.NodeId}.{edge.To.PortName}."
-                              Edge = Some edge }
-
-                    let validateCatalogType typeName =
-                        match TypeCatalog.tryGet catalog typeName with
-                        | None ->
-                            diagnostics.Add
-                                { Code = "DFLOW004"
-                                  Message = $"Type '{typeName}' is not defined in the type catalog."
-                                  Edge = Some edge }
-                        | Some _ -> ()
-
+                let outputTypeName =
                     match outputPort.Type with
-                    | DashPortType.Stream rowName -> validateCatalogType rowName
-                    | DashPortType.Scalar typeName -> validateCatalogType typeName
+                    | DashPortType.Stream rowName -> rowName
+                    | DashPortType.Scalar typeName -> typeName
 
-        diagnostics |> Seq.toList
+                let missingCatalogType =
+                    match TypeCatalog.tryGet catalog outputTypeName with
+                    | Some _ -> []
+                    | None ->
+                        [ { Code = "DFLOW004"
+                            Message = $"Type '{outputTypeName}' is not defined in the type catalog."
+                            Edge = Some edge } ]
+
+                typeMismatch @ missingCatalogType
+
+    /// <summary>Prove row-type compatibility and acyclicity on the flow graph (ADR-0079 compile-time graph check).</summary>
+    let typeCheck (graph: FlowGraph) (catalog: TypeCatalog) : FlowGraphDiagnostic list =
+        let edgeDiagnostics =
+            graph.Graph.Bindings
+            |> List.collect (checkEdge graph.Graph catalog)
+
+        let cycleDiagnostics =
+            GraphValidation.forbidCycles "DFLOW005" (fun _ -> true) graph.Graph
+            |> List.map (fun issue ->
+                { Code = issue.Code
+                  Message = issue.Message
+                  Edge = None })
+
+        edgeDiagnostics @ cycleDiagnostics

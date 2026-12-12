@@ -2,6 +2,7 @@ namespace DashSpec.Modeling.Parse.DataFlow
 
 open System
 open System.Collections.Generic
+open AIGuiders.Platform.Modeling.Graphs
 open DashSpec.Modeling.Core
 open DashSpec.Modeling.Parse
 open DashSpec.Modeling.Parse.Lexing
@@ -127,18 +128,15 @@ module DataFlowProjector =
         inputs, outputs
 
     let private hasInnerIncoming (innerGraph: FlowGraph) (nodeId: string) =
-        innerGraph.Edges
-        |> Array.exists (fun edge -> String.Equals(edge.To.NodeId, nodeId, StringComparison.OrdinalIgnoreCase))
+        not (List.isEmpty (Graph.inBindings nodeId innerGraph.Graph))
 
     let private hasInnerOutgoing (innerGraph: FlowGraph) (nodeId: string) =
-        innerGraph.Edges
-        |> Array.exists (fun edge -> String.Equals(edge.From.NodeId, nodeId, StringComparison.OrdinalIgnoreCase))
+        not (List.isEmpty (Graph.outBindings nodeId innerGraph.Graph))
 
     let private hasInnerInputWire (innerGraph: FlowGraph) (nodeId: string) (portName: string) =
-        innerGraph.Edges
-        |> Array.exists (fun edge ->
-            String.Equals(edge.To.NodeId, nodeId, StringComparison.OrdinalIgnoreCase)
-            && String.Equals(edge.To.PortName, portName, StringComparison.OrdinalIgnoreCase))
+        Graph.inBindings nodeId innerGraph.Graph
+        |> List.exists (fun binding ->
+            String.Equals(binding.Edge.To.PortName, portName, StringComparison.OrdinalIgnoreCase))
 
     /// Composite <see cref="FlowPort.Name"/> must be unique; use <c>node.port</c> when the same inner port name appears on multiple boundary nodes.
     let private assignBoundaryExternalNames (wires: DataFlowCompositePortWire[]) =

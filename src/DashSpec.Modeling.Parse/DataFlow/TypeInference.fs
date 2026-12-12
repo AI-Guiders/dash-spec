@@ -2,6 +2,7 @@ namespace DashSpec.Modeling.Parse.DataFlow
 
 open System
 open System.Collections.Generic
+open AIGuiders.Platform.Modeling.Graphs
 open DashSpec.Modeling.Core
 open DashSpec.Modeling.Core.TransformDeclarations
 
@@ -314,10 +315,18 @@ module TypeInference =
         (links: FlowLinkDef[])
         (catalog: TypeCatalog)
         : InferenceOutcome =
-        let outputTypes = Dictionary<string * string, string>()
         let synthesized = ResizeArray<RowTypeDef>()
         let diagnostics = ResizeArray<InferenceDiagnostic>()
         let takenNames = HashSet<string>(StringComparer.OrdinalIgnoreCase)
+
+        let canonicalIds =
+            Seq.append
+                (sources |> Seq.map (fun s -> s.Id.ToLowerInvariant(), s.Id))
+                (transformers |> Seq.map (fun t -> t.Id.ToLowerInvariant(), t.Id))
+            |> Map.ofSeq
+
+        let canon (id: string) =
+            Map.tryFind (id.ToLowerInvariant()) canonicalIds |> Option.defaultValue id
 
         let sourceRowType (nodeId: string) =
             sources
@@ -329,7 +338,7 @@ module TypeInference =
             |> Array.tryFind (fun t -> String.Equals(t.Id, nodeId, StringComparison.OrdinalIgnoreCase))
 
         // The resolved output type of any producer node (source or already-inferred transformer).
-        let rec producerType (nodeId: string) =
+        let producerType (outputTypes: Map<string * string, string>) (nodeId: string) =
             sourceRowType nodeId
             |> Option.orElseWith (fun () ->
                 match transformerById nodeId with
@@ -338,91 +347,95 @@ module TypeInference =
                     match transformer.Outputs with
                     | [| (name, declared) |] ->
                         if String.IsNullOrWhiteSpace declared then
-                            match outputTypes.TryGetValue ((nodeId, name)) with
-                            | true, inferred -> Some inferred
-                            | false, _ -> None
+                            Map.tryFind (transformer.Id, name) outputTypes
                         else
                             Some declared
                     | _ -> None)
 
-        let inputTypeOf (transformer: DataFlowTransformerDef) =
+        let inputTypeOf (outputTypes: Map<string * string, string>) (transformer: DataFlowTransformerDef) =
             links
             |> Array.tryFind (fun link -> String.Equals(link.ToNode, transformer.Id, StringComparison.OrdinalIgnoreCase))
-            |> Option.bind (fun link -> producerType link.FromNode)
+            |> Option.bind (fun link -> producerType outputTypes link.FromNode)
 
         let explicitOutput (transformer: DataFlowTransformerDef) =
             match transformer.Outputs with
             | [| (name, declared) |] when not (String.IsNullOrWhiteSpace declared) -> Some(name, declared)
             | _ -> None
 
-        // Topological order: keep resolving transformers whose input producer is
-        // known; a leftover cycle/unresolvable chain is left to the graph typecheck.
-        let pending = ResizeArray(transformers)
-        let mutable progress = true
+        // Topological order via Modeling.Graphs (Kahn toposort; if a branch has a cycle,
+        // resolve acyclic singleton SCCs in condensation order and leave cycles to FlowGraph.typeCheck).
+        let transformerGraph =
+            Graph.create
+                (fun (t: DataFlowTransformerDef) -> t.Id)
+                (fun (l: FlowLinkDef) -> canon l.FromNode, canon l.ToNode)
+                transformers
+                links
 
-        while progress && pending.Count > 0 do
-            progress <- false
-            let settled = ResizeArray()
+        let orderedIds =
+            match GraphTraversal.topologicalSort transformerGraph with
+            | Result.Ok ids -> ids
+            | Result.Error _ ->
+                GraphTraversal.stronglyConnectedComponents transformerGraph
+                |> List.collect (function
+                    | [ id ] -> [ id ]
+                    | _ -> [])
 
-            for transformer in pending do
-                match inputTypeOf transformer with
-                | None -> ()
-                | Some inputType ->
-                    settled.Add transformer
-                    progress <- true
-                    // fold the steps
-                    let mutable current = Some inputType
+        let finalOutputTypes =
+            (Map.empty, orderedIds)
+            ||> List.fold (fun outputTypes id ->
+                match transformerById id with
+                | None -> outputTypes
+                | Some transformer ->
+                    match inputTypeOf outputTypes transformer with
+                    | None -> outputTypes
+                    | Some inputType ->
+                        let current =
+                            (Some inputType, transformer.Steps)
+                            ||> Array.fold (fun acc step ->
+                                acc
+                                |> Option.bind (fun typeName ->
+                                    applyStep catalog synthesized takenNames diagnostics transformer.Id typeName step))
 
-                    for step in transformer.Steps do
-                        match current with
-                        | Some typeName ->
-                            current <-
-                                applyStep catalog synthesized takenNames diagnostics transformer.Id typeName step
-                        | None -> ()
+                        let inputStem = stemOf inputType
 
-                    let inputStem = stemOf inputType
+                        let inferredName =
+                            match current with
+                            | Some name -> name
+                            | None ->
+                                // inference stopped (opaque step or diagnostics) — the chain needs explicit typing
+                                if explicitOutput transformer |> Option.isNone then
+                                    diagnostics.Add(
+                                        diag "DFLOW011"
+                                            $"transformer '{transformer.Id}': inference stopped at an opaque step — declare the output port type (output stream rows: MyType).")
+                                inputStem + "OutRow"
 
-                    let inferredName =
-                        match current with
-                        | Some name -> name
-                        | None ->
-                            // inference stopped (opaque step or diagnostics) — the chain needs explicit typing
-                            if explicitOutput transformer |> Option.isNone then
+                        match explicitOutput transformer with
+                        | Some (portName, declared) ->
+                            // transform-typecheck: the declared type is a verified contract
+                            let declaredDef = TypeCatalog.tryGet catalog declared
+
+                            let inferredDef =
+                                synthesized
+                                |> Seq.tryFind (fun d -> d.Name = inferredName)
+                                |> Option.orElseWith (fun () -> TypeCatalog.tryGet catalog inferredName)
+
+                            match declaredDef, inferredDef with
+                            | Some declaredType, Some inferredType
+                                when not (TypeCatalog.rowTypesStructurallyEqual declaredType inferredType) ->
                                 diagnostics.Add(
-                                    diag "DFLOW011"
-                                        $"transformer '{transformer.Id}': inference stopped at an opaque step — declare the output port type (output stream rows: MyType).")
-                            inputStem + "OutRow"
+                                    diag "DFLOW010"
+                                        $"transformer '{transformer.Id}': declared output type '{declared}' does not match the inferred '{inferredType.Name}'.")
+                            | _ -> ()
 
-                    match explicitOutput transformer with
-                    | Some (portName, declared) ->
-                        // transform-typecheck: the declared type is a verified contract
-                        let declaredDef = TypeCatalog.tryGet catalog declared
+                            Map.add (transformer.Id, portName) declared outputTypes
+                        | None ->
+                            let portName =
+                                match transformer.Outputs with
+                                | [| (name, _) |] -> name
+                                | _ -> "rows"
 
-                        let inferredDef =
-                            synthesized
-                            |> Seq.tryFind (fun d -> d.Name = inferredName)
-                            |> Option.orElseWith (fun () -> TypeCatalog.tryGet catalog inferredName)
+                            Map.add (transformer.Id, portName) inferredName outputTypes)
 
-                        match declaredDef, inferredDef with
-                        | Some declaredType, Some inferredType
-                            when not (TypeCatalog.rowTypesStructurallyEqual declaredType inferredType) ->
-                            diagnostics.Add(
-                                diag "DFLOW010"
-                                    $"transformer '{transformer.Id}': declared output type '{declared}' does not match the inferred '{inferredType.Name}'.")
-                        | _ -> ()
-
-                        outputTypes.[(transformer.Id, portName)] <- declared
-                    | None ->
-                        let portName =
-                            match transformer.Outputs with
-                            | [| (name, _) |] -> name
-                            | _ -> "rows"
-
-                        outputTypes.[(transformer.Id, portName)] <- inferredName
-
-            for done' in settled do
-                pending.Remove done' |> ignore
-
-        { OutputTypes = outputTypes :> IReadOnlyDictionary<_, _>
+        { OutputTypes = finalOutputTypes :> IReadOnlyDictionary<_, _>
           Synthesized = List.ofSeq synthesized
           Diagnostics = List.ofSeq diagnostics }

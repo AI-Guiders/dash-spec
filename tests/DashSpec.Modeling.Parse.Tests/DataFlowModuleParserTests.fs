@@ -79,7 +79,7 @@ module DataFlowProjectorTests =
         Assert.Equal(None, module'.Links.[0].ToPort)
         Assert.Equal(Some "raw", module'.Transformers.[0].DefaultInputPort)
 
-        let edge = module'.Graph.Edges |> Array.find (fun e -> e.To.NodeId = "reporting_calendar")
+        let edge = module'.Graph.Edges |> List.find (fun e -> e.To.NodeId = "reporting_calendar")
         Assert.Equal("raw", edge.To.PortName)
 
     [<Fact>]
@@ -87,7 +87,7 @@ module DataFlowProjectorTests =
         let module' = parseWith "utilization_types.ds" "multi_in.ds"
 
         Assert.Empty(module'.Diagnostics)
-        let edge = module'.Graph.Edges |> Array.exactlyOne
+        let edge = module'.Graph.Edges |> List.exactlyOne
         Assert.Equal("primary", edge.To.PortName)
 
     [<Fact>]
@@ -104,7 +104,7 @@ module DataFlowProjectorTests =
             Assert.Equal(FlowNodeKind.Composite, node.Kind)
             Assert.Equal(Some "enrich", node.InnerFlowId)
 
-        let toEnrich = module'.Graph.Edges |> Array.find (fun e -> e.To.NodeId = "enrich")
+        let toEnrich = module'.Graph.Edges |> List.find (fun e -> e.To.NodeId = "enrich")
         Assert.Equal("in", toEnrich.To.PortName)
         Assert.Equal("in", module'.NestedFlows.[0].ExternalInputs.[0].ExternalName)
         Assert.Equal("one", module'.NestedFlows.[0].ExternalInputs.[0].InnerNodeId)
@@ -122,7 +122,7 @@ module DataFlowProjectorTests =
         let module' = parseWith "row_types.ds" "parent_qualified.ds"
 
         Assert.Empty(module'.Diagnostics)
-        let edge = module'.Graph.Edges |> Array.exactlyOne
+        let edge = module'.Graph.Edges |> List.exactlyOne
         Assert.Equal("alpha.alpha1", edge.To.PortName)
 
     [<Fact>]

@@ -2,6 +2,7 @@ namespace DashSpec.Modeling.Core
 
 open System
 open System.Collections.Generic
+open AIGuiders.Platform.Modeling.Graphs
 
 /// <summary>Unified document wiring IR (ADR-0091 / ADR-0092 / ADR-0141).</summary>
 [<RequireQualifiedAccess>]
@@ -38,40 +39,52 @@ type WiringEdge =
       Scope: string option }
 
 type WiringGraph =
-    { Nodes: IReadOnlyDictionary<string, WiringNode>
-      Edges: WiringEdge[]
+    { Graph: Graph<string, WiringNode, WiringEdge>
       RowTypes: IReadOnlyDictionary<string, RowTypeOrigin> }
+
+    member this.Nodes : IReadOnlyDictionary<string, WiringNode> =
+        this.Graph.Nodes :> IReadOnlyDictionary<_, _>
+
+    member this.Edges : WiringEdge list =
+        this.Graph.Edges
 
 module WiringGraph =
 
-    let private emptyRowTypes =
-        Dictionary<string, RowTypeOrigin>(StringComparer.OrdinalIgnoreCase) :> IReadOnlyDictionary<_, _>
+    let private emptyRowTypes : IReadOnlyDictionary<string, RowTypeOrigin> =
+        Map.empty :> IReadOnlyDictionary<_, _>
 
-    let empty =
-        { Nodes = Map.empty :> IReadOnlyDictionary<_, _>
-          Edges = Array.empty
+    let empty : WiringGraph =
+        { Graph = Graph.empty
           RowTypes = emptyRowTypes }
-
-    let private nodeKey (node: WiringNode) = node.Id
-
-    let mergeNodes (nodes: seq<WiringNode>) =
-        let map = Dictionary<string, WiringNode>(StringComparer.OrdinalIgnoreCase)
-        for node in nodes do
-            if String.IsNullOrWhiteSpace node.Id then
-                invalidArg "nodes" "Wiring node id is required."
-            map.[node.Id] <- node
-        map :> IReadOnlyDictionary<_, _>
 
     let createWithRowTypes
         (nodes: seq<WiringNode>)
         (edges: seq<WiringEdge>)
         (rowTypes: IReadOnlyDictionary<string, RowTypeOrigin>)
-        =
-        { Nodes = mergeNodes nodes
-          Edges = edges |> Seq.toArray
+        : WiringGraph =
+        let canonical, deduped =
+            ((Map.empty, Map.empty), nodes)
+            ||> Seq.fold (fun (canonMap, nodeMap) node ->
+                if String.IsNullOrWhiteSpace node.Id then
+                    invalidArg "nodes" "Wiring node id is required."
+
+                let key = node.Id.ToLowerInvariant()
+                let canonId = Map.tryFind key canonMap |> Option.defaultValue node.Id
+                let normalizedNode = if canonId = node.Id then node else { node with Id = canonId }
+                Map.add key canonId canonMap, Map.add key normalizedNode nodeMap)
+
+        let canon (id: string) =
+            Map.tryFind (id.ToLowerInvariant()) canonical |> Option.defaultValue id
+
+        { Graph =
+            Graph.create
+                (fun n -> n.Id)
+                (fun e -> canon e.From, canon e.To)
+                (Map.values deduped)
+                edges
           RowTypes = rowTypes }
 
-    let create (nodes: seq<WiringNode>) (edges: seq<WiringEdge>) =
+    let create (nodes: seq<WiringNode>) (edges: seq<WiringEdge>) : WiringGraph =
         createWithRowTypes nodes edges emptyRowTypes
 
     /// <summary>
@@ -93,26 +106,5 @@ module WiringGraph =
             match centerOpt with
             | None -> graph
             | Some center ->
-                let visited = HashSet<string>(StringComparer.OrdinalIgnoreCase)
-                visited.Add center |> ignore
-                let mutable frontier = [ center ]
-
-                for _ in 1 .. (max 1 maxHops) do
-                    let next = ResizeArray<string>()
-                    for cur in frontier do
-                        for edge in graph.Edges do
-                            if String.Equals(edge.From, cur, StringComparison.OrdinalIgnoreCase) && visited.Add edge.To then
-                                next.Add edge.To
-                            if String.Equals(edge.To, cur, StringComparison.OrdinalIgnoreCase) && visited.Add edge.From then
-                                next.Add edge.From
-                    frontier <- List.ofSeq next
-
-                let nodes =
-                    graph.Nodes.Values
-                    |> Seq.filter (fun n -> visited.Contains n.Id)
-
-                let edges =
-                    graph.Edges
-                    |> Array.filter (fun e -> visited.Contains e.From && visited.Contains e.To)
-
-                createWithRowTypes nodes edges graph.RowTypes
+                { Graph = GraphTraversal.sliceNeighborhood (max 1 maxHops) [ center ] graph.Graph
+                  RowTypes = graph.RowTypes }
