@@ -63,7 +63,7 @@ public static class SlotPlaneDump
             var variants = slot.Placement;
             var innerTag = slot.Inner?.Value is { } inner ? $" -> [{inner.Rows}x{inner.Columns}]({inner.Slots.Count})" : "";
             builder.AppendLine(
-                $"{pad}{slot.Node.Kind} '{slot.Node.Id}' @ (row {variants.Wide.Row}, col {variants.Wide.Col}, span {variants.Wide.Span}" +
+                $"{pad}{slot.Node.Kind} '{WiringNodeIdModule.value(slot.Node.Id)}' @ (row {variants.Wide.Row}, col {variants.Wide.Col}, span {variants.Wide.Span}" +
                 $" | mid span {variants.Mid.Span} | narrow span {variants.Narrow.Span}) " +
                 $"scope {slot.Scope} {ProvenanceLabel(slot.Provenance)}{innerTag}");
             if (slot.Inner?.Value is { } childContainer && childContainer.Slots.Count > 0)

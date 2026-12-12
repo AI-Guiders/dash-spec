@@ -125,7 +125,7 @@ public sealed class SlotPlaneBuilderTests
             route.TabId is null && route.PageId is null);
         var board = plane.Boards[implicitRoute];
         var slot = Assert.Single(board);
-        Assert.Equal("peak_gauge_probe", slot.Node.Id);
+        Assert.Equal("peak_gauge_probe", WiringNodeIdModule.value(slot.Node.Id));
         Assert.Equal(WiringNodeKind.Card, slot.Node.Kind);
         Assert.Equal(PlacementProvenance.RecordedDefault, slot.Provenance);
     }
@@ -201,8 +201,8 @@ public sealed class SlotPlaneBuilderTests
 
         var chromeSlots = plane.CardFilterChrome["peak"];
         Assert.Equal(3, chromeSlots.Count);
-        Assert.Equal(["usage_date", "apply", "app_name"], chromeSlots.Select(s => s.Node.Id).ToArray());
-        var applySlot = chromeSlots.Single(s => s.Node.Id == "apply");
+        Assert.Equal(["usage_date", "apply", "app_name"], chromeSlots.Select(s => WiringNodeIdModule.value(s.Node.Id)).ToArray());
+        var applySlot = chromeSlots.Single(s => WiringNodeIdModule.value(s.Node.Id) == "apply");
         Assert.Equal(WiringNodeKind.Chrome, applySlot.Node.Kind);
         Assert.Equal(PlacementProvenance.RecordedDefault, applySlot.Provenance);
     }
@@ -362,9 +362,9 @@ public sealed class SlotPlaneBuilderTests
         var interior = plane.CardInteriors["peak"];
         Assert.Equal(3, interior.Count);
 
-        var usageSlot = interior.Single(s => s.Node.Id == "usage_date");
-        var appSlot = interior.Single(s => s.Node.Id == "app_name");
-        var diagSlot = interior.Single(s => s.Node.Id == "__diagram__");
+        var usageSlot = interior.Single(s => WiringNodeIdModule.value(s.Node.Id) == "usage_date");
+        var appSlot = interior.Single(s => WiringNodeIdModule.value(s.Node.Id) == "app_name");
+        var diagSlot = interior.Single(s => WiringNodeIdModule.value(s.Node.Id) == "__diagram__");
 
         // Wide: usage_date and app_name share row 1 (span 6 each), diagram is on row 2 (span 12).
         Assert.Equal(new PlacementDefinition(1, 1, 6), usageSlot.Placement.Wide);

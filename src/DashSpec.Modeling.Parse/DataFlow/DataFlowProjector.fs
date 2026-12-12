@@ -92,22 +92,23 @@ module DataFlowProjector =
                         )
                     )
 
-    let private tryOutputType (nodes: IReadOnlyDictionary<string, FlowNode>) (ref: FlowNodePortRef) =
-        match nodes.TryGetValue ref.NodeId with
-        | false, _ -> None
-        | true, node ->
+    let private tryOutputType (nodes: Map<FlowNodeId, FlowNode>) (ref: FlowNodePortRef) =
+        match Map.tryFind ref.NodeId nodes with
+        | None -> None
+        | Some node ->
             node.Outputs
-            |> Array.tryFind (fun port -> String.Equals(port.Name, ref.PortName, StringComparison.OrdinalIgnoreCase))
+            |> Array.tryFind (fun port -> port.Name = ref.PortName)
             |> Option.map (fun port -> port.Type)
 
     let private portTypeOnInnerNode (innerGraph: FlowGraph) (nodeId: string) (portName: string) (inputs: bool) =
-        match innerGraph.Nodes.TryGetValue nodeId with
-        | false, _ ->
+        match Map.tryFind (FlowNodeId.create nodeId) innerGraph.Graph.Nodes with
+        | None ->
             raise (DashSpecParseException($"nested flow ports: unknown inner node '{nodeId}'."))
-        | true, node ->
+        | Some node ->
             let ports = if inputs then node.Inputs else node.Outputs
+            let targetPort = PortName.create portName
 
-            match ports |> Array.tryFind (fun p -> String.Equals(p.Name, portName, StringComparison.OrdinalIgnoreCase)) with
+            match ports |> Array.tryFind (fun p -> p.Name = targetPort) with
             | None ->
                 raise (DashSpecParseException($"nested flow ports: node '{nodeId}' has no port '{portName}'."))
             | Some port -> port.Type
@@ -116,27 +117,26 @@ module DataFlowProjector =
         let inputs =
             nested.ExternalInputs
             |> Array.map (fun wire ->
-                { Name = wire.ExternalName
+                { Name = PortName.create wire.ExternalName
                   Type = portTypeOnInnerNode nested.InnerGraph wire.InnerNodeId wire.InnerPortName true })
 
         let outputs =
             nested.ExternalOutputs
             |> Array.map (fun wire ->
-                { Name = wire.ExternalName
+                { Name = PortName.create wire.ExternalName
                   Type = portTypeOnInnerNode nested.InnerGraph wire.InnerNodeId wire.InnerPortName false })
 
         inputs, outputs
 
-    let private hasInnerIncoming (innerGraph: FlowGraph) (nodeId: string) =
+    let private hasInnerIncoming (innerGraph: FlowGraph) (nodeId: FlowNodeId) =
         not (List.isEmpty (Graph.inBindings nodeId innerGraph.Graph))
 
-    let private hasInnerOutgoing (innerGraph: FlowGraph) (nodeId: string) =
+    let private hasInnerOutgoing (innerGraph: FlowGraph) (nodeId: FlowNodeId) =
         not (List.isEmpty (Graph.outBindings nodeId innerGraph.Graph))
 
-    let private hasInnerInputWire (innerGraph: FlowGraph) (nodeId: string) (portName: string) =
+    let private hasInnerInputWire (innerGraph: FlowGraph) (nodeId: FlowNodeId) (portName: PortName) =
         Graph.inBindings nodeId innerGraph.Graph
-        |> List.exists (fun binding ->
-            String.Equals(binding.Edge.To.PortName, portName, StringComparison.OrdinalIgnoreCase))
+        |> List.exists (fun binding -> binding.Edge.To.PortName = portName)
 
     /// Composite <see cref="FlowPort.Name"/> must be unique; use <c>node.port</c> when the same inner port name appears on multiple boundary nodes.
     let private assignBoundaryExternalNames (wires: DataFlowCompositePortWire[]) =
@@ -231,40 +231,43 @@ module DataFlowProjector =
         let inputWires = ResizeArray<DataFlowCompositePortWire>()
 
         for transformer in transformers do
-            if not (hasInnerIncoming innerGraph transformer.Id) then
-                match innerGraph.Nodes.TryGetValue transformer.Id with
-                | false, _ -> ()
-                | true, node ->
+            let tid = FlowNodeId.create transformer.Id
+            if not (hasInnerIncoming innerGraph tid) then
+                match Map.tryFind tid innerGraph.Graph.Nodes with
+                | None -> ()
+                | Some node ->
                     for inputPort in node.Inputs do
-                        if not (hasInnerInputWire innerGraph transformer.Id inputPort.Name) then
+                        if not (hasInnerInputWire innerGraph tid inputPort.Name) then
                             inputWires.Add
                                 { ExternalName = ""
                                   InnerNodeId = transformer.Id
-                                  InnerPortName = inputPort.Name }
+                                  InnerPortName = PortName.value inputPort.Name }
 
         let outputWires = ResizeArray<DataFlowCompositePortWire>()
 
         for source in sources do
-            if not (hasInnerOutgoing innerGraph source.Id) then
-                match innerGraph.Nodes.TryGetValue source.Id with
-                | false, _ -> ()
-                | true, node ->
+            let sid = FlowNodeId.create source.Id
+            if not (hasInnerOutgoing innerGraph sid) then
+                match Map.tryFind sid innerGraph.Graph.Nodes with
+                | None -> ()
+                | Some node ->
                     for outputPort in node.Outputs do
                         outputWires.Add
                             { ExternalName = ""
                               InnerNodeId = source.Id
-                              InnerPortName = outputPort.Name }
+                              InnerPortName = PortName.value outputPort.Name }
 
         for transformer in transformers do
-            if not (hasInnerOutgoing innerGraph transformer.Id) then
-                match innerGraph.Nodes.TryGetValue transformer.Id with
-                | false, _ -> ()
-                | true, node ->
+            let tid = FlowNodeId.create transformer.Id
+            if not (hasInnerOutgoing innerGraph tid) then
+                match Map.tryFind tid innerGraph.Graph.Nodes with
+                | None -> ()
+                | Some node ->
                     for outputPort in node.Outputs do
                         outputWires.Add
                             { ExternalName = ""
                               InnerNodeId = transformer.Id
-                              InnerPortName = outputPort.Name }
+                              InnerPortName = PortName.value outputPort.Name }
 
         let externalInputs = inputWires.ToArray()
         let externalOutputs = outputWires.ToArray()
@@ -293,21 +296,21 @@ module DataFlowProjector =
 
         for source in sources do
             nodeList.Add
-                { Id = source.Id
+                { Id = FlowNodeId.create source.Id
                   Kind = FlowNodeKind.Source
                   Inputs = Array.empty
                   Outputs =
-                    [| { Name = source.OutputPort
+                    [| { Name = PortName.create source.OutputPort
                          Type = DashPortType.Stream source.OutputRowType } |]
                   InnerFlowId = None }
 
         for transformer in transformers do
             let outputPorts =
                 transformer.Outputs
-                |> Array.map (fun (name, rowType) -> { Name = name; Type = DashPortType.Stream rowType })
+                |> Array.map (fun (name, rowType) -> { Name = PortName.create name; Type = DashPortType.Stream rowType })
 
             nodeList.Add
-                { Id = transformer.Id
+                { Id = FlowNodeId.create transformer.Id
                   Kind = FlowNodeKind.Transformer
                   Inputs =
                     transformer.Inputs
@@ -317,7 +320,7 @@ module DataFlowProjector =
                             | Some value -> value
                             | None -> DashPortType.Stream ""
 
-                        { Name = input.Name; Type = portType })
+                        { Name = PortName.create input.Name; Type = portType })
                   Outputs = outputPorts
                   InnerFlowId = None }
 
@@ -325,7 +328,7 @@ module DataFlowProjector =
             let inputs, outputs = compositePortsFromWires nested
 
             nodeList.Add
-                { Id = nested.Id
+                { Id = FlowNodeId.create nested.Id
                   Kind = FlowNodeKind.Composite
                   Inputs = inputs
                   Outputs = outputs
@@ -347,8 +350,8 @@ module DataFlowProjector =
                 let toPortName = resolveConsumerPort transformer link.ToPort
 
                 edges.Add
-                    { From = FlowNodePortRef.producer link.FromNode fromPortName
-                      To = { NodeId = transformer.Id; PortName = toPortName } }
+                    { From = FlowNodePortRef.producer (FlowNodeId.create link.FromNode) (PortName.create fromPortName)
+                      To = { NodeId = FlowNodeId.create transformer.Id; PortName = PortName.create toPortName } }
             | None ->
                 match tryFindComposite link.ToNode with
                 | None ->
@@ -360,16 +363,13 @@ module DataFlowProjector =
                     let toPortName = resolveCompositeConsumerPort nested link.ToPort
 
                     edges.Add
-                        { From = FlowNodePortRef.producer link.FromNode fromPortName
-                          To = { NodeId = nested.Id; PortName = toPortName } }
+                        { From = FlowNodePortRef.producer (FlowNodeId.create link.FromNode) (PortName.create fromPortName)
+                          To = { NodeId = FlowNodeId.create nested.Id; PortName = PortName.create toPortName } }
 
         let nodeMap =
-            let map = Dictionary<string, FlowNode>(StringComparer.OrdinalIgnoreCase)
-
-            for node in nodeList do
-                map.[node.Id] <- node
-
-            map :> IReadOnlyDictionary<_, _>
+            nodeList
+            |> Seq.map (fun node -> node.Id, node)
+            |> Map.ofSeq
 
         let patchedNodes =
             nodeList
@@ -383,8 +383,7 @@ module DataFlowProjector =
                             let edge =
                                 edges
                                 |> Seq.tryFind (fun edge ->
-                                    String.Equals(edge.To.NodeId, node.Id, StringComparison.OrdinalIgnoreCase)
-                                    && String.Equals(edge.To.PortName, inputPort.Name, StringComparison.OrdinalIgnoreCase))
+                                    edge.To.NodeId = node.Id && edge.To.PortName = inputPort.Name)
 
                             match edge with
                             | None -> inputPort

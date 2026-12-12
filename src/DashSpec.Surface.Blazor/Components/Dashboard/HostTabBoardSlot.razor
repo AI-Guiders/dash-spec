@@ -12,7 +12,7 @@
 }
 else if (Slot.Node.Kind == WiringNodeKind.Card)
 {
-    if (Page.FindVisibleCard(Slot.Node.Id) is { } card)
+    if (Page.FindVisibleCard(WiringNodeIdModule.value(Slot.Node.Id)) is { } card)
     {
         <PlacementSlot Placement="Slot.Placement">
             <DashboardCardSlot Card="card"
@@ -29,7 +29,7 @@ else if (Slot.Node.Kind == WiringNodeKind.Nest && Slot.Inner?.Value is { } nestC
        by recursively invoking HostTabBoardSlot on each child slot. *@
     <PlacementSlot Placement="Slot.Placement"
                    CssClass="card-nest">
-        <div class="card-nest-cards" data-testid="@($"nest-{Slot.Node.Id}")" style="@PlacementGridCss.HostGridVariables(new LayoutDefinition(nestContainer.Columns))">
+        <div class="card-nest-cards" data-testid="@($"nest-{WiringNodeIdModule.value(Slot.Node.Id)}")" style="@PlacementGridCss.HostGridVariables(new LayoutDefinition(nestContainer.Columns))">
             @foreach (var innerSlot in nestContainer.Slots)
             {
                 <HostTabBoardSlot Slot="innerSlot"
@@ -42,7 +42,7 @@ else if (Slot.Node.Kind == WiringNodeKind.Nest && Slot.Inner?.Value is { } nestC
 }
 else if (Slot.Node.Kind == WiringNodeKind.Group && Slot.Inner?.Value is { } groupContainer)
 {
-    <section class="card-group" data-testid="@($"group-{Slot.Node.Id}")" style="@PlacementGridCss.GroupOuterStyle(Slot.Placement.Wide.Row)">
+    <section class="card-group" data-testid="@($"group-{WiringNodeIdModule.value(Slot.Node.Id)}")" style="@PlacementGridCss.GroupOuterStyle(Slot.Placement.Wide.Row)">
         @if (groupContainer.Title?.Value is { } groupTitle && !string.IsNullOrWhiteSpace(groupTitle))
         {
             <h3 class="card-group-title">@Page.ResolveDisplayTitle(groupTitle)</h3>

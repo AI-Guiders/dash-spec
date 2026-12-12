@@ -26,23 +26,23 @@ type WiringEdgeKind =
     | TypeBind
 
 type WiringNode =
-    { Id: string
+    { Id: WiringNodeId
       Kind: WiringNodeKind
       Scope: string option }
 
 type WiringEdge =
-    { From: string
-      FromPort: string option
-      To: string
-      ToPort: string option
+    { From: WiringNodeId
+      FromPort: PortName option
+      To: WiringNodeId
+      ToPort: PortName option
       Kind: WiringEdgeKind
       Scope: string option }
 
 type WiringGraph =
-    { Graph: Graph<string, WiringNode, WiringEdge>
+    { Graph: Graph<WiringNodeId, WiringNode, WiringEdge>
       RowTypes: IReadOnlyDictionary<string, RowTypeOrigin> }
 
-    member this.Nodes : IReadOnlyDictionary<string, WiringNode> =
+    member this.Nodes : IReadOnlyDictionary<WiringNodeId, WiringNode> =
         this.Graph.Nodes :> IReadOnlyDictionary<_, _>
 
     member this.Edges : WiringEdge list =
@@ -62,25 +62,11 @@ module WiringGraph =
         (edges: seq<WiringEdge>)
         (rowTypes: IReadOnlyDictionary<string, RowTypeOrigin>)
         : WiringGraph =
-        let canonical, deduped =
-            ((Map.empty, Map.empty), nodes)
-            ||> Seq.fold (fun (canonMap, nodeMap) node ->
-                if String.IsNullOrWhiteSpace node.Id then
-                    invalidArg "nodes" "Wiring node id is required."
-
-                let key = node.Id.ToLowerInvariant()
-                let canonId = Map.tryFind key canonMap |> Option.defaultValue node.Id
-                let normalizedNode = if canonId = node.Id then node else { node with Id = canonId }
-                Map.add key canonId canonMap, Map.add key normalizedNode nodeMap)
-
-        let canon (id: string) =
-            Map.tryFind (id.ToLowerInvariant()) canonical |> Option.defaultValue id
-
         { Graph =
             Graph.create
                 (fun n -> n.Id)
-                (fun e -> canon e.From, canon e.To)
-                (Map.values deduped)
+                (fun e -> e.From, e.To)
+                nodes
                 edges
           RowTypes = rowTypes }
 
@@ -96,12 +82,15 @@ module WiringGraph =
             graph
         else
             let needle = focusId.Trim()
+            let exact = WiringNodeId.create needle
+
             let centerOpt =
-                graph.Nodes.Keys
-                |> Seq.tryFind (fun k -> String.Equals(k, needle, StringComparison.OrdinalIgnoreCase))
-                |> Option.orElseWith (fun () ->
+                if Map.containsKey exact graph.Graph.Nodes then
+                    Some exact
+                else
                     graph.Nodes.Keys
-                    |> Seq.tryFind (fun k -> k.Contains(needle, StringComparison.OrdinalIgnoreCase)))
+                    |> Seq.tryFind (fun k ->
+                        (WiringNodeId.value k).Contains(needle, StringComparison.OrdinalIgnoreCase))
 
             match centerOpt with
             | None -> graph

@@ -14,11 +14,19 @@ module DocumentWiringGraphBuilder =
     let private chromeDashboard = "chrome.dashboard"
     let private chromeCard (cardId: string) = $"chrome.card.{cardId}"
 
-    let private addNode (nodes: Dictionary<string, WiringNode>) (id: string) (kind: WiringNodeKind) (scope: string option) =
-        if not (nodes.ContainsKey id) then
-            nodes.[id] <- { Id = id; Kind = kind; Scope = scope }
+    let private addNode (nodes: Dictionary<WiringNodeId, WiringNode>) (id: string) (kind: WiringNodeKind) (scope: string option) =
+        let key = WiringNodeId.create id
+        if not (nodes.ContainsKey key) then
+            nodes.[key] <- { Id = key; Kind = kind; Scope = scope }
 
-    let private addEdge (edges: ResizeArray<WiringEdge>) (edge: WiringEdge) = edges.Add edge
+    let private addEdge (edges: ResizeArray<WiringEdge>) (fromId: string) (fromPort: string option) (toId: string) (toPort: string option) (kind: WiringEdgeKind) (scope: string option) =
+        edges.Add
+            { From = WiringNodeId.create fromId
+              FromPort = fromPort |> Option.filter (fun p -> not (String.IsNullOrWhiteSpace p)) |> Option.map PortName.create
+              To = WiringNodeId.create toId
+              ToPort = toPort |> Option.filter (fun p -> not (String.IsNullOrWhiteSpace p)) |> Option.map PortName.create
+              Kind = kind
+              Scope = scope }
 
     let private classifyScopeLink (link: FlowLinkDef) =
         let toLower = link.ToNode.ToLowerInvariant()
@@ -33,9 +41,8 @@ module DocumentWiringGraphBuilder =
             WiringEdgeKind.Route
 
     let private lowerDashboardToolbar
-        (nodes: Dictionary<string, WiringNode>)
+        (nodes: Dictionary<WiringNodeId, WiringNode>)
         (edges: ResizeArray<WiringEdge>)
-        (filters: IReadOnlyList<FilterDefinition>)
         (dashboardFilters: IReadOnlyList<string>)
         =
         let scope = Some "report"
@@ -43,18 +50,10 @@ module DocumentWiringGraphBuilder =
 
         for filterName in dashboardFilters do
             addNode nodes filterName WiringNodeKind.Filter scope
-
-            addEdge
-                edges
-                { From = filterName
-                  FromPort = None
-                  To = chromeDashboard
-                  ToPort = Some "toolbar"
-                  Kind = WiringEdgeKind.Route
-                  Scope = scope }
+            addEdge edges filterName None chromeDashboard (Some "toolbar") WiringEdgeKind.Route scope
 
     let private lowerPageToolbar
-        (nodes: Dictionary<string, WiringNode>)
+        (nodes: Dictionary<WiringNodeId, WiringNode>)
         (edges: ResizeArray<WiringEdge>)
         (filters: IReadOnlyList<FilterDefinition>)
         (page: ReportPageDefinition)
@@ -72,35 +71,19 @@ module DocumentWiringGraphBuilder =
                     let boardRef, _ = LayoutBoardCellParser.parseCell token $"Page '{page.Id}' toolbar" 1
                     let filterName = FilterLayoutRefResolver.resolve boardRef filters $"Page '{page.Id}' toolbar"
                     addNode nodes filterName WiringNodeKind.Filter scope
+                    addEdge edges filterName None chromeId (Some "toolbar") WiringEdgeKind.Route scope
 
-                    addEdge
-                        edges
-                        { From = filterName
-                          FromPort = None
-                          To = chromeId
-                          ToPort = Some "toolbar"
-                          Kind = WiringEdgeKind.Route
-                          Scope = scope }
-
-    let private lowerPageDerive (nodes: Dictionary<string, WiringNode>) (edges: ResizeArray<WiringEdge>) (page: ReportPageDefinition) =
+    let private lowerPageDerive (nodes: Dictionary<WiringNodeId, WiringNode>) (edges: ResizeArray<WiringEdge>) (page: ReportPageDefinition) =
         match page.UsageDateDerive with
         | None -> ()
         | Some derive ->
             let scope = Some $"page:{page.Id}"
             addNode nodes derive.SourceFilter WiringNodeKind.Filter scope
             addNode nodes derive.TargetFilter WiringNodeKind.Filter scope
-
-            addEdge
-                edges
-                { From = derive.SourceFilter
-                  FromPort = None
-                  To = derive.TargetFilter
-                  ToPort = derive.GrainFilterName
-                  Kind = WiringEdgeKind.Route
-                  Scope = scope }
+            addEdge edges derive.SourceFilter None derive.TargetFilter derive.GrainFilterName WiringEdgeKind.Route scope
 
     let private lowerCardFilterPanel
-        (nodes: Dictionary<string, WiringNode>)
+        (nodes: Dictionary<WiringNodeId, WiringNode>)
         (edges: ResizeArray<WiringEdge>)
         (card: CardDefinition)
         =
@@ -117,18 +100,10 @@ module DocumentWiringGraphBuilder =
 
             for filterName in card.LocalFilters do
                 addNode nodes filterName WiringNodeKind.Filter scope
-
-                addEdge
-                    edges
-                    { From = filterName
-                      FromPort = None
-                      To = chromeId
-                      ToPort = Some "toolbar"
-                      Kind = WiringEdgeKind.Route
-                      Scope = scope }
+                addEdge edges filterName None chromeId (Some "toolbar") WiringEdgeKind.Route scope
 
     let private lowerCardHost
-        (nodes: Dictionary<string, WiringNode>)
+        (nodes: Dictionary<WiringNodeId, WiringNode>)
         (edges: ResizeArray<WiringEdge>)
         (card: CardDefinition)
         =
@@ -141,19 +116,11 @@ module DocumentWiringGraphBuilder =
 
             for filterName in hosted do
                 addNode nodes filterName WiringNodeKind.Filter scope
-
-                addEdge
-                    edges
-                    { From = hostId
-                      FromPort = Some filterName
-                      To = chromeCard card.Id
-                      ToPort = Some "host"
-                      Kind = WiringEdgeKind.Route
-                      Scope = scope }
+                addEdge edges hostId (Some filterName) (chromeCard card.Id) (Some "host") WiringEdgeKind.Route scope
         | _ -> ()
 
     let private lowerCardInterior
-        (nodes: Dictionary<string, WiringNode>)
+        (nodes: Dictionary<WiringNodeId, WiringNode>)
         (edges: ResizeArray<WiringEdge>)
         (card: CardDefinition)
         (filters: IReadOnlyList<FilterDefinition>)
@@ -175,18 +142,10 @@ module DocumentWiringGraphBuilder =
                     addNode nodes link.FromNode WiringNodeKind.ModuleNode scope
 
                 addNode nodes link.ToNode WiringNodeKind.Slot scope
-
-                addEdge
-                    edges
-                    { From = link.FromNode
-                      FromPort = link.FromPort
-                      To = link.ToNode
-                      ToPort = link.ToPort
-                      Kind = kind
-                      Scope = scope }
+                addEdge edges link.FromNode link.FromPort link.ToNode link.ToPort kind scope
 
     let private lowerCardClicks
-        (nodes: Dictionary<string, WiringNode>)
+        (nodes: Dictionary<WiringNodeId, WiringNode>)
         (edges: ResizeArray<WiringEdge>)
         (card: CardDefinition)
         =
@@ -215,52 +174,20 @@ module DocumentWiringGraphBuilder =
                     match effect with
                     | SetFilterFromField(filterName, field) ->
                         addNode nodes filterName WiringNodeKind.Filter scope
-
-                        addEdge
-                            edges
-                            { From = slotNode
-                              FromPort = Some $"click.{field}"
-                              To = filterName
-                              ToPort = Some "value"
-                              Kind = WiringEdgeKind.Event
-                              Scope = scope }
+                        addEdge edges slotNode (Some $"click.{field}") filterName (Some "value") WiringEdgeKind.Event scope
                     | FocusPhase phaseId ->
                         let pageKey = card.PageId |> Option.defaultValue "report"
                         let phaseNode = $"phase.{pageKey}.{phaseId}"
                         addNode nodes phaseNode WiringNodeKind.Phase scope
-
-                        addEdge
-                            edges
-                            { From = slotNode
-                              FromPort = Some "click"
-                              To = phaseNode
-                              ToPort = None
-                              Kind = WiringEdgeKind.Event
-                              Scope = scope }
+                        addEdge edges slotNode (Some "click") phaseNode None WiringEdgeKind.Event scope
                     | GotoPage pageId ->
                         let pageNode = $"page.{pageId}"
                         addNode nodes pageNode WiringNodeKind.Page scope
-
-                        addEdge
-                            edges
-                            { From = slotNode
-                              FromPort = Some "click"
-                              To = pageNode
-                              ToPort = None
-                              Kind = WiringEdgeKind.Event
-                              Scope = scope }
+                        addEdge edges slotNode (Some "click") pageNode None WiringEdgeKind.Event scope
                     | DrillTableFromCell(bindings, _) ->
                         for filterName, field in bindings do
                             addNode nodes filterName WiringNodeKind.Filter scope
-
-                            addEdge
-                                edges
-                                { From = slotNode
-                                  FromPort = Some $"click.{field}"
-                                  To = filterName
-                                  ToPort = Some "value"
-                                  Kind = WiringEdgeKind.Event
-                                  Scope = scope }
+                            addEdge edges slotNode (Some $"click.{field}") filterName (Some "value") WiringEdgeKind.Event scope
                     | _ -> ()
 
     let private scopeRoutingLinks (sections: FlowGraphSections) =
@@ -286,7 +213,7 @@ module DocumentWiringGraphBuilder =
         | None -> None
 
     let private addScopePlacementFlowLinks
-        (nodes: Dictionary<string, WiringNode>)
+        (nodes: Dictionary<WiringNodeId, WiringNode>)
         (edges: ResizeArray<WiringEdge>)
         (links: IReadOnlyList<FlowLinkDef>)
         (scope: string option)
@@ -297,18 +224,10 @@ module DocumentWiringGraphBuilder =
             | Some chromeNode ->
                 addNode nodes link.FromNode WiringNodeKind.Filter scope
                 addNode nodes chromeNode WiringNodeKind.Chrome scope
-
-                addEdge
-                    edges
-                    { From = link.FromNode
-                      FromPort = link.FromPort
-                      To = chromeNode
-                      ToPort = Some "toolbar"
-                      Kind = WiringEdgeKind.Route
-                      Scope = scope }
+                addEdge edges link.FromNode link.FromPort chromeNode (Some "toolbar") WiringEdgeKind.Route scope
 
     let private addScopeDataFlowLinks
-        (nodes: Dictionary<string, WiringNode>)
+        (nodes: Dictionary<WiringNodeId, WiringNode>)
         (edges: ResizeArray<WiringEdge>)
         (filters: IReadOnlyList<FilterDefinition>)
         (links: IReadOnlyList<FlowLinkDef>)
@@ -331,30 +250,15 @@ module DocumentWiringGraphBuilder =
                         addNode nodes link.FromNode WiringNodeKind.ModuleNode scope
                         WiringEdgeKind.Flow
 
-                addEdge
-                    edges
-                    { From = link.FromNode
-                      FromPort = link.FromPort
-                      To = slotNode
-                      ToPort = link.ToPort
-                      Kind = kind
-                      Scope = scope }
+                addEdge edges link.FromNode link.FromPort slotNode link.ToPort kind scope
 
     let private addScopeFlowLinks (edges: ResizeArray<WiringEdge>) (links: IReadOnlyList<FlowLinkDef>) (scope: string option) =
         for link in links do
             let kind = classifyScopeLink link
-
-            addEdge
-                edges
-                { From = link.FromNode
-                  FromPort = link.FromPort
-                  To = link.ToNode
-                  ToPort = link.ToPort
-                  Kind = kind
-                  Scope = scope }
+            addEdge edges link.FromNode link.FromPort link.ToNode link.ToPort kind scope
 
     let private lowerModuleDataFlow
-        (nodes: Dictionary<string, WiringNode>)
+        (nodes: Dictionary<WiringNodeId, WiringNode>)
         (edges: ResizeArray<WiringEdge>)
         (dashflow: DataFlowModule option)
         =
@@ -366,18 +270,10 @@ module DocumentWiringGraphBuilder =
             for link in flow.Links do
                 addNode nodes link.FromNode WiringNodeKind.ModuleNode scope
                 addNode nodes link.ToNode WiringNodeKind.ModuleNode scope
-
-                addEdge
-                    edges
-                    { From = link.FromNode
-                      FromPort = link.FromPort
-                      To = link.ToNode
-                      ToPort = link.ToPort
-                      Kind = WiringEdgeKind.Flow
-                      Scope = scope }
+                addEdge edges link.FromNode link.FromPort link.ToNode link.ToPort WiringEdgeKind.Flow scope
 
     let build (document: DashboardDocument) : WiringGraph =
-        let nodes = Dictionary<string, WiringNode>(StringComparer.OrdinalIgnoreCase)
+        let nodes = Dictionary<WiringNodeId, WiringNode>()
         let edges = ResizeArray<WiringEdge>()
 
         for filter in document.Filters do
@@ -412,7 +308,7 @@ module DocumentWiringGraphBuilder =
                 | Some board -> lowerLayoutStructuralNodes board (Some $"page:{page.Id}")
                 | None -> ()
 
-        lowerDashboardToolbar nodes edges document.Filters document.DashboardFilters
+        lowerDashboardToolbar nodes edges document.DashboardFilters
         lowerModuleDataFlow nodes edges document.DataFlow
 
         for card in document.Cards do
@@ -465,36 +361,15 @@ module DocumentWiringGraphBuilder =
             for src in flow.Sources do
                 if not (String.IsNullOrWhiteSpace src.OutputRowType) && rowTypes.ContainsKey src.OutputRowType then
                     addNode nodes src.Id WiringNodeKind.ModuleNode scope
-                    addEdge
-                        edges
-                        { From = $"type.{src.OutputRowType}"
-                          FromPort = Some "schema"
-                          To = src.Id
-                          ToPort = Some src.OutputPort
-                          Kind = WiringEdgeKind.TypeBind
-                          Scope = scope }
+                    addEdge edges $"type.{src.OutputRowType}" (Some "schema") src.Id (Some src.OutputPort) WiringEdgeKind.TypeBind scope
             for tr in flow.Transformers do
                 for (portName, rowTypeName) in tr.Outputs do
                     if not (String.IsNullOrWhiteSpace rowTypeName) && rowTypes.ContainsKey rowTypeName then
                         addNode nodes tr.Id WiringNodeKind.ModuleNode scope
-                        addEdge
-                            edges
-                            { From = $"type.{rowTypeName}"
-                              FromPort = Some "schema"
-                              To = tr.Id
-                              ToPort = Some portName
-                              Kind = WiringEdgeKind.TypeBind
-                              Scope = scope }
+                        addEdge edges $"type.{rowTypeName}" (Some "schema") tr.Id (Some portName) WiringEdgeKind.TypeBind scope
 
         for card in document.Cards do
             if not (String.IsNullOrWhiteSpace card.DataSource.RowsType) && rowTypes.ContainsKey card.DataSource.RowsType then
-                addEdge
-                    edges
-                    { From = $"type.{card.DataSource.RowsType}"
-                      FromPort = Some "schema"
-                      To = card.Id
-                      ToPort = Some "rows"
-                      Kind = WiringEdgeKind.TypeBind
-                      Scope = Some $"card:{card.Id}" }
+                addEdge edges $"type.{card.DataSource.RowsType}" (Some "schema") card.Id (Some "rows") WiringEdgeKind.TypeBind (Some $"card:{card.Id}")
 
         WiringGraph.createWithRowTypes nodes.Values edges rowTypes

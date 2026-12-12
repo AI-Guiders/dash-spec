@@ -319,26 +319,17 @@ module TypeInference =
         let diagnostics = ResizeArray<InferenceDiagnostic>()
         let takenNames = HashSet<string>(StringComparer.OrdinalIgnoreCase)
 
-        let canonicalIds =
-            Seq.append
-                (sources |> Seq.map (fun s -> s.Id.ToLowerInvariant(), s.Id))
-                (transformers |> Seq.map (fun t -> t.Id.ToLowerInvariant(), t.Id))
-            |> Map.ofSeq
-
-        let canon (id: string) =
-            Map.tryFind (id.ToLowerInvariant()) canonicalIds |> Option.defaultValue id
-
-        let sourceRowType (nodeId: string) =
+        let sourceRowType (nodeId: FlowNodeId) =
             sources
-            |> Array.tryFind (fun s -> String.Equals(s.Id, nodeId, StringComparison.OrdinalIgnoreCase))
+            |> Array.tryFind (fun s -> FlowNodeId.create s.Id = nodeId)
             |> Option.map (fun s -> s.OutputRowType)
 
-        let transformerById (nodeId: string) =
+        let transformerById (nodeId: FlowNodeId) =
             transformers
-            |> Array.tryFind (fun t -> String.Equals(t.Id, nodeId, StringComparison.OrdinalIgnoreCase))
+            |> Array.tryFind (fun t -> FlowNodeId.create t.Id = nodeId)
 
         // The resolved output type of any producer node (source or already-inferred transformer).
-        let producerType (outputTypes: Map<string * string, string>) (nodeId: string) =
+        let producerType (outputTypes: Map<FlowNodeId * string, string>) (nodeId: FlowNodeId) =
             sourceRowType nodeId
             |> Option.orElseWith (fun () ->
                 match transformerById nodeId with
@@ -347,15 +338,16 @@ module TypeInference =
                     match transformer.Outputs with
                     | [| (name, declared) |] ->
                         if String.IsNullOrWhiteSpace declared then
-                            Map.tryFind (transformer.Id, name) outputTypes
+                            Map.tryFind (nodeId, name) outputTypes
                         else
                             Some declared
                     | _ -> None)
 
-        let inputTypeOf (outputTypes: Map<string * string, string>) (transformer: DataFlowTransformerDef) =
+        let inputTypeOf (outputTypes: Map<FlowNodeId * string, string>) (transformer: DataFlowTransformerDef) =
+            let targetId = FlowNodeId.create transformer.Id
             links
-            |> Array.tryFind (fun link -> String.Equals(link.ToNode, transformer.Id, StringComparison.OrdinalIgnoreCase))
-            |> Option.bind (fun link -> producerType outputTypes link.FromNode)
+            |> Array.tryFind (fun link -> FlowNodeId.create link.ToNode = targetId)
+            |> Option.bind (fun link -> producerType outputTypes (FlowNodeId.create link.FromNode))
 
         let explicitOutput (transformer: DataFlowTransformerDef) =
             match transformer.Outputs with
@@ -366,8 +358,8 @@ module TypeInference =
         // resolve acyclic singleton SCCs in condensation order and leave cycles to FlowGraph.typeCheck).
         let transformerGraph =
             Graph.create
-                (fun (t: DataFlowTransformerDef) -> t.Id)
-                (fun (l: FlowLinkDef) -> canon l.FromNode, canon l.ToNode)
+                (fun (t: DataFlowTransformerDef) -> FlowNodeId.create t.Id)
+                (fun (l: FlowLinkDef) -> FlowNodeId.create l.FromNode, FlowNodeId.create l.ToNode)
                 transformers
                 links
 
@@ -427,15 +419,21 @@ module TypeInference =
                                         $"transformer '{transformer.Id}': declared output type '{declared}' does not match the inferred '{inferredType.Name}'.")
                             | _ -> ()
 
-                            Map.add (transformer.Id, portName) declared outputTypes
+                            Map.add (id, portName) declared outputTypes
                         | None ->
                             let portName =
                                 match transformer.Outputs with
                                 | [| (name, _) |] -> name
                                 | _ -> "rows"
 
-                            Map.add (transformer.Id, portName) inferredName outputTypes)
+                            Map.add (id, portName) inferredName outputTypes)
 
-        { OutputTypes = finalOutputTypes :> IReadOnlyDictionary<_, _>
+        let stringKeyedOutputTypes =
+            finalOutputTypes
+            |> Map.toSeq
+            |> Seq.map (fun ((id, portName), rowType) -> (FlowNodeId.value id, portName), rowType)
+            |> Map.ofSeq
+
+        { OutputTypes = stringKeyedOutputTypes :> IReadOnlyDictionary<_, _>
           Synthesized = List.ofSeq synthesized
           Diagnostics = List.ofSeq diagnostics }

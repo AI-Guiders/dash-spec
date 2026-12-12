@@ -8,6 +8,7 @@
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
   </PropertyGroup>
   <ItemGroup>
+    <PackageReference Include="AIGuiders.Platform.Modeling.Core" Version="0.2.0" />
     <PackageReference Include="AIGuiders.Platform.Modeling.Graphs" Version="0.2.0" />
   </ItemGroup>
   <ItemGroup>
@@ -27,6 +28,7 @@
     <Compile Include="ImportKind.fs" />
     <Compile Include="SubgrammarRegistry.fs" />
     <Compile Include="FlowPlacementAnchors.fs" />
+    <Compile Include="GraphIds.fs" />
     <Compile Include="DataFlowGraph.fs" />
     <Compile Include="WiringGraph.fs" />
     <Compile Include="UtcOffsetZoneLiteral.fs" />

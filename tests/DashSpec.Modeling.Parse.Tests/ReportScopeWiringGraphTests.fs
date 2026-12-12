@@ -89,13 +89,13 @@ end section report_scope_flow
                 document.WiringGraph.Edges
                 |> List.exists (fun e ->
                     e.Kind = WiringEdgeKind.Route
-                    && e.From = "usage_date"
-                    && e.To = "chrome.dashboard")
+                    && e.From = WiringNodeId.create "usage_date"
+                    && e.To = WiringNodeId.create "chrome.dashboard")
             )
 
             Assert.True(
                 document.WiringGraph.Edges
-                |> List.exists (fun e -> e.Kind = WiringEdgeKind.Flow && e.To = "heatmap")
+                |> List.exists (fun e -> e.Kind = WiringEdgeKind.Flow && e.To = WiringNodeId.create "heatmap")
             )
         finally
             try

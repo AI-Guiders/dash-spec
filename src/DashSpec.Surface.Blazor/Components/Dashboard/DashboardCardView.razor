@@ -154,7 +154,7 @@
                 </header>
                 <div class="card-fullscreen-body">
                     @if (_fullscreenSlotId is { } slotId &&
-                        InteriorSlots.FirstOrDefault(slot => slot.Node.Id == slotId) is { } fsSlot)
+                        InteriorSlots.FirstOrDefault(slot => DashSpec.Modeling.Core.WiringNodeIdModule.value(slot.Node.Id) == slotId) is { } fsSlot)
                     {
                         <CardInteriorSlotContent Slot="fsSlot" DetailView="true" />
                     }
@@ -376,7 +376,7 @@
     private IReadOnlyList<string> InteriorPlacedFilters =>
         InteriorSlots
             .Where(s => s.Node.Kind == DashSpec.Modeling.Core.WiringNodeKind.Filter)
-            .Select(s => s.Node.Id)
+            .Select(s => DashSpec.Modeling.Core.WiringNodeIdModule.value(s.Node.Id))
             .ToList();
 
     private bool HasHeadChromeLocalFilters =>
@@ -718,7 +718,7 @@
         }
 
         if (Card.InteriorSlotRenders is not null &&
-            Card.InteriorSlotRenders.TryGetValue(slot.Node.Id, out var slotRender))
+            Card.InteriorSlotRenders.TryGetValue(DashSpec.Modeling.Core.WiringNodeIdModule.value(slot.Node.Id), out var slotRender))
         {
             return slotRender.ChartPresentation is { StretchMode: VizStretchMode.Fill } ||
                    slotRender.MatrixPresentation is { StretchMode: VizStretchMode.Fill };
@@ -754,7 +754,7 @@
         }
 
         if (Card.InteriorSlotRenders is not null &&
-            Card.InteriorSlotRenders.TryGetValue(slot.Node.Id, out var slotRender))
+            Card.InteriorSlotRenders.TryGetValue(DashSpec.Modeling.Core.WiringNodeIdModule.value(slot.Node.Id), out var slotRender))
         {
             return slotRender.DataFamily is DiagramDataFamily.Matrix;
         }
@@ -774,7 +774,7 @@
     }
 
     internal string InteriorSlotStyle(string slotKey) =>
-        InteriorSlots.FirstOrDefault(s => string.Equals(s.Node.Id, slotKey, StringComparison.OrdinalIgnoreCase)) is { } slot
+        InteriorSlots.FirstOrDefault(s => string.Equals(DashSpec.Modeling.Core.WiringNodeIdModule.value(s.Node.Id), slotKey, StringComparison.OrdinalIgnoreCase)) is { } slot
             ? PlacementGridCss.SlotStyle(slot.Placement)
             : string.Empty;
 

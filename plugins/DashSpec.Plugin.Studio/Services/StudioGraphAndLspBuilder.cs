@@ -345,12 +345,18 @@ public static class StudioGraphAndLspBuilder
 
         if (inspection.FlowGraph is { } flowGraph)
         {
-            return flowGraph.Nodes.Keys.OrderBy(k => k, StringComparer.OrdinalIgnoreCase).ToList();
+            return flowGraph.Nodes.Keys
+                .Select(FlowNodeIdModule.value)
+                .OrderBy(k => k, StringComparer.OrdinalIgnoreCase)
+                .ToList();
         }
 
         if (inspection.WiringGraph is { } wiringGraph)
         {
-            return wiringGraph.Nodes.Keys.OrderBy(k => k, StringComparer.OrdinalIgnoreCase).ToList();
+            return wiringGraph.Nodes.Keys
+                .Select(WiringNodeIdModule.value)
+                .OrderBy(k => k, StringComparer.OrdinalIgnoreCase)
+                .ToList();
         }
 
         return [];
@@ -391,66 +397,73 @@ public static class StudioGraphAndLspBuilder
         };
 
         var nodes = new List<object>();
-        var sources = graph.Nodes.Values.Where(n => n.Kind.IsSource).OrderBy(n => n.Id).ToList();
-        var transformers = graph.Nodes.Values.Where(n => !n.Kind.IsSource).OrderBy(n => n.Id).ToList();
+        var sources = graph.Nodes.Values.Where(n => n.Kind.IsSource).OrderBy(n => FlowNodeIdModule.value(n.Id)).ToList();
+        var transformers = graph.Nodes.Values.Where(n => !n.Kind.IsSource).OrderBy(n => FlowNodeIdModule.value(n.Id)).ToList();
 
         for (var i = 0; i < sources.Count; i++)
         {
             var n = sources[i];
-            var isFocused = !string.IsNullOrWhiteSpace(focusSymbol) && n.Id.Equals(focusSymbol, StringComparison.OrdinalIgnoreCase);
-            var outPorts = string.Join(", ", n.Outputs.Select(p => $"{p.Name}: {FormatPortType(p.Type)}"));
+            var nodeId = FlowNodeIdModule.value(n.Id);
+            var isFocused = !string.IsNullOrWhiteSpace(focusSymbol) && nodeId.Equals(focusSymbol, StringComparison.OrdinalIgnoreCase);
+            var outPorts = string.Join(", ", n.Outputs.Select(p => $"{PortNameModule.value(p.Name)}: {FormatPortType(p.Type)}"));
             nodes.Add(new
             {
-                id = n.Id,
-                name = n.Id,
+                id = nodeId,
+                name = nodeId,
                 category = 0,
                 x = 120,
                 y = 90 + i * 110,
                 symbol = "roundRect",
                 symbolSize = isFocused ? new[] { 180, 48 } : new[] { 155, 42 },
                 itemStyle = isFocused ? new { borderColor = "#fbbf24", borderWidth = 3 } : null,
-                value = $"source {n.Id} → [{outPorts}]",
+                value = $"source {nodeId} → [{outPorts}]",
             });
         }
 
         for (var i = 0; i < transformers.Count; i++)
         {
             var n = transformers[i];
-            var isFocused = !string.IsNullOrWhiteSpace(focusSymbol) && n.Id.Equals(focusSymbol, StringComparison.OrdinalIgnoreCase);
-            var outPorts = string.Join(", ", n.Outputs.Select(p => $"{p.Name}: {FormatPortType(p.Type)}"));
+            var nodeId = FlowNodeIdModule.value(n.Id);
+            var isFocused = !string.IsNullOrWhiteSpace(focusSymbol) && nodeId.Equals(focusSymbol, StringComparison.OrdinalIgnoreCase);
+            var outPorts = string.Join(", ", n.Outputs.Select(p => $"{PortNameModule.value(p.Name)}: {FormatPortType(p.Type)}"));
             nodes.Add(new
             {
-                id = n.Id,
-                name = n.Id,
+                id = nodeId,
+                name = nodeId,
                 category = n.Kind.IsComposite ? 2 : 1,
                 x = 460 + (i % 2) * 230,
                 y = 90 + (i / 2) * 110,
                 symbol = "roundRect",
                 symbolSize = isFocused ? new[] { 185, 48 } : new[] { 165, 42 },
                 itemStyle = isFocused ? new { borderColor = "#fbbf24", borderWidth = 3 } : null,
-                value = $"transformer {n.Id} → [{outPorts}]",
+                value = $"transformer {nodeId} → [{outPorts}]",
             });
         }
 
         var links = graph.Edges
-            .Select(e => new
+            .Select(e =>
             {
-                source = e.From.NodeId,
-                target = e.To.NodeId,
-                value = $"{e.From.PortName} → {e.To.PortName}",
-                label = new
+                var fromPort = PortNameModule.value(e.From.PortName);
+                var toPort = PortNameModule.value(e.To.PortName);
+                return new
                 {
-                    show = true,
-                    formatter = $"{e.From.PortName} → {e.To.PortName}",
-                    fontSize = 10,
-                    color = "#94a3b8",
-                },
-                lineStyle = new
-                {
-                    color = "#38bdf8",
-                    width = 2,
-                    curveness = 0.14,
-                },
+                    source = FlowNodeIdModule.value(e.From.NodeId),
+                    target = FlowNodeIdModule.value(e.To.NodeId),
+                    value = $"{fromPort} → {toPort}",
+                    label = new
+                    {
+                        show = true,
+                        formatter = $"{fromPort} → {toPort}",
+                        fontSize = 10,
+                        color = "#94a3b8",
+                    },
+                    lineStyle = new
+                    {
+                        color = "#38bdf8",
+                        width = 2,
+                        curveness = 0.14,
+                    },
+                };
             }).Cast<object>().ToList();
 
         return SerializeGraphOption("FlowGraph (Data Plane)", categories, nodes, links);
@@ -478,7 +491,7 @@ public static class StudioGraphAndLspBuilder
 
         var grouped = graph.Nodes.Values
             .GroupBy(n => CategoryOf(n.Kind))
-            .ToDictionary(g => g.Key, g => g.OrderBy(n => n.Id).ToList());
+            .ToDictionary(g => g.Key, g => g.OrderBy(n => WiringNodeIdModule.value(n.Id)).ToList());
 
         var columnX = new Dictionary<int, int>
         {
@@ -495,12 +508,13 @@ public static class StudioGraphAndLspBuilder
             for (var i = 0; i < list.Count; i++)
             {
                 var n = list[i];
-                var isFocused = !string.IsNullOrWhiteSpace(focusSymbol) && n.Id.Equals(focusSymbol, StringComparison.OrdinalIgnoreCase);
+                var nodeId = WiringNodeIdModule.value(n.Id);
+                var isFocused = !string.IsNullOrWhiteSpace(focusSymbol) && nodeId.Equals(focusSymbol, StringComparison.OrdinalIgnoreCase);
                 var scope = Microsoft.FSharp.Core.FSharpOption<string>.get_IsSome(n.Scope) ? n.Scope.Value : "";
                 nodes.Add(new
                 {
-                    id = n.Id,
-                    name = n.Id,
+                    id = nodeId,
+                    name = nodeId,
                     category = cat,
                     x = columnX.GetValueOrDefault(cat, 500),
                     y = 65 + i * 62,
@@ -515,8 +529,8 @@ public static class StudioGraphAndLspBuilder
         var links = graph.Edges
             .Select(e =>
         {
-            var fromPort = Microsoft.FSharp.Core.FSharpOption<string>.get_IsSome(e.FromPort) ? e.FromPort.Value : "";
-            var toPort = Microsoft.FSharp.Core.FSharpOption<string>.get_IsSome(e.ToPort) ? e.ToPort.Value : "";
+            var fromPort = e.FromPort?.Value is { } fp ? PortNameModule.value(fp) : "";
+            var toPort = e.ToPort?.Value is { } tp ? PortNameModule.value(tp) : "";
             var labelText = string.IsNullOrEmpty(fromPort) && string.IsNullOrEmpty(toPort)
                 ? e.Kind.ToString()
                 : $"{fromPort} → {toPort}".Trim(' ', '→');
@@ -524,8 +538,8 @@ public static class StudioGraphAndLspBuilder
 
             return new
             {
-                source = e.From,
-                target = e.To,
+                source = WiringNodeIdModule.value(e.From),
+                target = WiringNodeIdModule.value(e.To),
                 value = labelText,
                 label = new
                 {

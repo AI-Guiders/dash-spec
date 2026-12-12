@@ -1,5 +1,6 @@
 using DashSpec.Modeling.Core;
 using DashSpec.Modeling.Parse.Layout;
+using WiringNodeKey = AIGuiders.Platform.Modeling.Core.Identity.Identity<DashSpec.Modeling.Core.WiringNodeEntity, DashSpec.Modeling.Core.SymbolName>;
 
 namespace DashSpec.Execution.Runtime;
 
@@ -87,7 +88,7 @@ public static class SlotPlaneBuilder
         DashboardDocument document,
         TabLayoutContext context,
         int columns,
-        IReadOnlyDictionary<string, WiringNode> nodes,
+        IReadOnlyDictionary<WiringNodeKey, WiringNode> nodes,
         Dictionary<string, IReadOnlyList<Slot>> nestedBoards,
         IReadOnlyDictionary<string, IReadOnlyList<Slot>> interiors)
     {
@@ -119,7 +120,7 @@ public static class SlotPlaneBuilder
         int columns,
         string containerId,
         IReadOnlyList<IReadOnlyList<string>> rows,
-        IReadOnlyDictionary<string, WiringNode> nodes,
+        IReadOnlyDictionary<WiringNodeKey, WiringNode> nodes,
         IReadOnlyDictionary<string, IReadOnlyList<Slot>> interiors)
     {
         var slots = new List<Slot>();
@@ -150,7 +151,7 @@ public static class SlotPlaneBuilder
                     : Math.Max(columns * weights[i] / totalWeight, 1);
                 var cardId = CardLayoutRefBridge.Resolve(
                     refToken, context.TabCards, $"Board '{containerId}' inner");
-                if (!nodes.TryGetValue(cardId, out var node))
+                if (!nodes.TryGetValue(WiringNodeIdModule.create(cardId), out var node))
                 {
                     throw new DashSpecParseException(
                         $"Slot plane correspondence failed: no document-graph node for '{cardId}' " +
@@ -179,7 +180,7 @@ public static class SlotPlaneBuilder
         SpecLibrary? library,
         string tabId,
         string? pageId,
-        IReadOnlyDictionary<string, WiringNode> nodes,
+        IReadOnlyDictionary<WiringNodeKey, WiringNode> nodes,
         Dictionary<string, IReadOnlyList<Slot>> nestedBoards,
         IReadOnlyDictionary<string, IReadOnlyList<Slot>> interiors)
     {
@@ -237,7 +238,7 @@ public static class SlotPlaneBuilder
     static IReadOnlyList<Slot> PlanTablessBoard(
         DashboardDocument document,
         SpecLibrary? library,
-        IReadOnlyDictionary<string, WiringNode> nodes,
+        IReadOnlyDictionary<WiringNodeKey, WiringNode> nodes,
         IReadOnlyDictionary<string, IReadOnlyList<Slot>> interiors)
     {
         var columns = document.Layout.Columns;
@@ -274,7 +275,7 @@ public static class SlotPlaneBuilder
         DashboardDocument document,
         string? tabId,
         string? pageId,
-        IReadOnlyDictionary<string, WiringNode> nodes)
+        IReadOnlyDictionary<WiringNodeKey, WiringNode> nodes)
     {
         var columns = document.Layout.Columns;
         List<string> names;
@@ -335,7 +336,7 @@ public static class SlotPlaneBuilder
     static IReadOnlyList<Slot> PlanInterior(
         DashboardDocument document,
         CardDefinition card,
-        IReadOnlyDictionary<string, WiringNode> nodes)
+        IReadOnlyDictionary<WiringNodeKey, WiringNode> nodes)
     {
         var columns = document.Layout.Columns;
         var placements = CardInteriorLayoutCompactor.Compact(card, document.Filters, columns);
@@ -406,7 +407,7 @@ public static class SlotPlaneBuilder
     static IReadOnlyList<Slot> PlanChrome(
         DashboardDocument document,
         CardDefinition card,
-        IReadOnlyDictionary<string, WiringNode> nodes)
+        IReadOnlyDictionary<WiringNodeKey, WiringNode> nodes)
     {
         var placements = CardLocalFilterChromeCompactor.Compact(card, document.Filters, document.Layout.Columns);
         var recorded = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
@@ -421,12 +422,13 @@ public static class SlotPlaneBuilder
             .Select(descriptor =>
             {
                 var nodeId = descriptor.Token;
-                if (!nodes.TryGetValue(nodeId, out var node))
+                var typedId = WiringNodeIdModule.create(nodeId);
+                if (!nodes.TryGetValue(typedId, out var node))
                 {
                     if (string.Equals(nodeId, CardLocalFilterChromeCompactor.ApplySlotId, StringComparison.OrdinalIgnoreCase))
                     {
                         node = new WiringNode(
-                            nodeId,
+                            typedId,
                             WiringNodeKind.Chrome,
                             Some($"card:{card.Id}"));
                     }
@@ -503,7 +505,7 @@ public static class SlotPlaneBuilder
     static Slot ToSlot(
         LayoutSlotDescriptor descriptor,
         int wideColumns,
-        IReadOnlyDictionary<string, WiringNode> nodes,
+        IReadOnlyDictionary<WiringNodeKey, WiringNode> nodes,
         PlacementProvenance provenance,
         string? nodeId = null,
         bool fixedMid = false,
@@ -512,7 +514,7 @@ public static class SlotPlaneBuilder
         IReadOnlyDictionary<string, PlacementDefinition>? narrowOverrides = null)
     {
         var id = nodeId ?? descriptor.Token;
-        if (!nodes.TryGetValue(id, out var node))
+        if (!nodes.TryGetValue(WiringNodeIdModule.create(id), out var node))
         {
             throw new DashSpecParseException(
                 $"Slot plane correspondence failed: no document-graph node for '{id}' " +
@@ -546,12 +548,12 @@ public static class SlotPlaneBuilder
     static Microsoft.FSharp.Core.FSharpOption<SlotContainer>? ResolveDescriptorInner(
         LayoutSlotDescriptor descriptor,
         int columns,
-        IReadOnlyDictionary<string, WiringNode> nodes,
+        IReadOnlyDictionary<WiringNodeKey, WiringNode> nodes,
         IReadOnlyDictionary<string, IReadOnlyList<Slot>>? nestedBoards,
         IReadOnlyDictionary<string, IReadOnlyList<Slot>> interiors,
         LayoutBoardDefinition? board)
     {
-        if (!nodes.TryGetValue(descriptor.Token, out var node))
+        if (!nodes.TryGetValue(WiringNodeIdModule.create(descriptor.Token), out var node))
         {
             return null;
         }
@@ -566,8 +568,9 @@ public static class SlotPlaneBuilder
         IReadOnlyDictionary<string, IReadOnlyList<Slot>> interiors,
         LayoutBoardDefinition? board)
     {
+        var nodeIdText = WiringNodeIdModule.value(node.Id);
         if (node.Kind == WiringNodeKind.Card &&
-            interiors.TryGetValue(node.Id, out var interiorSlots))
+            interiors.TryGetValue(nodeIdText, out var interiorSlots))
         {
             var rows = interiorSlots.Count == 0 ? 1 : interiorSlots.Max(s => Math.Max(s.Placement.Wide.Row, 1));
             return Microsoft.FSharp.Core.FSharpOption<SlotContainer>.Some(new SlotContainer
@@ -582,12 +585,12 @@ public static class SlotPlaneBuilder
 
         if ((node.Kind == WiringNodeKind.Nest || node.Kind == WiringNodeKind.Group) &&
             nestedBoards is not null &&
-            nestedBoards.TryGetValue(node.Id, out var innerSlots))
+            nestedBoards.TryGetValue(nodeIdText, out var innerSlots))
         {
             var groupTitle = node.Kind == WiringNodeKind.Group
                 ? board?.Entries
                     .OfType<LayoutBoardEntry.GroupRow>()
-                    .FirstOrDefault(g => string.Equals(g.Item.Id, node.Id, StringComparison.OrdinalIgnoreCase))
+                    .FirstOrDefault(g => string.Equals(g.Item.Id, nodeIdText, StringComparison.OrdinalIgnoreCase))
                     ?.Item.Title
                 : null;
             var rows = innerSlots.Count == 0 ? 1 : innerSlots.Max(s => Math.Max(s.Placement.Wide.Row, 1));

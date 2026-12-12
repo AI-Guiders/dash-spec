@@ -1,3 +1,4 @@
+@using DashSpec.Modeling.Core
 @using DashSpec.Modeling.Parse.Layout
 @namespace DashSpec.Surface.Blazor.Components.Dashboard
 @using DashSpec.Execution.Runtime
@@ -34,9 +35,10 @@
                 lastPlacementRow = slot.Placement.Wide.Row;
             }
 
-            var filter = FilterIndex[slot.Node.Id];
+            var nodeIdText = WiringNodeIdModule.value(slot.Node.Id);
+            var filter = FilterIndex[nodeIdText];
             <PlacementSlot Placement="@slot.Placement">
-                <CommandTargetShell TargetId="@slot.Node.Id"
+                <CommandTargetShell TargetId="@nodeIdText"
                                     Kind="CommandTargetKind.Filter"
                                     CssClass="@FilterCellClass(filter)">
                     @if (ToolbarLabeledCells)

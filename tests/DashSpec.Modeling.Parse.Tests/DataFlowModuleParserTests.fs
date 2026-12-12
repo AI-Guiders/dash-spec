@@ -79,8 +79,8 @@ module DataFlowProjectorTests =
         Assert.Equal(None, module'.Links.[0].ToPort)
         Assert.Equal(Some "raw", module'.Transformers.[0].DefaultInputPort)
 
-        let edge = module'.Graph.Edges |> List.find (fun e -> e.To.NodeId = "reporting_calendar")
-        Assert.Equal("raw", edge.To.PortName)
+        let edge = module'.Graph.Edges |> List.find (fun e -> e.To.NodeId = FlowNodeId.create "reporting_calendar")
+        Assert.Equal(PortName.create "raw", edge.To.PortName)
 
     [<Fact>]
     let ``default input resolves link when transformer has multiple inputs`` () =
@@ -88,7 +88,7 @@ module DataFlowProjectorTests =
 
         Assert.Empty(module'.Diagnostics)
         let edge = module'.Graph.Edges |> List.exactlyOne
-        Assert.Equal("primary", edge.To.PortName)
+        Assert.Equal(PortName.create "primary", edge.To.PortName)
 
     [<Fact>]
     let ``parse nested flow as composite node with parent links`` () =
@@ -98,14 +98,14 @@ module DataFlowProjectorTests =
         Assert.Equal("enrich", module'.NestedFlows.[0].Id)
         Assert.Empty(module'.Diagnostics)
 
-        match module'.Graph.Nodes.TryGetValue "enrich" with
+        match module'.Graph.Nodes.TryGetValue (FlowNodeId.create "enrich") with
         | false, _ -> Assert.Fail("composite node missing")
         | true, node ->
             Assert.Equal(FlowNodeKind.Composite, node.Kind)
             Assert.Equal(Some "enrich", node.InnerFlowId)
 
-        let toEnrich = module'.Graph.Edges |> List.find (fun e -> e.To.NodeId = "enrich")
-        Assert.Equal("in", toEnrich.To.PortName)
+        let toEnrich = module'.Graph.Edges |> List.find (fun e -> e.To.NodeId = FlowNodeId.create "enrich")
+        Assert.Equal(PortName.create "in", toEnrich.To.PortName)
         Assert.Equal("in", module'.NestedFlows.[0].ExternalInputs.[0].ExternalName)
         Assert.Equal("one", module'.NestedFlows.[0].ExternalInputs.[0].InnerNodeId)
 
@@ -123,7 +123,7 @@ module DataFlowProjectorTests =
 
         Assert.Empty(module'.Diagnostics)
         let edge = module'.Graph.Edges |> List.exactlyOne
-        Assert.Equal("alpha.alpha1", edge.To.PortName)
+        Assert.Equal(PortName.create "alpha.alpha1", edge.To.PortName)
 
     [<Fact>]
     let ``rejects dataflow and bare flow roots`` () =

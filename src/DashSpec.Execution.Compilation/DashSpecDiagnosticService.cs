@@ -187,7 +187,7 @@ public static class DashSpecDiagnosticService
             if (Microsoft.FSharp.Core.FSharpOption<DashSpec.Modeling.Core.FlowEdge>.get_IsSome(flowDiag.Edge))
             {
                 var edge = flowDiag.Edge.Value;
-                var idx = text.IndexOf(edge.To.NodeId, StringComparison.OrdinalIgnoreCase);
+                var idx = text.IndexOf(DashSpec.Modeling.Core.FlowNodeIdModule.value(edge.To.NodeId), StringComparison.OrdinalIgnoreCase);
                 if (idx >= 0)
                 {
                     offset = idx;

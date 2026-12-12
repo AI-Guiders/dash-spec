@@ -52,7 +52,7 @@
 
     private IReadOnlyDictionary<string, PlacementDefinition>? EffectiveChromePlacements =>
         ChromeSlotPlan is { Count: > 0 } plan
-            ? plan.ToDictionary(s => s.Node.Id, s => s.Placement.Wide, StringComparer.OrdinalIgnoreCase)
+            ? plan.ToDictionary(s => DashSpec.Modeling.Core.WiringNodeIdModule.value(s.Node.Id), s => s.Placement.Wide, StringComparer.OrdinalIgnoreCase)
             : null;
 
     private IReadOnlyList<string> EffectiveLocalFilters =>
@@ -99,7 +99,7 @@
 
     private string SlotStyle(string slotId) =>
         ChromeSlotPlan is { Count: > 0 } plan &&
-        plan.FirstOrDefault(s => string.Equals(s.Node.Id, slotId, StringComparison.OrdinalIgnoreCase)) is { } slot
+        plan.FirstOrDefault(s => string.Equals(DashSpec.Modeling.Core.WiringNodeIdModule.value(s.Node.Id), slotId, StringComparison.OrdinalIgnoreCase)) is { } slot
             ? PlacementGridCss.SlotStyle(slot.Placement)
             : UsesChromeGrid &&
               EffectiveChromePlacements!.TryGetValue(slotId, out var placement)

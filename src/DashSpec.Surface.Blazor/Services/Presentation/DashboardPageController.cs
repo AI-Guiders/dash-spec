@@ -723,7 +723,7 @@ public sealed class DashboardPageController : IDisposable
             .Select(name => new DashSpec.Modeling.Parse.Layout.Slot
             {
                 Node = new DashSpec.Modeling.Core.WiringNode(
-                    name,
+                    DashSpec.Modeling.Core.WiringNodeIdModule.create(name),
                     DashSpec.Modeling.Core.WiringNodeKind.Filter,
                     Microsoft.FSharp.Core.FSharpOption<string>.Some("report")),
                 Placement = ToolbarPlacements.TryGetValue(name, out var placement)
@@ -1395,7 +1395,7 @@ public sealed class DashboardPageController : IDisposable
         {
             foreach (var slot in slots)
             {
-                ToolbarPlacements[slot.Node.Id] = slot.Placement;
+                ToolbarPlacements[DashSpec.Modeling.Core.WiringNodeIdModule.value(slot.Node.Id)] = slot.Placement;
             }
         }
     }
@@ -1494,7 +1494,7 @@ public sealed class DashboardPageController : IDisposable
         {
             foreach (var slot in slots)
             {
-                TabPlacements[slot.Node.Id] = slot.Placement.Wide;
+                TabPlacements[DashSpec.Modeling.Core.WiringNodeIdModule.value(slot.Node.Id)] = slot.Placement.Wide;
             }
         }
     }

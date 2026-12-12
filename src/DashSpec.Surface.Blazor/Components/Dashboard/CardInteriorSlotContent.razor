@@ -23,7 +23,7 @@ else if (Owner is not null)
     @if (Slot.Node.Kind == WiringNodeKind.Filter)
     {
         <div class="card-interior-filter-slot">
-            @Owner.RenderLocalFilter(Slot.Node.Id, Owner.InteriorSlotStyle(Slot.Node.Id))
+            @Owner.RenderLocalFilter(WiringNodeIdModule.value(Slot.Node.Id), Owner.InteriorSlotStyle(WiringNodeIdModule.value(Slot.Node.Id)))
         </div>
     }
     else
@@ -66,7 +66,7 @@ else if (Owner is not null)
                                                   {
                                                       Label = Loc.T("Expand diagram"),
                                                       Disabled = false,
-                                                      Clicked = EventCallback.Factory.Create(this, () => Owner.OpenSlotFullscreen(Slot.Node.Id)),
+                                                      Clicked = EventCallback.Factory.Create(this, () => Owner.OpenSlotFullscreen(WiringNodeIdModule.value(Slot.Node.Id))),
                                                       Icon = ExpandSlotIcon(),
                                                   },
                                               })" />
@@ -84,7 +84,7 @@ else if (Owner is not null)
                                           {
                                               Label = Loc.T("Expand diagram"),
                                               Disabled = false,
-                                              Clicked = EventCallback.Factory.Create(this, () => Owner.OpenSlotFullscreen(Slot.Node.Id)),
+                                              Clicked = EventCallback.Factory.Create(this, () => Owner.OpenSlotFullscreen(WiringNodeIdModule.value(Slot.Node.Id))),
                                               Icon = ExpandSlotIcon(),
                                           },
                                       })" />
@@ -93,7 +93,7 @@ else if (Owner is not null)
             @if (_diagramType is not null)
             {
                 <div class="card-viz-stack">
-                    <div data-testid="viz-@(Owner.Card.Id):@(Slot.Node.Id)" style="display:contents">
+                    <div data-testid="viz-@(Owner.Card.Id):@(WiringNodeIdModule.value(Slot.Node.Id))" style="display:contents">
                         <DynamicComponent Type="_diagramType" Parameters="_diagramParameters" />
                     </div>
                     @Owner.RenderSlotLegend(SlotPayload)
@@ -118,7 +118,7 @@ else if (Owner is not null)
     private CardSlotRenderResult? SlotPayload =>
         Slot.Node.Kind == WiringNodeKind.Slot &&
         Owner?.Card.InteriorSlotRenders is not null &&
-        Owner.Card.InteriorSlotRenders.TryGetValue(Slot.Node.Id, out var slot)
+        Owner.Card.InteriorSlotRenders.TryGetValue(WiringNodeIdModule.value(Slot.Node.Id), out var slot)
             ? slot
             : null;
 
