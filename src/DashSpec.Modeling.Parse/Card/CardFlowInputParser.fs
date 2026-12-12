@@ -44,5 +44,5 @@ module CardFlowInputParser =
         { ForSlot = forSlot
           Input =
             { Alias = alias
-              NodeId = nodeId
-              PortName = portName } }
+              NodeId = FlowNodeId.create nodeId
+              PortName = PortName.create portName } }

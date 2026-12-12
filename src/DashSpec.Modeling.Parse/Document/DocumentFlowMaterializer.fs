@@ -16,20 +16,20 @@ module DocumentFlowMaterializer =
         && not source.ProviderInfer
         && Option.forall String.IsNullOrWhiteSpace source.ProviderId
 
-    let private portRowType (flow: DataFlowModule) (nodeId: string) (portName: string) =
+    let private portRowType (flow: DataFlowModule) (nodeId: FlowNodeId) (portName: PortName) =
         let source =
             flow.Sources
-            |> Seq.tryFind (fun s -> String.Equals(s.Id, nodeId, StringComparison.OrdinalIgnoreCase))
+            |> Seq.tryFind (fun s -> FlowNodeId.create s.Id = nodeId)
 
         match source with
-        | Some s when String.Equals(s.OutputPort, portName, StringComparison.OrdinalIgnoreCase) -> Some s.OutputRowType
+        | Some s when PortName.create s.OutputPort = portName -> Some s.OutputRowType
         | Some _ -> None
         | None ->
             flow.Transformers
-            |> Seq.tryFind (fun t -> String.Equals(t.Id, nodeId, StringComparison.OrdinalIgnoreCase))
+            |> Seq.tryFind (fun t -> FlowNodeId.create t.Id = nodeId)
             |> Option.bind (fun t ->
                 t.Outputs
-                |> Seq.tryFind (fun (name, _) -> String.Equals(name, portName, StringComparison.OrdinalIgnoreCase))
+                |> Seq.tryFind (fun (name, _) -> PortName.create name = portName)
                 |> Option.map (fun (_, rowType) -> rowType))
 
     let private toDataSource (flow: DataFlowModule) (source: DataFlowSourceDef) (rowsType: string) =
@@ -122,7 +122,7 @@ module DocumentFlowMaterializer =
         else
             let entries = ManagedViews.emit flow catalog
 
-            match ManagedViews.tryFind entries flow.FlowId input.NodeId with
+            match ManagedViews.tryFind entries flow.FlowId (FlowNodeId.value input.NodeId) with
             | Some entry when not entry.IsFunction ->
                 let rowType =
                     match entry.RowType with

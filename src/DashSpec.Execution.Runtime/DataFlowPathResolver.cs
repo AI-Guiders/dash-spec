@@ -10,8 +10,8 @@ public static class DataFlowPathResolver
         ArgumentNullException.ThrowIfNull(input);
 
         var transformers = new List<DataFlowTransformerDefinition>();
-        var nodeId = input.NodeId;
-        var portName = input.PortName;
+        var nodeId = DashSpec.Modeling.Core.FlowNodeIdModule.value(input.NodeId);
+        var portName = DashSpec.Modeling.Core.PortNameModule.value(input.PortName);
 
         while (true)
         {

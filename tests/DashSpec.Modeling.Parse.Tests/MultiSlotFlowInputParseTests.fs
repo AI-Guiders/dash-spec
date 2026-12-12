@@ -3,6 +3,7 @@ namespace DashSpec.Modeling.Parse.Tests
 open System
 open System.IO
 open Xunit
+open DashSpec.Modeling.Core
 open DashSpec.Modeling.Parse.Document
 
 [<Xunit.Collection("GridDefault")>]
@@ -100,11 +101,11 @@ end section multi_slot_flow
             let drill = card.DiagramSlots.["drill"]
             Assert.True(heatmap.FlowInput.IsSome)
             Assert.True(drill.FlowInput.IsSome)
-            Assert.Equal("utilization", heatmap.FlowInput.Value.NodeId)
-            Assert.Equal("drill_src", drill.FlowInput.Value.NodeId)
-            Assert.Equal("rows", drill.FlowInput.Value.PortName)
+            Assert.Equal(FlowNodeId.create "utilization", heatmap.FlowInput.Value.NodeId)
+            Assert.Equal(FlowNodeId.create "drill_src", drill.FlowInput.Value.NodeId)
+            Assert.Equal(PortName.create "rows", drill.FlowInput.Value.PortName)
             Assert.True(card.FlowInput.IsSome)
-            Assert.Equal("utilization", card.FlowInput.Value.NodeId)
+            Assert.Equal(FlowNodeId.create "utilization", card.FlowInput.Value.NodeId)
         finally
             try
                 Directory.Delete(dir, true)

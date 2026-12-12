@@ -76,8 +76,8 @@ module CardInteriorFlowResolver =
 
             let flowInput =
                 { Alias = link.ToNode
-                  NodeId = link.FromNode
-                  PortName = portName }
+                  NodeId = FlowNodeId.create link.FromNode
+                  PortName = PortName.create portName }
 
             CardDiagramSlotBuilder.applyPayloadFlowInput builder slotRef (link.ToNode.Substring(dotIndex + 1)) flowInput cardId
         else
@@ -95,8 +95,8 @@ module CardInteriorFlowResolver =
 
             let flowInput =
                 { Alias = link.ToNode
-                  NodeId = link.FromNode
-                  PortName = portName }
+                  NodeId = FlowNodeId.create link.FromNode
+                  PortName = PortName.create portName }
 
             CardDiagramSlotBuilder.applyFlowInput builder link.ToNode flowInput cardId
 

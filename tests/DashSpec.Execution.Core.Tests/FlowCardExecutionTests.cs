@@ -51,6 +51,12 @@ public sealed class FlowCardExecutionTests
             Microsoft.FSharp.Core.FSharpOption<string>.Some(defaultOutputPort),
             steps);
 
+    private static CardFlowInputDefinition FlowInput(string alias, string nodeId, string portName) =>
+        new(
+            alias,
+            DashSpec.Modeling.Core.FlowNodeIdModule.create(nodeId),
+            DashSpec.Modeling.Core.PortNameModule.create(portName));
+
     private static DataFlowModuleDefinition CreateModule(
         DataFlowSourceDefinition[] sources,
         DataFlowTransformerDefinition[] transformers,
@@ -90,7 +96,7 @@ public sealed class FlowCardExecutionTests
                     DashSpec.Execution.Parsing.DataSourceDefinitionFactory.Create(DataSourceKind.View, string.Empty, rowsType: string.Empty),
                     [],
                     [],
-                    flowInput: new CardFlowInputDefinition("rows", "utilization", "utilization")),
+                    flowInput: FlowInput("rows", "utilization", "utilization")),
             ],
             dashflow: Flow);
         var resolved = FlowCardExecution.ApplyFlowInput(document.Cards[0], document);
@@ -109,7 +115,7 @@ public sealed class FlowCardExecutionTests
             DashSpec.Execution.Parsing.DataSourceDefinitionFactory.Create(DataSourceKind.View, string.Empty),
             [],
             [],
-            flowInput: new CardFlowInputDefinition("rows", "utilization", "utilization"));
+            flowInput: FlowInput("rows", "utilization", "utilization"));
 
         var document = DocumentTestData.Create(
             "t",
@@ -155,7 +161,7 @@ public sealed class FlowCardExecutionTests
                     DashSpec.Execution.Parsing.DataSourceDefinitionFactory.Create(DataSourceKind.View, string.Empty, rowsType: string.Empty),
                     [],
                     [],
-                    flowInput: new CardFlowInputDefinition("rows", "reporting_calendar", "localized")),
+                    flowInput: FlowInput("rows", "reporting_calendar", "localized")),
             ],
             dashflow: Flow);
 
@@ -201,7 +207,7 @@ public sealed class FlowCardExecutionTests
                     DashSpec.Execution.Parsing.DataSourceDefinitionFactory.Create(DataSourceKind.View, string.Empty, rowsType: string.Empty),
                     [],
                     [],
-                    flowInput: new CardFlowInputDefinition("rows", "reporting_calendar", "localized")),
+                    flowInput: FlowInput("rows", "reporting_calendar", "localized")),
             ],
             dashflow: flow);
 
@@ -243,7 +249,7 @@ public sealed class FlowCardExecutionTests
                 Legend = Microsoft.FSharp.Core.FSharpOption<LegendDefinition>.None,
                 Presentation = Microsoft.FSharp.Core.FSharpOption<PresentationBlock>.None,
                 SeriesTransform = Microsoft.FSharp.Core.FSharpOption<SeriesTransformBlock>.None,
-                FlowInput = Microsoft.FSharp.Core.FSharpOption<CardFlowInputDefinition>.Some(new CardFlowInputDefinition("rows", "utilization", "utilization")),
+                FlowInput = Microsoft.FSharp.Core.FSharpOption<CardFlowInputDefinition>.Some(FlowInput("rows", "utilization", "utilization")),
             },
             ["drill"] = new CardDiagramSlotDefinition
             {
@@ -254,7 +260,7 @@ public sealed class FlowCardExecutionTests
                 Legend = Microsoft.FSharp.Core.FSharpOption<LegendDefinition>.None,
                 Presentation = Microsoft.FSharp.Core.FSharpOption<PresentationBlock>.None,
                 SeriesTransform = Microsoft.FSharp.Core.FSharpOption<SeriesTransformBlock>.None,
-                FlowInput = Microsoft.FSharp.Core.FSharpOption<CardFlowInputDefinition>.Some(new CardFlowInputDefinition("rows", "drill_src", "rows")),
+                FlowInput = Microsoft.FSharp.Core.FSharpOption<CardFlowInputDefinition>.Some(FlowInput("rows", "drill_src", "rows")),
             },
         };
 
@@ -267,7 +273,7 @@ public sealed class FlowCardExecutionTests
             [],
             diagramSlotRef: "heatmap",
             diagramSlots: slots,
-            flowInput: new CardFlowInputDefinition("rows", "utilization", "utilization"));
+            flowInput: FlowInput("rows", "utilization", "utilization"));
 
         var document = DocumentTestData.Create(
             "t",
@@ -330,7 +336,7 @@ public sealed class FlowCardExecutionTests
         var flow = CreateModule(sources, [], []);
         var dataSource = FlowCardExecution.MaterializeDataSource(
             flow,
-            new CardFlowInputDefinition("rows", "joined", "rows"));
+            FlowInput("rows", "joined", "rows"));
 
         Assert.Equal(DataSourceKind.Sql, dataSource.Kind);
         Assert.Equal(
@@ -368,7 +374,7 @@ public sealed class FlowCardExecutionTests
             DashSpec.Execution.Parsing.DataSourceDefinitionFactory.Create(DataSourceKind.View, string.Empty, rowsType: string.Empty),
             ["app_name"],
             [],
-            flowInput: new CardFlowInputDefinition("rows", "joined", "rows"));
+            flowInput: FlowInput("rows", "joined", "rows"));
         var document = DocumentTestData.Create(
             "t",
             "T",

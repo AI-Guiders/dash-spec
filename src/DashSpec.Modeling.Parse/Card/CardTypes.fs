@@ -1,6 +1,7 @@
 namespace DashSpec.Modeling.Parse.Card
 
 open System.Collections.Generic
+open DashSpec.Modeling.Core
 open DashSpec.Modeling.Parse.DataSource
 open DashSpec.Modeling.Parse.Diagram
 open DashSpec.Modeling.Parse.Filter
@@ -290,8 +291,8 @@ type FilterDeriveDefinition =
 [<CLIMutable>]
 type CardFlowInput =
     { Alias: string
-      NodeId: string
-      PortName: string }
+      NodeId: FlowNodeId
+      PortName: PortName }
 
 /// One payload of a switch slot (ADR-0113): `diagram ref <slot>` + `payload <name> <diagram>`.
 /// The switch slot renders as one cell; the click that fills it picks the active payload.

@@ -150,8 +150,8 @@ end table
         Assert.True(card.DiagramSlots.Count = 1)
         let slot = (card.DiagramSlots |> Seq.exactlyOne).Value
         Assert.True(slot.FlowInput.IsSome, "default arc was not synthesized")
-        Assert.Equal("solo_src", slot.FlowInput.Value.NodeId)
-        Assert.Equal("utilization", slot.FlowInput.Value.PortName)
+        Assert.Equal(FlowNodeId.create "solo_src", slot.FlowInput.Value.NodeId)
+        Assert.Equal(PortName.create "utilization", slot.FlowInput.Value.PortName)
         Assert.True(card.FlowInput.IsSome, "primary card flow input must sync from the synthesized slot arc")
 
     [<Fact>]
@@ -182,7 +182,7 @@ end table
         let document = parseDocumentInTempDir twoSourceFlow spec
         let slot = (document.Cards.[0].DiagramSlots |> Seq.exactlyOne).Value
         Assert.True(slot.FlowInput.IsSome)
-        Assert.Equal("first_src", slot.FlowInput.Value.NodeId)
+        Assert.Equal(FlowNodeId.create "first_src", slot.FlowInput.Value.NodeId)
 
     [<Fact>]
     let ``card without wiring and without a connected flow stays loud`` () =

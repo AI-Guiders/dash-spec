@@ -45,7 +45,10 @@ public static class FlowCardExecution
         CardFlowInputDefinition input)
     {
         var source = ResolveBackingSource(flow, input);
-        var rowType = ResolvePortRowType(flow, input.NodeId, input.PortName)
+        var rowType = ResolvePortRowType(
+                flow,
+                DashSpec.Modeling.Core.FlowNodeIdModule.value(input.NodeId),
+                DashSpec.Modeling.Core.PortNameModule.value(input.PortName))
             ?? source.OutputRowType;
         return ToDataSource(flow, source).WithRowsType(rowType);
     }

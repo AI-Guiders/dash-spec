@@ -125,9 +125,9 @@ end section group_by_branch
             let grouped = card.DiagramSlots.["grouped"]
             Assert.True(raw.FlowInput.IsSome)
             Assert.True(grouped.FlowInput.IsSome)
-            Assert.Equal("events", raw.FlowInput.Value.NodeId)
-            Assert.Equal("by_app", grouped.FlowInput.Value.NodeId)
-            Assert.Equal("grouped", grouped.FlowInput.Value.PortName)
+            Assert.Equal(FlowNodeId.create "events", raw.FlowInput.Value.NodeId)
+            Assert.Equal(FlowNodeId.create "by_app", grouped.FlowInput.Value.NodeId)
+            Assert.Equal(PortName.create "grouped", grouped.FlowInput.Value.PortName)
 
             // the grouped slot's data source carries the PORT's row type — the
             // honest output type of the first type-changing transform

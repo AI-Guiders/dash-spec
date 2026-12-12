@@ -109,8 +109,8 @@ end section card_interior_flow
             Assert.Equal(6, FlowGraphSections.linksFor card.InteriorFlow.Value.Sections FlowGraphKind.Data |> Seq.length)
             let heatmap = card.DiagramSlots.["heatmap"]
             let drill = card.DiagramSlots.["drill"]
-            Assert.Equal("utilization", heatmap.FlowInput.Value.NodeId)
-            Assert.Equal("drill_src", drill.FlowInput.Value.NodeId)
+            Assert.Equal(FlowNodeId.create "utilization", heatmap.FlowInput.Value.NodeId)
+            Assert.Equal(FlowNodeId.create "drill_src", drill.FlowInput.Value.NodeId)
             Assert.Equal<string list>([ "usage_date"; "app_name" ], heatmap.BoundFilters |> Seq.toList)
         finally
             try

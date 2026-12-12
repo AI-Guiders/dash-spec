@@ -1,75 +1,88 @@
 namespace DashSpec.Modeling.Parse.DataFlow
 
 open System
+open DashSpec.Modeling.Core
 
 /// <summary>Resolve dashflow path from card input back to source (ADR-0078).</summary>
 module DataFlowPathResolver =
 
     type CardInputRef =
         { Alias: string
-          NodeId: string
-          PortName: string }
+          NodeId: FlowNodeId
+          PortName: PortName }
 
     type ResolvedPath =
         { Source: DataFlowSourceDef
           Transformers: DataFlowTransformerDef list }
 
-    let private portMatches (expected: string) (actual: string) =
-        String.Equals(expected, actual, StringComparison.OrdinalIgnoreCase)
-
-    let private resolveUpstreamPort (flow: DataFlowModule) (inbound: FlowLinkDef) =
+    let private resolveUpstreamPort (flow: DataFlowModule) (inbound: FlowLinkDef) : PortName option =
         match inbound.FromPort with
-        | Some port when not (String.IsNullOrWhiteSpace port) -> port
+        | Some port when not (String.IsNullOrWhiteSpace port) -> Some(PortName.create port)
         | _ ->
+            let fromId = FlowNodeId.create inbound.FromNode
             let source =
                 flow.Sources
-                |> Seq.tryFind (fun s -> String.Equals(s.Id, inbound.FromNode, StringComparison.OrdinalIgnoreCase))
+                |> Seq.tryFind (fun s -> FlowNodeId.create s.Id = fromId)
 
             match source with
-            | Some s -> s.OutputPort
+            | Some s when not (String.IsNullOrWhiteSpace s.OutputPort) -> Some(PortName.create s.OutputPort)
+            | Some _ -> None
             | None ->
                 let transformer =
                     flow.Transformers
-                    |> Seq.tryFind (fun t -> String.Equals(t.Id, inbound.FromNode, StringComparison.OrdinalIgnoreCase))
+                    |> Seq.tryFind (fun t -> FlowNodeId.create t.Id = fromId)
 
                 match transformer with
-                | Some t -> defaultArg t.DefaultOutputPort ""
-                | None -> ""
+                | Some t ->
+                    t.DefaultOutputPort
+                    |> Option.filter (fun p -> not (String.IsNullOrWhiteSpace p))
+                    |> Option.map PortName.create
+                | None -> None
 
-    let rec private walk (flow: DataFlowModule) (nodeId: string) (portName: string) (transformers: DataFlowTransformerDef list) =
+    let rec private walk (flow: DataFlowModule) (nodeId: FlowNodeId) (portNameOpt: PortName option) (transformers: DataFlowTransformerDef list) =
+        let nodeIdText = FlowNodeId.value nodeId
+        let portText = portNameOpt |> Option.map PortName.value |> Option.defaultValue ""
         let source =
             flow.Sources
-            |> Seq.tryFind (fun s -> String.Equals(s.Id, nodeId, StringComparison.OrdinalIgnoreCase))
+            |> Seq.tryFind (fun s -> FlowNodeId.create s.Id = nodeId)
 
         match source with
         | Some s ->
-            if not (portMatches s.OutputPort portName) then
+            match portNameOpt with
+            | Some portName when PortName.create s.OutputPort = portName ->
+                { Source = s; Transformers = transformers }
+            | _ ->
                 raise (
                     InvalidOperationException(
-                        $"Source '{nodeId}' has no output port '{portName}' (output is '{s.OutputPort}')."
+                        $"Source '{nodeIdText}' has no output port '{portText}' (output is '{s.OutputPort}')."
                     )
                 )
-
-            { Source = s; Transformers = transformers }
         | None ->
             let transformer =
                 flow.Transformers
-                |> Seq.tryFind (fun t -> String.Equals(t.Id, nodeId, StringComparison.OrdinalIgnoreCase))
+                |> Seq.tryFind (fun t -> FlowNodeId.create t.Id = nodeId)
                 |> Option.defaultWith (fun () ->
-                    raise (InvalidOperationException($"DataFlow node '{nodeId}' was not found.")))
+                    raise (InvalidOperationException($"DataFlow node '{nodeIdText}' was not found.")))
 
-            if not (transformer.Outputs |> Seq.exists (fun (name, _) -> portMatches name portName)) then
-                raise (InvalidOperationException($"Transformer '{nodeId}' has no output port '{portName}'."))
+            let hasMatchingOutput =
+                match portNameOpt with
+                | None -> false
+                | Some portName ->
+                    transformer.Outputs
+                    |> Seq.exists (fun (name, _) -> not (String.IsNullOrWhiteSpace name) && PortName.create name = portName)
+
+            if not hasMatchingOutput then
+                raise (InvalidOperationException($"Transformer '{nodeIdText}' has no output port '{portText}'."))
 
             let inboundLinks =
                 flow.Links
-                |> Seq.filter (fun l -> String.Equals(l.ToNode, nodeId, StringComparison.OrdinalIgnoreCase))
+                |> Seq.filter (fun l -> FlowNodeId.create l.ToNode = nodeId)
                 |> Seq.toList
 
             if List.isEmpty inboundLinks then
                 raise (
                     InvalidOperationException(
-                        $"Transformer '{nodeId}' has no inbound links in dashflow '{flow.FlowId}'."
+                        $"Transformer '{nodeIdText}' has no inbound links in dashflow '{flow.FlowId}'."
                     )
                 )
 
@@ -80,20 +93,20 @@ module DataFlowPathResolver =
                     inboundLinks
                     |> Seq.tryFind (fun l ->
                         match transformer.DefaultInputPort, l.ToPort with
-                        | Some defaultPort, Some toPort when not (String.IsNullOrWhiteSpace defaultPort) ->
-                            String.Equals(toPort, defaultPort, StringComparison.OrdinalIgnoreCase)
+                        | Some defaultPort, Some toPort when not (String.IsNullOrWhiteSpace defaultPort) && not (String.IsNullOrWhiteSpace toPort) ->
+                            PortName.create toPort = PortName.create defaultPort
                         | _ -> false)
                     |> Option.defaultValue inboundLinks.[0]
 
-            walk flow inbound.FromNode (resolveUpstreamPort flow inbound) (transformer :: transformers)
+            walk flow (FlowNodeId.create inbound.FromNode) (resolveUpstreamPort flow inbound) (transformer :: transformers)
 
     let resolve (flow: DataFlowModule) (input: CardInputRef) : ResolvedPath =
         try
-            walk flow input.NodeId input.PortName []
+            walk flow input.NodeId (Some input.PortName) []
         with
         | :? InvalidOperationException as ex when ex.Message.Contains("was not found") ->
             raise (
                 InvalidOperationException(
-                    $"Card input '{input.Alias}' references unknown dashflow node '{input.NodeId}'."
+                    $"Card input '{input.Alias}' references unknown dashflow node '{FlowNodeId.value input.NodeId}'."
                 )
             )

@@ -51,8 +51,8 @@ module ReportScopeDataFlowApplicator =
 
         let flowInput =
             { Alias = slotRef
-              NodeId = link.FromNode
-              PortName = portName }
+              NodeId = FlowNodeId.create link.FromNode
+              PortName = PortName.create portName }
 
         updateSlot
             card
@@ -170,13 +170,15 @@ module ReportScopeDataFlowApplicator =
 
                 match sources with
                 | [ source ] ->
+                    let portName =
+                        match source.DefaultOutputPort with
+                        | Some port when not (String.IsNullOrWhiteSpace port) -> port
+                        | _ -> source.OutputPort
+
                     let flowInput =
                         { Alias = slotRef
-                          NodeId = source.Id
-                          PortName =
-                            (match source.DefaultOutputPort with
-                             | Some port when not (String.IsNullOrWhiteSpace port) -> port
-                             | _ -> source.OutputPort) }
+                          NodeId = FlowNodeId.create source.Id
+                          PortName = PortName.create portName }
 
                     shell.Cards.[i] <-
                         updateSlot card slotRef (fun slot -> { slot with FlowInput = Some flowInput })

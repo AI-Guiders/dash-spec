@@ -3,6 +3,7 @@ namespace DashSpec.Modeling.Parse.Tests
 open System
 open System.IO
 open Xunit
+open DashSpec.Modeling.Core
 open DashSpec.Modeling.Parse
 open DashSpec.Modeling.Parse.Document
 
@@ -109,7 +110,7 @@ end report
             Assert.True(card.DiagramSlots.ContainsKey "heatmap")
             let heatmap = card.DiagramSlots.["heatmap"]
             Assert.True(heatmap.FlowInput.IsSome)
-            Assert.Equal("mod", heatmap.FlowInput.Value.NodeId)
+            Assert.Equal(FlowNodeId.create "mod", heatmap.FlowInput.Value.NodeId)
         finally
             try
                 Directory.Delete(dir, true)

@@ -3,6 +3,7 @@ namespace DashSpec.Modeling.Parse.Tests
 open System
 open System.IO
 open Xunit
+open DashSpec.Modeling.Core
 open DashSpec.Modeling.Parse.Document
 
 [<Xunit.Collection("GridDefault")>]
@@ -71,7 +72,7 @@ end section report_data_flow
             let card = document.Cards.[0]
             let heatmap = card.DiagramSlots.["heatmap"]
             Assert.True(heatmap.FlowInput.IsSome)
-            Assert.Equal("utilization", heatmap.FlowInput.Value.NodeId)
+            Assert.Equal(FlowNodeId.create "utilization", heatmap.FlowInput.Value.NodeId)
             Assert.Contains("usage_date", heatmap.BoundFilters)
         finally
             try

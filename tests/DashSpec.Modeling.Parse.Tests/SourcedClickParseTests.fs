@@ -3,6 +3,7 @@ namespace DashSpec.Modeling.Parse.Tests
 open System
 open System.IO
 open Xunit
+open DashSpec.Modeling.Core
 open DashSpec.Modeling.Parse.Document
 
 [<Xunit.Collection("GridDefault")>]
@@ -184,8 +185,8 @@ end section switch_slot
             // The head payload feeds the classic Diagram field (kind resolution, awaiting state).
             Assert.Equal("cell_drill", slot.Diagram.UsePreset.Value)
             // Per-payload flow inputs; slot-level routes land in BoundFilters for both.
-            Assert.Equal("cell_flow", slot.Payloads.[0].FlowInput.Value.NodeId)
-            Assert.Equal("app_flow", slot.Payloads.[1].FlowInput.Value.NodeId)
+            Assert.Equal(FlowNodeId.create "cell_flow", slot.Payloads.[0].FlowInput.Value.NodeId)
+            Assert.Equal(FlowNodeId.create "app_flow", slot.Payloads.[1].FlowInput.Value.NodeId)
             Assert.Contains("app_name", slot.BoundFilters)
             Assert.Contains("the_day", slot.BoundFilters)
             // Dotted click targets keep slot.payload addressing.
