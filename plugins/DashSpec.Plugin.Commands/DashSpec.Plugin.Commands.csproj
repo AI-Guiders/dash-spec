@@ -7,8 +7,7 @@
     <LangVersion>15</LangVersion>
     <RootNamespace>DashSpec.Plugin.Commands</RootNamespace>
     <Version>0.1.0</Version>
-    <GuidersPlatformRoot Condition="'$(GuidersPlatformRoot)' == ''">..\..\..\guiders-platform</GuidersPlatformRoot>
-    <UseLocalGuidersPlatform Condition="'$(UseLocalGuidersPlatform)' == '' AND (Exists('$(GuidersPlatformRoot)\AIGuiders.Platform.slnx') OR Exists('$(GuidersPlatformRoot)\AIGuiders.Platform.sln'))">true</UseLocalGuidersPlatform>
+    <CopyLocalLockFileAssemblies>true</CopyLocalLockFileAssemblies>
   </PropertyGroup>
 
   <ItemGroup>
@@ -24,20 +23,16 @@
   </ItemGroup>
 
   <ItemGroup>
-    <PackageReference Include="AIGuiders.Platform.Execution.CommandPlane" Version="0.32.0" Condition="'$(UseLocalGuidersPlatform)' != 'true'" />
-    <PackageReference Include="AIGuiders.Platform.Execution.CommandPlane.Slash" Version="0.32.0" Condition="'$(UseLocalGuidersPlatform)' != 'true'" />
-    <PackageReference Include="AIGuiders.Platform.Execution.CommandPlane.Catalog.Sources" Version="0.32.0" Condition="'$(UseLocalGuidersPlatform)' != 'true'" />
-    <PackageReference Include="AIGuiders.Platform.Execution.CommandPlane.PrefixArmed.Locale" Version="0.32.0" Condition="'$(UseLocalGuidersPlatform)' != 'true'" />
-    <ProjectReference Include="$(GuidersPlatformRoot)\src\AIGuiders.Platform.Execution.CommandPlane\AIGuiders.Platform.Execution.CommandPlane.csproj" Condition="'$(UseLocalGuidersPlatform)' == 'true'" />
-    <ProjectReference Include="$(GuidersPlatformRoot)\src\AIGuiders.Platform.Execution.CommandPlane.Slash\AIGuiders.Platform.Execution.CommandPlane.Slash.csproj" Condition="'$(UseLocalGuidersPlatform)' == 'true'" />
-    <ProjectReference Include="$(GuidersPlatformRoot)\src\AIGuiders.Platform.Execution.CommandPlane.Catalog.Sources\AIGuiders.Platform.Execution.CommandPlane.Catalog.Sources.csproj" Condition="'$(UseLocalGuidersPlatform)' == 'true'" />
-    <ProjectReference Include="$(GuidersPlatformRoot)\src\AIGuiders.Platform.Execution.CommandPlane.Constructors\AIGuiders.Platform.Execution.CommandPlane.Constructors.csproj" Condition="'$(UseLocalGuidersPlatform)' == 'true'" />
-    <ProjectReference Include="$(GuidersPlatformRoot)\src\AIGuiders.Platform.Execution.CommandPlane.ArgSuggestions\AIGuiders.Platform.Execution.CommandPlane.ArgSuggestions.csproj" Condition="'$(UseLocalGuidersPlatform)' == 'true'" />
-    <ProjectReference Include="$(GuidersPlatformRoot)\src\AIGuiders.Platform.Execution.CommandPlane.PrefixArmed.Locale\AIGuiders.Platform.Execution.CommandPlane.PrefixArmed.Locale.csproj" Condition="'$(UseLocalGuidersPlatform)' == 'true'" />
-    <ProjectReference Include="$(GuidersPlatformRoot)\src\AIGuiders.Platform.Authoring.Command.Catalog\AIGuiders.Platform.Authoring.Command.Catalog.csproj" Condition="'$(UseLocalGuidersPlatform)' == 'true'" />
-    <ProjectReference Include="$(GuidersPlatformRoot)\..\guiders-fsharp\src\AIGuiders.Platform.Modeling.Gdl.Command\AIGuiders.Platform.Modeling.Gdl.Command.fsproj" Condition="'$(UseLocalGuidersPlatform)' == 'true'" />
-    <ProjectReference Include="$(GuidersPlatformRoot)\src\AIGuiders.Platform.Authoring.Command.Bundles\AIGuiders.Platform.Authoring.Command.Bundles.csproj" Condition="'$(UseLocalGuidersPlatform)' == 'true'" />
-    <ProjectReference Include="$(GuidersPlatformRoot)\src\AIGuiders.Platform.Execution.CommandPlane.Catalog.CodeGen\AIGuiders.Platform.Execution.CommandPlane.Catalog.CodeGen.csproj" Condition="'$(UseLocalGuidersPlatform)' == 'true'" />
+    <PackageReference Include="AIGuiders.Platform.Execution.CommandPlane" Version="0.32.4" />
+    <PackageReference Include="AIGuiders.Platform.Execution.CommandPlane.Slash" Version="0.32.4" />
+    <PackageReference Include="AIGuiders.Platform.Execution.CommandPlane.Catalog.Sources" Version="0.32.4" />
+    <PackageReference Include="AIGuiders.Platform.Execution.CommandPlane.Constructors" Version="0.32.4" />
+    <PackageReference Include="AIGuiders.Platform.Execution.CommandPlane.ArgSuggestions" Version="0.32.4" />
+    <PackageReference Include="AIGuiders.Platform.Execution.CommandPlane.PrefixArmed.Locale" Version="0.32.4" />
+    <PackageReference Include="AIGuiders.Platform.Execution.CommandPlane.Catalog.CodeGen" Version="0.32.4" />
+    <PackageReference Include="AIGuiders.Platform.Authoring.Command.Catalog" Version="0.32.4" />
+    <PackageReference Include="AIGuiders.Platform.Authoring.Command.Bundles" Version="0.32.4" />
+    <PackageReference Include="AIGuiders.Platform.Modeling.Gdl.Command" Version="0.2.0" />
   </ItemGroup>
 
   <ItemGroup>

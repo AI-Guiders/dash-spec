@@ -6,8 +6,7 @@
       "launchBrowser": false,
       "applicationUrl": "http://localhost:5295",
       "environmentVariables": {
-        "ASPNETCORE_ENVIRONMENT": "Development",
-        "DASHSPEC_LOCAL_PLATFORM": "true"
+        "ASPNETCORE_ENVIRONMENT": "Development"
       }
     }
   }

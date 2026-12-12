@@ -6,7 +6,6 @@
     <Description>DashSpec planet backend for Language Resolver Center (ADR-0048 M8).</Description>
     <PackageId>DashSpec.Modeling.Language.Adapters.DashSpec</PackageId>
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
-    <GuidersFSharpRoot Condition="'$(GuidersFSharpRoot)' == ''">..\..\..\guiders-fsharp</GuidersFSharpRoot>
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="DashSpecSymbolIndex.fs" />
@@ -18,6 +17,8 @@
     <ProjectReference Include="..\DashSpec.Execution.Compilation\DashSpec.Execution.Compilation.csproj" />
     <ProjectReference Include="..\DashSpec.Execution.Core\DashSpec.Execution.Core.csproj" />
     <ProjectReference Include="..\DashSpec.Modeling.Parse\DashSpec.Modeling.Parse.fsproj" />
-    <ProjectReference Include="$(GuidersFSharpRoot)\src\AIGuiders.Platform.Modeling.Language\AIGuiders.Platform.Modeling.Language.fsproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="AIGuiders.Platform.Modeling.Language" Version="0.2.0" />
   </ItemGroup>
 </Project>

@@ -56,11 +56,5 @@
     "config": ".gitleaks.toml",
     "why": "The repo's leak gate. A release that fails it is not cut — the scan runs over the release tree AND over the built artifacts."
   },
-  "knownLimits": [
-    {
-      "what": "The release tree comes from the tagged commit, but the sibling repositories are taken from their working trees on the build machine (guiders-platform, guiders-fsharp), not from pinned commits.",
-      "why": "The federation topology is not machine-readable yet: the coupling lives as relative paths in project files. The same tag built later can differ.",
-      "fix": "Extend docs/adoption/planets.json into the federation workspace manifest and derive both the project files and CI from it."
-    }
-  ]
+  "knownLimits": []
 }

@@ -15,12 +15,6 @@
 
     <RestoreIgnoreFailedSources>true</RestoreIgnoreFailedSources>
 
-    <!-- Local platform resolution (sibling guiders-platform): enabled by a
-         local launch profile via DASHSPEC_LOCAL_PLATFORM=true.
-         Plain dotnet run without the profile keeps the nuget-package path. -->
-    <UseLocalGuidersPlatform Condition="'$(UseLocalGuidersPlatform)' == '' and '$(DASHSPEC_LOCAL_PLATFORM)' == 'true'">true</UseLocalGuidersPlatform>
-    <GuidersPlatformRoot Condition="'$(GuidersPlatformRoot)' == '' and '$(DASHSPEC_LOCAL_PLATFORM)' == 'true'">$(MSBuildThisFileDirectory)..\guiders-platform</GuidersPlatformRoot>
-
     <!-- F# 11 (.NET 11): enable parallel graph-based type checking, optimization, and IL codegen -->
     <OtherFlags Condition="'$(MSBuildProjectExtension)' == '.fsproj'">$(OtherFlags) --test:GraphBasedChecking --test:ParallelOptimization --test:ParallelIlxGen</OtherFlags>
 
