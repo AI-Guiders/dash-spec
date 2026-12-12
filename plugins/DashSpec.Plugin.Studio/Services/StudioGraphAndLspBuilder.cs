@@ -2,7 +2,13 @@
 
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using AIGuiders.Platform.Modeling.CodeCenter;
 using AIGuiders.Platform.Modeling.Language;
+using Microsoft.FSharp.Collections;
+using Microsoft.FSharp.Core;
+using ModelingGraphs = AIGuiders.Platform.Modeling.Graphs;
+using FlowNodeId = AIGuiders.Platform.Modeling.Core.Identity.Identity<DashSpec.Modeling.Core.FlowNodeEntity, DashSpec.Modeling.Core.SymbolName>;
+using WiringNodeId = AIGuiders.Platform.Modeling.Core.Identity.Identity<DashSpec.Modeling.Core.WiringNodeEntity, DashSpec.Modeling.Core.SymbolName>;
 using DashSpec.Execution.Compilation;
 using DashSpec.Modeling.Core;
 using DashSpec.Modeling.Language.Adapters.DashSpec;
@@ -387,6 +393,258 @@ public static class StudioGraphAndLspBuilder
         return BuildConceptAstGraphOption(inspection);
     }
 
+    private static Dictionary<TId, int> ComputeLongestDagLayers<TId, TNode, TEdge>(
+        IEnumerable<TId> vertices,
+        ModelingGraphs.Graph<TId, TNode, TEdge> dag,
+        Func<TId, string> formatId,
+        Func<TId, int>? priority = null)
+        where TId : notnull
+    {
+        var vertexSet = new HashSet<TId>(vertices);
+        var layers = new Dictionary<TId, int>();
+        if (vertexSet.Count == 0)
+        {
+            return layers;
+        }
+
+        var induced = ModelingGraphs.Graph.induce(SetModule.OfSeq(vertexSet), dag);
+        var topo = ModelingGraphs.GraphTraversal.topologicalSort(induced);
+        if (topo.IsOk)
+        {
+            foreach (var v in vertexSet)
+            {
+                layers[v] = 0;
+            }
+
+            foreach (var u in topo.ResultValue)
+            {
+                if (!vertexSet.Contains(u))
+                {
+                    continue;
+                }
+
+                var uLayer = layers[u];
+                foreach (var b in ModelingGraphs.Graph.outBindings(u, induced))
+                {
+                    if (vertexSet.Contains(b.To) && !EqualityComparer<TId>.Default.Equals(u, b.To))
+                    {
+                        var candidate = uLayer + 1;
+                        if (candidate > layers[b.To])
+                        {
+                            layers[b.To] = candidate;
+                        }
+                    }
+                }
+            }
+
+            return layers;
+        }
+
+        // Cycle fallback: BFS layers from minimum in-degree nodes
+        var remaining = new HashSet<TId>(vertexSet);
+        var layerIdx = 0;
+        var roots = remaining
+            .Where(id => ModelingGraphs.Graph.inBindings(id, induced).IsEmpty)
+            .OrderBy(id => priority?.Invoke(id) ?? 0)
+            .ThenBy(formatId, StringComparer.OrdinalIgnoreCase)
+            .ToList();
+
+        if (roots.Count == 0)
+        {
+            roots.Add(remaining
+                .OrderBy(id => ModelingGraphs.Graph.inBindings(id, induced).Length)
+                .ThenBy(id => priority?.Invoke(id) ?? 0)
+                .ThenBy(formatId, StringComparer.OrdinalIgnoreCase)
+                .First());
+        }
+
+        foreach (var bfsLayer in ModelingGraphs.GraphTraversal.bfsLayers(
+            ModelingGraphs.TraversalDirection.Forward,
+            FSharpOption<int>.None,
+            roots,
+            induced))
+        {
+            var placedAny = false;
+            foreach (var id in bfsLayer)
+            {
+                if (remaining.Remove(id))
+                {
+                    layers[id] = layerIdx;
+                    placedAny = true;
+                }
+            }
+
+            if (placedAny)
+            {
+                layerIdx++;
+            }
+        }
+
+        while (remaining.Count > 0)
+        {
+            var seed = remaining
+                .OrderBy(id => priority?.Invoke(id) ?? 0)
+                .ThenBy(formatId, StringComparer.OrdinalIgnoreCase)
+                .First();
+            foreach (var bfsLayer in ModelingGraphs.GraphTraversal.bfsLayers(
+                ModelingGraphs.TraversalDirection.Forward,
+                FSharpOption<int>.None,
+                new[] { seed },
+                induced))
+            {
+                var placedAny = false;
+                foreach (var id in bfsLayer)
+                {
+                    if (remaining.Remove(id))
+                    {
+                        layers[id] = layerIdx;
+                        placedAny = true;
+                    }
+                }
+
+                if (placedAny)
+                {
+                    layerIdx++;
+                }
+            }
+        }
+
+        return layers;
+    }
+
+    private static List<List<TId>> FindWeakComponents<TId, TNode, TEdge>(
+        IEnumerable<TId> vertices,
+        ModelingGraphs.Graph<TId, TNode, TEdge> graph,
+        Func<TId, string> formatId)
+        where TId : notnull
+    {
+        var remaining = new HashSet<TId>(vertices);
+        var components = new List<List<TId>>();
+
+        while (remaining.Count > 0)
+        {
+            var seed = remaining.OrderBy(formatId, StringComparer.OrdinalIgnoreCase).First();
+            var reached = ModelingGraphs.GraphTraversal.reachable(
+                ModelingGraphs.TraversalDirection.Undirected,
+                new[] { seed },
+                graph);
+
+            var comp = new List<TId>();
+            foreach (var id in reached)
+            {
+                if (remaining.Remove(id))
+                {
+                    comp.Add(id);
+                }
+            }
+
+            if (comp.Count == 0 && remaining.Remove(seed))
+            {
+                comp.Add(seed);
+            }
+
+            components.Add(comp);
+        }
+
+        return components;
+    }
+
+    private static Dictionary<TId, int> OrderLayersBarycenter<TId, TNode, TEdge>(
+        Dictionary<TId, int> nodeLayers,
+        ModelingGraphs.Graph<TId, TNode, TEdge> fullGraph,
+        Func<TId, string> formatId,
+        Func<TId, int>? priority = null)
+        where TId : notnull
+    {
+        var rows = new Dictionary<TId, int>();
+        if (nodeLayers.Count == 0)
+        {
+            return rows;
+        }
+
+        var byLayer = nodeLayers
+            .GroupBy(kv => kv.Value)
+            .OrderBy(g => g.Key)
+            .ToDictionary(
+                g => g.Key,
+                g => g.Select(kv => kv.Key)
+                    .OrderBy(id => priority?.Invoke(id) ?? 0)
+                    .ThenBy(formatId, StringComparer.OrdinalIgnoreCase)
+                    .ToList());
+
+        foreach (var (_, list) in byLayer)
+        {
+            for (var i = 0; i < list.Count; i++)
+            {
+                rows[list[i]] = i;
+            }
+        }
+
+        var layerKeys = byLayer.Keys.OrderBy(k => k).ToList();
+
+        // Two sweeps (forward then backward) to align connected neighbors and reduce edge crossings.
+        for (var pass = 0; pass < 2; pass++)
+        {
+            var sweep = pass == 0 ? layerKeys : layerKeys.AsEnumerable().Reverse().ToList();
+            foreach (var layer in sweep)
+            {
+                var list = byLayer[layer];
+                if (list.Count <= 1)
+                {
+                    continue;
+                }
+
+                list.Sort((a, b) =>
+                {
+                    double Score(TId id)
+                    {
+                        var neighborRows = new List<int>();
+                        if (pass == 0)
+                        {
+                            foreach (var e in ModelingGraphs.Graph.inBindings(id, fullGraph))
+                            {
+                                if (nodeLayers.TryGetValue(e.From, out var fl) && fl < layer && rows.TryGetValue(e.From, out var r))
+                                {
+                                    neighborRows.Add(r);
+                                }
+                            }
+                        }
+                        else
+                        {
+                            foreach (var e in ModelingGraphs.Graph.outBindings(id, fullGraph))
+                            {
+                                if (nodeLayers.TryGetValue(e.To, out var tl) && tl > layer && rows.TryGetValue(e.To, out var r))
+                                {
+                                    neighborRows.Add(r);
+                                }
+                            }
+                        }
+
+                        return neighborRows.Count > 0 ? neighborRows.Average() : rows[id];
+                    }
+
+                    var cmp = Score(a).CompareTo(Score(b));
+                    if (cmp != 0)
+                    {
+                        return cmp;
+                    }
+
+                    var pa = priority?.Invoke(a) ?? 0;
+                    var pb = priority?.Invoke(b) ?? 0;
+                    cmp = pa.CompareTo(pb);
+                    return cmp != 0 ? cmp : StringComparer.OrdinalIgnoreCase.Compare(formatId(a), formatId(b));
+                });
+
+                for (var i = 0; i < list.Count; i++)
+                {
+                    rows[list[i]] = i;
+                }
+            }
+        }
+
+        return rows;
+    }
+
     private static string BuildFlowGraphOption(FlowGraph graph, string? focusSymbol = null)
     {
         var categories = new[]
@@ -396,50 +654,102 @@ public static class StudioGraphAndLspBuilder
             new { name = "Composite", itemStyle = new { color = "#a855f7" } },
         };
 
+        int Priority(FlowNodeId id) =>
+            graph.Nodes.TryGetValue(id, out var node)
+                ? (node.Kind.IsSource ? 0 : node.Kind.IsComposite ? 2 : 1)
+                : 3;
+
+        var components = FindWeakComponents(graph.Nodes.Keys, graph.Graph, FlowNodeIdModule.value);
+
+        var laidOutComponents = components
+            .Select(comp =>
+            {
+                var compLayers = ComputeLongestDagLayers(comp, graph.Graph, FlowNodeIdModule.value, Priority);
+                var compRows = OrderLayersBarycenter(compLayers, graph.Graph, FlowNodeIdModule.value, Priority);
+                var widthCols = compLayers.Values.DefaultIfEmpty(0).Max() + 1;
+                var layerHeights = compLayers
+                    .GroupBy(kv => kv.Value)
+                    .Select(g => g.Count())
+                    .DefaultIfEmpty(1);
+                var heightRows = layerHeights.Max();
+                var minId = comp.Select(FlowNodeIdModule.value).OrderBy(s => s, StringComparer.OrdinalIgnoreCase).First();
+                return (comp, compLayers, compRows, widthCols, heightRows, minId);
+            })
+            .OrderByDescending(c => c.widthCols)
+            .ThenByDescending(c => c.comp.Count)
+            .ThenBy(c => c.minId, StringComparer.OrdinalIgnoreCase)
+            .ToList();
+
+        // Pack independent components into balanced macro-columns suited to the vertical Studio inspector pane.
+        var totalHeightRows = laidOutComponents.Sum(c => c.heightRows);
+        var avgWidthCols = laidOutComponents.Count == 0 ? 1 : laidOutComponents.Average(c => (double)c.widthCols);
+        var targetMacroHeight = Math.Max(8, (int)Math.Ceiling(Math.Sqrt(totalHeightRows * avgWidthCols * 2.4)));
+
+        const int colStep = 240;
+        const int rowStep = 86;
+        const int macroColGap = 110;
+        const int componentGapY = 26;
+
+        var worldCoords = new Dictionary<FlowNodeId, (int X, int Y)>();
+        var cursorX = 100;
+        var cursorY = 70;
+        var currentMacroColWidth = 0;
+        var rowsInCurrentMacroCol = 0;
+
+        foreach (var item in laidOutComponents)
+        {
+            if (rowsInCurrentMacroCol > 0 && rowsInCurrentMacroCol + item.heightRows > targetMacroHeight)
+            {
+                cursorX += currentMacroColWidth * colStep + macroColGap;
+                cursorY = 70;
+                currentMacroColWidth = 0;
+                rowsInCurrentMacroCol = 0;
+            }
+
+            var layerSizes = item.compLayers
+                .GroupBy(kv => kv.Value)
+                .ToDictionary(g => g.Key, g => g.Count());
+
+            foreach (var id in item.comp)
+            {
+                var layer = item.compLayers[id];
+                var row = item.compRows[id];
+                var rowsInLayer = layerSizes.GetValueOrDefault(layer, 1);
+                var yOffset = (item.heightRows - rowsInLayer) * rowStep / 2;
+                worldCoords[id] = (cursorX + layer * colStep, cursorY + yOffset + row * rowStep);
+            }
+
+            cursorY += item.heightRows * rowStep + componentGapY;
+            currentMacroColWidth = Math.Max(currentMacroColWidth, item.widthCols);
+            rowsInCurrentMacroCol += item.heightRows;
+        }
+
         var nodes = new List<object>();
-        var sources = graph.Nodes.Values.Where(n => n.Kind.IsSource).OrderBy(n => FlowNodeIdModule.value(n.Id)).ToList();
-        var transformers = graph.Nodes.Values.Where(n => !n.Kind.IsSource).OrderBy(n => FlowNodeIdModule.value(n.Id)).ToList();
-
-        for (var i = 0; i < sources.Count; i++)
+        foreach (var n in graph.Nodes.Values.OrderBy(n => FlowNodeIdModule.value(n.Id), StringComparer.OrdinalIgnoreCase))
         {
-            var n = sources[i];
+            var (x, y) = worldCoords[n.Id];
             var nodeId = FlowNodeIdModule.value(n.Id);
             var isFocused = !string.IsNullOrWhiteSpace(focusSymbol) && nodeId.Equals(focusSymbol, StringComparison.OrdinalIgnoreCase);
             var outPorts = string.Join(", ", n.Outputs.Select(p => $"{PortNameModule.value(p.Name)}: {FormatPortType(p.Type)}"));
+            var category = n.Kind.IsSource ? 0 : n.Kind.IsComposite ? 2 : 1;
+            var roleLabel = n.Kind.IsSource ? "source" : n.Kind.IsComposite ? "flow" : "transformer";
             nodes.Add(new
             {
                 id = nodeId,
                 name = nodeId,
-                category = 0,
-                x = 120,
-                y = 90 + i * 110,
+                category,
+                x,
+                y,
                 symbol = "roundRect",
-                symbolSize = isFocused ? new[] { 180, 48 } : new[] { 155, 42 },
+                symbolSize = isFocused
+                    ? (n.Kind.IsSource ? new[] { 176, 44 } : new[] { 182, 44 })
+                    : (n.Kind.IsSource ? new[] { 155, 38 } : new[] { 165, 38 }),
                 itemStyle = isFocused ? new { borderColor = "#fbbf24", borderWidth = 3 } : null,
-                value = $"source {nodeId} → [{outPorts}]",
+                value = $"{roleLabel} {nodeId} → [{outPorts}]",
             });
         }
 
-        for (var i = 0; i < transformers.Count; i++)
-        {
-            var n = transformers[i];
-            var nodeId = FlowNodeIdModule.value(n.Id);
-            var isFocused = !string.IsNullOrWhiteSpace(focusSymbol) && nodeId.Equals(focusSymbol, StringComparison.OrdinalIgnoreCase);
-            var outPorts = string.Join(", ", n.Outputs.Select(p => $"{PortNameModule.value(p.Name)}: {FormatPortType(p.Type)}"));
-            nodes.Add(new
-            {
-                id = nodeId,
-                name = nodeId,
-                category = n.Kind.IsComposite ? 2 : 1,
-                x = 460 + (i % 2) * 230,
-                y = 90 + (i / 2) * 110,
-                symbol = "roundRect",
-                symbolSize = isFocused ? new[] { 185, 48 } : new[] { 165, 42 },
-                itemStyle = isFocused ? new { borderColor = "#fbbf24", borderWidth = 3 } : null,
-                value = $"transformer {nodeId} → [{outPorts}]",
-            });
-        }
-
+        var showEdgeLabels = graph.Edges.Length <= 40 || !string.IsNullOrWhiteSpace(focusSymbol);
         var links = graph.Edges
             .Select(e =>
             {
@@ -452,7 +762,7 @@ public static class StudioGraphAndLspBuilder
                     value = $"{fromPort} → {toPort}",
                     label = new
                     {
-                        show = true,
+                        show = showEdgeLabels,
                         formatter = $"{fromPort} → {toPort}",
                         fontSize = 10,
                         color = "#94a3b8",
@@ -461,7 +771,7 @@ public static class StudioGraphAndLspBuilder
                     {
                         color = "#38bdf8",
                         width = 2,
-                        curveness = 0.14,
+                        curveness = 0.12,
                     },
                 };
             }).Cast<object>().ToList();
@@ -473,59 +783,214 @@ public static class StudioGraphAndLspBuilder
     {
         var categories = new[]
         {
+            new { name = "RowType", itemStyle = new { color = "#14b8a6" } },
             new { name = "Filter", itemStyle = new { color = "#f59e0b" } },
             new { name = "Flow / Source", itemStyle = new { color = "#10b981" } },
-            new { name = "Card", itemStyle = new { color = "#3b82f6" } },
+            new { name = "Card / Group", itemStyle = new { color = "#3b82f6" } },
             new { name = "Slot", itemStyle = new { color = "#6366f1" } },
             new { name = "Chrome / Page", itemStyle = new { color = "#ec4899" } },
         };
 
         int CategoryOf(WiringNodeKind kind)
         {
-            if (kind.IsFilter) return 0;
-            if (kind.IsModuleNode) return 1;
-            if (kind.IsCard || kind.IsGroup || kind.IsNest) return 2;
-            if (kind.IsSlot) return 3;
-            return 4;
+            if (kind.IsRowType) return 0;
+            if (kind.IsFilter) return 1;
+            if (kind.IsModuleNode) return 2;
+            if (kind.IsCard || kind.IsGroup || kind.IsNest) return 3;
+            if (kind.IsSlot) return 4;
+            return 5;
         }
 
-        var grouped = graph.Nodes.Values
-            .GroupBy(n => CategoryOf(n.Kind))
-            .ToDictionary(g => g.Key, g => g.OrderBy(n => WiringNodeIdModule.value(n.Id)).ToList());
+        int Priority(WiringNodeId id) =>
+            graph.Nodes.TryGetValue(id, out var node) ? CategoryOf(node.Kind) : 6;
 
-        var columnX = new Dictionary<int, int>
+        // 1. Separate completely isolated structural nodes (e.g. unlinked Group/Nest) so they don't bloat Layer 0.
+        var connectedNodes = new List<WiringNodeId>();
+        var isolatedNodes = new List<WiringNodeId>();
+        foreach (var id in graph.Nodes.Keys)
         {
-            [0] = 90,
-            [1] = 290,
-            [2] = 520,
-            [3] = 750,
-            [4] = 970,
-        };
-
-        var nodes = new List<object>();
-        foreach (var (cat, list) in grouped)
-        {
-            for (var i = 0; i < list.Count; i++)
+            if (ModelingGraphs.Graph.inBindings(id, graph.Graph).IsEmpty &&
+                ModelingGraphs.Graph.outBindings(id, graph.Graph).IsEmpty)
             {
-                var n = list[i];
-                var nodeId = WiringNodeIdModule.value(n.Id);
-                var isFocused = !string.IsNullOrWhiteSpace(focusSymbol) && nodeId.Equals(focusSymbol, StringComparison.OrdinalIgnoreCase);
-                var scope = Microsoft.FSharp.Core.FSharpOption<string>.get_IsSome(n.Scope) ? n.Scope.Value : "";
-                nodes.Add(new
-                {
-                    id = nodeId,
-                    name = nodeId,
-                    category = cat,
-                    x = columnX.GetValueOrDefault(cat, 500),
-                    y = 65 + i * 62,
-                    symbol = "roundRect",
-                    symbolSize = isFocused ? new[] { 172, 38 } : new[] { 150, 32 },
-                    itemStyle = isFocused ? new { borderColor = "#fbbf24", borderWidth = 3 } : null,
-                    value = $"{n.Kind} ({scope})",
-                });
+                isolatedNodes.Add(id);
+            }
+            else
+            {
+                connectedNodes.Add(id);
             }
         }
 
+        // 2. Layer connected backbone using Flow + Route edges ONLY (avoids TypeBind collapsing Source+Transformer and Event cycles).
+        var backboneEdges = ModelingGraphs.Graph.filterEdges(
+            FuncConvert.FromFunc<ModelingGraphs.EdgeBinding<AIGuiders.Platform.Modeling.Core.Identity.Identity<WiringNodeEntity, SymbolName>, WiringEdge>, bool>(
+                b => b.Edge.Kind.IsFlow || b.Edge.Kind.IsRoute),
+            graph.Graph);
+
+        var backboneVertices = new HashSet<WiringNodeId>();
+        foreach (var b in backboneEdges.Bindings)
+        {
+            if (graph.Nodes.ContainsKey(b.From)) backboneVertices.Add(b.From);
+            if (graph.Nodes.ContainsKey(b.To)) backboneVertices.Add(b.To);
+        }
+
+        var nodeLayers = ComputeLongestDagLayers(backboneVertices, backboneEdges, WiringNodeIdModule.value, Priority);
+
+        // 3. Place RowType schema nodes in a dedicated leftmost schema column (-1).
+        foreach (var id in connectedNodes)
+        {
+            if (nodeLayers.ContainsKey(id) || !graph.Nodes.TryGetValue(id, out var node) || !node.Kind.IsRowType)
+            {
+                continue;
+            }
+
+            nodeLayers[id] = -1;
+        }
+
+        // 4. Place Card nodes without Flow/Route edges alongside their slots (or at layer 2).
+        foreach (var id in connectedNodes)
+        {
+            if (nodeLayers.ContainsKey(id) || !graph.Nodes.TryGetValue(id, out var node) || !node.Kind.IsCard)
+            {
+                continue;
+            }
+
+            var cardId = WiringNodeIdModule.value(id);
+            var cardScope = $"card:{cardId}";
+            var slotLayers = graph.Nodes.Values
+                .Where(n => n.Kind.IsSlot &&
+                            nodeLayers.ContainsKey(n.Id) &&
+                            ((FSharpOption<string>.get_IsSome(n.Scope) && n.Scope.Value.Equals(cardScope, StringComparison.OrdinalIgnoreCase)) ||
+                             WiringNodeIdModule.value(n.Id).StartsWith(cardId + ".", StringComparison.OrdinalIgnoreCase)))
+                .Select(n => nodeLayers[n.Id])
+                .ToList();
+            nodeLayers[id] = slotLayers.Count > 0 ? slotLayers.Max() : 2;
+        }
+
+        // 5. Place remaining connected nodes: Event targets (Page / Phase) to the right of sources; Event-only Slots at layer >= 2.
+        foreach (var id in connectedNodes)
+        {
+            if (nodeLayers.ContainsKey(id))
+            {
+                continue;
+            }
+
+            var isSlot = graph.Nodes.TryGetValue(id, out var node) && node.Kind.IsSlot;
+            var sourceLayers = ModelingGraphs.Graph.inBindings(id, graph.Graph)
+                .Where(b => nodeLayers.ContainsKey(b.From))
+                .Select(b => nodeLayers[b.From])
+                .ToList();
+            if (sourceLayers.Count > 0)
+            {
+                nodeLayers[id] = Math.Max(isSlot ? 2 : 0, sourceLayers.Max() + 1);
+            }
+            else if (isSlot)
+            {
+                nodeLayers[id] = 2;
+            }
+            else
+            {
+                var targetLayers = ModelingGraphs.Graph.outBindings(id, graph.Graph)
+                    .Where(b => nodeLayers.ContainsKey(b.To))
+                    .Select(b => nodeLayers[b.To])
+                    .ToList();
+                nodeLayers[id] = targetLayers.Count > 0 ? Math.Max(0, targetLayers.Min() - 1) : 0;
+            }
+        }
+
+        // Normalize minimum layer to 0.
+        if (nodeLayers.Count > 0)
+        {
+            var minLayer = nodeLayers.Values.Min();
+            if (minLayer != 0)
+            {
+                foreach (var key in nodeLayers.Keys.ToList())
+                {
+                    nodeLayers[key] -= minLayer;
+                }
+            }
+        }
+
+        var nodeRows = OrderLayersBarycenter(nodeLayers, graph.Graph, WiringNodeIdModule.value, Priority);
+
+        // Wrap very tall layers (> maxRowsPerSubCol) into compact horizontal sub-columns so large WiringGraphs stay legible in ECharts.
+        var layerGroups = nodeLayers
+            .GroupBy(kv => kv.Value)
+            .OrderBy(g => g.Key)
+            .ToDictionary(g => g.Key, g => g.Select(kv => kv.Key).OrderBy(id => nodeRows[id]).ToList());
+
+        const int maxRowsPerSubCol = 16;
+        const int subColStep = 178;
+        const int layerGap = 240;
+        const int rowStep = 54;
+
+        var layerStartX = new Dictionary<int, int>();
+        var cursorX = 90;
+        var maxLayerHeight = 0;
+
+        foreach (var (layer, list) in layerGroups)
+        {
+            layerStartX[layer] = cursorX;
+            var subCols = (int)Math.Ceiling(list.Count / (double)maxRowsPerSubCol);
+            var rowsInSubCol = subCols > 1 ? (int)Math.Ceiling(list.Count / (double)subCols) : list.Count;
+            maxLayerHeight = Math.Max(maxLayerHeight, rowsInSubCol);
+            cursorX += (subCols - 1) * subColStep + layerGap;
+        }
+
+        var worldCoords = new Dictionary<WiringNodeId, (int X, int Y)>();
+        foreach (var (layer, list) in layerGroups)
+        {
+            var subCols = (int)Math.Ceiling(list.Count / (double)maxRowsPerSubCol);
+            var rowsPerSubCol = subCols > 1 ? (int)Math.Ceiling(list.Count / (double)subCols) : list.Count;
+            var yOffset = (maxLayerHeight - rowsPerSubCol) * rowStep / 2;
+
+            for (var i = 0; i < list.Count; i++)
+            {
+                var subCol = i / rowsPerSubCol;
+                var subRow = i % rowsPerSubCol;
+                worldCoords[list[i]] = (
+                    layerStartX[layer] + subCol * subColStep,
+                    65 + yOffset + subRow * rowStep);
+            }
+        }
+
+        // Place isolated structural nodes (Group/Nest/etc.) in a tidy grid below the connected graph.
+        if (isolatedNodes.Count > 0)
+        {
+            var orderedIso = isolatedNodes
+                .OrderBy(Priority)
+                .ThenBy(WiringNodeIdModule.value, StringComparer.OrdinalIgnoreCase)
+                .ToList();
+            var baseY = connectedNodes.Count == 0 ? 65 : 65 + maxLayerHeight * rowStep + 60;
+            var totalGraphWidth = Math.Max(900, cursorX - 90);
+            var isoCols = Math.Max(3, totalGraphWidth / 180);
+            for (var i = 0; i < orderedIso.Count; i++)
+            {
+                worldCoords[orderedIso[i]] = (90 + (i % isoCols) * 180, baseY + (i / isoCols) * 50);
+            }
+        }
+
+        var nodes = new List<object>();
+        foreach (var n in graph.Nodes.Values.OrderBy(n => WiringNodeIdModule.value(n.Id), StringComparer.OrdinalIgnoreCase))
+        {
+            var (x, y) = worldCoords[n.Id];
+            var nodeId = WiringNodeIdModule.value(n.Id);
+            var isFocused = !string.IsNullOrWhiteSpace(focusSymbol) && nodeId.Equals(focusSymbol, StringComparison.OrdinalIgnoreCase);
+            var scope = FSharpOption<string>.get_IsSome(n.Scope) ? n.Scope.Value : "";
+            nodes.Add(new
+            {
+                id = nodeId,
+                name = nodeId,
+                category = CategoryOf(n.Kind),
+                x,
+                y,
+                symbol = "roundRect",
+                symbolSize = isFocused ? new[] { 166, 36 } : new[] { 148, 30 },
+                itemStyle = isFocused ? new { borderColor = "#fbbf24", borderWidth = 3 } : null,
+                value = $"{n.Kind} ({scope})",
+            });
+        }
+
+        var showEdgeLabels = graph.Edges.Length <= 35 || !string.IsNullOrWhiteSpace(focusSymbol);
         var links = graph.Edges
             .Select(e =>
         {
@@ -534,7 +999,7 @@ public static class StudioGraphAndLspBuilder
             var labelText = string.IsNullOrEmpty(fromPort) && string.IsNullOrEmpty(toPort)
                 ? e.Kind.ToString()
                 : $"{fromPort} → {toPort}".Trim(' ', '→');
-            var edgeColor = e.Kind.IsFlow ? "#10b981" : e.Kind.IsEvent ? "#f97316" : "#60a5fa";
+            var edgeColor = e.Kind.IsFlow ? "#10b981" : e.Kind.IsEvent ? "#f97316" : e.Kind.IsTypeBind ? "#14b8a6" : "#60a5fa";
 
             return new
             {
@@ -543,7 +1008,7 @@ public static class StudioGraphAndLspBuilder
                 value = labelText,
                 label = new
                 {
-                    show = !string.IsNullOrEmpty(fromPort) || e.Kind.IsEvent,
+                    show = showEdgeLabels && (!string.IsNullOrEmpty(fromPort) || e.Kind.IsEvent),
                     formatter = labelText,
                     fontSize = 9,
                     color = "#94a3b8",
@@ -551,7 +1016,8 @@ public static class StudioGraphAndLspBuilder
                 lineStyle = new
                 {
                     color = edgeColor,
-                    width = e.Kind.IsFlow ? 2.2 : 1.5,
+                    width = e.Kind.IsFlow ? 2.0 : 1.3,
+                    opacity = e.Kind.IsTypeBind && !showEdgeLabels ? 0.35 : 0.85,
                     type = e.Kind.IsEvent ? "dashed" : "solid",
                     curveness = 0.12,
                 },
@@ -575,41 +1041,62 @@ public static class StudioGraphAndLspBuilder
             .Take(60)
             .ToList();
 
-        var nodes = new List<object>();
-        var links = new List<object>();
+        var includedIds = snapNodes.Select(n => n.Id).ToHashSet();
+        var children = snapNodes.ToDictionary(n => n.Id, _ => new List<DocumentNode>());
+        var roots = new List<DocumentNode>();
 
-        for (var i = 0; i < snapNodes.Count; i++)
+        foreach (var n in snapNodes)
         {
-            var n = snapNodes[i];
-            var idStr = n.Start.ToString();
-            var hasParent = Microsoft.FSharp.Core.FSharpOption<
+            var hasParent = FSharpOption<
                 AIGuiders.Platform.Modeling.Core.Identity.Identity<
                     AIGuiders.Platform.Modeling.Core.Identity.SyntaxNode,
                     AIGuiders.Platform.Modeling.Core.Identity.NumericId>>.get_IsSome(n.Parent);
 
+            if (hasParent && n.Parent is not null && includedIds.Contains(n.Parent.Value))
+            {
+                children[n.Parent.Value].Add(n);
+            }
+            else
+            {
+                roots.Add(n);
+            }
+        }
+
+        var nodes = new List<object>();
+        var links = new List<object>();
+        var rowCounter = 0;
+
+        void Visit(DocumentNode node, int depth)
+        {
+            var row = rowCounter++;
+            var idStr = node.Start.ToString();
             nodes.Add(new
             {
                 id = idStr,
-                name = $"{n.Name} @{n.Start}",
-                category = hasParent ? 2 : 0,
-                x = (hasParent ? 360 : 120) + (i % 3) * 170,
-                y = 65 + (i / 3) * 58,
+                name = $"{node.Name} @{node.Start}",
+                category = depth == 0 ? 0 : depth == 1 ? 1 : 2,
+                x = 110 + depth * 230,
+                y = 65 + row * 48,
                 symbol = "roundRect",
-                symbolSize = new[] { 155, 30 },
-                value = $"[{n.Start}..{n.End}]",
+                symbolSize = new[] { 170, 30 },
+                value = $"[{node.Start}..{node.End}]",
             });
 
-            if (hasParent &&
-                n.Parent is not null &&
-                Microsoft.FSharp.Collections.MapModule.TryFind(n.Parent.Value, inspection.Snapshot.Nodes) is { } parentOpt)
+            foreach (var child in children[node.Id])
             {
                 links.Add(new
                 {
-                    source = parentOpt.Value.Start.ToString(),
-                    target = idStr,
+                    source = idStr,
+                    target = child.Start.ToString(),
                     lineStyle = new { color = "#64748b", width = 1.4, curveness = 0.1 },
                 });
+                Visit(child, depth + 1);
             }
+        }
+
+        foreach (var root in roots)
+        {
+            Visit(root, 0);
         }
 
         return SerializeGraphOption("CodeCenter ConceptGraph", categories, nodes, links);
@@ -641,6 +1128,9 @@ public static class StudioGraphAndLspBuilder
                     name = title,
                     type = "graph",
                     layout = "none",
+                    top = 74,
+                    left = 56,
+                    right = 56,
                     roam = true,
                     draggable = true,
                     focusNodeAdjacency = true,

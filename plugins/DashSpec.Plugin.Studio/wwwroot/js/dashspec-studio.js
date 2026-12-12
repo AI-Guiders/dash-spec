@@ -619,8 +619,79 @@
                     graphInstance = null;
                 }
                 graphInstance = window.echarts.init(container, null, { renderer: 'canvas' });
-                const option = JSON.parse(optionJson);
-                graphInstance.setOption(option);
+
+                const applyAdaptiveOption = function () {
+                    if (!graphInstance || !container) {
+                        return;
+                    }
+                    const option = JSON.parse(optionJson);
+                    const series = option && option.series && option.series[0];
+                    const data = series && Array.isArray(series.data) ? series.data : [];
+                    if (data.length > 0 && container.clientWidth > 60 && container.clientHeight > 80) {
+                        let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+                        for (const n of data) {
+                            if (typeof n.x === 'number' && typeof n.y === 'number') {
+                                if (n.x < minX) minX = n.x;
+                                if (n.x > maxX) maxX = n.x;
+                                if (n.y < minY) minY = n.y;
+                                if (n.y > maxY) maxY = n.y;
+                            }
+                        }
+                        if (data.length >= 2 && Math.abs(maxY - minY) < 2) {
+                            data[data.length - 1].y += 4;
+                            maxY = minY + 4;
+                        }
+                        if (data.length >= 2 && Math.abs(maxX - minX) < 2) {
+                            data[data.length - 1].x += 4;
+                            maxX = minX + 4;
+                        }
+                        const spanX = Math.max(200, maxX - minX + 160);
+                        const spanY = Math.max(120, maxY - minY + 70);
+                        const availW = Math.max(100, container.clientWidth - 112);
+                        const availH = Math.max(100, container.clientHeight - 96);
+                        const fitScale = Math.min(1, availW / spanX, availH / spanY);
+
+                        if (fitScale < 0.35) {
+                            for (const n of data) {
+                                const isFocused = n.itemStyle && n.itemStyle.borderWidth >= 3;
+                                n.symbol = 'circle';
+                                n.symbolSize = isFocused ? 16 : Math.max(8, Math.round(32 * fitScale));
+                            }
+                            if (series.label) {
+                                series.label.show = false;
+                            }
+                            series.emphasis = Object.assign({}, series.emphasis || {}, {
+                                label: { show: true, position: 'top', color: '#f8fafc', fontSize: 11, backgroundColor: 'rgba(15,23,42,0.88)', padding: [2, 5], borderRadius: 3 }
+                            });
+                            if (Array.isArray(series.links)) {
+                                for (const l of series.links) {
+                                    if (l.label) l.label.show = false;
+                                }
+                            }
+                        } else if (fitScale < 0.9) {
+                            for (const n of data) {
+                                if (Array.isArray(n.symbolSize) && n.symbolSize.length === 2) {
+                                    n.symbolSize = [
+                                        Math.max(48, Math.round(n.symbolSize[0] * fitScale)),
+                                        Math.max(18, Math.round(n.symbolSize[1] * fitScale))
+                                    ];
+                                }
+                            }
+                            if (series.label) {
+                                series.label.fontSize = Math.max(8, Math.round((series.label.fontSize || 11) * Math.max(0.72, fitScale)));
+                                series.label.width = Math.max(40, Math.round((series.label.width || 138) * fitScale));
+                            }
+                            if (fitScale < 0.55 && Array.isArray(series.links)) {
+                                for (const l of series.links) {
+                                    if (l.label) l.label.show = false;
+                                }
+                            }
+                        }
+                    }
+                    graphInstance.setOption(option, true);
+                };
+
+                applyAdaptiveOption();
 
                 graphInstance.on('click', function (params) {
                     if (params.dataType === 'node' && params.data && params.data.name && dotnetRef) {
@@ -631,9 +702,21 @@
                 if (container.__studioResizeObserver) {
                     container.__studioResizeObserver.disconnect();
                 }
+                let lastW = container.clientWidth;
+                let lastH = container.clientHeight;
+                let resizeTimer = null;
                 container.__studioResizeObserver = new ResizeObserver(function () {
-                    if (graphInstance) {
-                        graphInstance.resize();
+                    if (!graphInstance) {
+                        return;
+                    }
+                    graphInstance.resize();
+                    const dw = Math.abs(container.clientWidth - lastW);
+                    const dh = Math.abs(container.clientHeight - lastH);
+                    if (dw > 16 || dh > 16) {
+                        lastW = container.clientWidth;
+                        lastH = container.clientHeight;
+                        if (resizeTimer) clearTimeout(resizeTimer);
+                        resizeTimer = setTimeout(applyAdaptiveOption, 60);
                     }
                 });
                 container.__studioResizeObserver.observe(container);
