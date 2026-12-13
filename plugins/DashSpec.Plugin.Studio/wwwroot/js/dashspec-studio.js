@@ -5,6 +5,7 @@
     let editorInstance = null;
     let diffEditorInstance = null;
     let graphInstance = null;
+    let svgPanState = null;
     let dotnetRef = null;
     let currentRelativePath = '';
     let suppressChangeEvent = false;
@@ -725,7 +726,201 @@
             }
         },
 
+        renderSvgGraph: async function (containerId, svgUrl) {
+            const container = document.getElementById(containerId);
+            if (!container) {
+                return;
+            }
+            if (svgPanState && svgPanState.cleanup) {
+                svgPanState.cleanup();
+                svgPanState = null;
+            }
+            container.innerHTML = '<div style="padding:16px;color:#94a3b8;font-size:12px;">Рендеринг Flowchart…</div>';
+
+            try {
+                const resp = await fetch(svgUrl, { cache: 'no-store' });
+                if (!resp.ok) {
+                    const errText = await resp.text();
+                    container.innerHTML = '<div style="padding:14px;color:#f87171;font-size:12px;">Не удалось загрузить Flowchart (' + resp.status + '): ' + errText.slice(0, 240) + '</div>';
+                    return;
+                }
+                const svgMarkup = await resp.text();
+                container.innerHTML = '';
+
+                const vp = document.createElement('div');
+                vp.style.cssText = 'position:relative;width:100%;height:100%;overflow:hidden;cursor:grab;user-select:none;background:#090d16;';
+                const stage = document.createElement('div');
+                stage.style.cssText = 'position:absolute;top:0;left:0;transform-origin:0 0;will-change:transform;';
+                stage.innerHTML = svgMarkup;
+                vp.appendChild(stage);
+                container.appendChild(vp);
+
+                const svg = stage.querySelector('svg');
+                if (!svg) {
+                    return;
+                }
+
+                let natW = parseFloat(svg.getAttribute('width')) || 800;
+                let natH = parseFloat(svg.getAttribute('height')) || 600;
+                const vb = svg.viewBox && svg.viewBox.baseVal;
+                if (vb && vb.width > 0 && vb.height > 0) {
+                    natW = vb.width;
+                    natH = vb.height;
+                }
+                svg.setAttribute('width', String(natW));
+                svg.setAttribute('height', String(natH));
+                svg.style.display = 'block';
+
+                const state = {
+                    containerId,
+                    vp,
+                    stage,
+                    natW,
+                    natH,
+                    scale: 1,
+                    tx: 16,
+                    ty: 16,
+                    dragging: false,
+                    wasPanned: false,
+                    startX: 0,
+                    startY: 0,
+                    startTx: 0,
+                    startTy: 0,
+                    apply() {
+                        stage.style.transform = `translate(${this.tx}px, ${this.ty}px) scale(${this.scale})`;
+                    },
+                    fit() {
+                        const vw = Math.max(80, vp.clientWidth - 24);
+                        const vh = Math.max(80, vp.clientHeight - 24);
+                        this.scale = Math.min(1.4, vw / natW, vh / natH);
+                        this.tx = (vp.clientWidth - natW * this.scale) / 2;
+                        this.ty = Math.max(12, (vp.clientHeight - natH * this.scale) / 2);
+                        this.apply();
+                    },
+                    zoomAt(factor, cx, cy) {
+                        const next = Math.min(8, Math.max(0.08, this.scale * factor));
+                        const ratio = next / this.scale;
+                        this.tx = cx - (cx - this.tx) * ratio;
+                        this.ty = cy - (cy - this.ty) * ratio;
+                        this.scale = next;
+                        this.apply();
+                    },
+                    reset() {
+                        this.scale = 1;
+                        this.tx = 16;
+                        this.ty = 16;
+                        this.apply();
+                    },
+                    cleanup() {}
+                };
+
+                const onPointerDown = (e) => {
+                    if (e.button !== 0) return;
+                    state.dragging = true;
+                    state.wasPanned = false;
+                    state.startX = e.clientX;
+                    state.startY = e.clientY;
+                    state.startTx = state.tx;
+                    state.startTy = state.ty;
+                    vp.style.cursor = 'grabbing';
+                };
+                const onPointerMove = (e) => {
+                    if (!state.dragging) return;
+                    const dx = e.clientX - state.startX;
+                    const dy = e.clientY - state.startY;
+                    if (Math.abs(dx) > 4 || Math.abs(dy) > 4) {
+                        state.wasPanned = true;
+                    }
+                    state.tx = state.startTx + dx;
+                    state.ty = state.startTy + dy;
+                    state.apply();
+                };
+                const onPointerUp = () => {
+                    state.dragging = false;
+                    vp.style.cursor = 'grab';
+                };
+                const onWheel = (e) => {
+                    e.preventDefault();
+                    const rect = vp.getBoundingClientRect();
+                    state.zoomAt(e.deltaY < 0 ? 1.15 : 1 / 1.15, e.clientX - rect.left, e.clientY - rect.top);
+                };
+
+                vp.addEventListener('pointerdown', onPointerDown);
+                window.addEventListener('pointermove', onPointerMove);
+                window.addEventListener('pointerup', onPointerUp);
+                vp.addEventListener('wheel', onWheel, { passive: false });
+
+                const ro = new ResizeObserver(() => {
+                    // Keep graph fitted if user has not manually zoomed/panned away
+                    if (!state.wasPanned && vp.clientWidth > 60 && vp.clientHeight > 60) {
+                        state.fit();
+                    }
+                });
+                ro.observe(vp);
+
+                state.cleanup = () => {
+                    ro.disconnect();
+                    vp.removeEventListener('pointerdown', onPointerDown);
+                    window.removeEventListener('pointermove', onPointerMove);
+                    window.removeEventListener('pointerup', onPointerUp);
+                    vp.removeEventListener('wheel', onWheel);
+                };
+
+                const extractNodeId = (el) => {
+                    const direct = el.getAttribute('data-node-id') || el.getAttribute('data-id');
+                    if (direct) return direct;
+                    const rawId = el.id || '';
+                    if (rawId.startsWith('flowchart-')) {
+                        const stripped = rawId.replace(/^flowchart-/, '').replace(/-\d+$/, '');
+                        if (stripped) return stripped;
+                    }
+                    const lbl = el.querySelector('.nodeLabel, text');
+                    return lbl ? lbl.textContent.trim() : '';
+                };
+
+                svg.querySelectorAll('g.ds-graph-node, g.node').forEach((nodeEl) => {
+                    nodeEl.style.cursor = 'pointer';
+                    nodeEl.addEventListener('click', (ev) => {
+                        if (state.wasPanned) {
+                            state.wasPanned = false;
+                            return;
+                        }
+                        ev.stopPropagation();
+                        const nodeId = extractNodeId(nodeEl);
+                        if (nodeId && dotnetRef) {
+                            dotnetRef.invokeMethodAsync('OnGraphNodeClickedAsync', nodeId);
+                        }
+                    });
+                });
+
+                svgPanState = state;
+                state.fit();
+            } catch (e) {
+                console.error('[dashspecStudio] renderSvgGraph error:', e);
+                container.innerHTML = '<div style="padding:14px;color:#f87171;font-size:12px;">Ошибка рендеринга SVG.</div>';
+            }
+        },
+
+        svgZoom: function (containerId, action) {
+            if (!svgPanState || svgPanState.containerId !== containerId) return;
+            const vp = svgPanState.vp;
+            if (action === 'in') {
+                svgPanState.zoomAt(1.25, vp.clientWidth / 2, vp.clientHeight / 2);
+            } else if (action === 'out') {
+                svgPanState.zoomAt(1 / 1.25, vp.clientWidth / 2, vp.clientHeight / 2);
+            } else if (action === 'fit') {
+                svgPanState.wasPanned = false;
+                svgPanState.fit();
+            } else if (action === 'reset') {
+                svgPanState.reset();
+            }
+        },
+
         disposeAll: function () {
+            if (svgPanState && svgPanState.cleanup) {
+                svgPanState.cleanup();
+                svgPanState = null;
+            }
             if (editorInstance) {
                 editorInstance.dispose();
                 editorInstance = null;

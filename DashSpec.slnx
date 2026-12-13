@@ -51,6 +51,7 @@
 
   <Project Path="plugins\DashSpec.Plugin.Commands\DashSpec.Plugin.Commands.csproj" />
   <Project Path="plugins\DashSpec.Plugin.Export\DashSpec.Plugin.Export.csproj" />
+  <Project Path="plugins\DashSpec.Plugin.GraphRender\DashSpec.Plugin.GraphRender.csproj" />
   <Project Path="plugins\DashSpec.Plugin.Studio\DashSpec.Plugin.Studio.csproj" />
   <Project Path="plugins\DashSpec.Plugin.ViewSwitch\DashSpec.Plugin.ViewSwitch.csproj" />
   <Project Path="plugins\stack\DashSpec.Stack.Radzen\DashSpec.Stack.Radzen.csproj" />
@@ -78,6 +79,8 @@
   <Project Path="tests\DashSpec.Execution.Compilation.Tests\DashSpec.Execution.Compilation.Tests.csproj" />
 
   <Project Path="tests\DashSpec.Platform.Session.Tests\DashSpec.Platform.Session.Tests.csproj" />
+
+  <Project Path="tests\DashSpec.Plugin.GraphRender.Tests\DashSpec.Plugin.GraphRender.Tests.csproj" />
 
 </Solution>
 

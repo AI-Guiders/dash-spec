@@ -1,4 +1,6 @@
 @namespace DashSpec.Plugin.Studio.Components
+@using Microsoft.JSInterop
+@inject IJSRuntime JS
 
 <div style="display:flex;flex-direction:column;height:100%;background:#0b101b;">
     <!-- Single Right Inspector Header with Mode Switcher (Дерево документа ↔ Граф связей) -->
@@ -30,36 +32,87 @@
 
     @if (ActiveMode == "graph")
     {
+        var supportsFlowchart = Inspection?.FlowGraph is not null || Inspection?.WiringGraph is not null;
+        var useFlowchart = supportsFlowchart && GraphRendererKind == "flowchart";
+
         <!-- FULL-HEIGHT GRAPH MODE -->
-        <div style="display:flex;align-items:center;justify-content:space-between;gap:0.35rem;padding:0.28rem 0.5rem;border-bottom:1px solid rgba(140,155,180,0.12);font-size:0.74rem;background:#090d16;">
+        <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:0.35rem;padding:0.28rem 0.5rem;border-bottom:1px solid rgba(140,155,180,0.12);font-size:0.74rem;background:#090d16;">
             <label style="display:flex;align-items:center;gap:0.28rem;cursor:pointer;white-space:nowrap;"
                    title="Автоматически фокусировать граф на узле под курсором">
                 <input type="checkbox"
                        checked="@GraphFollowsCursor"
                        @onchange="@(e => OnGraphFollowsCursorChanged.InvokeAsync(e.Value is true))" />
-                <strong>Авто-фокус по курсору</strong>
+                <strong>Авто-фокус</strong>
             </label>
 
-            @if (!string.IsNullOrWhiteSpace(FocusedGraphSymbol))
-            {
-                <span class="studio-badge" style="color:#fbbf24;display:flex;align-items:center;gap:0.25rem;">
-                    <span>@FocusedGraphSymbol</span>
-                    <button type="button"
-                            style="background:transparent;border:none;color:inherit;cursor:pointer;padding:0;font-size:0.72rem;"
-                            title="Показать весь граф модуля"
-                            @onclick="@(() => OnFocusedGraphSymbolChanged.InvokeAsync(null))">
-                        ✕
-                    </button>
-                </span>
-            }
-            else
-            {
-                <span style="opacity:0.55;font-size:0.71rem;">Весь граф (@GraphBadgeCount)</span>
-            }
+            <div style="display:flex;align-items:center;gap:0.28rem;">
+                @if (supportsFlowchart)
+                {
+                    <div class="studio-mode-switch" style="grid-template-columns:repeat(2, auto);">
+                        <button type="button"
+                                class="studio-mode-btn @(useFlowchart ? "active" : "")"
+                                style="padding:0.08rem 0.35rem;font-size:0.68rem;"
+                                @onclick="@(() => OnGraphRendererKindChanged.InvokeAsync("flowchart"))">
+                            Flowchart
+                        </button>
+                        <button type="button"
+                                class="studio-mode-btn @(!useFlowchart ? "active" : "")"
+                                style="padding:0.08rem 0.35rem;font-size:0.68rem;"
+                                @onclick="@(() => OnGraphRendererKindChanged.InvokeAsync("echarts"))">
+                            ECharts
+                        </button>
+                    </div>
+                    @if (useFlowchart)
+                    {
+                        <button type="button" class="studio-icon-btn" style="padding:0.05rem 0.3rem;font-size:0.7rem;" title="Уменьшить" @onclick="@(() => ZoomSvgAsync("out"))">−</button>
+                        <button type="button" class="studio-icon-btn" style="padding:0.05rem 0.3rem;font-size:0.68rem;" title="Вписать" @onclick="@(() => ZoomSvgAsync("fit"))">Fit</button>
+                        <button type="button" class="studio-icon-btn" style="padding:0.05rem 0.3rem;font-size:0.7rem;" title="Увеличить" @onclick="@(() => ZoomSvgAsync("in"))">+</button>
+                    }
+                    <a href="@BuildGraphExportUrl("view")"
+                       target="_blank"
+                       class="studio-badge"
+                       style="text-decoration:none;color:#38bdf8;"
+                       title="Открыть интерактивный Flowchart в отдельной вкладке">
+                        Окно
+                    </a>
+                    <a href="@BuildGraphExportUrl("mermaid")"
+                       target="_blank"
+                       class="studio-badge"
+                       style="text-decoration:none;color:#10b981;"
+                       title="Открыть Mermaid ELK исходник">
+                        MMD
+                    </a>
+                }
+                @if (!string.IsNullOrWhiteSpace(FocusedGraphSymbol))
+                {
+                    <span class="studio-badge" style="color:#fbbf24;display:flex;align-items:center;gap:0.25rem;">
+                        <span>@FocusedGraphSymbol</span>
+                        <button type="button"
+                                style="background:transparent;border:none;color:inherit;cursor:pointer;padding:0;font-size:0.72rem;"
+                                title="Показать весь граф модуля"
+                                @onclick="@(() => OnFocusedGraphSymbolChanged.InvokeAsync(null))">
+                            ✕
+                        </button>
+                    </span>
+                }
+                else
+                {
+                    <span style="opacity:0.55;font-size:0.71rem;">(@GraphBadgeCount)</span>
+                }
+            </div>
         </div>
-        <div id="studio-echarts-graph"
-             data-testid="studio-echarts-graph"
-             style="flex:1;width:100%;min-height:0;background:#090d16;"></div>
+        @if (useFlowchart)
+        {
+            <div id="studio-svg-graph"
+                 data-testid="studio-svg-graph"
+                 style="flex:1;width:100%;min-height:0;background:#090d16;"></div>
+        }
+        else
+        {
+            <div id="studio-echarts-graph"
+                 data-testid="studio-echarts-graph"
+                 style="flex:1;width:100%;min-height:0;background:#090d16;"></div>
+        }
     }
     else
     {
@@ -106,11 +159,13 @@
     [Parameter] public int GraphBadgeCount { get; set; }
     [Parameter] public bool GraphFollowsCursor { get; set; } = true;
     [Parameter] public string? FocusedGraphSymbol { get; set; }
+    [Parameter] public string GraphRendererKind { get; set; } = "flowchart";
 
     [Parameter] public EventCallback<string> OnModeChanged { get; set; }
     [Parameter] public EventCallback<StudioOutlineRow> OnOutlineRowClick { get; set; }
     [Parameter] public EventCallback<bool> OnGraphFollowsCursorChanged { get; set; }
     [Parameter] public EventCallback<string?> OnFocusedGraphSymbolChanged { get; set; }
+    [Parameter] public EventCallback<string> OnGraphRendererKindChanged { get; set; }
 
     protected override void OnParametersSet()
     {
@@ -131,6 +186,29 @@
 
     private Task SwitchModeAsync(string mode) =>
         OnModeChanged.InvokeAsync(mode);
+
+    private async Task ZoomSvgAsync(string action)
+    {
+        try
+        {
+            await JS.InvokeVoidAsync("dashspecStudio.svgZoom", "studio-svg-graph", action);
+        }
+        catch
+        {
+            // Circuit may have disconnected
+        }
+    }
+
+    private string BuildGraphExportUrl(string endpoint)
+    {
+        var path = Uri.EscapeDataString(Inspection?.RelativePath ?? string.Empty);
+        var url = $"/api/graph-render/{endpoint}?path={path}";
+        if (!string.IsNullOrWhiteSpace(FocusedGraphSymbol))
+        {
+            url += $"&focus={Uri.EscapeDataString(FocusedGraphSymbol)}";
+        }
+        return url;
+    }
 
     private void ToggleExpandAll()
     {

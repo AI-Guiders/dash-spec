@@ -242,6 +242,7 @@ public static class DashSpecPluginComposition
             "filter_widgets_builtin",
             "command_bar",
             "studio",
+            "graph_render",
         };
 
         var bundle = manifest.Bundles.FirstOrDefault(x =>

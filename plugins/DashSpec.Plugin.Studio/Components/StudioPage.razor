@@ -358,10 +358,12 @@
                                   GraphBadgeCount="@GraphBadgeCount"
                                   GraphFollowsCursor="@_graphFollowsCursor"
                                   FocusedGraphSymbol="@_focusedGraphSymbol"
+                                  GraphRendererKind="@_graphRendererKind"
                                   OnModeChanged="@OnRightInspectorModeChangedAsync"
                                   OnOutlineRowClick="@OnOutlineRowClickedAsync"
                                   OnGraphFollowsCursorChanged="@(v => _graphFollowsCursor = v)"
-                                  OnFocusedGraphSymbolChanged="@OnFocusedGraphSymbolChangedAsync" />
+                                  OnFocusedGraphSymbolChanged="@OnFocusedGraphSymbolChangedAsync"
+                                  OnGraphRendererKindChanged="@OnGraphRendererKindChangedAsync" />
         </RadzenSplitterPane>
     </RadzenSplitter>
 </div>
@@ -383,6 +385,7 @@
     private bool _showBottomDrawer;
     private string _bottomDrawerMode = "problems";
     private string? _focusedGraphSymbol;
+    private string _graphRendererKind = "flowchart";
     private string? _referencesTargetSymbol;
     private string? _activeCursorSymbolDisplay;
     private bool _graphFollowsCursor = true;
@@ -461,8 +464,7 @@
 
             if (_showRightInspector && _rightInspectorMode == "graph")
             {
-                var optionJson = StudioGraphAndLspBuilder.BuildEChartsGraphOptionJson(_inspection, _focusedGraphSymbol);
-                await JS.InvokeVoidAsync("dashspecStudio.renderGraph", "studio-echarts-graph", optionJson);
+                await RenderActiveGraphAsync();
             }
         }
         catch
@@ -481,6 +483,13 @@
     private async Task OnRightInspectorModeChangedAsync(string mode)
     {
         _rightInspectorMode = mode;
+        _needsJsRender = true;
+        await InvokeAsync(StateHasChanged);
+    }
+
+    private async Task OnGraphRendererKindChangedAsync(string rendererKind)
+    {
+        _graphRendererKind = rendererKind;
         _needsJsRender = true;
         await InvokeAsync(StateHasChanged);
     }
@@ -591,6 +600,36 @@
 
         try
         {
+            await RenderActiveGraphAsync();
+        }
+        catch
+        {
+            // Circuit may have disconnected
+        }
+    }
+
+    private async Task RenderActiveGraphAsync()
+    {
+        if (_inspection is null)
+        {
+            return;
+        }
+
+        try
+        {
+            var supportsFlowchart = _inspection.FlowGraph is not null || _inspection.WiringGraph is not null;
+            if (supportsFlowchart && _graphRendererKind == "flowchart")
+            {
+                var url = $"/api/graph-render/svg?path={Uri.EscapeDataString(_inspection.RelativePath)}";
+                if (!string.IsNullOrWhiteSpace(_focusedGraphSymbol))
+                {
+                    url += $"&focus={Uri.EscapeDataString(_focusedGraphSymbol)}";
+                }
+
+                await JS.InvokeVoidAsync("dashspecStudio.renderSvgGraph", "studio-svg-graph", url);
+                return;
+            }
+
             var optionJson = StudioGraphAndLspBuilder.BuildEChartsGraphOptionJson(_inspection, _focusedGraphSymbol);
             await JS.InvokeVoidAsync("dashspecStudio.renderGraph", "studio-echarts-graph", optionJson);
         }

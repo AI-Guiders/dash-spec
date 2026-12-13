@@ -127,6 +127,14 @@ public sealed class DashSpecTomlLoader(IReportCompiler reportCompiler) : IDashSp
             IsProvider = false,
         });
 
+        root.Plugins.Load.Add(new PluginLoadTomlEntry
+        {
+            Id = "graph_render",
+            Assembly = "DashSpec.Plugin.GraphRender.dll",
+            Tier = "extended",
+            IsProvider = false,
+        });
+
         var dir = Path.GetDirectoryName(path);
         var baseName = Path.GetFileNameWithoutExtension(path);
         var skipLocal = string.Equals(

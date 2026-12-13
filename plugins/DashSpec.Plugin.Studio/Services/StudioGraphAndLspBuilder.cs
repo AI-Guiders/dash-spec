@@ -393,258 +393,6 @@ public static class StudioGraphAndLspBuilder
         return BuildConceptAstGraphOption(inspection);
     }
 
-    private static Dictionary<TId, int> ComputeLongestDagLayers<TId, TNode, TEdge>(
-        IEnumerable<TId> vertices,
-        ModelingGraphs.Graph<TId, TNode, TEdge> dag,
-        Func<TId, string> formatId,
-        Func<TId, int>? priority = null)
-        where TId : notnull
-    {
-        var vertexSet = new HashSet<TId>(vertices);
-        var layers = new Dictionary<TId, int>();
-        if (vertexSet.Count == 0)
-        {
-            return layers;
-        }
-
-        var induced = ModelingGraphs.Graph.induce(SetModule.OfSeq(vertexSet), dag);
-        var topo = ModelingGraphs.GraphTraversal.topologicalSort(induced);
-        if (topo.IsOk)
-        {
-            foreach (var v in vertexSet)
-            {
-                layers[v] = 0;
-            }
-
-            foreach (var u in topo.ResultValue)
-            {
-                if (!vertexSet.Contains(u))
-                {
-                    continue;
-                }
-
-                var uLayer = layers[u];
-                foreach (var b in ModelingGraphs.Graph.outBindings(u, induced))
-                {
-                    if (vertexSet.Contains(b.To) && !EqualityComparer<TId>.Default.Equals(u, b.To))
-                    {
-                        var candidate = uLayer + 1;
-                        if (candidate > layers[b.To])
-                        {
-                            layers[b.To] = candidate;
-                        }
-                    }
-                }
-            }
-
-            return layers;
-        }
-
-        // Cycle fallback: BFS layers from minimum in-degree nodes
-        var remaining = new HashSet<TId>(vertexSet);
-        var layerIdx = 0;
-        var roots = remaining
-            .Where(id => ModelingGraphs.Graph.inBindings(id, induced).IsEmpty)
-            .OrderBy(id => priority?.Invoke(id) ?? 0)
-            .ThenBy(formatId, StringComparer.OrdinalIgnoreCase)
-            .ToList();
-
-        if (roots.Count == 0)
-        {
-            roots.Add(remaining
-                .OrderBy(id => ModelingGraphs.Graph.inBindings(id, induced).Length)
-                .ThenBy(id => priority?.Invoke(id) ?? 0)
-                .ThenBy(formatId, StringComparer.OrdinalIgnoreCase)
-                .First());
-        }
-
-        foreach (var bfsLayer in ModelingGraphs.GraphTraversal.bfsLayers(
-            ModelingGraphs.TraversalDirection.Forward,
-            FSharpOption<int>.None,
-            roots,
-            induced))
-        {
-            var placedAny = false;
-            foreach (var id in bfsLayer)
-            {
-                if (remaining.Remove(id))
-                {
-                    layers[id] = layerIdx;
-                    placedAny = true;
-                }
-            }
-
-            if (placedAny)
-            {
-                layerIdx++;
-            }
-        }
-
-        while (remaining.Count > 0)
-        {
-            var seed = remaining
-                .OrderBy(id => priority?.Invoke(id) ?? 0)
-                .ThenBy(formatId, StringComparer.OrdinalIgnoreCase)
-                .First();
-            foreach (var bfsLayer in ModelingGraphs.GraphTraversal.bfsLayers(
-                ModelingGraphs.TraversalDirection.Forward,
-                FSharpOption<int>.None,
-                new[] { seed },
-                induced))
-            {
-                var placedAny = false;
-                foreach (var id in bfsLayer)
-                {
-                    if (remaining.Remove(id))
-                    {
-                        layers[id] = layerIdx;
-                        placedAny = true;
-                    }
-                }
-
-                if (placedAny)
-                {
-                    layerIdx++;
-                }
-            }
-        }
-
-        return layers;
-    }
-
-    private static List<List<TId>> FindWeakComponents<TId, TNode, TEdge>(
-        IEnumerable<TId> vertices,
-        ModelingGraphs.Graph<TId, TNode, TEdge> graph,
-        Func<TId, string> formatId)
-        where TId : notnull
-    {
-        var remaining = new HashSet<TId>(vertices);
-        var components = new List<List<TId>>();
-
-        while (remaining.Count > 0)
-        {
-            var seed = remaining.OrderBy(formatId, StringComparer.OrdinalIgnoreCase).First();
-            var reached = ModelingGraphs.GraphTraversal.reachable(
-                ModelingGraphs.TraversalDirection.Undirected,
-                new[] { seed },
-                graph);
-
-            var comp = new List<TId>();
-            foreach (var id in reached)
-            {
-                if (remaining.Remove(id))
-                {
-                    comp.Add(id);
-                }
-            }
-
-            if (comp.Count == 0 && remaining.Remove(seed))
-            {
-                comp.Add(seed);
-            }
-
-            components.Add(comp);
-        }
-
-        return components;
-    }
-
-    private static Dictionary<TId, int> OrderLayersBarycenter<TId, TNode, TEdge>(
-        Dictionary<TId, int> nodeLayers,
-        ModelingGraphs.Graph<TId, TNode, TEdge> fullGraph,
-        Func<TId, string> formatId,
-        Func<TId, int>? priority = null)
-        where TId : notnull
-    {
-        var rows = new Dictionary<TId, int>();
-        if (nodeLayers.Count == 0)
-        {
-            return rows;
-        }
-
-        var byLayer = nodeLayers
-            .GroupBy(kv => kv.Value)
-            .OrderBy(g => g.Key)
-            .ToDictionary(
-                g => g.Key,
-                g => g.Select(kv => kv.Key)
-                    .OrderBy(id => priority?.Invoke(id) ?? 0)
-                    .ThenBy(formatId, StringComparer.OrdinalIgnoreCase)
-                    .ToList());
-
-        foreach (var (_, list) in byLayer)
-        {
-            for (var i = 0; i < list.Count; i++)
-            {
-                rows[list[i]] = i;
-            }
-        }
-
-        var layerKeys = byLayer.Keys.OrderBy(k => k).ToList();
-
-        // Two sweeps (forward then backward) to align connected neighbors and reduce edge crossings.
-        for (var pass = 0; pass < 2; pass++)
-        {
-            var sweep = pass == 0 ? layerKeys : layerKeys.AsEnumerable().Reverse().ToList();
-            foreach (var layer in sweep)
-            {
-                var list = byLayer[layer];
-                if (list.Count <= 1)
-                {
-                    continue;
-                }
-
-                list.Sort((a, b) =>
-                {
-                    double Score(TId id)
-                    {
-                        var neighborRows = new List<int>();
-                        if (pass == 0)
-                        {
-                            foreach (var e in ModelingGraphs.Graph.inBindings(id, fullGraph))
-                            {
-                                if (nodeLayers.TryGetValue(e.From, out var fl) && fl < layer && rows.TryGetValue(e.From, out var r))
-                                {
-                                    neighborRows.Add(r);
-                                }
-                            }
-                        }
-                        else
-                        {
-                            foreach (var e in ModelingGraphs.Graph.outBindings(id, fullGraph))
-                            {
-                                if (nodeLayers.TryGetValue(e.To, out var tl) && tl > layer && rows.TryGetValue(e.To, out var r))
-                                {
-                                    neighborRows.Add(r);
-                                }
-                            }
-                        }
-
-                        return neighborRows.Count > 0 ? neighborRows.Average() : rows[id];
-                    }
-
-                    var cmp = Score(a).CompareTo(Score(b));
-                    if (cmp != 0)
-                    {
-                        return cmp;
-                    }
-
-                    var pa = priority?.Invoke(a) ?? 0;
-                    var pb = priority?.Invoke(b) ?? 0;
-                    cmp = pa.CompareTo(pb);
-                    return cmp != 0 ? cmp : StringComparer.OrdinalIgnoreCase.Compare(formatId(a), formatId(b));
-                });
-
-                for (var i = 0; i < list.Count; i++)
-                {
-                    rows[list[i]] = i;
-                }
-            }
-        }
-
-        return rows;
-    }
-
     private static string BuildFlowGraphOption(FlowGraph graph, string? focusSymbol = null)
     {
         var categories = new[]
@@ -659,75 +407,27 @@ public static class StudioGraphAndLspBuilder
                 ? (node.Kind.IsSource ? 0 : node.Kind.IsComposite ? 2 : 1)
                 : 3;
 
-        var components = FindWeakComponents(graph.Nodes.Keys, graph.Graph, FlowNodeIdModule.value);
+        var baseOpts = ModelingGraphs.GraphLayout.defaultGridOptions(
+            FuncConvert.FromFunc<FlowNodeId, string>(FlowNodeIdModule.value));
+        var gridOpts = new ModelingGraphs.GridLayoutOptions<FlowNodeId>(
+            baseOpts.ColStep,
+            baseOpts.RowStep,
+            baseOpts.ComponentGapY,
+            baseOpts.MacroColGapX,
+            baseOpts.OriginX,
+            baseOpts.OriginY,
+            baseOpts.MaxMacroHeightRows,
+            baseOpts.FormatId,
+            FSharpOption<FSharpFunc<FlowNodeId, int>>.Some(FuncConvert.FromFunc<FlowNodeId, int>(Priority)));
 
-        var laidOutComponents = components
-            .Select(comp =>
-            {
-                var compLayers = ComputeLongestDagLayers(comp, graph.Graph, FlowNodeIdModule.value, Priority);
-                var compRows = OrderLayersBarycenter(compLayers, graph.Graph, FlowNodeIdModule.value, Priority);
-                var widthCols = compLayers.Values.DefaultIfEmpty(0).Max() + 1;
-                var layerHeights = compLayers
-                    .GroupBy(kv => kv.Value)
-                    .Select(g => g.Count())
-                    .DefaultIfEmpty(1);
-                var heightRows = layerHeights.Max();
-                var minId = comp.Select(FlowNodeIdModule.value).OrderBy(s => s, StringComparer.OrdinalIgnoreCase).First();
-                return (comp, compLayers, compRows, widthCols, heightRows, minId);
-            })
-            .OrderByDescending(c => c.widthCols)
-            .ThenByDescending(c => c.comp.Count)
-            .ThenBy(c => c.minId, StringComparer.OrdinalIgnoreCase)
-            .ToList();
-
-        // Pack independent components into balanced macro-columns suited to the vertical Studio inspector pane.
-        var totalHeightRows = laidOutComponents.Sum(c => c.heightRows);
-        var avgWidthCols = laidOutComponents.Count == 0 ? 1 : laidOutComponents.Average(c => (double)c.widthCols);
-        var targetMacroHeight = Math.Max(8, (int)Math.Ceiling(Math.Sqrt(totalHeightRows * avgWidthCols * 2.4)));
-
-        const int colStep = 240;
-        const int rowStep = 86;
-        const int macroColGap = 110;
-        const int componentGapY = 26;
-
-        var worldCoords = new Dictionary<FlowNodeId, (int X, int Y)>();
-        var cursorX = 100;
-        var cursorY = 70;
-        var currentMacroColWidth = 0;
-        var rowsInCurrentMacroCol = 0;
-
-        foreach (var item in laidOutComponents)
-        {
-            if (rowsInCurrentMacroCol > 0 && rowsInCurrentMacroCol + item.heightRows > targetMacroHeight)
-            {
-                cursorX += currentMacroColWidth * colStep + macroColGap;
-                cursorY = 70;
-                currentMacroColWidth = 0;
-                rowsInCurrentMacroCol = 0;
-            }
-
-            var layerSizes = item.compLayers
-                .GroupBy(kv => kv.Value)
-                .ToDictionary(g => g.Key, g => g.Count());
-
-            foreach (var id in item.comp)
-            {
-                var layer = item.compLayers[id];
-                var row = item.compRows[id];
-                var rowsInLayer = layerSizes.GetValueOrDefault(layer, 1);
-                var yOffset = (item.heightRows - rowsInLayer) * rowStep / 2;
-                worldCoords[id] = (cursorX + layer * colStep, cursorY + yOffset + row * rowStep);
-            }
-
-            cursorY += item.heightRows * rowStep + componentGapY;
-            currentMacroColWidth = Math.Max(currentMacroColWidth, item.widthCols);
-            rowsInCurrentMacroCol += item.heightRows;
-        }
+        var worldCoords = ModelingGraphs.GraphLayout.packGrid(gridOpts, graph.Graph);
 
         var nodes = new List<object>();
         foreach (var n in graph.Nodes.Values.OrderBy(n => FlowNodeIdModule.value(n.Id), StringComparer.OrdinalIgnoreCase))
         {
-            var (x, y) = worldCoords[n.Id];
+            var pos = worldCoords[n.Id];
+            var x = (int)Math.Round(pos.X);
+            var y = (int)Math.Round(pos.Y);
             var nodeId = FlowNodeIdModule.value(n.Id);
             var isFocused = !string.IsNullOrWhiteSpace(focusSymbol) && nodeId.Equals(focusSymbol, StringComparison.OrdinalIgnoreCase);
             var outPorts = string.Join(", ", n.Outputs.Select(p => $"{PortNameModule.value(p.Name)}: {FormatPortType(p.Type)}"));
@@ -833,7 +533,15 @@ public static class StudioGraphAndLspBuilder
             if (graph.Nodes.ContainsKey(b.To)) backboneVertices.Add(b.To);
         }
 
-        var nodeLayers = ComputeLongestDagLayers(backboneVertices, backboneEdges, WiringNodeIdModule.value, Priority);
+        var backboneInduced = ModelingGraphs.Graph.induce(SetModule.OfSeq(backboneVertices), backboneEdges);
+        var wiringFormatId = FuncConvert.FromFunc<WiringNodeId, string>(WiringNodeIdModule.value);
+        var wiringPriorityOpt = FSharpOption<FSharpFunc<WiringNodeId, int>>.Some(FuncConvert.FromFunc<WiringNodeId, int>(Priority));
+        var backboneLayers = ModelingGraphs.GraphLayout.longestDagLayers(wiringFormatId, wiringPriorityOpt, backboneInduced);
+        var nodeLayers = new Dictionary<WiringNodeId, int>();
+        foreach (var kv in backboneLayers)
+        {
+            nodeLayers[kv.Key] = kv.Value;
+        }
 
         // 3. Place RowType schema nodes in a dedicated leftmost schema column (-1).
         foreach (var id in connectedNodes)
@@ -910,7 +618,8 @@ public static class StudioGraphAndLspBuilder
             }
         }
 
-        var nodeRows = OrderLayersBarycenter(nodeLayers, graph.Graph, WiringNodeIdModule.value, Priority);
+        var fsharpLayers = MapModule.OfSeq(nodeLayers.Select(kv => Tuple.Create(kv.Key, kv.Value)));
+        var nodeRows = ModelingGraphs.GraphLayout.orderLayersBarycenter(wiringFormatId, wiringPriorityOpt, fsharpLayers, graph.Graph);
 
         // Wrap very tall layers (> maxRowsPerSubCol) into compact horizontal sub-columns so large WiringGraphs stay legible in ECharts.
         var layerGroups = nodeLayers

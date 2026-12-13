@@ -1,0 +1,33 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net11.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <LangVersion>15</LangVersion>
+    <RootNamespace>DashSpec.Plugin.GraphRender</RootNamespace>
+    <Version>0.1.0</Version>
+    <CopyLocalLockFileAssemblies>true</CopyLocalLockFileAssemblies>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="AIGuiders.Platform.Execution.Graphs.Mermaid" Version="0.32.9" />
+    <PackageReference Include="AIGuiders.Platform.Modeling.Graphs" Version="0.2.8" />
+    <PackageReference Include="AIGuiders.Platform.Modeling.Core" Version="0.2.0" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\DashSpec.Abstractions\DashSpec.Abstractions.csproj" />
+    <ProjectReference Include="..\..\src\DashSpec.Compiler.Contract\DashSpec.Compiler.Contract.csproj" />
+    <ProjectReference Include="..\..\src\DashSpec.Composition\DashSpec.Composition.csproj" />
+    <ProjectReference Include="..\..\src\DashSpec.Execution.Compilation\DashSpec.Execution.Compilation.csproj" />
+    <ProjectReference Include="..\..\src\DashSpec.Execution.Core\DashSpec.Execution.Core.csproj" />
+    <ProjectReference Include="..\..\src\DashSpec.Modeling.Core\DashSpec.Modeling.Core.fsproj" />
+    <ProjectReference Include="..\..\src\DashSpec.Modeling.Parse\DashSpec.Modeling.Parse.fsproj" />
+  </ItemGroup>
+
+</Project>

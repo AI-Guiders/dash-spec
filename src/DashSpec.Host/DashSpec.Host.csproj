@@ -45,6 +45,7 @@
     <ProjectReference Include="..\..\plugins\DashSpec.Plugin.Export\DashSpec.Plugin.Export.csproj" ReferenceOutputAssembly="false" />
     <ProjectReference Include="..\..\plugins\DashSpec.Plugin.ViewSwitch\DashSpec.Plugin.ViewSwitch.csproj" ReferenceOutputAssembly="false" />
     <ProjectReference Include="..\..\plugins\DashSpec.Plugin.Commands\DashSpec.Plugin.Commands.csproj" ReferenceOutputAssembly="false" />
+    <ProjectReference Include="..\..\plugins\DashSpec.Plugin.GraphRender\DashSpec.Plugin.GraphRender.csproj" ReferenceOutputAssembly="false" />
     <ProjectReference Include="..\..\plugins\DashSpec.Plugin.Studio\DashSpec.Plugin.Studio.csproj" ReferenceOutputAssembly="false" />
   </ItemGroup>
 
@@ -61,12 +62,15 @@
       <_ViewSwitchOutDir>..\..\plugins\DashSpec.Plugin.ViewSwitch\bin\$(Configuration)\$(TargetFramework)\</_ViewSwitchOutDir>
       <_ViewSwitchPluginDll>$(_ViewSwitchOutDir)DashSpec.Plugin.ViewSwitch.dll</_ViewSwitchPluginDll>
       <_CommandsOutDir>..\..\plugins\DashSpec.Plugin.Commands\bin\$(Configuration)\$(TargetFramework)\</_CommandsOutDir>
+      <_GraphRenderOutDir>..\..\plugins\DashSpec.Plugin.GraphRender\bin\$(Configuration)\$(TargetFramework)\</_GraphRenderOutDir>
       <_StudioOutDir>..\..\plugins\DashSpec.Plugin.Studio\bin\$(Configuration)\$(TargetFramework)\</_StudioOutDir>
     </PropertyGroup>
     <ItemGroup>
       <_CommandsPluginFiles Include="$(_CommandsOutDir)DashSpec.Plugin.Commands.dll" Condition="Exists('$(_CommandsOutDir)DashSpec.Plugin.Commands.dll')" />
       <_CommandsPluginFiles Include="$(_CommandsOutDir)AIGuiders.*.dll" />
       <_CommandsPluginFiles Include="$(_CommandsOutDir)DotNetWorkspace.*.dll" />
+      <_GraphRenderPluginFiles Include="$(_GraphRenderOutDir)DashSpec.Plugin.GraphRender.dll" Condition="Exists('$(_GraphRenderOutDir)DashSpec.Plugin.GraphRender.dll')" />
+      <_GraphRenderPluginFiles Include="$(_GraphRenderOutDir)AIGuiders.*.dll" />
       <_StudioPluginFiles Include="$(_StudioOutDir)DashSpec.Plugin.Studio.dll" Condition="Exists('$(_StudioOutDir)DashSpec.Plugin.Studio.dll')" />
       <_StudioPluginFiles Include="$(_StudioOutDir)DashSpec.CodeCenter.dll" Condition="Exists('$(_StudioOutDir)DashSpec.CodeCenter.dll')" />
       <_StudioPluginFiles Include="$(_StudioOutDir)DashSpec.Modeling.Language.Adapters.DashSpec.dll" Condition="Exists('$(_StudioOutDir)DashSpec.Modeling.Language.Adapters.DashSpec.dll')" />
@@ -80,6 +84,7 @@
     <Copy SourceFiles="$(_ExportPluginDll)" DestinationFolder="$(OutputPath)plugins\" SkipUnchangedFiles="true" Condition="Exists('$(_ExportPluginDll)')" />
     <Copy SourceFiles="$(_ViewSwitchPluginDll)" DestinationFolder="$(OutputPath)plugins\" SkipUnchangedFiles="true" Condition="Exists('$(_ViewSwitchPluginDll)')" />
     <Copy SourceFiles="@(_CommandsPluginFiles)" DestinationFolder="$(OutputPath)plugins\" SkipUnchangedFiles="true" />
+    <Copy SourceFiles="@(_GraphRenderPluginFiles)" DestinationFolder="$(OutputPath)plugins\" SkipUnchangedFiles="true" />
     <Copy SourceFiles="@(_StudioPluginFiles)" DestinationFolder="$(OutputPath)plugins\" SkipUnchangedFiles="true" />
     <!-- Plugins are vertical slices: copy their satellite assemblies (ADR-0077). -->
     <MakeDir Directories="$(OutputPath)plugins\ru" />

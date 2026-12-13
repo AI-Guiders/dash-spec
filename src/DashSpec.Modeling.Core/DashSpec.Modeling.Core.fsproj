@@ -9,7 +9,7 @@
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="AIGuiders.Platform.Modeling.Core" Version="0.2.0" />
-    <PackageReference Include="AIGuiders.Platform.Modeling.Graphs" Version="0.2.0" />
+    <PackageReference Include="AIGuiders.Platform.Modeling.Graphs" Version="0.2.8" />
   </ItemGroup>
   <ItemGroup>
     <EmbeddedResource Include="stdlib\**\*.ds">
