@@ -98,7 +98,7 @@
                     }
                 </div>
             </div>
-            <div @ref="_body" class="ech-body" data-testid="scroll-viz-@Context.Card.Id">
+            <div @ref="_body" class="ech-body" data-testid="scroll-viz-@Context.Card.Id" style="@BodyStyle">
                 @* The bridge receives this div's ID, not the ElementReference: a cached
                    reference travels through JSInterop as the {__internalId} wrapper, and
                    echarts dies on it. The id is stable and resolvable from anywhere. The
@@ -118,6 +118,7 @@
 
 @code {
     private const int CellPx = 32;
+    private const int ScrollbarReservePx = 16;
     private const int XLabelPx = 24;
 
     private int YLabelPx
@@ -246,6 +247,19 @@
         : Presentation?.YAxisPlacement is "right" ? "y_axis_placement = right is not supported by the ECharts renderer"
         : null;
 
+    /// <summary>
+    /// Horizontal scrolling uses part of the body's block size. Keep one full cell visible
+    /// in fill mode; otherwise reserve the scrollbar lane beneath all configured visible rows.
+    /// </summary>
+    private string BodyStyle
+    {
+        get
+        {
+            var visibleRows = IsFill ? 1 : Math.Max(ViewportRows, 1);
+            return $"min-height:{visibleRows * CellPx + ScrollbarReservePx}px;";
+        }
+    }
+
     /// <summary>The frame is the bounded viewport (ADR-0084: axes must stay visible) —
     /// a fixed 2×2 pane: corner + X strip + Y strip + the scrollable body. The axes
     /// never move and nothing ever scrolls under them; only the body pane scrolls and
@@ -270,7 +284,8 @@
         get
         {
             var height = (ShowAxisLabelsX ? XLabelPx : 0) + ViewportRows * CellPx;
-            return Context.DetailView ? Math.Max(height, 480) : height;
+            var viewportHeight = Context.DetailView ? Math.Max(height, 480) : height;
+            return viewportHeight + ScrollbarReservePx;
         }
     }
 
