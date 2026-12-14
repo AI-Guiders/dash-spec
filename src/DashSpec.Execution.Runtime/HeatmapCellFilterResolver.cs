@@ -99,40 +99,63 @@ public static class HeatmapCellFilterResolver
         return overlay;
     }
 
-    public static void ApplyToSessionUi(
+    public static CardClickFilterScope? ApplyToUi(
         SetFilterFromFieldEffect effect,
         HeatmapCellContext context,
+        CardDefinition? sourceCard,
         IReadOnlyDictionary<string, FilterDefinition> filterIndex,
         FilterState filters,
-        Action<string, DateOnly, DateOnly> setDate,
-        Action<string, string> setField,
+        Action<string, DateOnly, DateOnly> setSessionDate,
+        Action<string, string> setSessionField,
+        Action<string, DateOnly, DateOnly> setCardLocalDate,
+        Action<string, string> setCardLocalField,
         IEnumerable<string>? anchorDateFilterNames = null)
     {
         var (filterName, field) = effect.TryGetFilterBind!.Value;
         if (!filterIndex.TryGetValue(filterName, out var filter))
         {
-            return;
+            return null;
         }
 
         var raw = ReadRaw(field, context);
         if (!IsDrillableRaw(raw))
         {
-            return;
+            return null;
         }
 
+        var scope = CardClickFilterScopeResolver.Resolve(sourceCard, filterName);
         switch (filter.Kind)
         {
             case FilterKind.Date when TryParseHeatmapDateFilter(raw, filterName, filters, out var day):
-                setDate(filterName, day, day);
-                break;
-            case FilterKind.Field:
-                var wire = ResolveFieldWireValue(filter, raw, context, filters, anchorDateFilterNames);
-                if (!string.IsNullOrWhiteSpace(wire))
+                if (scope is CardClickFilterScope.CardLocal)
                 {
-                    setField(filterName, wire);
+                    setCardLocalDate(filterName, day, day);
+                }
+                else
+                {
+                    setSessionDate(filterName, day, day);
                 }
 
-                break;
+                return scope;
+            case FilterKind.Field:
+                var wire = ResolveFieldWireValue(filter, raw, context, filters, anchorDateFilterNames);
+                if (string.IsNullOrWhiteSpace(wire))
+                {
+                    return null;
+                }
+
+                if (scope is CardClickFilterScope.CardLocal)
+                {
+                    setCardLocalField(filterName, wire);
+                }
+                else
+                {
+                    setSessionField(filterName, wire);
+                }
+
+                return scope;
+            default:
+                return null;
         }
     }
 

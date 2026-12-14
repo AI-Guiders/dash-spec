@@ -26,7 +26,7 @@ public class CardClickRefreshPlannerTests
     }
 
     [Fact]
-    public void Plan_set_filter_refreshes_report()
+    public void Plan_session_set_filter_refreshes_report()
     {
         var effects = new CardClickEffect[]
         {
@@ -34,6 +34,31 @@ public class CardClickRefreshPlannerTests
         };
 
         Assert.Equal(CardInteractionRefresh.Report, CardClickRefreshPlanner.Plan(effects));
+    }
+
+    [Fact]
+    public void Plan_card_local_set_filter_refreshes_card_only()
+    {
+        var effects = new CardClickEffect[]
+        {
+            CardClickEffect.NewSetFilterFromField("app_name", "y"),
+        };
+        var card = CardTestData.Create("programs", "Programs", default!, default!, LocalFilters: ["app_name"]);
+
+        Assert.Equal(CardInteractionRefresh.CardLocal, CardClickRefreshPlanner.Plan(effects, card));
+    }
+
+    [Fact]
+    public void Plan_mixed_session_and_card_local_sets_refreshes_report()
+    {
+        var effects = new CardClickEffect[]
+        {
+            CardClickEffect.NewSetFilterFromField("app_name", "y"),
+            CardClickEffect.NewSetFilterFromField("usage_date", "x"),
+        };
+        var card = CardTestData.Create("programs", "Programs", default!, default!, LocalFilters: ["app_name"]);
+
+        Assert.Equal(CardInteractionRefresh.Report, CardClickRefreshPlanner.Plan(effects, card));
     }
 
     [Fact]

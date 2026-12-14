@@ -462,10 +462,11 @@ public sealed class DashboardPageController : IDisposable
         }
 
         var effects = _interactions.ExpandClickEffects(clickEffects).ToList();
-        if (CardClickRefreshPlanner.Plan(effects) is CardInteractionRefresh.CardInteriorSlots)
+        var cardDef = FindCardDefinition(card.Id);
+        var interactionRefresh = CardClickRefreshPlanner.Plan(effects, cardDef);
+        if (interactionRefresh is CardInteractionRefresh.CardInteriorSlots)
         {
             _filters.SyncToSession(_session, PlacedFilterCollector.CollectSessionScoped(_session.Document));
-            var cardDef = FindCardDefinition(card.Id);
             var queryFilters = cardDef is not null
                 ? _cardLocalFilters.ComposeQueryFilters(_session.Filters, cardDef, _session.FilterIndex)
                 : _session.Filters;
@@ -491,7 +492,8 @@ public sealed class DashboardPageController : IDisposable
         // preserve previously set sibling filters.
         var hasCatalogGoto = effects.Any(effect => effect.TryGetGotoCatalogEntry?.Value is { });
         var fieldFiltersThisClick = effects
-            .Where(effect => effect.TryGetFilterBind?.Value is not null)
+            .Where(effect => effect.TryGetFilterBind?.Value is { } bind &&
+                             CardClickFilterScopeResolver.Resolve(cardDef, bind.Item1) is CardClickFilterScope.Session)
             .Select(effect => effect.TryGetFilterBind!.Value.Item1)
             .ToHashSet(StringComparer.OrdinalIgnoreCase);
         if (hasCatalogGoto && fieldFiltersThisClick.Count > 0 && !context.AccumulateFilters)
@@ -506,6 +508,7 @@ public sealed class DashboardPageController : IDisposable
         }
 
         var navigate = false;
+        var cardLocalFilterApplied = false;
         GotoCatalogEntryEffect? catalogGoto = null;
         var clickSetFilters = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         foreach (var effect in effects)
@@ -524,9 +527,17 @@ public sealed class DashboardPageController : IDisposable
 
             if (effect.TryGetFilterBind?.Value is { } filterBind)
             {
-                ApplyFilterFromHeatmapCell(effect, context);
-                clickSetFilters.Add(filterBind.Item1);
-                navigate = true;
+                var scope = ApplyFilterFromHeatmapCell(effect, context, cardDef);
+                if (scope is CardClickFilterScope.Session)
+                {
+                    clickSetFilters.Add(filterBind.Item1);
+                    navigate = true;
+                }
+                else if (scope is CardClickFilterScope.CardLocal)
+                {
+                    cardLocalFilterApplied = true;
+                }
+
                 continue;
             }
 
@@ -577,6 +588,11 @@ public sealed class DashboardPageController : IDisposable
 
         if (!navigate)
         {
+            if (cardLocalFilterApplied)
+            {
+                await _refresh.RefreshCardLocalAsync(card.Id, cancellationToken).ConfigureAwait(false);
+            }
+
             return;
         }
 
@@ -648,18 +664,26 @@ public sealed class DashboardPageController : IDisposable
         return card is null ? null : CardViewSwitchApplier.ResolveDefaultViewId(card.ExtensionBlocks);
     }
 
-    private void ApplyFilterFromHeatmapCell(SetFilterFromFieldEffect effect, HeatmapCellContext context) =>
-        HeatmapCellFilterResolver.ApplyToSessionUi(
+    private CardClickFilterScope? ApplyFilterFromHeatmapCell(
+        SetFilterFromFieldEffect effect,
+        HeatmapCellContext context,
+        CardDefinition? sourceCard)
+    {
+        var filters = sourceCard is not null
+            ? _cardLocalFilters.ComposeQueryFilters(_session.Filters, sourceCard, _session.FilterIndex)
+            : _session.Filters;
+        return HeatmapCellFilterResolver.ApplyToUi(
             effect,
             context,
+            sourceCard,
             _session.FilterIndex,
-            _session.Filters,
+            filters,
             (name, from, to) =>
             {
                 DateFrom[name] = from;
                 DateTo[name] = to;
             },
-            (name, raw) =>
+            (name, value) =>
             {
                 if (context.AccumulateFilters &&
                     _session.FilterIndex.TryGetValue(name, out var filterDef) &&
@@ -668,17 +692,54 @@ public sealed class DashboardPageController : IDisposable
                     existing.Count > 0)
                 {
                     var next = new HashSet<string>(existing, StringComparer.OrdinalIgnoreCase);
-                    if (!next.Remove(raw))
+                    if (!next.Remove(value))
                     {
-                        next.Add(raw);
+                        next.Add(value);
                     }
 
                     SelectedFields[name] = next;
                     return;
                 }
 
-                SelectedFields[name] = new HashSet<string>([raw], StringComparer.OrdinalIgnoreCase);
+                SelectedFields[name] = new HashSet<string>([value], StringComparer.OrdinalIgnoreCase);
+            },
+            (name, from, to) =>
+            {
+                if (sourceCard is not null)
+                {
+                    _cardLocalFilters.SetDate(sourceCard.Id, name, from, to);
+                }
+            },
+            (name, value) =>
+            {
+                if (sourceCard is null)
+                {
+                    return;
+                }
+
+                var selectedFields = _cardLocalFilters.SelectedFieldsBinding(sourceCard.Id);
+                if (context.AccumulateFilters &&
+                    _session.FilterIndex.TryGetValue(name, out var filterDef) &&
+                    !filterDef.IsSingleSelectField &&
+                    selectedFields.TryGetValue(name, out var existing) &&
+                    existing.Count > 0)
+                {
+                    var next = new HashSet<string>(existing, StringComparer.OrdinalIgnoreCase);
+                    if (!next.Remove(value))
+                    {
+                        next.Add(value);
+                    }
+
+                    _cardLocalFilters.SetField(sourceCard.Id, name, next);
+                    return;
+                }
+
+                _cardLocalFilters.SetField(
+                    sourceCard.Id,
+                    name,
+                    new HashSet<string>([value], StringComparer.OrdinalIgnoreCase));
             });
+    }
 
     private FilterUiSnapshot? BuildCarriedFiltersForCatalogEntry(
         GotoCatalogEntryEffect gotoEntry,
