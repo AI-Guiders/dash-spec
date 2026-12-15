@@ -191,7 +191,7 @@ public sealed class LayerDependencyTests
             .HaveDependencyOnAny(
                 "AIGuiders.Platform.Execution.CommandPlane",
                 "AIGuiders.Platform.Authoring.Command.Catalog",
-                "AIGuiders.Platform.Modeling.Gdl.Command",
+                "AIGuiders.Platform.Modeling.Command",
                 "DashSpec.Plugin.Commands")
             .GetResult();
         Assert.True(surfaceResult.IsSuccessful, string.Join("; ", surfaceResult.FailingTypeNames ?? []));
@@ -201,7 +201,7 @@ public sealed class LayerDependencyTests
             .HaveDependencyOnAny(
                 "AIGuiders.Platform.Execution.CommandPlane",
                 "AIGuiders.Platform.Authoring.Command.Catalog",
-                "AIGuiders.Platform.Modeling.Gdl.Command",
+                "AIGuiders.Platform.Modeling.Command",
                 "DashSpec.Plugin.Commands")
             .GetResult();
         Assert.True(hostResult.IsSuccessful, string.Join("; ", hostResult.FailingTypeNames ?? []));
