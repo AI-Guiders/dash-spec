@@ -1,9 +1,24 @@
-# Architecture Decision Records — dash-spec
+# Архитектурные решения DashSpec
 
-ADR хранятся в `design/` (префикс `DASHSPEC-ADR-`). Новый ADR — `DASHSPEC-ADR-NNNN-short-title.md` (номер следующий за последним в [index.md](index.md)). Статусы: [status-lifecycle.md](status-lifecycle.md) (индекс — lifecycle; **Implemented** / **частично** — в шапке ADR, как в Cascade IDE).
+## Формат
 
-**Merge / SSOT precedence:** [ADR-0057](DASHSPEC-ADR-0057-resolution-registry.md) — единый реестр «кто побеждает»; остальные ADR ссылаются §, не дублируют chain.
+Новые и перенесённые решения используют ADR v2: один документ на одно решение,
+адрес `design/<domain>/<object>/<decision>.md` и DOD-поля
+`domain / object / decision`. YAML-frontmatter — единственный источник
+структурированных границ, решения, альтернатив, инвариантов и связей; дублировать
+эти поля прозой в теле нельзя. Формат и шаблон: [ADR v2 (DOD)](adr-v2-template.md).
+
+Поле `aliases` не добавляется. После переноса старый числовой адрес удаляется;
+ссылки переводятся на DOD. Миграция идёт партиями: пока документ не перенесён,
+он сохраняет прежний путь и индексируется по прежнему идентификатору.
+
+Жизненный цикл решения и перенос старых статусов описаны в
+[status-lifecycle.md](status-lifecycle.md).
+
+**Merge / SSOT precedence:** до переноса ADR-0057 остаётся доступен по старому
+пути; после переноса его DOD-адрес будет опубликован в индексе.
 
 ## Индекс
 
-Автоматический индекс: [index.md](index.md) — генерируется `scripts/gen-adr-index.py` из frontmatter ADR (OKF: index — производное состояние).
+[index.md](index.md) — производное состояние, генерируется
+`scripts/gen-adr-index.py` из frontmatter ADR. Не редактировать вручную.
