@@ -1,0 +1,33 @@
+@namespace DashSpec.Stack.Radzen.Components
+@using DashSpec.Abstractions.Viewer
+@using DashSpec.Viz
+@using global::Radzen
+@using global::Radzen.Blazor
+
+<RadzenLayout>
+    <RadzenHeader>
+        <RadzenSidebarToggle Click="@ToggleExpanded" aria-label="@Context.SidebarLabel" />
+        @if (_expanded)
+        {
+            <RadzenLabel Text="@Context.SidebarLabel" />
+        }
+    </RadzenHeader>
+    <RadzenSidebar @bind-Expanded="_expanded"
+                   Responsive="false"
+                   aria-label="@Context.SidebarLabel">
+        <RadzenSidebarMenu Context="Context" />
+    </RadzenSidebar>
+    <RadzenBody>
+        @ChildContent
+    </RadzenBody>
+</RadzenLayout>
+
+@code {
+    [Parameter, EditorRequired] public StackSidebarContext Context { get; set; } = default!;
+
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+
+    private bool _expanded = true;
+
+    private void ToggleExpanded() => _expanded = !_expanded;
+}
