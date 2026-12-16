@@ -109,7 +109,7 @@ invariants:
 supersedes: []
 superseded_by: []
 depends_on: []
-ordered_after:
+implementation_after:
   - design/DASHSPEC-ADR-0112-render-stack-and-theme-token
   - design/DASHSPEC-ADR-0135-language-ds-compiler-plugin-and-stdlib-presets
 related:
