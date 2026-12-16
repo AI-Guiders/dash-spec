@@ -58,6 +58,7 @@ invariants:
 supersedes: []
 superseded_by: []
 depends_on: []
+ordered_after: [] # DOD/OKF concepts that precede this ADR in an explicit decision sequence
 related:
   - target: <DOD concept id or OKF Concept ID, without .md>
     kind: constrains # constrains | extends | complements | alternative-to
@@ -76,6 +77,7 @@ code_correspondence:
 ## Правила заполнения
 
 - Все адреса и ссылки используют `Domain/Object/Decision` или OKF Concept ID — не порядковые номера.
+- `ordered_after` перечисляет ADR, которые предшествуют этому решению в явной цепочке; это порядок, а не техническая зависимость (`depends_on`). Ссылки используют DOD/OKF Concept ID, цепочки должны быть ацикличны.
 - `status` описывает жизненный цикл решения. Если нужно указать состояние реализации,
   используй отдельное поле `implementation`; не кодируй реализацию в `status`.
 - Длинные YAML-значения пиши folded-блоком `>-` и переноси строки примерно по 90–100 знаков.
