@@ -37,7 +37,16 @@ public sealed class NavigationSidebarProbeTests(PlaywrightBrowserFixture playwri
             {
                 Timeout = 60_000,
             });
-
+            var toggleAboveSidebar = await page.EvaluateAsync<bool>(@"() => {
+                const toggle = document.querySelector('.dash-radzen-toggle-area');
+                const sidebar = document.querySelector('.rz-sidebar');
+                if (toggle == null || sidebar == null) return false;
+                const toggleBounds = toggle.getBoundingClientRect();
+                const sidebarBounds = sidebar.getBoundingClientRect();
+                return Math.abs(toggleBounds.left - sidebarBounds.left) < 1 &&
+                       toggleBounds.bottom <= sidebarBounds.top + 1;
+            }");
+            Assert.True(toggleAboveSidebar, "The menu should start directly below the hamburger button.");
             var activeItems = page.Locator(".rz-panel-menu .rz-navigation-item-wrapper-active");
             Assert.True(await activeItems.CountAsync() > 0, "The current navigation entry isn't highlighted.");
 
@@ -67,7 +76,8 @@ public sealed class NavigationSidebarProbeTests(PlaywrightBrowserFixture playwri
                 }", selectedLabel, new PageWaitForFunctionOptions { Timeout = 5_000 });
             }
 
-            Assert.Equal(1, await page.Locator(".rz-layout > .rz-header").CountAsync());
+            Assert.Equal(1, await page.Locator(".rz-layout > .dash-radzen-toggle-area").CountAsync());
+            Assert.Equal(0, await page.Locator(".rz-layout > .rz-header").CountAsync());
             Assert.Equal(1, await page.Locator(".rz-layout > .rz-sidebar").CountAsync());
             Assert.Equal(1, await page.Locator(".rz-layout > .rz-body").CountAsync());
 
