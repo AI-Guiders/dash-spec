@@ -85,7 +85,7 @@ else
     {
         var lang = CultureAmbient.Culture.Name;
         var catalogDir = Path.GetDirectoryName(CatalogState.Current.FullPath);
-        _book = DashSpecDocGenerator.BuildDocumentationBook(Session.Document, catalogDir, lang);
+        _book = DashSpecDocGenerator.BuildDocumentationBook(null, catalogDir, lang);
         if (_book.Pages.Count > 0)
         {
             _activePage = _book.Pages[0];
