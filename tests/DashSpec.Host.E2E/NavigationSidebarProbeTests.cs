@@ -30,7 +30,6 @@ public sealed class NavigationSidebarProbeTests(PlaywrightBrowserFixture playwri
                 Timeout = 60_000,
             });
 
-            var sidebar = page.Locator(".rz-sidebar");
             var activeItems = page.Locator(".rz-panel-menu .rz-navigation-item-wrapper-active");
             Assert.True(await activeItems.CountAsync() > 0, "The current navigation entry isn't highlighted.");
 
@@ -47,17 +46,16 @@ public sealed class NavigationSidebarProbeTests(PlaywrightBrowserFixture playwri
                 return item?.classList.contains('rz-navigation-item-wrapper-active') ?? false;
             }", selectedLabel, new PageWaitForFunctionOptions { Timeout = 5_000 });
 
-            var widthBefore = await sidebar.EvaluateAsync<double>(
-                "element => element.getBoundingClientRect().width");
             await page.Locator(".rz-sidebar-toggle").ClickAsync();
-            await page.WaitForFunctionAsync(@"widthBefore => {
+            await page.WaitForFunctionAsync(@"() => {
                 const panel = document.querySelector('.rz-sidebar');
-                return panel != null && panel.getBoundingClientRect().width < widthBefore;
-            }", widthBefore, new PageWaitForFunctionOptions { Timeout = 5_000 });
-            var widthAfter = await sidebar.EvaluateAsync<double>(
-                "element => element.getBoundingClientRect().width");
+                if (panel == null) return false;
 
-            Assert.True(widthAfter < widthBefore, $"Hamburger click didn't collapse the sidebar ({widthBefore}px → {widthAfter}px).");
+                const bounds = panel.getBoundingClientRect();
+                return panel.classList.contains('rz-sidebar-collapsed') &&
+                       bounds.right <= 0 &&
+                       Number(getComputedStyle(panel).opacity) === 0;
+            }", null, new PageWaitForFunctionOptions { Timeout = 5_000 });
         }
         finally
         {
