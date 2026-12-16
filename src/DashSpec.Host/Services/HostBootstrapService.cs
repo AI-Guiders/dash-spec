@@ -9,13 +9,12 @@ using DashSpec.Host.Services.Abstractions;
 
 namespace DashSpec.Host.Services;
 
-/// <summary>Host bootstrap: ops TOML → <c>.dashhost</c> → catalog → default entry @runtime TOML.</summary>
+/// <summary>Host bootstrap: ops TOML → active host module (.ds) → catalog → default entry @runtime TOML.</summary>
 public sealed class HostBootstrapService(
     IReportCompiler reportCompiler,
     IDashSpecTomlLoader tomlLoader,
     IHostPathResolver pathResolver,
-    IHostSettingsOverlay settingsOverlay,
-    IGitCatalogSynchronizer gitCatalogSynchronizer) : IHostBootstrap
+    IHostSettingsOverlay settingsOverlay) : IHostBootstrap
 {
     public DashSpecTomlRoot LoadBootstrap(IHostEnvironment environment) =>
         LoadBootstrapWithHost(environment).Bootstrap;
@@ -60,17 +59,16 @@ public sealed class HostBootstrapService(
                 "[host] dashhost is required (declare a 'module host <id>' in the workspace or set DASHSPEC_HOST).");
         }
 
-        var dashhostPath = pathResolver.ResolveDashhostPath(contentRoot, bootstrap.Host.Dashhost)
+        var hostModulePath = pathResolver.ResolveHostModulePath(contentRoot, bootstrap.Host.Dashhost)
             ?? throw new FileNotFoundException(
-                $"Host dashhost not found: '{bootstrap.Host.Dashhost}' (content root: {contentRoot}).");
+                $"Host module not found: '{bootstrap.Host.Dashhost}' (content root: {contentRoot}).");
 
-        var document = reportCompiler.ParseHostFile(dashhostPath);
-        var hostShell = new HostShellBootstrap { Document = document, FullPath = dashhostPath };
+        var document = reportCompiler.ParseHostFile(hostModulePath);
+        var hostShell = new HostShellBootstrap { Document = document, FullPath = hostModulePath };
         ApplyHostShell(bootstrap, hostShell);
         DashSpecDefaultShell.RegisterGridDefault();
 
         settingsOverlay.Apply(bootstrap);
-        gitCatalogSynchronizer.PrepareDeferredSync(bootstrap);
 
         return (bootstrap, hostShell);
     }

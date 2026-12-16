@@ -17,6 +17,7 @@
     private System.Reflection.Assembly[] RoutableAssemblies =>
         new[] { typeof(DashSpec.Surface.Blazor.SurfaceAssemblyMarker).Assembly }
             .Concat(Contributors.ComponentAssemblies)
+            .Where(assembly => assembly != typeof(Program).Assembly)
             .Distinct()
             .ToArray();
 }

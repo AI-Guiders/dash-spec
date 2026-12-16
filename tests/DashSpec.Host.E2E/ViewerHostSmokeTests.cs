@@ -28,6 +28,6 @@ public sealed class ViewerHostSmokeTests
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         var html = await response.Content.ReadAsStringAsync();
         Assert.Contains("DashSpec", html, StringComparison.OrdinalIgnoreCase);
-        Assert.Contains("blazor.web.js", html, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("_framework/blazor.web.", html, StringComparison.OrdinalIgnoreCase);
     }
 }

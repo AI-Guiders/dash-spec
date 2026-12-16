@@ -12,11 +12,11 @@ window.dashSpecMatrix = {
     const t = max <= min ? (value <= min ? 0 : 1) : (value - min) / (max - min);
     if (normalized === "mono") {
       const lightness = 28 + t * 24;
-      return `hsl(210, 65%, ${lightness.toFixed(0)}%)`;
+      return `hsl(210, 45%, ${lightness.toFixed(0)}%)`;
     }
     const hue = 215 - t * 215;
-    const lightness = 32 + t * 22;
-    const saturation = 55 + t * 35;
+    const lightness = 32 + t * 20;
+    const saturation = 42 + t * 25;
     return `hsl(${hue.toFixed(0)}, ${saturation.toFixed(0)}%, ${lightness.toFixed(0)}%)`;
   },
 

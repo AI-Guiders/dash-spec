@@ -4,7 +4,9 @@
     "src/DashSpec.Surface.Blazor/Components/Dashboard",
     "src/DashSpec.Surface.Blazor/Components/Pages",
     "src/DashSpec.Surface.Blazor/Components/Layout",
-    "src/DashSpec.Host/Components/Pages"
+    "src/DashSpec.Host/Components/Pages",
+    "src/DashSpec.Host/Components/ControlCenter",
+    "plugins/DashSpec.Plugin.Admin/Components"
   ],
   "files": {
     "src/DashSpec.Surface.Blazor/Components/Dashboard/CardSelectionDetail.razor": 1,
@@ -12,7 +14,7 @@
     "src/DashSpec.Surface.Blazor/Components/Dashboard/DashboardFiltersSection.razor": 6,
     "src/DashSpec.Surface.Blazor/Components/Dashboard/DashboardPagePicker.razor": 1,
     "src/DashSpec.Surface.Blazor/Components/Dashboard/DashboardToolbar.razor": 2,
-    "src/DashSpec.Host/Components/Pages/Admin.razor": 1,
+    "src/DashSpec.Host/Components/ControlCenter/HostAdminSection.razor": 1,
     "src/DashSpec.Surface.Blazor/Components/Pages/Help.razor": 42,
     "src/DashSpec.Surface.Blazor/Components/Pages/Spec.razor": 8
   }

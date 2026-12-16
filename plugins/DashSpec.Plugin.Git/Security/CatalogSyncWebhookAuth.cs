@@ -1,10 +1,12 @@
 using System.Security.Cryptography;
 using System.Text;
-using DashSpec.Host.Configuration;
+using DashSpec.Abstractions.Hosting;
+using DashSpec.Plugin.Git.Configuration;
+using Microsoft.AspNetCore.Http;
 
-namespace DashSpec.Host.Security;
+namespace DashSpec.Plugin.Git.Security;
 
-/// <summary>HMAC / API-key gate for POST /v1/admin/catalog/sync (DASHSPEC-ADR-0041).</summary>
+/// <summary>HMAC / Host API-key gate for the Git catalog webhook.</summary>
 public static class CatalogSyncWebhookAuth
 {
     public const string SignatureHeader = "X-Forge-Signature";
@@ -13,8 +15,8 @@ public static class CatalogSyncWebhookAuth
     public static bool TryAuthorize(
         HttpRequest request,
         byte[] rawBody,
-        CatalogGitTomlSection git,
-        string? hostAccessApiKey,
+        GitCatalogOptions git,
+        IHostAccessValidator hostAccessValidator,
         out int statusCode,
         out string error)
     {
@@ -44,12 +46,11 @@ public static class CatalogSyncWebhookAuth
             return true;
         }
 
-        if (request.Headers.TryGetValue(DashSpecAccessOptions.HeaderName, out var apiKeyHeader)
+        if (request.Headers.TryGetValue(IHostAccessValidator.HeaderName, out var apiKeyHeader)
             && !string.IsNullOrWhiteSpace(apiKeyHeader))
         {
             var provided = apiKeyHeader.ToString();
-            if ((!string.IsNullOrWhiteSpace(hostAccessApiKey)
-                    && FixedTimeEqualsUtf8(provided, hostAccessApiKey))
+            if ((hostAccessValidator.IsRequired && hostAccessValidator.Validate(provided))
                 || (hasSecret && FixedTimeEqualsUtf8(provided, secret!)))
             {
                 statusCode = StatusCodes.Status200OK;
@@ -68,9 +69,9 @@ public static class CatalogSyncWebhookAuth
             return true;
         }
 
-        if (!hasSecret && string.IsNullOrWhiteSpace(hostAccessApiKey))
+        if (!hasSecret && !hostAccessValidator.IsRequired)
         {
-            // Dev open host: allow unsigned sync trigger.
+            // Development Host without credentials still permits a manual trigger.
             statusCode = StatusCodes.Status200OK;
             error = string.Empty;
             return true;

@@ -27,8 +27,8 @@ public sealed class HostPathResolver(IReportCompiler reportCompiler) : IHostPath
         return withExt;
     }
 
-    public string? ResolveDashhostPath(string contentRoot, string? dashhostReference) =>
-        ResolveDashhostFile(contentRoot, dashhostReference);
+    public string? ResolveHostModulePath(string contentRoot, string? hostModuleReference) =>
+        ResolveHostModuleFile(contentRoot, hostModuleReference);
 
     public string ToHostSpecReference(string contentRoot, string specFullPath)
     {
@@ -74,24 +74,17 @@ public sealed class HostPathResolver(IReportCompiler reportCompiler) : IHostPath
         return SpecPathResolver.ResolveNearSpec(specFullPath, configRelative, configFallbackDirectory);
     }
 
-    private static string? ResolveDashhostFile(string contentRoot, string? dashhostReference)
+    private static string? ResolveHostModuleFile(string contentRoot, string? hostModuleReference)
     {
-        if (string.IsNullOrWhiteSpace(dashhostReference))
+        if (string.IsNullOrWhiteSpace(hostModuleReference))
         {
             return null;
         }
 
-        var path = SpecPathResolver.ResolveFromContentRoot(contentRoot, dashhostReference);
+        var path = SpecPathResolver.ResolveFromContentRoot(contentRoot, hostModuleReference);
         if (File.Exists(path))
         {
             return path;
-        }
-
-        const string extension = ".dashhost";
-        var withExt = path.EndsWith(extension, StringComparison.OrdinalIgnoreCase) ? path : path + extension;
-        if (File.Exists(withExt))
-        {
-            return withExt;
         }
 
         var searchDirs = new[]
@@ -109,7 +102,7 @@ public sealed class HostPathResolver(IReportCompiler reportCompiler) : IHostPath
                 continue;
             }
 
-            var unitHit = DashSpec.Modeling.Parse.Document.UnitIndexModule.build(dir).TryFindUnit("host", dashhostReference);
+            var unitHit = DashSpec.Modeling.Parse.Document.UnitIndexModule.build(dir).TryFindUnit("host", hostModuleReference);
             if (unitHit is not null && File.Exists(unitHit.Value.Path))
             {
                 return Path.GetFullPath(unitHit.Value.Path);

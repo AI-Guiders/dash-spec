@@ -28,7 +28,10 @@
 
   <Project Path="connectors\DashSpec.Connector.SqlServer\DashSpec.Connector.SqlServer.csproj" />
   <Project Path="connectors\DashSpec.Connector.WitDb\DashSpec.Connector.WitDb.csproj" />
-  <Folder Name="/plugins/" />
+  <Folder Name="/plugins/">
+    <Project Path="plugins/DashSpec.Plugin.Git/DashSpec.Plugin.Git.csproj" />
+    <Project Path="plugins/DashSpec.Plugin.Links/DashSpec.Plugin.Links.csproj" />
+  </Folder>
   <Folder Name="/plugins/filter/" />
   <Folder Name="/plugins/viz/" />
   <Folder Name="/src/">
@@ -53,6 +56,7 @@
   <Project Path="plugins\DashSpec.Plugin.Export\DashSpec.Plugin.Export.csproj" />
   <Project Path="plugins\DashSpec.Plugin.GraphRender\DashSpec.Plugin.GraphRender.csproj" />
   <Project Path="plugins\DashSpec.Plugin.Studio\DashSpec.Plugin.Studio.csproj" />
+  <Project Path="plugins\DashSpec.Plugin.Admin\DashSpec.Plugin.Admin.csproj" />
   <Project Path="plugins\DashSpec.Plugin.ViewSwitch\DashSpec.Plugin.ViewSwitch.csproj" />
   <Project Path="plugins\stack\DashSpec.Stack.Radzen\DashSpec.Stack.Radzen.csproj" />
   <Project Path="plugins\stack\DashSpec.Stack.SelfMade\DashSpec.Stack.SelfMade.csproj" />

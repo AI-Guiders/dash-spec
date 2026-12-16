@@ -49,6 +49,28 @@ Use **underscores** in ids (`card_export`, `drill_down`, `csv_export`). Unquoted
 
 `active_bundle` in runtime TOML (`[plugins]` section of `*-runtime.toml`).
 
+## Control Center sections
+
+The `/admin` route and navigation shell belong to `DashSpec.Plugin.Admin`. Host settings and other
+plugins contribute their own sections through the same `IDashSpecContributorRegistry` API; the
+page reads that registry, so there is no second section catalog. Section ids are unique without
+regard to case, and registration order controls navigation order and the default section.
+
+In `RegisterContributors`, register a Blazor component and its navigation metadata:
+
+```csharp
+registry.AddControlCenterSection(new ControlCenterSectionDescriptor(
+    Id,
+    "retention",
+    "Retention",
+    "Retention settings for this plugin",
+    typeof(RetentionSettingsSection)));
+```
+
+`ControlCenterSectionDescriptor.Parameters` is optional and supplies component parameters when
+needed. The section component owns its service dependencies. Host keeps the shared settings store,
+global access middleware, and HTTP composition; domain plugins own their operational endpoints.
+
 ## Shipped with this repo
 
 | Plugin id | Tier | Handlers / blocks |

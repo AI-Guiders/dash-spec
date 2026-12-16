@@ -45,6 +45,7 @@ public sealed class DashSpecContributorRegistry : IDashSpecContributorRegistry
     private readonly Dictionary<string, Type> _filterWidgetComponents = new(StringComparer.OrdinalIgnoreCase);
     private readonly List<Type> _headComponents = [];
     private readonly List<Type> _scriptsComponents = [];
+    private readonly List<ControlCenterSectionDescriptor> _controlCenterSections = [];
 
     /// <summary>
     /// Assemblies that contribute routable components to the viewer.
@@ -73,6 +74,8 @@ public sealed class DashSpecContributorRegistry : IDashSpecContributorRegistry
     public IReadOnlyList<Type> HeadComponents => _headComponents;
 
     public IReadOnlyList<Type> ScriptsComponents => _scriptsComponents;
+
+    public IReadOnlyList<ControlCenterSectionDescriptor> ControlCenterSections => _controlCenterSections;
 
     public IReadOnlyList<(string LogicalPath, string Content)> EmbeddedUnits => _embeddedUnits;
 
@@ -267,6 +270,42 @@ public sealed class DashSpecContributorRegistry : IDashSpecContributorRegistry
         }
 
         TrackPlugin(descriptor.PluginId, cardChrome: descriptor.BlockKeyword);
+    }
+
+    public void AddControlCenterSection(ControlCenterSectionDescriptor descriptor)
+    {
+        ArgumentNullException.ThrowIfNull(descriptor);
+        ArgumentNullException.ThrowIfNull(descriptor.ComponentType);
+
+        if (string.IsNullOrWhiteSpace(descriptor.PluginId) || !ContainsPlugin(descriptor.PluginId))
+        {
+            throw new InvalidOperationException(
+                $"Control Center section '{descriptor.Id}' must be contributed by a registered plugin.");
+        }
+
+        if (string.IsNullOrWhiteSpace(descriptor.Id))
+        {
+            throw new ArgumentException("Section id is required.", nameof(descriptor));
+        }
+
+        if (string.IsNullOrWhiteSpace(descriptor.Title))
+        {
+            throw new ArgumentException("Section title is required.", nameof(descriptor));
+        }
+
+        if (_controlCenterSections.Any(x => string.Equals(x.Id, descriptor.Id, StringComparison.OrdinalIgnoreCase)))
+        {
+            throw new InvalidOperationException(
+                $"Duplicate Control Center section id '{descriptor.Id}' from plugin '{descriptor.PluginId}'.");
+        }
+
+        var parameters = descriptor.Parameters?.ToDictionary(
+            static pair => pair.Key,
+            static pair => pair.Value,
+            StringComparer.Ordinal);
+        _controlCenterSections.Add(descriptor with { Parameters = parameters });
+        TrackComponentAssembly(descriptor.ComponentType);
+        TrackPlugin(descriptor.PluginId);
     }
 
     public void AddCommand(DashSpecCommandDescriptor descriptor)

@@ -18,7 +18,7 @@ public sealed class DashSpecTomlRoot
 
     public PluginsTomlSection Plugins { get; set; } = new();
 
-    /// <summary>Legacy TOML [[links]] — rejected at load; links live in <c>.dashhost</c>.</summary>
+    /// <summary>Legacy TOML [[links]] — rejected at load; links are declared in the host module (.ds).</summary>
     public List<ExternalLinkTomlEntry> Links { get; set; } = [];
 }
 
@@ -42,7 +42,7 @@ public sealed class ExternalLinkTomlEntry
 
 public sealed class HostTomlSection
 {
-    /// <summary>Planet-content shell module (<c>.dashhost</c>, ADR-0054).</summary>
+    /// <summary>Reference to the active <c>module host</c> unit in a <c>.ds</c> document.</summary>
     public string Dashhost { get; set; } = string.Empty;
 
     /// <summary>WitDB path for Control Center settings (ADR-0042). Default: %ProgramData%\DashSpec\host-settings.witdb</summary>

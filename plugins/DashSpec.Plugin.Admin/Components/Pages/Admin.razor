@@ -1,0 +1,88 @@
+@page "/admin"
+@page "/admin/{SectionId}"
+@rendermode @(new InteractiveServerRenderMode(prerender: false))
+@inject IDashSpecContributorRegistry Contributors
+@inject NavigationManager Nav
+
+<PageTitle>@(_activeSection is null ? "Settings" : $"{_activeSection.Title} — Settings")</PageTitle>
+
+<section class="admin">
+    <header class="admin-header">
+        <h1>Settings</h1>
+        <p class="muted">Host and plugin settings.</p>
+    </header>
+
+    @if (Contributors.ControlCenterSections.Count == 0)
+    {
+        <p class="muted">No settings sections are registered.</p>
+    }
+    else
+    {
+        <div class="admin-shell">
+            <nav class="admin-list" aria-label="Settings sections">
+                <p class="admin-list-heading">Settings</p>
+                <ul>
+                    @foreach (var item in Contributors.ControlCenterSections)
+                    {
+                        var active = string.Equals(item.Id, _activeSection?.Id, StringComparison.OrdinalIgnoreCase);
+                        <li>
+                            <a href="@SectionUrl(item.Id)"
+                               class="@(active ? "is-active" : null)"
+                               title="@item.Description">
+                                <span class="admin-list-title">@item.Title</span>
+                                <span class="admin-list-desc">@item.Description</span>
+                            </a>
+                        </li>
+                    }
+                </ul>
+            </nav>
+
+            <div class="admin-data">
+                @if (_activeSection is { } section)
+                {
+                    <h2>@section.Title</h2>
+                    <p class="muted admin-data-lead">@section.Description</p>
+                    <DynamicComponent Type="section.ComponentType" Parameters="ComponentParameters(section)" />
+                }
+            </div>
+        </div>
+    }
+</section>
+
+@code {
+    [Parameter]
+    public string? SectionId { get; set; }
+
+    private ControlCenterSectionDescriptor? _activeSection;
+
+    protected override void OnParametersSet()
+    {
+        var sections = Contributors.ControlCenterSections;
+        if (sections.Count == 0)
+        {
+            _activeSection = null;
+            return;
+        }
+
+        if (string.IsNullOrWhiteSpace(SectionId))
+        {
+            _activeSection = sections[0];
+            Nav.NavigateTo(SectionUrl(_activeSection.Id), replace: true);
+            return;
+        }
+
+        _activeSection = sections.FirstOrDefault(section =>
+            string.Equals(section.Id, SectionId, StringComparison.OrdinalIgnoreCase));
+
+        if (_activeSection is null)
+        {
+            _activeSection = sections[0];
+            Nav.NavigateTo(SectionUrl(_activeSection.Id), replace: true);
+        }
+    }
+
+    private static string SectionUrl(string id) => $"/admin/{Uri.EscapeDataString(id)}";
+
+    private static IDictionary<string, object>? ComponentParameters(ControlCenterSectionDescriptor section) =>
+        section.Parameters?.ToDictionary(static pair => pair.Key, static pair => pair.Value, StringComparer.Ordinal);
+}

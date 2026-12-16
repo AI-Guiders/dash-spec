@@ -1,0 +1,183 @@
+@inject IHostSettingsStore Settings
+@inject GitCatalogSettingsHandler SettingsHandler
+@inject GitCatalogSyncService SyncService
+@inject NavigationManager Navigation
+
+<div class="admin-section-content">
+    @if (!string.IsNullOrWhiteSpace(_message))
+    {
+        <p class="ok">@_message</p>
+    }
+    @if (!string.IsNullOrWhiteSpace(_error))
+    {
+        <p class="err">@_error</p>
+    }
+
+    @if (string.Equals(SectionId, "catalog", StringComparison.OrdinalIgnoreCase))
+    {
+        <EditForm Model="_catalog" OnValidSubmit="SaveCatalogAsync">
+            <div class="field">
+                <label class="check"><InputCheckbox @bind-Value="_catalog.Enabled" /> Enabled</label>
+            </div>
+            <div class="field">
+                <label>URL</label>
+                <InputText @bind-Value="_catalog.Url" class="input" />
+            </div>
+            <div class="field">
+                <label>Branch</label>
+                <InputText @bind-Value="_catalog.Branch" class="input" />
+            </div>
+            <div class="field">
+                <label>Path (.dashcatalog in repo)</label>
+                <InputText @bind-Value="_catalog.Path" class="input" />
+            </div>
+            <div class="field">
+                <label>Pull interval (minutes, safety net)</label>
+                <InputNumber @bind-Value="_catalog.PullIntervalMinutes" class="input" />
+            </div>
+            <div class="field">
+                <label>Git username</label>
+                <InputText @bind-Value="_catalog.Username" class="input" />
+            </div>
+            <div class="field">
+                <label>Git password @(Settings.HasSecret(GitCatalogOptions.SettingsSectionId, "password") ? "(set — leave blank to keep)" : "")</label>
+                <InputText type="password" @bind-Value="_catalog.Password" class="input" autocomplete="new-password" />
+            </div>
+            <div class="field">
+                <label>Sync repo slug filter (optional)</label>
+                <InputText @bind-Value="_catalog.SyncRepoSlug" class="input" />
+            </div>
+            <div class="field">
+                <label class="check"><InputCheckbox @bind-Value="_catalog.SyncAllowUnsigned" /> Allow unsigned webhooks (lab only)</label>
+            </div>
+            <button type="submit" class="btn">Save catalog</button>
+        </EditForm>
+
+        <div class="row admin-ops">
+            <button type="button" class="btn" disabled="@_syncing" @onclick="SyncNowAsync">
+                @(_syncing ? "Syncing…" : "Sync now")
+            </button>
+            @if (!string.IsNullOrWhiteSpace(_syncResult))
+            {
+                <span class="muted">@_syncResult</span>
+            }
+        </div>
+    }
+    else
+    {
+        <p class="mono">POST @WebhookUrl</p>
+        <p class="muted">Paste into Forge <code>FORGE_DASHSPEC_WEBHOOK_URL</code> + shared secret.</p>
+        <p>
+            Secret:
+            <strong>@(Settings.HasSecret(GitCatalogOptions.SettingsSectionId, "sync_webhook_secret") ? "set" : "not set")</strong>
+            @if (!string.IsNullOrWhiteSpace(_generatedSecret))
+            {
+                <span class="mono"> — @_generatedSecret</span>
+                <span class="muted">(copy now — not shown again)</span>
+            }
+        </p>
+        <div class="row">
+            <button type="button" class="btn" @onclick="GenerateSecret">Generate secret</button>
+        </div>
+    }
+</div>
+
+@code {
+    [Parameter]
+    public string? SectionId { get; set; }
+
+    private CatalogForm _catalog = new();
+    private string? _message;
+    private string? _error;
+    private string? _syncResult;
+    private string? _generatedSecret;
+    private bool _syncing;
+
+    private string WebhookUrl => $"{Navigation.BaseUri.TrimEnd('/')}/v1/admin/catalog/sync";
+
+    protected override void OnInitialized()
+    {
+        var effective = SettingsHandler.CreateEffectiveOptions(Settings);
+        _catalog = new CatalogForm
+        {
+            Enabled = effective.Enabled,
+            Url = effective.Url,
+            Branch = effective.Branch,
+            Path = effective.Path,
+            PullIntervalMinutes = effective.PullIntervalMinutes,
+            Username = effective.Username,
+            SyncRepoSlug = effective.SyncRepoSlug,
+            SyncAllowUnsigned = effective.SyncAllowUnsigned,
+        };
+    }
+
+    private Task SaveCatalogAsync()
+    {
+        ClearFlash();
+        try
+        {
+            Settings.Upsert(GitCatalogOptions.SettingsSectionId, "enabled", _catalog.Enabled ? "true" : "false");
+            Settings.Upsert(GitCatalogOptions.SettingsSectionId, "url", _catalog.Url ?? string.Empty);
+            Settings.Upsert(GitCatalogOptions.SettingsSectionId, "branch", string.IsNullOrWhiteSpace(_catalog.Branch) ? "main" : _catalog.Branch);
+            Settings.Upsert(GitCatalogOptions.SettingsSectionId, "path", _catalog.Path ?? string.Empty);
+            Settings.Upsert(GitCatalogOptions.SettingsSectionId, "pull_interval_minutes", Math.Max(1, _catalog.PullIntervalMinutes).ToString());
+            Settings.Upsert(GitCatalogOptions.SettingsSectionId, "username", _catalog.Username ?? string.Empty);
+            Settings.UpsertSecret(GitCatalogOptions.SettingsSectionId, "password", _catalog.Password);
+            Settings.Upsert(GitCatalogOptions.SettingsSectionId, "sync_repo_slug", _catalog.SyncRepoSlug ?? string.Empty);
+            Settings.Upsert(GitCatalogOptions.SettingsSectionId, "sync_allow_unsigned", _catalog.SyncAllowUnsigned ? "true" : "false");
+            _catalog.Password = string.Empty;
+            _message = "Catalog settings saved (WitDB). Sync now applies immediately; poll picks up interval changes.";
+        }
+        catch (Exception ex)
+        {
+            _error = ex.Message;
+        }
+
+        return Task.CompletedTask;
+    }
+
+    private async Task SyncNowAsync()
+    {
+        ClearFlash();
+        _syncing = true;
+        try
+        {
+            var result = await SyncService.SyncAsync();
+            _syncResult = $"{result.Status}; changed={result.Changed}";
+        }
+        catch (Exception ex)
+        {
+            _error = ex.Message;
+        }
+        finally
+        {
+            _syncing = false;
+        }
+    }
+
+    private void GenerateSecret()
+    {
+        ClearFlash();
+        _generatedSecret = SettingsHandler.GenerateSyncWebhookSecret(Settings);
+        _message = "Webhook secret generated — copy into Forge FORGE_DASHSPEC_WEBHOOK_SECRET.";
+    }
+
+    private void ClearFlash()
+    {
+        _message = null;
+        _error = null;
+    }
+
+    private sealed class CatalogForm
+    {
+        public bool Enabled { get; set; }
+        public string Url { get; set; } = string.Empty;
+        public string Branch { get; set; } = "main";
+        public string Path { get; set; } = string.Empty;
+        public int PullIntervalMinutes { get; set; } = 15;
+        public string Username { get; set; } = string.Empty;
+        public string Password { get; set; } = string.Empty;
+        public string SyncRepoSlug { get; set; } = string.Empty;
+        public bool SyncAllowUnsigned { get; set; }
+    }
+}

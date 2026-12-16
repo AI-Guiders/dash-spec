@@ -1,29 +1,29 @@
-using System.Security.Cryptography;
-using System.Text;
-using System.Text.Json;
 using DashSpec.Abstractions.Hosting;
+using DashSpec.Abstractions.Viewer;
 using DashSpec.Compiler.Contract;
 using DashSpec.Execution.Parsing;
-using DashSpec.Host.Configuration;
-using DashSpec.Host.Services.Abstractions;
-using DashSpec.Host.Services.Dev;
+using DashSpec.Plugin.Git.Configuration;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Http;
+using Microsoft.Extensions.Logging;
 
-namespace DashSpec.Host.Services.Git;
+namespace DashSpec.Plugin.Git.Services;
 
 public sealed class GitCatalogSyncService(
     IReportCompiler reportCompiler,
-    DashSpecTomlRoot bootstrap,
+    GitCatalogOptions options,
     CatalogSourceState catalogState,
     IWebHostEnvironment environment,
     IGitCatalogSynchronizer gitCatalogSynchronizer,
-    DevSpecReloadNotifier reloadNotifier,
+    IDevSpecReloadSignal reloadSignal,
     ILogger<GitCatalogSyncService> logger)
 {
     private readonly SemaphoreSlim _gate = new(1, 1);
     private byte[] _lastCatalogHash = TryReadBytes(catalogState.Current.FullPath);
 
-    public bool IsEnabled =>
-        bootstrap.CatalogGit.Enabled && !string.IsNullOrWhiteSpace(bootstrap.CatalogGit.Url);
+    public bool IsEnabled => options.Enabled && !string.IsNullOrWhiteSpace(options.Url);
+    public void ValidateConfiguration() => gitCatalogSynchronizer.PrepareDeferredSync(options);
+
 
     public async Task<GitCatalogSyncResult> SyncAsync(CancellationToken cancellationToken = default)
     {
@@ -39,23 +39,27 @@ public sealed class GitCatalogSyncService(
 
         try
         {
-            var cacheDir = gitCatalogSynchronizer.ResolveCacheDirectory(
-                bootstrap.CatalogGit,
+            var cacheDirectory = gitCatalogSynchronizer.ResolveCacheDirectory(
+                options,
                 environment.ContentRootPath);
             var catalogPath = await Task.Run(
-                    () => gitCatalogSynchronizer.SyncRepository(bootstrap.CatalogGit, cacheDir),
+                    () => gitCatalogSynchronizer.SyncRepository(options, cacheDirectory),
                     cancellationToken)
                 .ConfigureAwait(false);
 
             var bytes = await File.ReadAllBytesAsync(catalogPath, cancellationToken).ConfigureAwait(false);
-            var changed = !bytes.AsSpan().SequenceEqual(_lastCatalogHash);
+            var pathChanged = !string.Equals(
+                Path.GetFullPath(catalogState.Current.FullPath),
+                Path.GetFullPath(catalogPath),
+                StringComparison.OrdinalIgnoreCase);
+            var changed = pathChanged || !bytes.AsSpan().SequenceEqual(_lastCatalogHash);
             if (changed)
             {
                 _lastCatalogHash = bytes;
                 var document = reportCompiler.ParseCatalogFile(catalogPath);
                 catalogState.Replace(new CatalogBootstrap(document, catalogPath));
                 logger.LogInformation("Git catalog updated, requesting reload: {Path}", catalogPath);
-                reloadNotifier.Notify();
+                reloadSignal.Notify();
             }
 
             return GitCatalogSyncResult.Ok(changed, catalogPath);
