@@ -10,7 +10,10 @@
 @* ADR-0073 / ADR-0112: Radzen stack's left navigation sidebar using native
    Radzen.Blazor.RadzenSidebar, RadzenSidebarToggle, and RadzenPanelMenu. *@
 
-<RadzenStack Orientation="Orientation.Vertical" Gap="0">
+@* RadzenSidebar is fixed-positioned, so reserve its width in the dashboard row while expanded. *@
+<RadzenStack Orientation="Orientation.Vertical"
+             Gap="0"
+             Style="@(_expanded ? "width:var(--rz-sidebar-width, 250px);flex:0 0 var(--rz-sidebar-width, 250px)" : null)">
     @* The fixed Radzen panel overlaps this row unless the toggle stays above it. *@
     <RadzenStack Orientation="Orientation.Horizontal" AlignItems="AlignItems.Center" Gap="0"
                  Style="position:relative;z-index:2;">

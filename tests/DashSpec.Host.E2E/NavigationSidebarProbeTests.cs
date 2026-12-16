@@ -40,6 +40,13 @@ public sealed class NavigationSidebarProbeTests(PlaywrightBrowserFixture playwri
 
             var activeItems = page.Locator(".rz-panel-menu .rz-navigation-item-wrapper-active");
             Assert.True(await activeItems.CountAsync() > 0, "The current navigation entry isn't highlighted.");
+            await page.WaitForFunctionAsync(@"() => {
+                const sidebar = document.querySelector('.rz-sidebar');
+                const content = document.querySelector('.dash-home-column');
+                if (sidebar == null || content == null) return false;
+
+                return content.getBoundingClientRect().left >= sidebar.getBoundingClientRect().right;
+            }", null, new PageWaitForFunctionOptions { Timeout = 5_000 });
 
             if (factory is not null)
             {
