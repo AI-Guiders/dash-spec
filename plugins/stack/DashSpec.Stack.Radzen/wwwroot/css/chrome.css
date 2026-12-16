@@ -2,38 +2,11 @@
    the parts are linked directly via @Assets[...] in RadzenStackHead so each part
    gets its own content-hash fingerprint. */
 
-.dash-home-flow-sidebar {
+.dash-home-flow-sidebar,
+.dash-home-flow-radzen {
   display: flex;
   align-items: flex-start;
   gap: 0.75rem;
-}
-
-.dash-home-flow-radzen {
-  width: 100%;
-  min-width: 0;
-}
-
-.dash-home-flow-radzen .dash-radzen-layout {
-  grid-template-areas:
-    "dash-radzen-toggle dash-radzen-toggle"
-    "rz-sidebar rz-body";
-  grid-template-rows: 3rem minmax(0, 1fr);
-}
-
-.dash-home-flow-radzen .dash-radzen-toggle-area {
-  grid-area: dash-radzen-toggle;
-  z-index: 2;
-  width: 3rem;
-  height: 3rem;
-}
-
-.dash-home-flow-radzen .dash-radzen-toggle-area .rz-sidebar-toggle {
-  width: 3rem;
-  height: 3rem;
-  margin: 0;
-  padding: 0;
-  border: 0;
-  background: transparent;
 }
 
 /* [ADR-0112 §5] Radzen chrome: the nav hugs the left edge and the board takes the

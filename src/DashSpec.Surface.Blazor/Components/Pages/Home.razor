@@ -48,39 +48,43 @@ else
 {
     var chrome = Page.Session.Document.FiltersChrome;
 
-    <div class="dash-home-flow">
-        <DashboardSidebar Entries="Page.CatalogEntries"
-                          Groups="Page.CatalogGroups"
-                          ActiveEntryId="@Page.ActiveCatalogEntryId"
-                          Busy="Page.Switching"
-                          Tabs="Page.Session.Document.Tabs"
-                          ResolveTabLabel="Page.ResolveTabLabel"
-                          ActiveTabId="@Page.ActiveTabId"
-                          SectionsMode="HostShell.Menu.Sections"
-                          CollapseDuplicateSection="HostShell.Menu.CollapseDuplicateSection"
-                          OnSelectEntry="Page.SelectCatalogEntryAsync"
-                          OnSelectTab="Page.SelectTab">
-            @if (!HasSidebarChrome)
+    <div class="dash-home-flow @(HasSidebarChrome ? "dash-home-flow-sidebar" : null)">
+        @if (HasSidebarChrome)
+        {
+            @* Sidebar navigation chrome (ADR-0112 §5): when the active stack binds a sidebar
+               component, the left menu carries every report and the active report's sections. *@
+            <DashboardSidebar Entries="Page.CatalogEntries"
+                              Groups="Page.CatalogGroups"
+                              ActiveEntryId="@Page.ActiveCatalogEntryId"
+                              Busy="Page.Switching"
+                              Tabs="Page.Session.Document.Tabs"
+                              ResolveTabLabel="Page.ResolveTabLabel"
+                              ActiveTabId="@Page.ActiveTabId"
+                              SectionsMode="HostShell.Menu.Sections"
+                              CollapseDuplicateSection="HostShell.Menu.CollapseDuplicateSection"
+                              OnSelectEntry="Page.SelectCatalogEntryAsync"
+                              OnSelectTab="Page.SelectTab" />
+        }
+        else
+        {
+            @if (Page.Session.Document.Tabs.Count > 1)
             {
-                @if (Page.Session.Document.Tabs.Count > 1)
-                {
-                    <DashboardTabBar Tabs="Page.Session.Document.Tabs"
-                                     ActiveTabId="Page.ActiveTabId"
-                                     ResolveLabel="Page.ResolveTabLabel"
-                                     Sticky="chrome.IsSticky"
-                                     OnSelect="Page.SelectTab" />
-                }
-
-                @if (Page.HasPages)
-                {
-                    <DashboardPagePicker Pages="Page.ActiveTabPages()"
-                                         ActivePageId="Page.ActivePageId"
-                                         ResolveLabel="Page.ResolvePageNavTitle"
-                                         OnSelect="Page.SelectPageAsync" />
-                }
+                <DashboardTabBar Tabs="Page.Session.Document.Tabs"
+                                 ActiveTabId="Page.ActiveTabId"
+                                 ResolveLabel="Page.ResolveTabLabel"
+                                 Sticky="chrome.IsSticky"
+                                 OnSelect="Page.SelectTab" />
             }
 
-            <div class="dash-home-column">
+            @if (Page.HasPages)
+            {
+                <DashboardPagePicker Pages="Page.ActiveTabPages()"
+                                     ActivePageId="Page.ActivePageId"
+                                     ResolveLabel="Page.ResolvePageNavTitle"
+                                     OnSelect="Page.SelectPageAsync" />
+            }
+        }
+        <div class="dash-home-column">
 
     @if (!string.IsNullOrEmpty(Page.CommandError))
     {
@@ -145,8 +149,7 @@ else
                        Page="Page"
                        Layout="Page.Session.Document.Layout"
                        AutoApply="chrome.IsAutoApply" />
-            </div>
-        </DashboardSidebar>
+        </div>
     </div>
 }
 </div>
