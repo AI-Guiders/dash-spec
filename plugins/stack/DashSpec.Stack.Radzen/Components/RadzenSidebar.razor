@@ -11,14 +11,16 @@
    Radzen.Blazor.RadzenSidebar, RadzenSidebarToggle, and RadzenPanelMenu. *@
 
 <RadzenStack Orientation="Orientation.Vertical" Gap="0">
-    <RadzenStack Orientation="Orientation.Horizontal" AlignItems="AlignItems.Center" Gap="0">
+    @* The fixed Radzen panel overlaps this row unless the toggle stays above it. *@
+    <RadzenStack Orientation="Orientation.Horizontal" AlignItems="AlignItems.Center" Gap="0"
+                 Style="position:relative;z-index:2;">
         <RadzenSidebarToggle Click="@ToggleExpanded" aria-label="@Context.SidebarLabel" />
         @if (_expanded)
         {
             <RadzenLabel Text="@Context.SidebarLabel" />
         }
     </RadzenStack>
-    <global::Radzen.Blazor.RadzenSidebar Expanded="@_expanded"
+    <Radzen.Blazor.RadzenSidebar Expanded="@_expanded"
                                          ExpandedChanged="@((bool v) => _expanded = v)"
                                          Responsive="false"
                                          aria-label="@Context.SidebarLabel">
@@ -37,7 +39,7 @@
                 @EntryNode(entry)
             }
         </RadzenPanelMenu>
-    </global::Radzen.Blazor.RadzenSidebar>
+    </Radzen.Blazor.RadzenSidebar>
 </RadzenStack>
 
 @code {
@@ -47,6 +49,9 @@
 
     private void ToggleExpanded() => _expanded = !_expanded;
 
+    // Click handlers update the page; don't let Radzen replace its selected ids from the URL.
+    private void IgnoreSelectedChanged(bool _) { }
+
     private RenderFragment EntryNode(CatalogEntryDefinition entry) => __builder =>
     {
         var entryId = entry.Id;
@@ -54,6 +59,7 @@
         var sections = SectionsFor(entry, isActive);
         <RadzenPanelMenuItem Text="@DisplayResolution.ResolveCatalogEntryTitle(entry)"
                              Selected="@isActive"
+                             SelectedChanged="@IgnoreSelectedChanged"
                              Disabled="@Context.Busy"
                              Click="@(async () => await Context.OnSelectEntry.InvokeAsync(entryId))">
             @foreach (var tab in sections)
@@ -61,6 +67,7 @@
                 var tabId = tab.Id;
                 <RadzenPanelMenuItem Text="@(Context.ResolveTabLabel?.Invoke(tab) ?? tab.Label?.Value ?? tab.Id)"
                                      Selected="@string.Equals(tab.Id, Context.ActiveTabId, StringComparison.OrdinalIgnoreCase)"
+                                     SelectedChanged="@IgnoreSelectedChanged"
                                      Click="@(async () => await Context.OnSelectTab.InvokeAsync(tabId))" />
             }
         </RadzenPanelMenuItem>
