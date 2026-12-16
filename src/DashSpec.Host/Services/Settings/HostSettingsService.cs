@@ -1,5 +1,5 @@
-using System.Security.Cryptography;
 using System.Text;
+using DashSpec.Abstractions.Hosting;
 using DashSpec.Execution.Runtime;
 using DashSpec.Host.Configuration;
 using DashSpec.Host.Data;
@@ -12,9 +12,11 @@ public sealed class HostSettingsService(
     DashSpecHostDbContext db,
     DashSpecTomlRoot bootstrap,
     DashSpecAccessOptions accessOptions,
-    HostPresentationSignals presentationSignals)
+    HostPresentationSignals presentationSignals,
+    IEnumerable<IHostSettingsSectionHandler> settingsSectionHandlers) : IHostSettingsStore
 {
     private static readonly Lock WriteGate = new();
+    private readonly IReadOnlyList<IHostSettingsSectionHandler> _settingsSectionHandlers = settingsSectionHandlers.ToArray();
 
     public IReadOnlyDictionary<string, string> GetSection(string section)
     {
@@ -83,20 +85,20 @@ public sealed class HostSettingsService(
         Upsert(section, key, incoming.Trim(), updatedBy);
     }
 
-    public string GenerateSyncWebhookSecret()
-    {
-        var secret = Convert.ToHexString(RandomNumberGenerator.GetBytes(32)).ToLowerInvariant();
-        Upsert(HostSettingsSections.SectionCatalogGit, "sync_webhook_secret", secret);
-        return secret;
-    }
-
     public string ExportTomlFragment()
     {
         var rows = db.HostSettings.AsNoTracking().ToList();
         var sb = new StringBuilder();
         sb.AppendLine("# DashSpec Host settings export (WitDB)");
-        WriteSection(sb, rows, HostSettingsSections.SectionAccess, "access", redact: true);
-        WriteSection(sb, rows, HostSettingsSections.SectionCatalogGit, "catalog_git", redact: true);
+        WriteAccessSection(sb, rows);
+        foreach (var handler in _settingsSectionHandlers.OrderBy(x => x.SectionId, StringComparer.OrdinalIgnoreCase))
+        {
+            var values = rows
+                .Where(row => string.Equals(row.Section, handler.SectionId, StringComparison.OrdinalIgnoreCase))
+                .ToDictionary(row => row.Key, row => row.Value, StringComparer.OrdinalIgnoreCase);
+            sb.Append(handler.ExportTomlSection(values));
+        }
+
         return sb.ToString();
     }
 
@@ -116,47 +118,13 @@ public sealed class HostSettingsService(
             return;
         }
 
-        if (!string.Equals(section, HostSettingsSections.SectionCatalogGit, StringComparison.OrdinalIgnoreCase))
+        foreach (var handler in _settingsSectionHandlers)
         {
-            return;
-        }
-
-        var git = bootstrap.CatalogGit;
-        switch (key)
-        {
-            case "enabled" when bool.TryParse(value, out var enabled):
-                git.Enabled = enabled;
-                break;
-            case "url":
-                git.Url = value;
-                break;
-            case "branch":
-                git.Branch = value;
-                break;
-            case "path":
-                git.Path = value;
-                break;
-            case "pull_interval_minutes" when int.TryParse(value, out var minutes) && minutes > 0:
-                git.PullIntervalMinutes = minutes;
-                break;
-            case "cache_directory":
-                git.CacheDirectory = value;
-                break;
-            case "username":
-                git.Username = value;
-                break;
-            case "password":
-                git.Password = value;
-                break;
-            case "sync_webhook_secret":
-                git.SyncWebhookSecret = value;
-                break;
-            case "sync_repo_slug":
-                git.SyncRepoSlug = value;
-                break;
-            case "sync_allow_unsigned" when bool.TryParse(value, out var unsigned):
-                git.SyncAllowUnsigned = unsigned;
-                break;
+            if (string.Equals(handler.SectionId, section, StringComparison.OrdinalIgnoreCase))
+            {
+                handler.Apply(key, value);
+                return;
+            }
         }
     }
 
@@ -188,39 +156,18 @@ public sealed class HostSettingsService(
         }
     }
 
-    private static void WriteSection(
-        StringBuilder sb,
-        List<HostSettingEntity> rows,
-        string section,
-        string tomlSection,
-        bool redact)
+    private static void WriteAccessSection(StringBuilder sb, List<HostSettingEntity> rows)
     {
-        var items = rows
-            .Where(r => string.Equals(r.Section, section, StringComparison.OrdinalIgnoreCase))
-            .OrderBy(r => r.Key, StringComparer.OrdinalIgnoreCase)
-            .ToList();
-        if (items.Count == 0)
+        var apiKey = rows.FirstOrDefault(row =>
+            string.Equals(row.Section, HostSettingsSections.SectionAccess, StringComparison.OrdinalIgnoreCase)
+            && string.Equals(row.Key, "api_key", StringComparison.OrdinalIgnoreCase));
+        if (apiKey is null)
         {
             return;
         }
 
         sb.AppendLine();
-        sb.Append('[').Append(tomlSection).AppendLine("]");
-        foreach (var item in items)
-        {
-            var value = redact && IsSecretKey(item.Key) ? "***" : item.Value.Replace("\"", "\\\"", StringComparison.Ordinal);
-            if (item.Key is "enabled" or "sync_allow_unsigned"
-                || (item.Key == "pull_interval_minutes" && int.TryParse(item.Value, out _)))
-            {
-                sb.Append(item.Key).Append(" = ").AppendLine(item.Value);
-            }
-            else
-            {
-                sb.Append(item.Key).Append(" = \"").Append(value).AppendLine("\"");
-            }
-        }
+        sb.AppendLine("[access]");
+        sb.AppendLine("api_key = \"***\"");
     }
-
-    private static bool IsSecretKey(string key) =>
-        key is "api_key" or "password" or "sync_webhook_secret";
 }

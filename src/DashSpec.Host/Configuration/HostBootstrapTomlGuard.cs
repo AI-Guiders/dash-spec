@@ -9,13 +9,13 @@ internal static class HostBootstrapTomlGuard
         if (!string.IsNullOrWhiteSpace(bootstrap.Dashboard.CatalogPath))
         {
             throw new InvalidOperationException(
-                $"[dashboard] catalog_path in {where} is removed; set [host] dashhost to a .dashhost file.");
+                $"[dashboard] catalog_path in {where} is removed; select the catalog through the configured host module.");
         }
 
         if (HasPresentationInToml(bootstrap.Presentation))
         {
             throw new InvalidOperationException(
-                $"[presentation] in {where} is removed; use the presentation block in .dashhost.");
+                $"[presentation] in {where} is removed; use the presentation block in the host module.");
         }
 
         RejectLegacyLinks(bootstrap, configPath);
@@ -32,7 +32,7 @@ internal static class HostBootstrapTomlGuard
         }
 
         throw new InvalidOperationException(
-            $"[[links]] in {FormatConfigPath(configPath)} are removed; define links in .dashhost.");
+            $"[[links]] in {FormatConfigPath(configPath)} are removed; define links in the host module.");
     }
 
     private static string FormatConfigPath(string? configPath) =>

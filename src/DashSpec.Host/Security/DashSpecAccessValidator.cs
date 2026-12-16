@@ -1,10 +1,11 @@
 using System.Security.Cryptography;
 using System.Text;
+using DashSpec.Abstractions.Hosting;
 using DashSpec.Host.Configuration;
 
 namespace DashSpec.Host.Security;
 
-public sealed class DashSpecAccessValidator(DashSpecAccessOptions options)
+public sealed class DashSpecAccessValidator(DashSpecAccessOptions options) : IHostAccessValidator
 {
     public bool IsRequired => options.IsRequired;
 

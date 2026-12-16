@@ -27,7 +27,6 @@ public static class DashSpecHostWebApplicationExtensions
         app.UseDashSpecBlazorViewerFoundation();
 
         app.MapAccessEndpoints();
-        app.MapCatalogSyncEndpoints();
         app.MapPluginEndpoints();
 
         var contributorRegistry = app.Services.GetRequiredService<DashSpec.Composition.Plugins.DashSpecContributorRegistry>();
@@ -40,6 +39,7 @@ public static class DashSpecHostWebApplicationExtensions
             typeof(SurfaceAssemblyMarker).Assembly,
         };
         componentAssemblies.UnionWith(contributorRegistry.ComponentAssemblies);
+        componentAssemblies.Remove(typeof(App).Assembly);
 
         app.MapDashSpecBlazorViewer<App>(componentAssemblies.ToArray());
 

@@ -70,6 +70,7 @@ public static class DashSpecPluginLoader
                     svc,
                     configuration,
                     _ => { });
+                RegisterBuiltIn(new HostControlCenterPlugin(), registry, svc, configuration);
                 svc.AddSingleton<OnClickInteractionService>();
                 svc.AddSingleton<IOnClickInteractionService>(sp => sp.GetRequiredService<OnClickInteractionService>());
                 svc.AddScoped<ICardViewState, CardViewStateService>();

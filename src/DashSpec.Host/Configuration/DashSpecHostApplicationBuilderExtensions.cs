@@ -14,7 +14,6 @@ using DashSpec.Host.Services.Abstractions;
 using DashSpec.Host.Services.Connectors;
 using DashSpec.Host.Services.Dev;
 using DashSpec.Host.Services.Diagnostics;
-using DashSpec.Host.Services.Git;
 using DashSpec.Host.Services.Health;
 using DashSpec.Host.Services.Loading;
 using DashSpec.Composition.Plugins;
@@ -75,6 +74,7 @@ public static class DashSpecHostApplicationBuilderExtensions
             ?? throw new InvalidOperationException("Default catalog entry .dashspec must declare @runtime.");
 
         var accessOptions = new DashSpecAccessOptions { ApiKey = bootstrap.Access.ApiKey };
+        builder.Configuration.AddInMemoryCollection(tomlLoader.FlattenCatalogGit(bootstrap));
         builder.Configuration.AddInMemoryCollection(tomlLoader.Flatten(dashSpecToml));
 
         // Render stacks (ADR-0112): the chosen stack routes families; the color_scheme
@@ -170,6 +170,7 @@ public static class DashSpecHostApplicationBuilderExtensions
         builder.Services.AddSingleton(catalogState);
         builder.Services.AddSingleton(accessOptions);
         builder.Services.AddSingleton<DashSpecAccessValidator>();
+        builder.Services.AddSingleton<IHostAccessValidator>(sp => sp.GetRequiredService<DashSpecAccessValidator>());
         builder.Services.AddSingleton(new DashSpecHostContext
         {
             StartupRuntimeConfigPath = startupConfigPath,
@@ -225,8 +226,6 @@ public static class DashSpecHostApplicationBuilderExtensions
         builder.Services.AddSingleton<IDevSpecReloadSignal>(sp =>
             new DevSpecReloadSignalAdapter(sp.GetRequiredService<DevSpecReloadNotifier>()));
 
-        builder.Services.AddSingleton<GitCatalogSyncService>();
-        builder.Services.AddHostedService<GitCatalogSyncBackgroundService>();
         builder.Services.AddSingleton<HostExternalLinksProvider>();
 
         builder.Services.AddSingleton(hostDatabase);
@@ -243,6 +242,7 @@ public static class DashSpecHostApplicationBuilderExtensions
         builder.Services.AddDbContext<DashSpecHostDbContext>(options =>
             options.UseWitDb($"Data Source={hostDbPath}"));
         builder.Services.AddScoped<HostSettingsService>();
+        builder.Services.AddScoped<IHostSettingsStore>(sp => sp.GetRequiredService<HostSettingsService>());
         builder.Services.AddScoped<CatalogUsageService>();
         builder.Services.AddHttpContextAccessor();
 

@@ -73,6 +73,7 @@ public static class DashSpecPluginComposition
         }
 
         services.AddSingleton(registry);
+        services.AddSingleton<IDashSpecContributorRegistry>(registry);
         services.AddSingleton(manifest);
         var capabilities = registry.BuildCapabilities(activeBundle);
         services.AddSingleton(capabilities);

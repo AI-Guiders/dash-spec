@@ -591,17 +591,17 @@
 .card-legend-slot[data-color-scale="heat"] .card-legend-bar {
   background: linear-gradient(
     90deg,
-    hsl(215, 55%, 32%) 0%,
-    hsl(145, 60%, 42%) 35%,
-    hsl(45, 90%, 52%) 68%,
-    hsl(0, 75%, 50%) 100%
+    hsl(215, 42%, 32%) 0%,
+    hsl(140, 51%, 39%) 35%,
+    hsl(69, 59%, 46%) 68%,
+    hsl(0, 67%, 52%) 100%
   );
 }
 
 .card-legend-slot[data-color-scale="mono"] .card-legend-bar {
   background: linear-gradient(
     90deg,
-    hsl(210, 65%, 28%) 0%,
-    hsl(210, 65%, 52%) 100%
+    hsl(210, 45%, 28%) 0%,
+    hsl(210, 45%, 52%) 100%
   );
 }

@@ -44,11 +44,11 @@ dotnet run --project src/DashSpec.Host
 
 Открой **http://localhost:5295**.
 
-По умолчанию Host смотрит на demo planet (`samples/demo/…`). Bootstrap в `src/DashSpec.Host/dash-spec.toml`:
+По умолчанию Host запускает единицу `module host` из demo (`samples/demo/demo.ds`). Bootstrap в `src/DashSpec.Host/dash-spec.toml`:
 
 ```toml
 [host]
-dashhost = "../../samples/demo/demo.dashhost"
+dashhost = "../../samples/demo/demo.ds"
 ```
 
 `dash-spec.local.toml` — локальные секреты; **не коммить** connection string с паролем.
@@ -306,17 +306,24 @@ entry utilities as "Запуск утилит"
   dashspec "product/product-overview.dashspec"
 ```
 
-В `.dashhost`:
+Host shell задаётся единицей `module host` в `.ds`:
 
 ```text
-catalog "catalogs/my_prod.dashcatalog"
+module host my_prod
+from MyProd import {
+    layouts
+    catalogs
+}
+
+catalog = my_prod
+end host
 ```
 
-В host ops TOML:
+В host ops TOML укажи путь к этой единице:
 
 ```toml
 [host]
-dashhost = "dashspec/my_prod.dashhost"
+dashhost = "dashspec/my_prod.ds"
 ```
 
 Зритель переключает entry в UI. Новый отчёт = новый `entry` + файл в git.

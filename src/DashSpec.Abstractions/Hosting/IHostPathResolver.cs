@@ -6,7 +6,7 @@ public interface IHostPathResolver
 
     string ResolveCatalogPath(string contentRoot, string catalogPath);
 
-    string? ResolveDashhostPath(string contentRoot, string? dashhostReference);
+    string? ResolveHostModulePath(string contentRoot, string? hostModuleReference);
 
     string ToHostSpecReference(string contentRoot, string specFullPath);
 

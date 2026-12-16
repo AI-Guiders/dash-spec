@@ -1,0 +1,26 @@
+@inject IViewerExternalLinksProvider ExternalLinks
+
+@if (_links.Count == 0)
+{
+    <p class="muted">No links defined.</p>
+}
+else
+{
+    <p class="muted">Read-only: these links are defined in the active <code>module host</code> document (.ds).</p>
+    <ul class="admin-links-list">
+        @foreach (var link in _links)
+        {
+            <li>
+                <a href="@link.Url" target="@link.Target" rel="noopener noreferrer">@link.Label</a>
+                <span class="mono muted">@link.Url</span>
+            </li>
+        }
+    </ul>
+}
+
+@code {
+    private IReadOnlyList<ViewerExternalLink> _links = [];
+
+    protected override void OnInitialized() =>
+        _links = ExternalLinks.ForStartupRuntime().Where(static link => link.Settings).ToArray();
+}

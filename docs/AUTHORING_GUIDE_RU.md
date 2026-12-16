@@ -61,17 +61,32 @@ connect { use palette, flow, layout grid } — provider на source в .dashflow
 report / body { filters, toolbar, tabs, cards }
 ```
 
-Host bootstrap смотрит на **`.dashhost`** (planet chrome), не на один `.dashspec`:
+Host bootstrap ссылается на единицу **`module host` в `.ds`**, а не на отдельный файл `.dashhost`:
 
 ```toml
-# dash-spec.toml
+# src/DashSpec.Host/dash-spec.toml
 [host]
-dashhost = "dashspec/my_prod.dashhost"
+dashhost = "../../samples/demo/demo.ds"
 ```
 
+Пример единицы хоста — [`samples/demo/demo.ds`](../samples/demo/demo.ds):
+
 ```text
-# my_prod.dashhost
-catalog "catalogs/my_prod.dashcatalog"
+module host demo
+from Demo import {
+    layouts
+    catalogs
+}
+
+catalog = demo
+language = "ru-RU"
+display_timezone = "Europe/Moscow"
+product_title = "DashSpec Demo"
+catalog_label = "Отчёт"
+color_scheme = dark
+render = selfmade
+surfaces = [help, settings, spec_dev]
+end host
 ```
 
 ---

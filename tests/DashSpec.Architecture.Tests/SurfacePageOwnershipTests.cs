@@ -29,10 +29,6 @@ public sealed partial class SurfacePageOwnershipTests
         ["src/DashSpec.Surface.Blazor/Components/Pages/Home.razor"] = ["/"],
         ["src/DashSpec.Surface.Blazor/Components/Pages/Help.razor"] = ["/help"],
         ["src/DashSpec.Surface.Blazor/Components/Pages/Spec.razor"] = ["/dev/spec"],
-
-        // DEBT: the admin console is a Host page, but the Host is a composition root and must
-        // stay thin (ADR-0074). It belongs to a plugin like every other product surface.
-        ["src/DashSpec.Host/Components/Pages/Admin.razor"] = ["/admin", "/admin/{SectionId}"],
     };
 
     [Fact]

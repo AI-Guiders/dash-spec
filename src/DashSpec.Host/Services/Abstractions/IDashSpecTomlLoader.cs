@@ -9,4 +9,6 @@ public interface IDashSpecTomlLoader
     DashSpecTomlRoot Merge(DashSpecTomlRoot root, DashSpecTomlRoot overlay);
 
     IEnumerable<KeyValuePair<string, string?>> Flatten(DashSpecTomlRoot root);
+
+    IEnumerable<KeyValuePair<string, string?>> FlattenCatalogGit(DashSpecTomlRoot root);
 }

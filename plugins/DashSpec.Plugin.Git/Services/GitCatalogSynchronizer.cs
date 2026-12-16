@@ -1,51 +1,35 @@
 using System.Diagnostics;
 using System.Security.Cryptography;
 using System.Text;
-using DashSpec.Host.Configuration;
-using DashSpec.Abstractions.Hosting;
-using DashSpec.Host.Services.Abstractions;
+using DashSpec.Plugin.Git.Configuration;
+using Microsoft.Extensions.Logging;
 
-namespace DashSpec.Host.Services.Git;
+namespace DashSpec.Plugin.Git.Services;
 
 /// <summary>Clone/pull git-репозитория со specs и возврат пути к .dashcatalog.</summary>
 public sealed class GitCatalogSynchronizer(ILogger<GitCatalogSynchronizer> logger) : IGitCatalogSynchronizer
 {
     /// <inheritdoc />
-    public bool PrepareDeferredSync(DashSpecTomlRoot bootstrap)
+    public bool PrepareDeferredSync(GitCatalogOptions options)
     {
-        if (!bootstrap.CatalogGit.Enabled || string.IsNullOrWhiteSpace(bootstrap.CatalogGit.Url))
+        if (!options.Enabled || string.IsNullOrWhiteSpace(options.Url))
         {
             return false;
         }
 
-        if (string.IsNullOrWhiteSpace(bootstrap.CatalogGit.Path))
+        if (string.IsNullOrWhiteSpace(options.Path))
         {
             throw new InvalidOperationException("catalog_git.path is required when catalog_git.enabled = true.");
         }
 
         logger.LogInformation(
-            "Git catalog configured ({Url}); Host starts on .dashhost catalog until sync succeeds.",
-            bootstrap.CatalogGit.Url);
+            "Git catalog configured ({Url}); Host uses the catalog selected by its host module until sync succeeds.",
+            options.Url);
         return true;
     }
 
     /// <inheritdoc />
-    public bool TryApply(DashSpecTomlRoot bootstrap, string contentRoot)
-    {
-        if (!PrepareDeferredSync(bootstrap))
-        {
-            return false;
-        }
-
-        var git = bootstrap.CatalogGit;
-        var cacheDir = ResolveCacheDirectory(git, contentRoot);
-        var catalogFullPath = SyncRepository(git, cacheDir);
-        bootstrap.Dashboard.CatalogPath = catalogFullPath;
-        return true;
-    }
-
-    /// <inheritdoc />
-    public string SyncRepository(CatalogGitTomlSection git, string cacheDir)
+    public string SyncRepository(GitCatalogOptions git, string cacheDir)
     {
         Directory.CreateDirectory(cacheDir);
         var repoUrl = BuildAuthenticatedUrl(git);
@@ -78,7 +62,7 @@ public sealed class GitCatalogSynchronizer(ILogger<GitCatalogSynchronizer> logge
     }
 
     /// <inheritdoc />
-    public string ResolveCacheDirectory(CatalogGitTomlSection git, string contentRoot)
+    public string ResolveCacheDirectory(GitCatalogOptions git, string contentRoot)
     {
         if (!string.IsNullOrWhiteSpace(git.CacheDirectory))
         {
@@ -95,7 +79,7 @@ public sealed class GitCatalogSynchronizer(ILogger<GitCatalogSynchronizer> logge
         return Path.Combine(baseDir, hash);
     }
 
-    private static string BuildAuthenticatedUrl(CatalogGitTomlSection git)
+    private static string BuildAuthenticatedUrl(GitCatalogOptions git)
     {
         var url = git.Url.Trim();
         if (string.IsNullOrWhiteSpace(git.Username))

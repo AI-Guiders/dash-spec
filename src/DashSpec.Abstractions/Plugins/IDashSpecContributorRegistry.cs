@@ -50,6 +50,10 @@ public interface IDashSpecContributorRegistry
     void AddRuleChecker(RuleCheckerContributorDescriptor descriptor);
 
     void AddUnitKind(UnitKindContributorDescriptor descriptor);
+
+    IReadOnlyList<ControlCenterSectionDescriptor> ControlCenterSections { get; }
+
+    void AddControlCenterSection(ControlCenterSectionDescriptor descriptor);
 }
 
 public sealed record RuleCheckerContributorDescriptor(
@@ -122,3 +126,12 @@ public sealed record VizRendererDescriptor(
     string PluginId,
     string RendererId,
     string DataFamily);
+
+/// <summary>A component and its navigation metadata contributed to the Control Center.</summary>
+public sealed record ControlCenterSectionDescriptor(
+    string PluginId,
+    string Id,
+    string Title,
+    string Description,
+    Type ComponentType,
+    IReadOnlyDictionary<string, object>? Parameters = null);

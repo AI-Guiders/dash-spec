@@ -1,35 +1,31 @@
 using System.Text.Json;
-using DashSpec.Host.Configuration;
-using DashSpec.Host.Security;
-using DashSpec.Host.Services.Git;
+using DashSpec.Abstractions.Hosting;
+using DashSpec.Plugin.Git.Configuration;
+using DashSpec.Plugin.Git.Security;
+using DashSpec.Plugin.Git.Services;
+using Microsoft.AspNetCore.Http;
 
-namespace DashSpec.Host.Endpoints;
+namespace DashSpec.Plugin.Git.Endpoints;
 
-internal static class CatalogSyncEndpoints
+public static class GitCatalogSyncEndpoint
 {
-    public static void MapCatalogSyncEndpoints(this WebApplication app)
-    {
-        app.MapPost("/v1/admin/catalog/sync", SyncCatalog)
-            .DisableAntiforgery();
-    }
-
-    private static async Task<IResult> SyncCatalog(
+    public static async Task<IResult> HandleAsync(
         HttpContext context,
-        DashSpecTomlRoot bootstrap,
-        DashSpecAccessOptions accessOptions,
+        GitCatalogOptions git,
+        IHostAccessValidator accessValidator,
         GitCatalogSyncService syncService,
         CancellationToken cancellationToken)
     {
         context.Request.EnableBuffering();
-        using var ms = new MemoryStream();
-        await context.Request.Body.CopyToAsync(ms, cancellationToken).ConfigureAwait(false);
-        var rawBody = ms.ToArray();
+        using var buffer = new MemoryStream();
+        await context.Request.Body.CopyToAsync(buffer, cancellationToken).ConfigureAwait(false);
+        var rawBody = buffer.ToArray();
 
         if (!CatalogSyncWebhookAuth.TryAuthorize(
                 context.Request,
                 rawBody,
-                bootstrap.CatalogGit,
-                accessOptions.ApiKey,
+                git,
+                accessValidator,
                 out var authStatus,
                 out var authError))
         {
@@ -43,7 +39,7 @@ internal static class CatalogSyncEndpoints
                 statusCode: StatusCodes.Status503ServiceUnavailable);
         }
 
-        if (!TryMatchRepoFilter(rawBody, bootstrap.CatalogGit, out var skipReason))
+        if (!TryMatchRepoFilter(rawBody, git, out var skipReason))
         {
             return Results.Json(new { status = "skipped", reason = skipReason });
         }
@@ -59,12 +55,11 @@ internal static class CatalogSyncEndpoints
             statusCode: result.HttpStatus);
     }
 
-    private static bool TryMatchRepoFilter(byte[] rawBody, CatalogGitTomlSection git, out string? skipReason)
+    private static bool TryMatchRepoFilter(byte[] rawBody, GitCatalogOptions git, out string? skipReason)
     {
         skipReason = null;
         var expectedRepo = git.SyncRepoSlug?.Trim();
         var expectedBranch = string.IsNullOrWhiteSpace(git.Branch) ? "main" : git.Branch.Trim();
-
         if (rawBody.Length == 0)
         {
             return true;
@@ -72,9 +67,8 @@ internal static class CatalogSyncEndpoints
 
         try
         {
-            using var doc = JsonDocument.Parse(rawBody);
-            var root = doc.RootElement;
-
+            using var document = JsonDocument.Parse(rawBody);
+            var root = document.RootElement;
             var repo = ReadRepo(root);
             var branch = ReadBranch(root);
 
@@ -95,7 +89,7 @@ internal static class CatalogSyncEndpoints
         }
         catch (JsonException)
         {
-            // Non-JSON body: still allow sync (manual trigger).
+            // Non-JSON body: still allow a manual trigger.
         }
 
         return true;
@@ -130,17 +124,17 @@ internal static class CatalogSyncEndpoints
             return payloadBranch.GetString();
         }
 
-        if (root.TryGetProperty("ref", out var refEl))
+        if (root.TryGetProperty("ref", out var refElement))
         {
-            var value = refEl.GetString();
+            var value = refElement.GetString();
             if (!string.IsNullOrEmpty(value) && value.StartsWith("refs/heads/", StringComparison.Ordinal))
             {
                 return value["refs/heads/".Length..];
             }
         }
 
-        if (root.TryGetProperty("payload", out var payload2)
-            && payload2.TryGetProperty("ref", out var payloadRef))
+        if (root.TryGetProperty("payload", out var payloadElement)
+            && payloadElement.TryGetProperty("ref", out var payloadRef))
         {
             var value = payloadRef.GetString();
             if (!string.IsNullOrEmpty(value) && value.StartsWith("refs/heads/", StringComparison.Ordinal))

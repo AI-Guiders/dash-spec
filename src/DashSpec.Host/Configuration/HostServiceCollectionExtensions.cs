@@ -3,7 +3,6 @@ using DashSpec.Abstractions.Hosting;
 using DashSpec.Compiler.Contract;
 using DashSpec.Composition.Plugins.Builtins;
 using DashSpec.Host.Services.Abstractions;
-using DashSpec.Host.Services.Git;
 using DashSpec.Host.Services;
 using DashSpec.Host.Services.Settings;
 using Microsoft.Extensions.DependencyInjection.Extensions;
@@ -18,7 +17,6 @@ public static class HostServiceCollectionExtensions
         services.TryAddSingleton<IDashSpecTomlLoader, DashSpecTomlLoader>();
         services.TryAddSingleton<IHostPathResolver, HostPathResolver>();
         services.TryAddSingleton<IHostSettingsOverlay, HostSettingsOverlayService>();
-        services.TryAddSingleton<IGitCatalogSynchronizer, GitCatalogSynchronizer>();
         services.TryAddSingleton<IHostDatabaseInitializer, HostDatabaseInitializer>();
         services.TryAddSingleton<IHostBootstrap, HostBootstrapService>();
         services.TryAddSingleton<IViewerRuntimeContext, ViewerRuntimeContextAdapter>();

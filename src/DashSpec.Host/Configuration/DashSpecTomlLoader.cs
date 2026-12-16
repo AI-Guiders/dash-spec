@@ -234,8 +234,26 @@ public sealed class DashSpecTomlLoader(IReportCompiler reportCompiler) : IDashSp
         return root;
     }
 
+    public IEnumerable<KeyValuePair<string, string?>> FlattenCatalogGit(DashSpecTomlRoot root)
+    {
+        var git = root.CatalogGit;
+        yield return new KeyValuePair<string, string?>("CatalogGit:Enabled", git.Enabled.ToString());
+        yield return new KeyValuePair<string, string?>("CatalogGit:Url", git.Url);
+        yield return new KeyValuePair<string, string?>("CatalogGit:Branch", git.Branch);
+        yield return new KeyValuePair<string, string?>("CatalogGit:Path", git.Path);
+        yield return new KeyValuePair<string, string?>("CatalogGit:PullIntervalMinutes", git.PullIntervalMinutes.ToString());
+        yield return new KeyValuePair<string, string?>("CatalogGit:CacheDirectory", git.CacheDirectory);
+        yield return new KeyValuePair<string, string?>("CatalogGit:Username", git.Username);
+        yield return new KeyValuePair<string, string?>("CatalogGit:Password", git.Password);
+        yield return new KeyValuePair<string, string?>("CatalogGit:SyncWebhookSecret", git.SyncWebhookSecret);
+        yield return new KeyValuePair<string, string?>("CatalogGit:SyncAllowUnsigned", git.SyncAllowUnsigned.ToString());
+        yield return new KeyValuePair<string, string?>("CatalogGit:SyncRepoSlug", git.SyncRepoSlug);
+    }
+
     public IEnumerable<KeyValuePair<string, string?>> Flatten(DashSpecTomlRoot root)
     {
+
+
         if (!string.IsNullOrWhiteSpace(root.Dashboard.CatalogPath))
         {
             yield return new KeyValuePair<string, string?>("Dashboard:CatalogPath", root.Dashboard.CatalogPath);

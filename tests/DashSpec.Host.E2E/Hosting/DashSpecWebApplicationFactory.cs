@@ -8,7 +8,7 @@ namespace DashSpec.Host.E2E.Hosting;
 
 /// <summary>
 /// Boots Host with committed <c>dash-spec.toml</c> only (skips gitignored <c>dash-spec.local.toml</c>).
-/// Planet SSOT: <c>samples/demo/demo.dashhost</c> → default catalog entry <c>demo_soak</c>.
+/// Planet SSOT: <c>samples/demo/demo.ds</c> (`module host demo`) → default catalog entry <c>demo_soak</c>.
 /// </summary>
 public sealed class DashSpecWebApplicationFactory : WebApplicationFactory<Program>
 {

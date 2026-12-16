@@ -1,0 +1,185 @@
+@using DashSpec.Execution.Runtime
+@using DashSpec.Surface.Blazor.Services.Presentation
+@using DashSpec.Surface.Blazor.Components.Dashboard
+@using DashSpec.Host.Services.Settings
+@using DashSpec.Host.Services.Telemetry
+@inject HostSettingsService Settings
+@inject HostTelemetryStore TelemetryStore
+@inject DashSpec.Host.Configuration.DashSpecTomlRoot Bootstrap
+@inject DashSpec.Abstractions.Viz.IRenderStackSettings RenderStackSettings
+
+<div class="admin-section-content">
+    @if (!string.IsNullOrWhiteSpace(_message))
+    {
+        <p class="ok">@_message</p>
+    }
+    @if (!string.IsNullOrWhiteSpace(_error))
+    {
+        <p class="err">@_error</p>
+    }
+
+    @if (IsSection("access"))
+    {
+        <EditForm Model="_access" OnValidSubmit="SaveAccessAsync">
+            <div class="field">
+                <label>API key @(Settings.HasSecret(HostSettingsSections.SectionAccess, "api_key") ? "(set — leave blank to keep)" : "")</label>
+                <InputText type="password" @bind-Value="_access.ApiKey" class="input" autocomplete="new-password" />
+            </div>
+            <button type="submit" class="btn">Save access</button>
+        </EditForm>
+    }
+    else if (IsSection("presentation"))
+    {
+        <EditForm Model="_presentation" OnValidSubmit="SavePresentationAsync" class="admin-form">
+            <DataAnnotationsValidator />
+            <div class="field">
+                <label>Display time zone (IANA id, e.g. Europe/Moscow; stored UTC → display TZ; remark 25)</label>
+                <InputText @bind-Value="_presentation.DisplayTimeZone" class="input" />
+                <span class="muted">Applied on host restart. Empty = Europe/Moscow.</span>
+            </div>
+            <div class="field">
+                <label>Interface language (remark 23)</label>
+                <InputSelect @bind-Value="_presentation.Language" class="input">
+                    <option value="ru-RU">Русский (ru-RU)</option>
+                    <option value="en-US">English (en-US)</option>
+                    <option value="en-GB">English (en-GB)</option>
+                </InputSelect>
+                <span class="muted">Applied on host restart. Empty = ru-RU.</span>
+            </div>
+            <div class="field">
+                <label>Color scheme (remark 24)</label>
+                <InputSelect @bind-Value="_presentation.ColorScheme" class="input">
+                    @foreach (var theme in RenderStackSettings.Themes)
+                    {
+                        var value = theme.Token == RenderStackSettings.DefaultThemeToken ? "" : theme.Token;
+                        <option value="@value">@theme.Label</option>
+                    }
+                </InputSelect>
+                <span class="muted">Applies on the next page load (reload after save).</span>
+            </div>
+            <div class="field">
+                <label>Long product filter lists (&gt;80 items; remark 7)</label>
+                <InputSelect @bind-Value="_presentation.LargeFieldFilterLayout" class="input">
+                    <option value="scroll">Scroll in a fixed area (default)</option>
+                    <option value="expand">Expand downward (full chip list)</option>
+                </InputSelect>
+                <span class="muted">Applies immediately after save. Affects chips / multi-select filters with more than 80 options.</span>
+            </div>
+            <button type="submit" class="btn">Save presentation</button>
+        </EditForm>
+    }
+    else if (IsSection("monitoring"))
+    {
+        @if (!string.IsNullOrWhiteSpace(TelemetryStore.SelfMonitoringSpecText)
+             && !string.IsNullOrWhiteSpace(TelemetryStore.SelfMonitoringSpecPath))
+        {
+            <DashSpecEmbeddedReport SpecText="@TelemetryStore.SelfMonitoringSpecText"
+                                    SpecFullPath="@TelemetryStore.SelfMonitoringSpecPath"
+                                    SourceLabel="self-monitoring-witdb" />
+        }
+    }
+    else if (IsSection("export"))
+    {
+        <p class="muted">Redacted TOML fragment from WitDB for air-gap backup (does not write <code>local.toml</code>).</p>
+        <div class="row">
+            <button type="button" class="btn" @onclick="DownloadExport">Show export</button>
+        </div>
+    }
+</div>
+
+@code {
+    [Parameter]
+    public string? SectionId { get; set; }
+
+    private string _sectionId = string.Empty;
+    private readonly AccessForm _access = new();
+    private readonly PresentationForm _presentation = new()
+    {
+        DisplayTimeZone = "Europe/Moscow",
+        Language = DashSpecCultures.BootstrapDefaultName,
+        LargeFieldFilterLayout = FilterLargeListOptions.Scroll,
+    };
+    private string? _message;
+    private string? _error;
+
+    protected override void OnParametersSet() => _sectionId = SectionId ?? string.Empty;
+
+    protected override void OnInitialized()
+    {
+        _presentation.DisplayTimeZone = string.IsNullOrWhiteSpace(Bootstrap.Presentation.DisplayTimeZone)
+            ? "Europe/Moscow"
+            : Bootstrap.Presentation.DisplayTimeZone;
+        _presentation.Language = string.IsNullOrWhiteSpace(Bootstrap.Presentation.Language)
+            ? DashSpecCultures.BootstrapDefaultName
+            : Bootstrap.Presentation.Language;
+        _presentation.ColorScheme = Bootstrap.Presentation.ColorScheme ?? string.Empty;
+        _presentation.LargeFieldFilterLayout = FilterLargeListOptions.Normalize(Bootstrap.Presentation.LargeFieldFilterLayout);
+    }
+
+    private bool IsSection(string id) =>
+        string.Equals(_sectionId, id, StringComparison.OrdinalIgnoreCase);
+
+    private Task SaveAccessAsync()
+    {
+        ClearFlash();
+        try
+        {
+            Settings.UpsertSecret(HostSettingsSections.SectionAccess, "api_key", _access.ApiKey);
+            _access.ApiKey = string.Empty;
+            _message = "Access saved.";
+        }
+        catch (Exception ex)
+        {
+            _error = ex.Message;
+        }
+
+        return Task.CompletedTask;
+    }
+
+    private Task SavePresentationAsync()
+    {
+        ClearFlash();
+        try
+        {
+            Settings.Upsert(HostSettingsSections.SectionPresentation, HostSettingsSections.KeyDisplayTimeZone, _presentation.DisplayTimeZone ?? string.Empty);
+            Settings.Upsert(HostSettingsSections.SectionPresentation, HostSettingsSections.KeyLanguage, _presentation.Language ?? string.Empty);
+            Settings.Upsert(HostSettingsSections.SectionPresentation, HostSettingsSections.KeyColorScheme, _presentation.ColorScheme ?? string.Empty);
+            Settings.Upsert(
+                HostSettingsSections.SectionPresentation,
+                HostSettingsSections.KeyLargeFieldFilterLayout,
+                FilterLargeListOptions.Normalize(_presentation.LargeFieldFilterLayout));
+            _message = "Presentation saved. Time zone / language apply after host restart; color scheme and long filter layout apply immediately.";
+        }
+        catch (Exception ex)
+        {
+            _error = ex.Message;
+        }
+
+        return Task.CompletedTask;
+    }
+
+    private void DownloadExport()
+    {
+        ClearFlash();
+        _message = Settings.ExportTomlFragment();
+    }
+
+    private void ClearFlash()
+    {
+        _message = null;
+        _error = null;
+    }
+
+    private sealed class PresentationForm
+    {
+        public string DisplayTimeZone { get; set; } = string.Empty;
+        public string Language { get; set; } = string.Empty;
+        public string ColorScheme { get; set; } = string.Empty;
+        public string LargeFieldFilterLayout { get; set; } = FilterLargeListOptions.Scroll;
+    }
+
+    private sealed class AccessForm
+    {
+        public string ApiKey { get; set; } = string.Empty;
+    }
+}

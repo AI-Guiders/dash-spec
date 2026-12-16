@@ -4,7 +4,7 @@ namespace DashSpec.Surface.Blazor.Services.Presentation;
 
 public sealed record HostExternalLink(string Label, string Url, string Target, bool Topbar, bool Settings);
 
-/// <summary>External topbar links from <c>.dashhost</c>.</summary>
+/// <summary>External topbar links declared in the active host module (.ds).</summary>
 public sealed class HostExternalLinksProvider(DashSpecHostContext hostContext)
 {
     public IReadOnlyList<HostExternalLink> ForStartupRuntime() => Load(hostContext.HostShell);

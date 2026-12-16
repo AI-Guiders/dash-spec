@@ -1,6 +1,6 @@
 {
   "$schema": "./host-source-guards.schema.json",
-  "comment": "ADR-0076: regex guards on viewer UI sources (Surface.Blazor + Host admin shell); shrink allowlist as composer/view lands.",
+  "comment": "ADR-0076: regex guards on viewer UI sources (Surface.Blazor, Host-owned sections, and Admin plugin); shrink allowlist as composer/view lands.",
   "scopes": [
     {
       "id": "report-nav-heuristic",
@@ -71,7 +71,8 @@
       "id": "viewer-ui-inline-copy",
       "paths": [
         "src/DashSpec.Surface.Blazor/Components",
-        "src/DashSpec.Host/Components"
+        "src/DashSpec.Host/Components",
+        "plugins/DashSpec.Plugin.Admin/Components"
       ],
       "extensions": [".razor"],
       "forbidden": [
@@ -123,7 +124,7 @@
           "rule": "ARCH-0077-CYRILLIC-INLINE"
         },
         {
-          "file": "src/DashSpec.Host/Components/Pages/Admin.razor",
+          "file": "src/DashSpec.Host/Components/ControlCenter/HostAdminSection.razor",
           "rule": "ARCH-0077-CYRILLIC-INLINE"
         },
         {

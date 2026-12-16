@@ -47,6 +47,9 @@
     <ProjectReference Include="..\..\plugins\DashSpec.Plugin.Commands\DashSpec.Plugin.Commands.csproj" ReferenceOutputAssembly="false" />
     <ProjectReference Include="..\..\plugins\DashSpec.Plugin.GraphRender\DashSpec.Plugin.GraphRender.csproj" ReferenceOutputAssembly="false" />
     <ProjectReference Include="..\..\plugins\DashSpec.Plugin.Studio\DashSpec.Plugin.Studio.csproj" ReferenceOutputAssembly="false" />
+    <ProjectReference Include="..\..\plugins\DashSpec.Plugin.Admin\DashSpec.Plugin.Admin.csproj" />
+    <ProjectReference Include="..\..\plugins\DashSpec.Plugin.Git\DashSpec.Plugin.Git.csproj" />
+    <ProjectReference Include="..\..\plugins\DashSpec.Plugin.Links\DashSpec.Plugin.Links.csproj" />
   </ItemGroup>
 
   <Target Name="StageConnectorPlugins" AfterTargets="Build;Publish">
