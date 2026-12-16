@@ -50,11 +50,8 @@ public interface IRenderStackControlsSpecification
     /// <summary>Component for card chrome action/icon buttons (<c>StackButtonContext</c>).</summary>
     Type ButtonComponent { get; }
 
-    /// <summary>Component that renders the left navigation menu (<c>StackSidebarContext</c>).</summary>
+    /// <summary>Component for left navigation sidebar (<c>StackSidebarContext</c>).</summary>
     Type SidebarComponent { get; }
-
-    /// <summary>Optional stack-owned layout that composes the sidebar and dashboard body.</summary>
-    Type? SidebarLayoutComponent => null;
 
     /// <summary>Component for horizontal section tab bar (<c>StackTabBarContext</c>).</summary>
     Type TabBarComponent { get; }

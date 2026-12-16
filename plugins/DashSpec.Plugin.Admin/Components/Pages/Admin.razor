@@ -67,7 +67,6 @@
         if (string.IsNullOrWhiteSpace(SectionId))
         {
             _activeSection = sections[0];
-            Nav.NavigateTo(SectionUrl(_activeSection.Id), replace: true);
             return;
         }
 

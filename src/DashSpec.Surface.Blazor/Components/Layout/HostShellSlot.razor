@@ -70,7 +70,7 @@ else if (Slot.SlotId == ViewerShellSlotIds.Settings && ShowsSurface("settings"))
     @* The per-user theme picker rides the settings cell: the admin sets the host
        default, every viewer picks their own (ADR-0112 §2 viewer layer). *@
     <ThemePicker />
-    <a href="/admin/access" class="rz-link">@Loc.T("Settings")</a>
+    <a href="/admin" class="rz-link">@Loc.T("Settings")</a>
 }
 else if (Slot.SlotId == ViewerShellSlotIds.SpecDev && Environment.IsDevelopment() && ShowsSurface("spec_dev"))
 {

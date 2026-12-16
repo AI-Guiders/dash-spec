@@ -3,6 +3,7 @@ using DashSpec.Composition.Plugins;
 using DashSpec.Viz;
 using DashSpec.Host.Configuration;
 using DashSpec.Host.Plugins.Builtins;
+using DashSpec.Plugin.Admin;
 using DashSpec.Surface.Blazor.Composition;
 using DashSpec.Surface.Blazor.Services.Presentation;
 using Microsoft.Extensions.Configuration;
@@ -65,6 +66,7 @@ public static class DashSpecPluginLoader
             {
                 // Surface UI binding (ADR-0117): razor catalogs and session services —
                 // after kernel builtins, before external loads, matching the pre-split order.
+                _ = typeof(AdminPlugin).Assembly;
                 SurfaceCompositionServices.RegisterBuiltInPlugins(
                     registry,
                     svc,

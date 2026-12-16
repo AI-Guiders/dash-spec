@@ -12,7 +12,7 @@ public static class HostSurfaceCatalog
         new("dashboard", "/", "Dashboard", "Отчёты, фильтры и карточки"),
         new("studio", "/studio", "Studio", "Среда разработки .ds, инспектор и Git"),
         new("help", "/help", "Help", "Справка пользователя и администратора"),
-        new("controlcenter", "/admin/access", "Settings", "Настройки хоста и каталога"),
+        new("controlcenter", "/admin", "Settings", "Настройки хоста и каталога"),
     ];
 
     public static bool TryResolveRoute(string surfaceId, out string route)
