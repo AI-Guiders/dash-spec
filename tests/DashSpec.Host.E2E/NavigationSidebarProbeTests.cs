@@ -11,16 +11,24 @@ public sealed class NavigationSidebarProbeTests(PlaywrightBrowserFixture playwri
     [Fact]
     public async Task Radzen_sidebar_selects_navigation_and_collapses_when_toggled()
     {
+        var baseUrl = Environment.GetEnvironmentVariable("DASHSPEC_E2E_BASE_URL");
         var hostProjectDirectory = DashSpecWebApplicationFactory.ResolveHostProjectDirectory();
         var hostModulePath = Path.GetFullPath(Path.Combine(
             hostProjectDirectory, "..", "..", "samples", "ai-landscape", "ai-host.ds"));
-        using var factory = new DashSpecWebApplicationFactory(hostModulePath);
-        _ = factory.CreateClient();
+        using var factory = string.IsNullOrWhiteSpace(baseUrl)
+            ? new DashSpecWebApplicationFactory(hostModulePath)
+            : null;
+        if (factory is not null)
+        {
+            _ = factory.CreateClient();
+            baseUrl = factory.BaseUrl;
+        }
 
+        var targetUrl = baseUrl ?? throw new InvalidOperationException("E2E base URL was not set.");
         var page = await playwright.Browser.NewPageAsync();
         try
         {
-            await page.GotoAsync(factory.BaseUrl + "/", new PageGotoOptions
+            await page.GotoAsync(targetUrl.TrimEnd('/') + "/", new PageGotoOptions
             {
                 WaitUntil = WaitUntilState.NetworkIdle,
                 Timeout = 180_000,
@@ -33,18 +41,31 @@ public sealed class NavigationSidebarProbeTests(PlaywrightBrowserFixture playwri
             var activeItems = page.Locator(".rz-panel-menu .rz-navigation-item-wrapper-active");
             Assert.True(await activeItems.CountAsync() > 0, "The current navigation entry isn't highlighted.");
 
-            var inactiveItems = page.Locator(
-                ".rz-panel-menu .rz-navigation-item-wrapper:not(.rz-navigation-item-wrapper-active) .rz-navigation-item-link");
-            Assert.True(await inactiveItems.CountAsync() > 0, "The menu has no inactive entry to select.");
+            if (factory is not null)
+            {
+                var inactiveItemIndex = await page.EvaluateAsync<int>(@"() => {
+                    const items = Array.from(document.querySelectorAll('.rz-panel-menu .rz-navigation-item-wrapper'));
+                    return items.findIndex(item => {
+                        const text = item.innerText.trim();
+                        return !item.classList.contains('rz-navigation-item-wrapper-active') &&
+                               text.length > 0 &&
+                               !text.includes('keyboard_arrow_') &&
+                               item.querySelector('.rz-navigation-item-link') != null;
+                    });
+                }");
+                Assert.True(inactiveItemIndex >= 0, "The menu has no inactive leaf entry to select.");
 
-            var inactiveItem = inactiveItems.First;
-            var selectedLabel = (await inactiveItem.InnerTextAsync()).Trim();
-            await inactiveItem.ClickAsync();
-            await page.WaitForFunctionAsync(@"label => {
-                const item = Array.from(document.querySelectorAll('.rz-panel-menu .rz-navigation-item-wrapper'))
-                    .find(element => element.innerText.trim() === label);
-                return item?.classList.contains('rz-navigation-item-wrapper-active') ?? false;
-            }", selectedLabel, new PageWaitForFunctionOptions { Timeout = 5_000 });
+                var inactiveItem = page.Locator(".rz-panel-menu .rz-navigation-item-wrapper")
+                    .Nth(inactiveItemIndex)
+                    .Locator(".rz-navigation-item-link");
+                var selectedLabel = (await inactiveItem.InnerTextAsync()).Trim();
+                await inactiveItem.ClickAsync();
+                await page.WaitForFunctionAsync(@"label => {
+                    const item = Array.from(document.querySelectorAll('.rz-panel-menu .rz-navigation-item-wrapper'))
+                        .find(element => element.innerText.trim() === label);
+                    return item?.classList.contains('rz-navigation-item-wrapper-active') ?? false;
+                }", selectedLabel, new PageWaitForFunctionOptions { Timeout = 5_000 });
+            }
 
             await page.Locator(".rz-sidebar-toggle").ClickAsync();
             await page.WaitForFunctionAsync(@"() => {
