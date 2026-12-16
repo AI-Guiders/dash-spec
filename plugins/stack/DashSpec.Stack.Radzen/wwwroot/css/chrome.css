@@ -2,11 +2,15 @@
    the parts are linked directly via @Assets[...] in RadzenStackHead so each part
    gets its own content-hash fingerprint. */
 
-.dash-home-flow-sidebar,
-.dash-home-flow-radzen {
+.dash-home-flow-sidebar {
   display: flex;
   align-items: flex-start;
   gap: 0.75rem;
+}
+
+.dash-home-flow-radzen {
+  width: 100%;
+  min-width: 0;
 }
 
 /* [ADR-0112 §5] Radzen chrome: the nav hugs the left edge and the board takes the

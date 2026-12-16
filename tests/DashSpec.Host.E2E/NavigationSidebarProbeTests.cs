@@ -67,15 +67,16 @@ public sealed class NavigationSidebarProbeTests(PlaywrightBrowserFixture playwri
                 }", selectedLabel, new PageWaitForFunctionOptions { Timeout = 5_000 });
             }
 
+            Assert.Equal(1, await page.Locator(".rz-layout > .rz-header").CountAsync());
+            Assert.Equal(1, await page.Locator(".rz-layout > .rz-sidebar").CountAsync());
+            Assert.Equal(1, await page.Locator(".rz-layout > .rz-body").CountAsync());
+
             await page.Locator(".rz-sidebar-toggle").ClickAsync();
             await page.WaitForFunctionAsync(@"() => {
                 const panel = document.querySelector('.rz-sidebar');
-                if (panel == null) return false;
-
-                const bounds = panel.getBoundingClientRect();
-                return panel.classList.contains('rz-sidebar-collapsed') &&
-                       bounds.right <= 0 &&
-                       Number(getComputedStyle(panel).opacity) === 0;
+                if (panel == null || !panel.classList.contains('rz-sidebar-collapsed') || !panel.inert) return false;
+                const style = getComputedStyle(panel);
+                return Number.parseFloat(style.width) <= 1 && Number(style.opacity) === 0;
             }", null, new PageWaitForFunctionOptions { Timeout = 5_000 });
         }
         finally
