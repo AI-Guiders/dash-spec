@@ -1,7 +1,7 @@
 ---
 type: Index
 title: "ADR index — dash-spec"
-description: "Автоматический индекс ADR (144 решений); генерируется scripts/gen-adr-index.py — не редактировать руками."
+description: "Автоматический индекс ADR (145 решений); генерируется scripts/gen-adr-index.py — не редактировать руками."
 tags: [adr, index, dashspec]
 language: ru-RU
 ---
@@ -15,6 +15,7 @@ language: ru-RU
 | Identity | Title | Status |
 |----------|-------|--------|
 | [dash/filter/click-set-target-scope](dash/filter/click-set-target-scope.md) | Click `set` follows the filter's declared scope | accepted |
+| [dash/presentation/viewer-local-overrides](dash/presentation/viewer-local-overrides.md) | Локальные предпочтения зрителя перекрывают presentation отчёта | draft |
 | [DASHSPEC-ADR-0001](DASHSPEC-ADR-0001-connectors-as-plugins.md) | Коннекторы как plugins | Accepted |
 | [DASHSPEC-ADR-0002](DASHSPEC-ADR-0002-layout-and-presentation.md) | Layout и presentation в spec | Accepted |
 | [DASHSPEC-ADR-0003](DASHSPEC-ADR-0003-diagram-kinds-registry.md) | Diagram kinds — registry вместо enum | Accepted |
