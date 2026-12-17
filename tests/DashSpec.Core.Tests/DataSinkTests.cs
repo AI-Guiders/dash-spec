@@ -11,8 +11,8 @@ public sealed class DataSinkTests
 {
     private static readonly IReadOnlyList<ViewerPropertyDeclaration> Declarations =
     [
-        ViewerPropertyDeclaration.Integer("visible_rows", 1, 200),
-        ViewerPropertyDeclaration.Flag("grid_lines"),
+        ViewerPropertyDeclaration.Integer("visible_rows", 1, 200).WithAppliesTo("heatmap"),
+        ViewerPropertyDeclaration.Flag("grid_lines").WithAppliesTo("heatmap"),
     ];
 
     private sealed class FakeWriter : IViewerCookieWriter
@@ -46,6 +46,19 @@ public sealed class DataSinkTests
 
     private static string Cell(TypedRowBatch batch, int row, string field) => batch[row].Get(field).AsString();
 
+    private static int RowOf(TypedRowBatch batch, string target, string property)
+    {
+        for (var i = 0; i < batch.Count; i++)
+        {
+            if (Cell(batch, i, "target") == target && Cell(batch, i, "property") == property)
+            {
+                return i;
+            }
+        }
+
+        throw new InvalidOperationException($"no row {target}.{property}");
+    }
+
     [Fact]
     public async Task Viewer_layer_declares_viewer_access_and_the_id_viewer_layer()
     {
@@ -65,10 +78,8 @@ public sealed class DataSinkTests
         var rows = await sink.ReadAsync();
 
         Assert.Equal(SinkWriteOutcome.Saved, result.Outcome);
-        Assert.Equal(1, rows.Count);
-        Assert.Equal("heatmap", Cell(rows, 0, "target"));
-        Assert.Equal("visible_rows", Cell(rows, 0, "property"));
-        Assert.Equal("25", Cell(rows, 0, "value"));
+        var row = RowOf(rows, "heatmap", "visible_rows");
+        Assert.Equal("25", Cell(rows, row, "value"));
         Assert.Equal("25", preferences.LayerFor("heatmap")["visible_rows"]);
     }
 
@@ -82,7 +93,7 @@ public sealed class DataSinkTests
         var rows = await sink.ReadAsync();
 
         Assert.Equal(SinkWriteOutcome.Saved, result.Outcome);
-        Assert.Equal(0, rows.Count);
+        Assert.True(rows[RowOf(rows, "heatmap", "visible_rows")].Get("value").IsNull);
     }
 
     [Fact]
@@ -96,7 +107,7 @@ public sealed class DataSinkTests
 
         Assert.Equal(SinkWriteOutcome.Rejected, result.Outcome);
         Assert.False(string.IsNullOrWhiteSpace(result.Reason));
-        Assert.Equal("25", Cell(rows, 0, "value"));
+        Assert.Equal("25", Cell(rows, RowOf(rows, "heatmap", "visible_rows"), "value"));
     }
 
     [Fact]
@@ -144,4 +155,21 @@ public sealed class DataSinkTests
         Assert.Contains("nope", ex.Message);
         Assert.Contains("admin_only", ex.Message);
     }
-}
+
+    [Fact]
+    public async Task The_sink_lists_every_declared_setting_with_its_input_and_range_even_when_nothing_is_saved()
+    {
+        var (sink, _) = NewViewerLayer();
+
+        var rows = await sink.ReadAsync();
+
+        Assert.Equal(2, rows.Count);
+        var visible = RowOf(rows, "heatmap", "visible_rows");
+        Assert.True(rows[visible].Get("value").IsNull);
+        Assert.Equal("number", Cell(rows, visible, "input"));
+        Assert.Equal(1, rows[visible].Get("min").AsInt32());
+        Assert.Equal(200, rows[visible].Get("max").AsInt32());
+        var grid = RowOf(rows, "heatmap", "grid_lines");
+        Assert.Equal("flag", Cell(rows, grid, "input"));
+        Assert.Equal("true,false", Cell(rows, grid, "options"));
+    }}
