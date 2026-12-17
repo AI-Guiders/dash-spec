@@ -31,8 +31,14 @@ public static class BlazorViewerSessionServiceCollectionExtensions
         services.AddScoped<DashboardFilterUiState>();
         services.AddScoped<CardLocalFilterUiStore>();
         services.AddScoped<IViewerCookieWriter, JsViewerCookieWriter>();
+        services.AddScoped<ViewerPreferencesShare>();
         services.AddScoped(sp =>
         {
+            if (sp.GetRequiredService<ViewerPreferencesShare>().Shared is { } shared)
+            {
+                return shared;
+            }
+
             var registry = sp.GetRequiredService<IDashSpecContributorRegistry>();
             var preferences = new ViewerPreferences(registry.ViewerProperties, sp.GetRequiredService<IViewerCookieWriter>());
             var cookies = sp.GetService<IHttpContextAccessor>()?.HttpContext?.Request.Cookies;

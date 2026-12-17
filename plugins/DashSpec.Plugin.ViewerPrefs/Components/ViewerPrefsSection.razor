@@ -1,7 +1,10 @@
 @namespace DashSpec.Plugin.ViewerPrefs.Components
 @inject ViewerPreferences Preferences
 @inject IRenderStackControlsSpecification StackControls
+@inject IServiceScopeFactory ScopeFactory
 @implements IDisposable
+@using DashSpec.Surface.Blazor.Services.Presentation
+@using Microsoft.Extensions.DependencyInjection
 
 <div class="admin-section-content">
     <p class="muted">
@@ -13,6 +16,10 @@
     {
         <section class="viewer-prefs-group">
             <h3>@group.Title</h3>
+            @if (_page is not null)
+            {
+                <ViewerPrefsPreview Target="@group.Target" Page="_page" />
+            }
             @foreach (var property in group.Properties)
             {
                 var target = group.Target;
@@ -47,9 +54,30 @@
 
     private string Language => System.Globalization.CultureInfo.CurrentUICulture.Name;
 
-    protected override void OnInitialized() => Preferences.Changed += OnChanged;
+    private IServiceScope? _scope;
+    private DashboardPageController? _page;
 
-    public void Dispose() => Preferences.Changed -= OnChanged;
+    protected override async Task OnInitializedAsync()
+    {
+        Preferences.Changed += OnChanged;
+        _scope = ScopeFactory.CreateScope();
+        _scope.ServiceProvider.GetRequiredService<ViewerPreferencesShare>().Shared = Preferences;
+        _page = _scope.ServiceProvider.GetRequiredService<DashboardPageController>();
+        _page.UiDispatcher = InvokeAsync;
+        _page.Changed += OnChanged;
+        await _page.InitializeAsync();
+    }
+
+    public void Dispose()
+    {
+        Preferences.Changed -= OnChanged;
+        if (_page is not null)
+        {
+            _page.Changed -= OnChanged;
+        }
+
+        _scope?.Dispose();
+    }
 
     private void OnChanged() => _ = InvokeAsync(StateHasChanged);
 

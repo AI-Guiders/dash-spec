@@ -36,14 +36,21 @@ public sealed class DashboardRefreshCoordinator : IDisposable
 
     private void OnViewerPreferencesChanged(string target)
     {
-        foreach (var card in _session.Document.Cards)
-        {
-            var (kind, family) = _session.ViewerTargets(card);
-            if (string.Equals(kind, target, StringComparison.OrdinalIgnoreCase) ||
-                string.Equals(family, target, StringComparison.OrdinalIgnoreCase))
+        var affected = _session.Document.Cards
+            .Where(card =>
             {
-                _ = RefreshSingleCardAsync(card.Id);
-            }
+                var (kind, family) = _session.ViewerTargets(card);
+                return string.Equals(kind, target, StringComparison.OrdinalIgnoreCase) ||
+                    string.Equals(family, target, StringComparison.OrdinalIgnoreCase);
+            })
+            .Select(card => card.Id)
+            .ToList();
+
+        // One refresh for all of them: a refresh cancels the previous one, so a refresh per card would leave
+        // every card but the last stuck in "loading".
+        if (affected.Count > 0)
+        {
+            _ = RefreshCardsAsync(affected, CancellationToken.None);
         }
     }
 
