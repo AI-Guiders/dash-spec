@@ -55,7 +55,7 @@ decision:
     авторское presentation разрешается существующим каскадом стандартного пресета,
     проектного presentation и уточнения диаграммы и остаётся значением по умолчанию:
     отдельного default у переопределения нет. Локальный слой зрителя накладывается
-    поверх через политику Combinations.Overlay (FieldOverlay): значения, которые зритель
+    поверх через именованную политику Combinations.Overlay (OverlayWins): значения, которые зритель
     задал, перекрывают авторские. Слой хранится в долгоживущих cookie браузера, по одной на карточку с переопределениями
     (имя содержит каталог, запись и cardId, значение — версионированный компактный документ),
     так что сервер видит слой уже в первом запросе и первый кадр рисуется сразу с видом зрителя;
@@ -203,7 +203,7 @@ stdlib / render-stack defaults
               ↓
 report presentation: preset → report → diagram
               ↓
-viewer-local preferences: any presentation property (FieldOverlay)
+viewer-local preferences: any presentation property (OverlayWins)
               ↓
 render stack → viewport
 ```
