@@ -1,3 +1,4 @@
+using DashSpec.Abstractions.Connectors;
 using System.Globalization;
 using DashSpec.Abstractions.Plugins;
 using DashSpec.Abstractions.Viz;
@@ -49,6 +50,8 @@ public static class BlazorViewerSessionServiceCollectionExtensions
 
             return preferences;
         });
+        services.AddScoped<IDataSink>(sp => new ViewerLayerSink(sp.GetRequiredService<ViewerPreferences>()));
+        services.AddScoped<DataSinkRegistry>();
         services.AddScoped<IDashboardCultureAmbient>(_ =>
             new DashboardCultureAmbient(uiCulture, displayTimeZone));
         services.AddScoped<DashboardLocalizer>();
