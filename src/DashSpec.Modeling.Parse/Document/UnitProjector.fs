@@ -1,4 +1,4 @@
-﻿namespace DashSpec.Modeling.Parse
+namespace DashSpec.Modeling.Parse
 
 open System
 open System.Collections.Concurrent
@@ -808,7 +808,8 @@ type SurfaceTextCatalog(primary: Map<LanguageObjectRef, string>, fallback: Map<L
             (let asm = typeof<DashSpec.Modeling.Core.DashSpecRule>.Assembly
              asm.GetManifestResourceNames()
              |> Array.filter (fun n ->
-                 n.StartsWith("stdlib/texts/surface.", StringComparison.OrdinalIgnoreCase)
+                 (n.StartsWith("stdlib/texts/surface.", StringComparison.OrdinalIgnoreCase)
+                  || n.StartsWith("stdlib/texts/presentation.", StringComparison.OrdinalIgnoreCase))
                  && n.EndsWith(".ds", StringComparison.OrdinalIgnoreCase))
              |> Array.choose (fun n ->
                  use s = asm.GetManifestResourceStream(n)
@@ -852,18 +853,19 @@ type SurfaceTextCatalog(primary: Map<LanguageObjectRef, string>, fallback: Map<L
     static member ForLanguage(language: string) : SurfaceTextCatalog =
         let docs = loadDocs.Value
         let reqPrefix = langPrefix language
-        let fallbackMap =
+        // Every stdlib text document of one language is merged (surface + presentation, ...).
+        let mergeLanguage (prefix: string) =
             docs
-            |> Array.tryPick (fun (_, m) -> if m.IsEmpty then None else Some m)
-            |> Option.defaultValue Map.empty
+            |> Array.filter (fun (docLang, _) -> String.Equals(langPrefix docLang, prefix, StringComparison.OrdinalIgnoreCase))
+            |> Array.fold (fun acc (_, m) -> Map.fold (fun a k v -> Map.add k v a) acc m) Map.empty
+        let fallbackLang =
+            docs
+            |> Array.tryPick (fun (docLang, m) -> if m.IsEmpty then None else Some(langPrefix docLang))
+            |> Option.defaultValue ""
+        let fallbackMap = mergeLanguage fallbackLang
         let primaryMap =
-            docs
-            |> Array.tryPick (fun (docLang, m) ->
-                if String.Equals(langPrefix docLang, reqPrefix, StringComparison.OrdinalIgnoreCase) then
-                    Some m
-                else
-                    None)
-            |> Option.defaultValue fallbackMap
+            let m = mergeLanguage reqPrefix
+            if m.IsEmpty then fallbackMap else m
         SurfaceTextCatalog(primaryMap, fallbackMap)
 
 namespace DashSpec.Modeling.Parse.Runtime

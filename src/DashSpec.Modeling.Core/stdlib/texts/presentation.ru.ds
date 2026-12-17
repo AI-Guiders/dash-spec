@@ -1,0 +1,16 @@
+module texts stdlib_presentation_ru
+namespace DashSpec.Stdlib.Texts
+
+language = "ru-RU"
+
+| target                 | label |
+| heatmap.visible_rows   | Число видимых строк |
+| gantt.visible_rows     | Число видимых строк |
+| heatmap.height         | Высота |
+| gantt.height           | Высота |
+| chart.height           | Высота |
+| table.height           | Высота |
+| table.max_height       | Максимальная высота |
+| table.page_size        | Строк на странице |
+| table.density          | Плотность строк |
+| chart.stacked          | Накопление (столбики друг на друге) |

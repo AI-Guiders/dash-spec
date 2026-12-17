@@ -24,11 +24,10 @@ public sealed class ViewerPresentationBuiltinPlugin : IDashSpecPlugin
 
     public void RegisterContributors(IDashSpecContributorRegistry registry)
     {
-        registry.AddViewerProperty(Id, ViewerPropertyDeclaration.Integer("visible_rows", 1, 500));
-        registry.AddViewerProperty(Id, ViewerPropertyDeclaration.Integer("height", 50, 4000));
-        registry.AddViewerProperty(Id, ViewerPropertyDeclaration.Integer("max_height", 50, 4000));
-        registry.AddViewerProperty(Id, ViewerPropertyDeclaration.Integer("page_size", 1, 1000));
-        registry.AddViewerProperty(Id, ViewerPropertyDeclaration.Choice("density", "comfortable", "compact"));
-        registry.AddViewerProperty(Id, ViewerPropertyDeclaration.Flag("stacked"));
-    }
+        registry.AddViewerProperty(Id, ViewerPropertyDeclaration.Integer("visible_rows", 1, 500).WithAppliesTo("heatmap", "gantt"));
+        registry.AddViewerProperty(Id, ViewerPropertyDeclaration.Integer("height", 50, 4000).WithAppliesTo("chart", "heatmap", "gantt", "table"));
+        registry.AddViewerProperty(Id, ViewerPropertyDeclaration.Integer("max_height", 50, 4000).WithAppliesTo("table"));
+        registry.AddViewerProperty(Id, ViewerPropertyDeclaration.Integer("page_size", 1, 1000).WithAppliesTo("table"));
+        registry.AddViewerProperty(Id, ViewerPropertyDeclaration.Choice("density", "comfortable", "compact").WithAppliesTo("table"));
+        registry.AddViewerProperty(Id, ViewerPropertyDeclaration.Flag("stacked").WithAppliesTo("chart"));    }
 }

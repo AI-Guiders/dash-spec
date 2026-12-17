@@ -1,0 +1,16 @@
+module texts stdlib_presentation_en
+namespace DashSpec.Stdlib.Texts
+
+language = "en-US"
+
+| target                 | label |
+| heatmap.visible_rows   | Visible rows |
+| gantt.visible_rows     | Visible rows |
+| heatmap.height         | Height |
+| gantt.height           | Height |
+| chart.height           | Height |
+| table.height           | Height |
+| table.max_height       | Maximum height |
+| table.page_size        | Rows per page |
+| table.density          | Row density |
+| chart.stacked          | Stacked |
