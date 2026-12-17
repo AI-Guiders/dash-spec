@@ -200,10 +200,17 @@ public sealed class DashboardSessionService(
         return ApplyViewerPreferences(CardViewSwitchApplier.Apply(card, activeView));
     }
 
-    public CardDefinition ApplyViewerPreferences(CardDefinition card) =>
-        viewerPreferences.Apply(ViewerEntryKey, card);
+    public CardDefinition ApplyViewerPreferences(CardDefinition card)
+    {
+        var (kind, family) = ViewerTargets(card);
+        return viewerPreferences.Apply(card, kind, family);
+    }
 
-    public string ViewerEntryKey => _activeCatalogEntryId ?? _currentSpecReference ?? string.Empty;
+    public (string Kind, string Family) ViewerTargets(CardDefinition card)
+    {
+        var kind = CardResolver.ResolveKind(card, _specLibrary, Document.DashboardFilters);
+        return (kind, DiagramKindRegistry.Resolve(kind).DataFamily.ToString().ToLowerInvariant());
+    }
 
     public async Task LoadFromTextAsync(
         string text,

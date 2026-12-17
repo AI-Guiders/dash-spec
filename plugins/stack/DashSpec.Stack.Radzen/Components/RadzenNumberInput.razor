@@ -1,0 +1,23 @@
+@namespace DashSpec.Stack.Radzen.Components
+@using global::Radzen
+@using global::Radzen.Blazor
+@using DashSpec.Viz
+
+@* ADR-0112: the Radzen stack's number setting — RadzenNumeric (up/down). Surface: StackValueInputContext. *@
+
+<RadzenFormField Text="@Context.Label" Variant="Variant.Outlined">
+    <RadzenNumeric TValue="int?"
+                   Value="@Current"
+                   Min="@Context.Min"
+                   Max="@Context.Max"
+                   Placeholder="@Context.Placeholder"
+                   Disabled="@Context.Disabled"
+                   Change="@(value => Context.Changed.InvokeAsync(value?.ToString()))"
+                   data-testid="@Context.TestId" />
+</RadzenFormField>
+
+@code {
+    [Parameter, EditorRequired] public StackValueInputContext Context { get; set; } = default!;
+
+    private int? Current => int.TryParse(Context.Value, out var n) ? n : null;
+}

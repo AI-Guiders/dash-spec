@@ -1,0 +1,21 @@
+@namespace DashSpec.Stack.Radzen.Components
+@using global::Radzen
+@using global::Radzen.Blazor
+@using DashSpec.Viz
+
+@* ADR-0112: the Radzen stack's choice setting — RadzenDropDown with a clearable "report default". *@
+
+<RadzenFormField Text="@Context.Label" Variant="Variant.Outlined">
+    <RadzenDropDown TValue="string"
+                    Data="@Context.Options"
+                    Value="@Context.Value"
+                    AllowClear="true"
+                    Placeholder="@Context.Placeholder"
+                    Disabled="@Context.Disabled"
+                    Change="@(value => Context.Changed.InvokeAsync(value as string))"
+                    data-testid="@Context.TestId" />
+</RadzenFormField>
+
+@code {
+    [Parameter, EditorRequired] public StackValueInputContext Context { get; set; } = default!;
+}

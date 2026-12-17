@@ -82,3 +82,31 @@ public sealed class StackTabBarContext
 
     public EventCallback<string> OnSelect { get; init; }
 }
+
+/// <summary>
+/// Typed parameter contract for the stack-bound value controls (number with up/down, choice, flag).
+/// The role declares WHAT is edited; the stack paints the control. An empty <see cref="Value"/> means
+/// "not set" (the report's own value applies); <see cref="Changed"/> receives null to clear.
+/// </summary>
+public sealed class StackValueInputContext
+{
+    public required string Label { get; init; }
+
+    public string? Value { get; init; }
+
+    public EventCallback<string?> Changed { get; init; }
+
+    public int? Min { get; init; }
+
+    public int? Max { get; init; }
+
+    /// <summary>Values for choice/flag controls.</summary>
+    public IReadOnlyList<string> Options { get; init; } = [];
+
+    /// <summary>Shown when no value is set (what the report itself says).</summary>
+    public string? Placeholder { get; init; }
+
+    public bool Disabled { get; init; }
+
+    public string? TestId { get; init; }
+}

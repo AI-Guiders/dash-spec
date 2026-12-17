@@ -50,6 +50,15 @@ public interface IRenderStackControlsSpecification
     /// <summary>Component for card chrome action/icon buttons (<c>StackButtonContext</c>).</summary>
     Type ButtonComponent { get; }
 
+    /// <summary>Component for a number setting with up/down (<c>StackValueInputContext</c>).</summary>
+    Type NumberInputComponent { get; }
+
+    /// <summary>Component for picking one value from a list (<c>StackValueInputContext</c>).</summary>
+    Type ChoiceInputComponent { get; }
+
+    /// <summary>Component for an on/off setting (<c>StackValueInputContext</c>).</summary>
+    Type FlagInputComponent { get; }
+
     /// <summary>Component for left navigation sidebar (<c>StackSidebarContext</c>).</summary>
     Type SidebarComponent { get; }
 

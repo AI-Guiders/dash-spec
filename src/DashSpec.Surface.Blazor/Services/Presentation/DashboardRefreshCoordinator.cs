@@ -31,17 +31,20 @@ public sealed class DashboardRefreshCoordinator : IDisposable
         _vizPlugins = vizPlugins;
         _filters = filters;
         _viewerPreferences = viewerPreferences;
-        _viewerPreferences.CardChanged += OnViewerPreferencesChanged;
+        _viewerPreferences.TargetChanged += OnViewerPreferencesChanged;
     }
 
-    private void OnViewerPreferencesChanged(string entryId, string cardId)
+    private void OnViewerPreferencesChanged(string target)
     {
-        if (!string.Equals(entryId, _session.ViewerEntryKey, StringComparison.Ordinal))
+        foreach (var card in _session.Document.Cards)
         {
-            return;
+            var (kind, family) = _session.ViewerTargets(card);
+            if (string.Equals(kind, target, StringComparison.OrdinalIgnoreCase) ||
+                string.Equals(family, target, StringComparison.OrdinalIgnoreCase))
+            {
+                _ = RefreshSingleCardAsync(card.Id);
+            }
         }
-
-        _ = RefreshSingleCardAsync(cardId);
     }
 
     public event Action? StateChanged;
@@ -144,7 +147,7 @@ public sealed class DashboardRefreshCoordinator : IDisposable
         }
 
         _disposed = true;
-        _viewerPreferences.CardChanged -= OnViewerPreferencesChanged;
+        _viewerPreferences.TargetChanged -= OnViewerPreferencesChanged;
         _dashboardApplyCts?.Cancel();
         _dashboardApplyCts?.Dispose();
         _dashboardApplyCts = null;

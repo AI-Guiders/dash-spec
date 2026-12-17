@@ -8,9 +8,6 @@ public interface IViewerCookieWriter
     Task WriteAsync(string name, string? value);
 }
 
-/// <summary>One card's saved overrides, as listed in the viewer's settings.</summary>
-public sealed record ViewerSavedLayer(string EntryId, string CardId, IReadOnlyDictionary<string, string> Values);
-
 public enum ViewerSetOutcome
 {
     Saved,
@@ -18,54 +15,67 @@ public enum ViewerSetOutcome
     TooLarge,
 }
 
+/// <summary>One target's (diagram kind or family) saved overrides, as listed in the viewer's settings.</summary>
+public sealed record ViewerSavedLayer(string Target, IReadOnlyDictionary<string, string> Values);
+
 /// <summary>
-/// The viewer's saved layer for the session (dash/presentation/viewer-local-overrides): seeded from
-/// the request cookies, changed through <see cref="SetAsync"/> / reset, persisted by the cookie
-/// writer, applied to cards by <see cref="Apply"/>. Never touches report data.
+/// The viewer's saved layer for the session (dash/presentation/viewer-local-overrides). A layer belongs to a
+/// diagram kind (<c>heatmap</c>) or family (<c>matrix</c>), never to one card, so every card of a kind looks
+/// the same. For a card the family layer applies first and the kind layer over it.
 /// </summary>
 public sealed class ViewerPreferences(
     IReadOnlyList<ViewerPropertyDeclaration> declarations,
     IViewerCookieWriter writer)
 {
-    private readonly Dictionary<(string EntryId, string CardId), Dictionary<string, string>> _layers = [];
+    private readonly Dictionary<string, Dictionary<string, string>> _layers = new(StringComparer.OrdinalIgnoreCase);
 
     public event Action? Changed;
 
-    /// <summary>Raised with the entry and card whose layer changed, so only that card refreshes.</summary>
-    public event Action<string, string>? CardChanged;
+    /// <summary>Raised with the target whose layer changed.</summary>
+    public event Action<string>? TargetChanged;
 
     public IReadOnlyList<ViewerPropertyDeclaration> Declarations => declarations;
 
     public void Seed(IEnumerable<KeyValuePair<string, string>> requestCookies)
     {
         _layers.Clear();
-        foreach (var (key, layer) in ViewerPreferenceCookies.Collect(requestCookies))
+        foreach (var (target, layer) in ViewerPreferenceCookies.Collect(requestCookies))
         {
             var accepted = layer
                 .Where(p => declarations.Any(d => d.Name.Equals(p.Key, StringComparison.OrdinalIgnoreCase) && d.Accepts(p.Value)))
                 .ToDictionary(p => p.Key, p => p.Value, StringComparer.OrdinalIgnoreCase);
             if (accepted.Count > 0)
             {
-                _layers[key] = accepted;
+                _layers[target] = accepted;
             }
         }
     }
 
-    public IReadOnlyDictionary<string, string> LayerFor(string entryId, string cardId) =>
-        _layers.TryGetValue((entryId, cardId), out var layer)
+    public IReadOnlyDictionary<string, string> LayerFor(string target) =>
+        _layers.TryGetValue(target, out var layer)
             ? layer
             : new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
 
     public IReadOnlyList<ViewerSavedLayer> All() =>
-        [.. _layers.Select(p => new ViewerSavedLayer(p.Key.EntryId, p.Key.CardId, p.Value))];
+        [.. _layers.Select(p => new ViewerSavedLayer(p.Key, p.Value))];
 
-    public CardDefinition Apply(string entryId, CardDefinition card) =>
-        _layers.TryGetValue((entryId, card.Id), out var layer)
-            ? ViewerCardOverlay.Apply(card, layer, declarations)
-            : card;
+    /// <summary>The card with the family layer applied, then the kind layer over it.</summary>
+    public CardDefinition Apply(CardDefinition card, string kind, string family)
+    {
+        var result = card;
+        foreach (var target in new[] { family, kind })
+        {
+            if (_layers.TryGetValue(target, out var layer))
+            {
+                result = ViewerCardOverlay.Apply(result, layer, declarations);
+            }
+        }
+
+        return result;
+    }
 
     /// <summary>Saves <paramref name="value"/> for the property, or clears it when null.</summary>
-    public async Task<ViewerSetOutcome> SetAsync(string entryId, string cardId, string property, string? value)
+    public async Task<ViewerSetOutcome> SetAsync(string target, string property, string? value)
     {
         var declaration = declarations.FirstOrDefault(d => d.Name.Equals(property, StringComparison.OrdinalIgnoreCase));
         if (declaration is null || (value is not null && !declaration.Accepts(value)))
@@ -73,7 +83,7 @@ public sealed class ViewerPreferences(
             return ViewerSetOutcome.Rejected;
         }
 
-        var next = new Dictionary<string, string>(LayerFor(entryId, cardId), StringComparer.OrdinalIgnoreCase);
+        var next = new Dictionary<string, string>(LayerFor(target), StringComparer.OrdinalIgnoreCase);
         if (value is null)
         {
             next.Remove(declaration.Name);
@@ -88,45 +98,35 @@ public sealed class ViewerPreferences(
             return ViewerSetOutcome.TooLarge;
         }
 
-        await PersistAsync(entryId, cardId, next).ConfigureAwait(false);
+        await PersistAsync(target, next).ConfigureAwait(false);
         return ViewerSetOutcome.Saved;
     }
 
-    public Task ResetCardAsync(string entryId, string cardId) =>
-        PersistAsync(entryId, cardId, new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase));
+    public Task ResetTargetAsync(string target) =>
+        PersistAsync(target, new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase));
 
     public async Task ResetAllAsync()
     {
-        foreach (var key in _layers.Keys.ToList())
+        foreach (var target in _layers.Keys.ToList())
         {
-            await PersistAsync(key.EntryId, key.CardId, new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase))
-                .ConfigureAwait(false);
+            await ResetTargetAsync(target).ConfigureAwait(false);
         }
     }
 
-    public async Task ResetEntryAsync(string entryId)
-    {
-        foreach (var key in _layers.Keys.Where(k => k.EntryId == entryId).ToList())
-        {
-            await PersistAsync(key.EntryId, key.CardId, new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase))
-                .ConfigureAwait(false);
-        }
-    }
-
-    private async Task PersistAsync(string entryId, string cardId, Dictionary<string, string> layer)
+    private async Task PersistAsync(string target, Dictionary<string, string> layer)
     {
         if (layer.Count == 0)
         {
-            _layers.Remove((entryId, cardId));
+            _layers.Remove(target);
         }
         else
         {
-            _layers[(entryId, cardId)] = layer;
+            _layers[target] = layer;
         }
 
-        await writer.WriteAsync(ViewerPreferenceCookies.Name(entryId, cardId), ViewerPreferenceCookies.Encode(layer))
+        await writer.WriteAsync(ViewerPreferenceCookies.Name(target), ViewerPreferenceCookies.Encode(layer))
             .ConfigureAwait(false);
         Changed?.Invoke();
-        CardChanged?.Invoke(entryId, cardId);
+        TargetChanged?.Invoke(target);
     }
 }

@@ -12,6 +12,12 @@ public sealed class RadzenStackControlsSpecification : IRenderStackControlsSpeci
 
     public Type ButtonComponent => typeof(RadzenCardButton);
 
+    public Type NumberInputComponent => typeof(RadzenNumberInput);
+
+    public Type ChoiceInputComponent => typeof(RadzenChoiceInput);
+
+    public Type FlagInputComponent => typeof(RadzenFlagInput);
+
     public Type SidebarComponent => typeof(RadzenSidebar);
 
     public Type TabBarComponent => typeof(RadzenTabBar);

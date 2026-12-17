@@ -16,28 +16,19 @@ public static class ViewerPreferenceCookies
 
     private const string Version = "v1";
 
-    public static string Name(string entryId, string cardId) =>
-        $"{Prefix}{ToHex(entryId)}.{ToHex(cardId)}";
+    public static string Name(string target) => $"{Prefix}{ToHex(target)}";
 
-    public static bool TryParseName(string name, out string entryId, out string cardId)
+    public static bool TryParseName(string name, out string target)
     {
-        entryId = cardId = string.Empty;
-        if (!name.StartsWith(Prefix, StringComparison.Ordinal))
+        target = string.Empty;
+        if (!name.StartsWith(Prefix, StringComparison.Ordinal) || !TryFromHex(name[Prefix.Length..], out var parsed))
         {
             return false;
         }
 
-        var parts = name[Prefix.Length..].Split('.');
-        if (parts.Length != 2 || !TryFromHex(parts[0], out var entry) || !TryFromHex(parts[1], out var card))
-        {
-            return false;
-        }
-
-        entryId = entry;
-        cardId = card;
+        target = parsed;
         return true;
     }
-
     public static string Encode(IReadOnlyDictionary<string, string> values)
     {
         if (values.Count == 0)
@@ -87,21 +78,20 @@ public static class ViewerPreferenceCookies
         return true;
     }
 
-    public static IReadOnlyDictionary<(string EntryId, string CardId), Dictionary<string, string>> Collect(
+    public static IReadOnlyDictionary<string, Dictionary<string, string>> Collect(
         IEnumerable<KeyValuePair<string, string>> cookies)
     {
-        var result = new Dictionary<(string, string), Dictionary<string, string>>();
+        var result = new Dictionary<string, Dictionary<string, string>>(StringComparer.OrdinalIgnoreCase);
         foreach (var (name, value) in cookies)
         {
-            if (TryParseName(name, out var entry, out var card) && TryDecode(value, out var layer))
+            if (TryParseName(name, out var target) && TryDecode(value, out var layer))
             {
-                result[(entry, card)] = layer;
+                result[target] = layer;
             }
         }
 
         return result;
     }
-
     private static string ToHex(string text) =>
         Convert.ToHexString(Encoding.UTF8.GetBytes(text)).ToLowerInvariant();
 

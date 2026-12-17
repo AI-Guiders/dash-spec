@@ -13,6 +13,12 @@ public sealed class SelfMadeStackControlsSpecification : IRenderStackControlsSpe
 
     public Type ButtonComponent => typeof(SelfMadeCardButton);
 
+    public Type NumberInputComponent => typeof(SelfMadeNumberInput);
+
+    public Type ChoiceInputComponent => typeof(SelfMadeChoiceInput);
+
+    public Type FlagInputComponent => typeof(SelfMadeFlagInput);
+
     public Type SidebarComponent => typeof(SelfMadeSidebar);
 
     public Type TabBarComponent => typeof(SelfMadeTabBar);
