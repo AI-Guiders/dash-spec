@@ -234,7 +234,7 @@ else
     {
         "number" => string.IsNullOrWhiteSpace(NumberText),
         "heatmap" => Context.EffectiveCard.Matrix is null,
-        "table" or "browse" => Context.EffectiveCard.Table is null || Table.Rows.Count == 0,
+        "table" or "browse" => Context.EffectiveCard.PayloadOf(TableFamily.Key)?.Table is null || Table.Rows.Count == 0,
         "gantt" or "gantt_timeline" => Context.EffectiveCard.Gantt is null || Gantt.Rows.Count == 0,
         _ => Context.EffectiveCard.Chart is null || IsEmpty(Context.EffectiveCard.Chart),
     };
@@ -382,7 +382,7 @@ else
 
     private ChartPayload Chart => Context.EffectiveCard.Chart!;
 
-    private TablePayload Table => Context.EffectiveCard.Table!;
+    private TablePayload Table => Context.EffectiveCard.PayloadOf(TableFamily.Key)!.Table;
 
     private MatrixPayload Matrix => Context.EffectiveCard.Matrix!;
 
@@ -398,14 +398,14 @@ else
     /// <summary>Author intent (ADR-0115 §2): keep the first N columns pinned during
     /// horizontal scroll — <c>frozen_columns</c> in the presentation block. The self-made
     /// table ignores the key; the Radzen grid honors it per column.</summary>
-    private int FrozenColumns => Context.EffectiveCard.TablePresentation?.FrozenColumns ?? 0;
+    private int FrozenColumns => Context.EffectiveCard.PayloadOf(TableFamily.Key)?.Presentation?.FrozenColumns ?? 0;
 
-    private int PageSize => Context.EffectiveCard.TablePresentation?.PageSize ?? 15;
+    private int PageSize => Context.EffectiveCard.PayloadOf(TableFamily.Key)?.Presentation?.PageSize ?? 15;
 
-    private bool ColumnFilters => Context.EffectiveCard.TablePresentation?.ColumnFilters ?? true;
+    private bool ColumnFilters => Context.EffectiveCard.PayloadOf(TableFamily.Key)?.Presentation?.ColumnFilters ?? true;
 
     /// <summary>Interactive grouping knob (table presentation <c>grouping = on</c>).</summary>
-    private bool AllowGrouping => Context.EffectiveCard.TablePresentation?.AllowGrouping ?? false;
+    private bool AllowGrouping => Context.EffectiveCard.PayloadOf(TableFamily.Key)?.Presentation?.AllowGrouping ?? false;
 
 
     private Dictionary<string, object?> TypedGridParameters() => new()
@@ -421,12 +421,12 @@ else
             FormatDefaults = Context.EffectiveCard.FormatDefaults,
             RowClickEnabled = RowClickEnabled,
             OnRowClick = EventCallback.Factory.Create<(string Value, bool Accumulate)>(this, OnTableRowClicked),
-            WidthMode = Context.EffectiveCard.TablePresentation?.Width ?? TableWidthMode.Content,
-            Density = Context.EffectiveCard.TablePresentation?.Density ?? TableDensity.Compact,
-            MaxHeightPx = Context.EffectiveCard.TablePresentation?.MaxHeightPx ?? 420,
-            DefaultColumnSize = Context.EffectiveCard.TablePresentation?.DefaultColumnSize
+            WidthMode = Context.EffectiveCard.PayloadOf(TableFamily.Key)?.Presentation?.Width ?? TableWidthMode.Content,
+            Density = Context.EffectiveCard.PayloadOf(TableFamily.Key)?.Presentation?.Density ?? TableDensity.Compact,
+            MaxHeightPx = Context.EffectiveCard.PayloadOf(TableFamily.Key)?.Presentation?.MaxHeightPx ?? 420,
+            DefaultColumnSize = Context.EffectiveCard.PayloadOf(TableFamily.Key)?.Presentation?.DefaultColumnSize
                 ?? DashSpec.Modeling.Parse.Syntax.TableColumnSize.Content,
-            DefaultAlign = Context.EffectiveCard.TablePresentation?.DefaultAlign
+            DefaultAlign = Context.EffectiveCard.PayloadOf(TableFamily.Key)?.Presentation?.DefaultAlign
                 ?? DashSpec.Modeling.Parse.Syntax.TableColumnAlign.Left,
         },
     };

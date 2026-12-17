@@ -1,6 +1,7 @@
 @namespace DashSpec.Plugin.Export
 @using DashSpec.Abstractions.Viz
 @using DashSpec.Viz
+@using DashSpec.Execution.Runtime
 @inject IStringLocalizer<ExportStrings> Loc
 @inject IRenderStackControlsSpecification StackControls
 
@@ -41,7 +42,7 @@
         !Card.Loading &&
         string.IsNullOrEmpty(Card.Error) &&
         Card.DataFamily is not DataFamilyIds.Scalar &&
-        (Card.Table is { Fields.Count: > 0 } ||
+        (Card.PayloadOf(TableFamily.Key)?.Table is { Fields.Count: > 0 } ||
          Card.Matrix is not null ||
          Card.Chart is { Labels.Count: > 0 });
 

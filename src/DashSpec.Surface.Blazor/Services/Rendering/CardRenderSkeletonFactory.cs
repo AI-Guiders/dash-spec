@@ -34,8 +34,8 @@ public static class CardRenderSkeletonFactory
             MatrixPresentation: kind.DataFamily is DataFamilyIds.Matrix
                 ? MatrixPresentation.FromCard(effective, library)
                 : null,
-            TablePresentation: kind.DataFamily is DataFamilyIds.Table
-                ? CompositionResolution.ResolveTablePresentation(effective, library)
+            Payload: DataFamilyBuilders.TryGet(kind.DataFamily, out var familyBuilder)
+                ? familyBuilder.Skeleton(effective, library)
                 : null,
             ClickBehaviour: card.ClickBehaviour?.Value,
             ExtensionBlocks: card.ExtensionBlocks,
@@ -91,8 +91,8 @@ public static class CardRenderSkeletonFactory
             MatrixPresentation: kind.DataFamily is DataFamilyIds.Matrix
                 ? MatrixPresentation.FromCard(effective, library)
                 : null,
-            TablePresentation: kind.DataFamily is DataFamilyIds.Table
-                ? CompositionResolution.ResolveTablePresentation(effective, library)
+            Payload: DataFamilyBuilders.TryGet(kind.DataFamily, out var familyBuilder)
+                ? familyBuilder.Skeleton(effective, library)
                 : null,
             ClickBehaviour: card.ClickBehaviour?.Value,
             ExtensionBlocks: card.ExtensionBlocks,

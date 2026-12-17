@@ -5,7 +5,7 @@
 @inject IJSRuntime Js
 @inject IStringLocalizer<VizStrings> Loc
 
-@if (Context.Card.Table is null || Context.Card.Table.Rows.Count == 0)
+@if (TablePayloadOfCard is null || TablePayloadOfCard.Rows.Count == 0)
 {
     <p class="empty-state">@Loc["No rows"]</p>
 }
@@ -78,9 +78,13 @@ else
     private string ResolveFilterAria(string column) => Loc["Filter: {0}", column];
 
     private string RowsSummary =>
-        Loc["Showing {0} of {1} rows", FilteredRowCount, Context.Card.Table!.Rows.Count];
+        Loc["Showing {0} of {1} rows", FilteredRowCount, Table.Rows.Count];
 
-    private TablePayload Table => Context.Card.Table!;
+    private TableCardPayload? CardPayload => Context.Card.PayloadOf(TableFamily.Key);
+
+    private TablePayload? TablePayloadOfCard => CardPayload?.Table;
+
+    private TablePayload Table => CardPayload!.Table;
 
     private IReadOnlyList<TableField> Fields => Table.Fields;
 
@@ -95,7 +99,7 @@ else
     }
 
     private TablePresentation Presentation =>
-        Context.Card.TablePresentation ?? TablePresentation.FromProperties(new Dictionary<string, string>());
+        CardPayload?.Presentation ?? TablePresentation.FromProperties(new Dictionary<string, string>());
 
     private bool ShowColumnFilters => Presentation.ColumnFilters;
 

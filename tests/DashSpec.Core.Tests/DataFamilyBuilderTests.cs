@@ -105,4 +105,37 @@ public sealed class DataFamilyBuilderTests
 
         Assert.Equal("5", result.PayloadOf(ScalarFamily.Key)!.Number);
     }
+
+    private static CardDefinition TableCard() =>
+        CardTestData.Create(
+            "tbl",
+            "Table",
+            new DiagramDefinition("table", new Dictionary<string, string> { ["columns"] = "v" }, null),
+            DashSpec.Execution.Parsing.DataSourceDefinitionFactory.Create(DataSourceKind.View, "dbo.t"),
+            [],
+            []);
+
+    [Fact]
+    public async Task Table_is_declared_through_the_registry_and_carries_rows_and_presentation()
+    {
+        Assert.True(DataFamilyBuilders.TryGet(DataFamilyIds.Table, out var builder));
+
+        var payload = Assert.IsType<TableCardPayload>(await builder.BuildAsync(Context(TableCard(), Rows(1m, 2m))));
+
+        Assert.Equal(2, payload.Table.Rows.Count);
+        Assert.Equal("v", Assert.Single(payload.Table.Fields).Name);
+        Assert.NotNull(payload.Presentation);
+    }
+
+    [Fact]
+    public void Table_payload_reads_back_through_its_key_and_not_through_scalars()
+    {
+        var payload = new TableCardPayload(
+            new TablePayload([], []),
+            TablePresentation.FromProperties(new Dictionary<string, string>()));
+        var result = new CardRenderResult("t", "T", "table", DataFamilyIds.Table, "plugin", Payload: payload);
+
+        Assert.Same(payload, result.PayloadOf(TableFamily.Key));
+        Assert.Null(result.PayloadOf(ScalarFamily.Key));
+    }
 }

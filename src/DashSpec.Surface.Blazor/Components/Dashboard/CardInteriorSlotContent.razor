@@ -133,7 +133,7 @@ else if (Owner is not null)
     /// non-drill tables keep their hint/no chrome.</summary>
     private bool DrillLoaded =>
         Owner is not null
-        && SlotPayload is { DataFamily: DataFamilyIds.Table, Table: not null }
+        && SlotPayload?.PayloadOf(TableFamily.Key) is not null
         && Owner.CellDrillActive
         && Owner.Card.InteriorSlotRenders is { Count: > 1 };
 

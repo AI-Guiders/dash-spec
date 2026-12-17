@@ -156,9 +156,6 @@ public sealed class CardRenderService(
         var matrixPresentation = kind.DataFamily is DataFamilyIds.Matrix
             ? MatrixPresentation.FromCard(effective, library)
             : null;
-        var tablePresentation = kind.DataFamily is DataFamilyIds.Table
-            ? CompositionResolution.ResolveTablePresentation(effective, library)
-            : null;
         var renderPluginId = vizPlugins.Resolve(kind.DataFamily, kind.Id);
         var primarySlotRef = CardDiagramSlotCatalog.ResolvePrimarySlotRef(card);
 
@@ -208,9 +205,9 @@ public sealed class CardRenderService(
             return result with { InteriorSlotRenders = allSlotRenders };
         }
 
-        if (kind.DataFamily is DataFamilyIds.Scalar)
+        if (DataFamilyBuilders.TryGet(kind.DataFamily, out _))
         {
-            var payload = await ScalarFamilyPayloadAsync(effective, library, rows, filters, filterIndex, card, document, specDirectory, connector, reportTime, cancellationToken).ConfigureAwait(false);
+            var payload = await FamilyPayloadAsync(kind.DataFamily, effective, library, rows, filters, filterIndex, card, document, specDirectory, connector, reportTime, cancellationToken).ConfigureAwait(false);
             return AttachSlots(new CardRenderResult(
                 card.Id,
                 card.Title,
@@ -228,7 +225,10 @@ public sealed class CardRenderService(
                 LocalFiltersApplySplitIndex: card.LocalFiltersApplySplitIndex?.Value,
                 MatrixLimits: card.MatrixLimits?.Value,
                 OversizeMessage: card.OversizeMessage?.Value,
-                EmptyMessage: card.EmptyMessage?.Value));
+                EmptyMessage: card.EmptyMessage?.Value,
+                FilterLinkHint: filterLinkHint,
+                FilterLinkCssClass: filterLinkCssClass,
+                TopFilterScopeHint: topFilterScopeHint));
         }
         return AttachSlots(kind.DataFamily switch
         {
@@ -245,29 +245,6 @@ public sealed class CardRenderService(
                         : ChartDataBuilder.BuildChart(rows, effective.Diagram, null, effective, library, document.ColorPalette?.Value),
                     Placement: card.Placement?.Value,
                     ChartPresentation: chartPresentation,
-                    BoundFilters: card.BoundFilters,
-                    LocalFilters: card.LocalFilters,
-                    ClickBehaviour: card.ClickBehaviour?.Value,
-                    ClickHandlers: card.ClickHandlers,
-                    ExtensionBlocks: card.ExtensionBlocks,
-                    LocalFiltersManualApply: card.LocalFiltersManualApply,
-                LocalFiltersApplySplitIndex: card.LocalFiltersApplySplitIndex?.Value,
-                    MatrixLimits: card.MatrixLimits?.Value,
-                    OversizeMessage: card.OversizeMessage?.Value,
-                    EmptyMessage: card.EmptyMessage?.Value,
-                    FilterLinkHint: filterLinkHint,
-                    FilterLinkCssClass: filterLinkCssClass,
-                    TopFilterScopeHint: topFilterScopeHint),
-            DataFamilyIds.Table =>
-                new CardRenderResult(
-                    card.Id,
-                    card.Title,
-                    effective.Diagram.Kind,
-                    kind.DataFamily,
-                    renderPluginId,
-                    Table: ChartDataBuilder.BuildTable(rows, effective.Diagram, RowsTypeNameOf(effective)),
-                    Placement: card.Placement?.Value,
-                    TablePresentation: tablePresentation,
                     BoundFilters: card.BoundFilters,
                     LocalFilters: card.LocalFilters,
                     ClickBehaviour: card.ClickBehaviour?.Value,
@@ -343,11 +320,9 @@ public sealed class CardRenderService(
             card.DataFamily,
             card.RenderPluginId,
             Chart: card.Chart,
-            Table: card.Table,
             Matrix: card.Matrix,
             Gantt: card.Gantt,
             MatrixPresentation: card.MatrixPresentation,
-            TablePresentation: card.TablePresentation,
             Error: card.Error,
             FormatDefaults: card.FormatDefaults,
             FlowPath: card.FlowPath,
@@ -585,28 +560,19 @@ public sealed class CardRenderService(
                 var matrixPresentation = kind.DataFamily is DataFamilyIds.Matrix
                     ? MatrixPresentation.FromCard(effective, library)
                     : null;
-                var tablePresentation = kind.DataFamily is DataFamilyIds.Table
-                    ? CompositionResolution.ResolveTablePresentation(effective, library)
-                    : null;
                 var seriesTransform = kind.DataFamily is DataFamilyIds.Chart or DataFamilyIds.Matrix
                     ? CompositionResolution.ResolveSeriesTransform(effective, library)
                     : null;
 
-                var slotResult = kind.DataFamily switch
+                var slotResult = DataFamilyBuilders.TryGet(kind.DataFamily, out _)
+                    ? new CardSlotRenderResult(
+                        slotRef,
+                        effective.Diagram.Kind,
+                        kind.DataFamily,
+                        renderPluginId,
+                        Payload: await FamilyPayloadAsync(kind.DataFamily, effective, library, rows, filters, filterIndex, slotCard, document, specDirectory, connector, ResolveReportTime(document), cancellationToken, withPriorPeriod: false).ConfigureAwait(false))
+                    : kind.DataFamily switch
                 {
-                    DataFamilyIds.Scalar => new CardSlotRenderResult(
-                        slotRef,
-                        effective.Diagram.Kind,
-                        kind.DataFamily,
-                        renderPluginId,
-                        Payload: await ScalarFamilyPayloadAsync(effective, library, rows, filters, filterIndex, slotCard, document, specDirectory, connector, ResolveReportTime(document), cancellationToken, withPriorPeriod: false).ConfigureAwait(false)),
-                    DataFamilyIds.Table => new CardSlotRenderResult(
-                        slotRef,
-                        effective.Diagram.Kind,
-                        kind.DataFamily,
-                        renderPluginId,
-                        Table: ChartDataBuilder.BuildTable(rows, effective.Diagram, RowsTypeNameOf(effective)),
-                        TablePresentation: tablePresentation),
                     DataFamilyIds.Matrix => new CardSlotRenderResult(
                         slotRef,
                         effective.Diagram.Kind,
@@ -697,7 +663,8 @@ public sealed class CardRenderService(
         }
     }
 
-    private async Task<ScalarPayload> ScalarFamilyPayloadAsync(
+    private async Task<object> FamilyPayloadAsync(
+        string familyId,
         CardDefinition effective,
         SpecLibrary? library,
         DashSpec.Abstractions.Data.TypedRowBatch rows,
@@ -711,7 +678,7 @@ public sealed class CardRenderService(
         CancellationToken cancellationToken,
         bool withPriorPeriod = true)
     {
-        DataFamilyBuilders.TryGet(DataFamilyIds.Scalar, out var builder);
+        DataFamilyBuilders.TryGet(familyId, out var builder);
         var context = new FamilyBuildContext
         {
             Card = effective,
@@ -736,7 +703,7 @@ public sealed class CardRenderService(
                 }
                 : null,
         };
-        return (ScalarPayload)await builder.BuildAsync(context).ConfigureAwait(false);
+        return await builder.BuildAsync(context).ConfigureAwait(false);
     }
     private static GanttPayload EnrichGanttPayload(
         GanttPayload payload,

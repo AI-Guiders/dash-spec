@@ -35,12 +35,18 @@ public interface IFamilyBuilder
     Type PayloadType { get; }
 
     Task<object> BuildAsync(FamilyBuildContext context);
+
+    /// <summary>Payload of a card that has no data yet (loading, error): what the renderer needs to lay itself out. Null for none.</summary>
+    object? Skeleton(CardDefinition card, SpecLibrary? library);
 }
 
 /// <summary>The builders of data families, by id (dash/language/data-families-by-plugins).</summary>
 public static class DataFamilyBuilders
 {
-    private sealed class Builder<T>(string id, Func<FamilyBuildContext, Task<T>> build) : IFamilyBuilder
+    private sealed class Builder<T>(
+        string id,
+        Func<FamilyBuildContext, Task<T>> build,
+        Func<CardDefinition, SpecLibrary?, T?>? skeleton) : IFamilyBuilder
         where T : class
     {
         public string Id => id;
@@ -49,6 +55,8 @@ public static class DataFamilyBuilders
 
         public async Task<object> BuildAsync(FamilyBuildContext context) =>
             await build(context).ConfigureAwait(false);
+
+        public object? Skeleton(CardDefinition card, SpecLibrary? library) => skeleton?.Invoke(card, library);
     }
 
     private static readonly Lock Gate = new();
@@ -57,10 +65,14 @@ public static class DataFamilyBuilders
     static DataFamilyBuilders()
     {
         ScalarFamily.Register();
+        TableFamily.Register();
     }
 
     /// <summary>Declares the builder of a family. Declaring the same id again with another payload type is an error.</summary>
-    public static FamilyKey<T> Declare<T>(string id, Func<FamilyBuildContext, Task<T>> build)
+    public static FamilyKey<T> Declare<T>(
+        string id,
+        Func<FamilyBuildContext, Task<T>> build,
+        Func<CardDefinition, SpecLibrary?, T?>? skeleton = null)
         where T : class
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(id);
@@ -74,7 +86,7 @@ public static class DataFamilyBuilders
                     $"Data family '{id}' is already declared with payload {existing.PayloadType.Name}; cannot redeclare as {typeof(T).Name}.");
             }
 
-            Builders[id.Trim()] = new Builder<T>(id.Trim(), build);
+            Builders[id.Trim()] = new Builder<T>(id.Trim(), build, skeleton);
         }
 
         return new FamilyKey<T>(id.Trim());

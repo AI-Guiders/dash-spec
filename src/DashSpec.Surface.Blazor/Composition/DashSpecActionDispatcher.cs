@@ -81,7 +81,7 @@ public sealed class DashSpecActionDispatcher
     {
         card = card.HasExpandedPayload ? card.ForView(detailView: true) : card;
 
-        if (card.Table is { Fields.Count: > 0 } table)
+        if (card.PayloadOf(TableFamily.Key)?.Table is { Fields.Count: > 0 } table)
         {
             // Present-layer formatting (ADR-0079 §3): display strings are built here from the
             // typed cells; TypedRows/ColumnKinds ride parallel for typed exports (xlsx).
