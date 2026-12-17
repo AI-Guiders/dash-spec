@@ -3,7 +3,7 @@
 global using PlacementDefinition = DashSpec.Modeling.Parse.Layout.PlacementDefinition;
 global using LayoutDefinition = DashSpec.Modeling.Parse.Layout.LayoutDefinition;
 global using FilterDeriveDefinition = DashSpec.Modeling.Parse.Card.FilterDeriveDefinition;
-global using DiagramDataFamily = DashSpec.Modeling.Parse.Diagram.DiagramKindRegistry.DiagramDataFamily;
+global using DataFamilyIds = DashSpec.Modeling.Parse.Diagram.DataFamilyIds;
 global using LayoutBoardEntry = DashSpec.Modeling.Parse.Layout.LayoutBoardEntry;
 global using DiagramKindInfo = DashSpec.Modeling.Parse.Diagram.DiagramKindRegistry.DiagramKindSpec;
 global using InspectPresentation = DashSpec.Modeling.Parse.Diagram.InspectPresentation;

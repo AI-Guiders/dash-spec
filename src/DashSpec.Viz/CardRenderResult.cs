@@ -6,7 +6,7 @@ public sealed record CardRenderResult(
     string Id,
     string Title,
     string DiagramKind,
-    DiagramDataFamily DataFamily,
+    string DataFamily,
     string RenderPluginId,
     ChartPayload? Chart = null,
     ChartPayload? DetailChart = null,

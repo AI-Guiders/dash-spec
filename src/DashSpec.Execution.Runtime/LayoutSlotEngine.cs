@@ -104,7 +104,7 @@ public static class LayoutSlotEngine
     }
 
     public static IReadOnlyList<LayoutSlotDescriptor> PlanHostTabBoardCards(
-        IReadOnlyList<(string CardId, DiagramDataFamily DataFamily)> cardsInOrder,
+        IReadOnlyList<(string CardId, string DataFamily)> cardsInOrder,
         IReadOnlyDictionary<string, PlacementDefinition> tabPlacements,
         int columns)
     {

@@ -5,7 +5,7 @@ namespace DashSpec.Viz;
 public sealed record CardSlotRenderResult(
     string SlotRef,
     string DiagramKind,
-    DiagramDataFamily DataFamily,
+    string DataFamily,
     string RenderPluginId,
     ChartPayload? Chart = null,
     TablePayload? Table = null,

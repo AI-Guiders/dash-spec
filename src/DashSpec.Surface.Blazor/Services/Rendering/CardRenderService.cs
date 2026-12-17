@@ -147,16 +147,16 @@ public sealed class CardRenderService(
         var rows = await connector.QueryAsync(query, cancellationToken).ConfigureAwait(false);
         rows = DataFlowCardDataPipeline.ApplyTransforms(document, effective, rows, filters);
         var kind = DiagramKindRegistry.Resolve(effective.Diagram.Kind);
-        var chartPresentation = kind.DataFamily is DiagramDataFamily.Chart
+        var chartPresentation = kind.DataFamily is DataFamilyIds.Chart
             ? CompositionResolution.ResolveChartPresentation(effective, library)
             : null;
-        var seriesTransform = kind.DataFamily is DiagramDataFamily.Chart or DiagramDataFamily.Matrix
+        var seriesTransform = kind.DataFamily is DataFamilyIds.Chart or DataFamilyIds.Matrix
             ? CompositionResolution.ResolveSeriesTransform(effective, library)
             : null;
-        var matrixPresentation = kind.DataFamily is DiagramDataFamily.Matrix
+        var matrixPresentation = kind.DataFamily is DataFamilyIds.Matrix
             ? MatrixPresentation.FromCard(effective, library)
             : null;
-        var tablePresentation = kind.DataFamily is DiagramDataFamily.Table
+        var tablePresentation = kind.DataFamily is DataFamilyIds.Table
             ? CompositionResolution.ResolveTablePresentation(effective, library)
             : null;
         var renderPluginId = vizPlugins.Resolve(kind.DataFamily, kind.Id);
@@ -208,7 +208,7 @@ public sealed class CardRenderService(
             return result with { InteriorSlotRenders = allSlotRenders };
         }
 
-        if (kind.DataFamily is DiagramDataFamily.Scalar)
+        if (kind.DataFamily is DataFamilyIds.Scalar)
         {
             string? numberDelta = null;
             string? numberDeltaTone = null;
@@ -261,7 +261,7 @@ public sealed class CardRenderService(
 
         return AttachSlots(kind.DataFamily switch
         {
-            DiagramDataFamily.Chart =>
+            DataFamilyIds.Chart =>
                 new CardRenderResult(
                     card.Id,
                     card.Title,
@@ -287,7 +287,7 @@ public sealed class CardRenderService(
                     FilterLinkHint: filterLinkHint,
                     FilterLinkCssClass: filterLinkCssClass,
                     TopFilterScopeHint: topFilterScopeHint),
-            DiagramDataFamily.Table =>
+            DataFamilyIds.Table =>
                 new CardRenderResult(
                     card.Id,
                     card.Title,
@@ -310,7 +310,7 @@ public sealed class CardRenderService(
                     FilterLinkHint: filterLinkHint,
                     FilterLinkCssClass: filterLinkCssClass,
                     TopFilterScopeHint: topFilterScopeHint),
-            DiagramDataFamily.Matrix =>
+            DataFamilyIds.Matrix =>
                 new CardRenderResult(
                     card.Id,
                     card.Title,
@@ -336,7 +336,7 @@ public sealed class CardRenderService(
                     FilterLinkHint: filterLinkHint,
                     FilterLinkCssClass: filterLinkCssClass,
                     TopFilterScopeHint: topFilterScopeHint),
-            DiagramDataFamily.Gantt =>
+            DataFamilyIds.Gantt =>
                 new CardRenderResult(
                     card.Id,
                     card.Title,
@@ -611,36 +611,36 @@ public sealed class CardRenderService(
                 rows = DataFlowCardDataPipeline.ApplyTransforms(document, effective.FlowInput?.Value, rows, filters);
                 var kind = DiagramKindRegistry.Resolve(effective.Diagram.Kind);
                 var renderPluginId = vizPlugins.Resolve(kind.DataFamily, kind.Id);
-                var chartPresentation = kind.DataFamily is DiagramDataFamily.Chart
+                var chartPresentation = kind.DataFamily is DataFamilyIds.Chart
                     ? CompositionResolution.ResolveChartPresentation(effective, library)
                     : null;
-                var matrixPresentation = kind.DataFamily is DiagramDataFamily.Matrix
+                var matrixPresentation = kind.DataFamily is DataFamilyIds.Matrix
                     ? MatrixPresentation.FromCard(effective, library)
                     : null;
-                var tablePresentation = kind.DataFamily is DiagramDataFamily.Table
+                var tablePresentation = kind.DataFamily is DataFamilyIds.Table
                     ? CompositionResolution.ResolveTablePresentation(effective, library)
                     : null;
-                var seriesTransform = kind.DataFamily is DiagramDataFamily.Chart or DiagramDataFamily.Matrix
+                var seriesTransform = kind.DataFamily is DataFamilyIds.Chart or DataFamilyIds.Matrix
                     ? CompositionResolution.ResolveSeriesTransform(effective, library)
                     : null;
 
                 var slotResult = kind.DataFamily switch
                 {
-                    DiagramDataFamily.Scalar => new CardSlotRenderResult(
+                    DataFamilyIds.Scalar => new CardSlotRenderResult(
                         slotRef,
                         effective.Diagram.Kind,
                         kind.DataFamily,
                         renderPluginId,
                         Number: FormatNumber(rows, effective.Diagram),
                         NumberScale: effective.Diagram.Properties.TryGetValue("scale_value", out var numberScale) ? numberScale : null),
-                    DiagramDataFamily.Table => new CardSlotRenderResult(
+                    DataFamilyIds.Table => new CardSlotRenderResult(
                         slotRef,
                         effective.Diagram.Kind,
                         kind.DataFamily,
                         renderPluginId,
                         Table: ChartDataBuilder.BuildTable(rows, effective.Diagram, RowsTypeNameOf(effective)),
                         TablePresentation: tablePresentation),
-                    DiagramDataFamily.Matrix => new CardSlotRenderResult(
+                    DataFamilyIds.Matrix => new CardSlotRenderResult(
                         slotRef,
                         effective.Diagram.Kind,
                         kind.DataFamily,
@@ -650,7 +650,7 @@ public sealed class CardRenderService(
                             ? null
                             : ChartDataBuilder.BuildHeatmap(rows, effective.Diagram, null, effective.Tooltip?.Value),
                         MatrixPresentation: matrixPresentation),
-                    DiagramDataFamily.Chart => new CardSlotRenderResult(
+                    DataFamilyIds.Chart => new CardSlotRenderResult(
                         slotRef,
                         effective.Diagram.Kind,
                         kind.DataFamily,
@@ -672,7 +672,7 @@ public sealed class CardRenderService(
                                 library,
                                 document.ColorPalette?.Value),
                         ChartPresentation: chartPresentation),
-                    DiagramDataFamily.Gantt => new CardSlotRenderResult(
+                    DataFamilyIds.Gantt => new CardSlotRenderResult(
                         slotRef,
                         effective.Diagram.Kind,
                         kind.DataFamily,
@@ -707,8 +707,8 @@ public sealed class CardRenderService(
                 renders[slotRef] = new CardSlotRenderResult(
                     slotRef,
                     slot.Diagram.Kind,
-                    DiagramDataFamily.Table,
-                    vizPlugins.Resolve(DiagramDataFamily.Table, slot.Diagram.Kind),
+                    DataFamilyIds.Table,
+                    vizPlugins.Resolve(DataFamilyIds.Table, slot.Diagram.Kind),
                     Error: RenderErrorFormatter.ForCard(ex, errorContext, slotRef),
                     FormatDefaults: document.ResolvedFormatDefaults);
             }

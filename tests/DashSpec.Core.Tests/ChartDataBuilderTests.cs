@@ -1216,7 +1216,7 @@ public class ChartDataBuilderTests
     [Fact]
     public void Resolve_gantt_is_gantt_family()
     {
-        Assert.Equal(DiagramDataFamily.Gantt, DiagramKindRegistry.Resolve("gantt").DataFamily);
+        Assert.Equal(DataFamilyIds.Gantt, DiagramKindRegistry.Resolve("gantt").DataFamily);
         Assert.True(DiagramKindRegistry.SupportsTopLimit("gantt"));
     }
 }

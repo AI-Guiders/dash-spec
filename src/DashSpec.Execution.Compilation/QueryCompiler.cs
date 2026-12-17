@@ -762,7 +762,7 @@ public static class QueryCompiler
         // Tables carry their full set: the grid pages in memory over the payload and the
         // connector's max_rows stays the hard guard — the 500 default is for charts' tops.
         return DiagramKindRegistry.TryResolve(card.Diagram.Kind, out var kindInfo) &&
-               kindInfo.DataFamily is DashSpec.Modeling.Parse.Diagram.DiagramKindRegistry.DiagramDataFamily.Table
+               kindInfo.DataFamily is DashSpec.Modeling.Parse.Diagram.DataFamilyIds.Table
             ? 0
             : 500;
     }

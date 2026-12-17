@@ -485,7 +485,7 @@ public static class SlotPlaneBuilder
     /// The card's diagram family — from the resolved kind (preset cards resolve their kind
     /// through the library, [ADR-0098] composer path; the same call TabLayoutCompactor makes).
     /// </summary>
-    static DiagramDataFamily ResolveDataFamily(CardDefinition card, SpecLibrary? library, DashboardDocument document) =>
+    static string ResolveDataFamily(CardDefinition card, SpecLibrary? library, DashboardDocument document) =>
         DiagramKindRegistry.Resolve(CardResolver.ResolveKind(card, library, document.DashboardFilters)).DataFamily;
 
     static HashSet<string> InteriorDeclaredTokens(LayoutBoardDefinition board, CardDefinition card)

@@ -53,7 +53,7 @@ public static class SpecResolveExporter
 
         IReadOnlyDictionary<string, string>? chartPresentation = null;
         IReadOnlyDictionary<string, string>? matrixPresentation = null;
-        if (kind.DataFamily is DiagramDataFamily.Chart)
+        if (kind.DataFamily is DataFamilyIds.Chart)
         {
             var presentation = ChartPresentation.FromProperties(
                 MergeChartPresentationProperties(card, library),
@@ -68,7 +68,7 @@ public static class SpecResolveExporter
                 ["stretch_direction"] = StretchDirectionWire(presentation.StretchDirection),
             };
         }
-        else if (kind.DataFamily is DiagramDataFamily.Matrix)
+        else if (kind.DataFamily is DataFamilyIds.Matrix)
         {
             var matrix = MatrixPresentation.FromCard(card, library);
             matrixPresentation = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)

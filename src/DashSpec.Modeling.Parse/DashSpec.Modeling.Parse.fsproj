@@ -77,6 +77,7 @@
     <Compile Include="Palette\PaletteColorResolver.fs" />
     <Compile Include="Document\UnitProjector.fs" />
     <Compile Include="Diagram\DiagramTypes.fs" />
+    <Compile Include="Diagram\DataFamilyRegistry.fs" />
     <Compile Include="Diagram\DiagramKindRegistry.fs" />
     <Compile Include="Syntax\GrammarGraphTypes.fs" />
     <Compile Include="Syntax\GrammarGraphContainerRules.fs" />

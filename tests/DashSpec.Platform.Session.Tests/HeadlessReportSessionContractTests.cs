@@ -70,7 +70,7 @@ public sealed class HeadlessReportSessionContractTests
                 card.Id,
                 card.Title,
                 card.Diagram.Kind,
-                DiagramDataFamily.Scalar,
+                DataFamilyIds.Scalar,
                 "test.plugin"));
 
         public Task<IReadOnlyDictionary<string, CardSlotRenderResult>> RenderInteriorSlotsAsync(

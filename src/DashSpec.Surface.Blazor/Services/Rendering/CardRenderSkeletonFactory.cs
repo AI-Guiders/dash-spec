@@ -28,13 +28,13 @@ public static class CardRenderSkeletonFactory
             BoundFilters: effective.BoundFilters,
             LocalFilters: effective.LocalFilters,
             Placement: effective.Placement?.Value,
-            ChartPresentation: kind.DataFamily is DiagramDataFamily.Chart
+            ChartPresentation: kind.DataFamily is DataFamilyIds.Chart
                 ? CompositionResolution.ResolveChartPresentation(effective, library)
                 : null,
-            MatrixPresentation: kind.DataFamily is DiagramDataFamily.Matrix
+            MatrixPresentation: kind.DataFamily is DataFamilyIds.Matrix
                 ? MatrixPresentation.FromCard(effective, library)
                 : null,
-            TablePresentation: kind.DataFamily is DiagramDataFamily.Table
+            TablePresentation: kind.DataFamily is DataFamilyIds.Table
                 ? CompositionResolution.ResolveTablePresentation(effective, library)
                 : null,
             ClickBehaviour: card.ClickBehaviour?.Value,
@@ -85,13 +85,13 @@ public static class CardRenderSkeletonFactory
             BoundFilters: effective.BoundFilters,
             LocalFilters: effective.LocalFilters,
             Placement: effective.Placement?.Value,
-            ChartPresentation: kind.DataFamily is DiagramDataFamily.Chart
+            ChartPresentation: kind.DataFamily is DataFamilyIds.Chart
                 ? CompositionResolution.ResolveChartPresentation(effective, library)
                 : null,
-            MatrixPresentation: kind.DataFamily is DiagramDataFamily.Matrix
+            MatrixPresentation: kind.DataFamily is DataFamilyIds.Matrix
                 ? MatrixPresentation.FromCard(effective, library)
                 : null,
-            TablePresentation: kind.DataFamily is DiagramDataFamily.Table
+            TablePresentation: kind.DataFamily is DataFamilyIds.Table
                 ? CompositionResolution.ResolveTablePresentation(effective, library)
                 : null,
             ClickBehaviour: card.ClickBehaviour?.Value,

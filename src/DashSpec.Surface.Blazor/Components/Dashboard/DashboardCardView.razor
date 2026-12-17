@@ -399,7 +399,7 @@
     private bool CanFullscreen =>
         !Card.IsVisibilityPlaceholder &&
         InteriorSlots.Count > 0 &&
-        Card.DataFamily is DiagramDataFamily.Chart or DiagramDataFamily.Matrix or DiagramDataFamily.Table or DiagramDataFamily.Gantt;
+        Card.DataFamily is DataFamilyIds.Chart or DataFamilyIds.Matrix or DataFamilyIds.Table or DataFamilyIds.Gantt;
 
     [Inject] private VizCardToolbarRegistry VizToolbars { get; set; } = default!;
 
@@ -512,7 +512,7 @@
         CardRenderResult Card,
         string? ActiveViewId,
         bool Loading,
-        DiagramDataFamily DataFamily,
+        string DataFamily,
         bool HasMatrix,
         string Title,
         string? FilterLinkCssClass,
@@ -597,7 +597,7 @@
         get
         {
             var parts = new List<string> { "card" };
-            if (Card.DataFamily is DiagramDataFamily.Scalar)
+            if (Card.DataFamily is DataFamilyIds.Scalar)
             {
                 parts.Add("card-kpi");
             }
@@ -628,7 +628,7 @@
 
     private bool HasInlineDrillTableSlot() =>
         Card.InteriorSlotRenders is { Count: > 1 } slots &&
-        slots.Values.Any(static slot => slot.DataFamily is DiagramDataFamily.Table);
+        slots.Values.Any(static slot => slot.DataFamily is DataFamilyIds.Table);
 
     private static readonly ShowSelectionEffect MatrixDefaultShowSelection =
         CardClickEffect.NewShowSelection(
@@ -756,10 +756,10 @@
         if (Card.InteriorSlotRenders is not null &&
             Card.InteriorSlotRenders.TryGetValue(DashSpec.Modeling.Core.WiringNodeIdModule.value(slot.Node.Id), out var slotRender))
         {
-            return slotRender.DataFamily is DiagramDataFamily.Matrix;
+            return slotRender.DataFamily is DataFamilyIds.Matrix;
         }
 
-        return Card.DataFamily is DiagramDataFamily.Matrix;
+        return Card.DataFamily is DataFamilyIds.Matrix;
     }
 
     private string InteriorSlotCssClass(DashSpec.Modeling.Parse.Layout.Slot slot)

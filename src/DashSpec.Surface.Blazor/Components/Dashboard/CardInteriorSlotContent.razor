@@ -125,7 +125,7 @@ else if (Owner is not null)
     private bool HasSlotPayload => SlotPayload is not null;
 
     private bool IsMatrixOrPrimarySlot =>
-        SlotPayload is { DataFamily: DiagramDataFamily.Matrix } ||
+        SlotPayload is { DataFamily: DataFamilyIds.Matrix } ||
         (!HasSlotPayload && Owner?.Card.Matrix is not null);
 
     /// <summary>This slot shows a loaded cell-drill table (ADR-0107) — it gets the ✕.
@@ -133,7 +133,7 @@ else if (Owner is not null)
     /// non-drill tables keep their hint/no chrome.</summary>
     private bool DrillLoaded =>
         Owner is not null
-        && SlotPayload is { DataFamily: DiagramDataFamily.Table, Table: not null }
+        && SlotPayload is { DataFamily: DataFamilyIds.Table, Table: not null }
         && Owner.CellDrillActive
         && Owner.Card.InteriorSlotRenders is { Count: > 1 };
 

@@ -9,14 +9,14 @@ namespace DashSpec.Composition.Plugins;
 /// </summary>
 public sealed class VizPluginRegistry
 {
-    private static readonly IReadOnlyDictionary<DiagramDataFamily, string> BuiltInDefaults =
-        new Dictionary<DiagramDataFamily, string>
+    private static readonly IReadOnlyDictionary<string, string> BuiltInDefaults =
+        new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
         {
-            [DiagramDataFamily.Chart] = VizPluginIds.ChartJs,
-            [DiagramDataFamily.Table] = VizPluginIds.TableHtml,
-            [DiagramDataFamily.Scalar] = VizPluginIds.ScalarHtml,
-            [DiagramDataFamily.Matrix] = VizPluginIds.MatrixCanvas,
-            [DiagramDataFamily.Gantt] = VizPluginIds.GanttHtml,
+            [DataFamilyIds.Chart] = VizPluginIds.ChartJs,
+            [DataFamilyIds.Table] = VizPluginIds.TableHtml,
+            [DataFamilyIds.Scalar] = VizPluginIds.ScalarHtml,
+            [DataFamilyIds.Matrix] = VizPluginIds.MatrixCanvas,
+            [DataFamilyIds.Gantt] = VizPluginIds.GanttHtml,
         };
 
     private readonly IReadOnlyDictionary<string, IVizPlugin> _byId;
@@ -52,17 +52,14 @@ public sealed class VizPluginRegistry
             }
         }
 
-        var fallback = BuiltInDefaults.TryGetValue(
-            Enum.TryParse<DiagramDataFamily>(family, ignoreCase: true, out var parsed)
-                ? parsed
-                : DiagramDataFamily.Chart, out var fb) ? fb : "?";
+        var fallback = BuiltInDefaults.TryGetValue(family, out var fb) ? fb : "?";
         SilentFallback?.Invoke(
             $"DS0582 bundle.renderer_missing: the '{stack}' stack routes {(kindId is null ? family : $"kind '{kindId}'")} " +
             $"to '{missing}', but it is not an active plugin — rendering falls back to '{fallback}'. " +
             $"Add '{missing}' to the runtime bundle.");
     }
 
-    public string Resolve(DiagramDataFamily family, string? kindId)
+    public string Resolve(string family, string? kindId)
     {
         var stackName = _settings.HostStack?.Trim();
         var stack = _stacks.FirstOrDefault(s =>

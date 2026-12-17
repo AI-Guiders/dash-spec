@@ -19,4 +19,4 @@ global using DataSourceKind = DashSpec.Modeling.Parse.DataSource.DataSourceKind;
 global using DataSourceSqlCarrier = DashSpec.Modeling.Parse.DataSource.DataSourceSqlCarrier;
 global using CardDefinition = DashSpec.Modeling.Parse.Card.CardDefinition;
 global using DashboardDocument = DashSpec.Modeling.Parse.Document.DashboardDocument;
-global using DiagramDataFamily = DashSpec.Modeling.Parse.Diagram.DiagramKindRegistry.DiagramDataFamily;
+global using DataFamilyIds = DashSpec.Modeling.Parse.Diagram.DataFamilyIds;
