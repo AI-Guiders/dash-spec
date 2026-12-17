@@ -1,12 +1,13 @@
 ---
 type: ADR
 schema_version: 2
-title: "Renderer owns its families; the stack names the owner; SelfMade stack is removed, Chart.js becomes its own guest plugin"
+title: "Renderer owns its families; the stack names the owner; SelfMade stack and Chart.js are removed"
 description: >-
   Какие семейства рисует рендерер, объявляет сам рендерер (`IVizPlugin.Families`). Стек называет
   рендерер-хозяина и перечисляет только делегирования гостям. Закрытые таблицы
-  `VizPluginRegistry.BuiltInDefaults` и `FamilyPlugins` обоих стеков уходят. Стек SelfMade и
-  рендереры только для него удаляются; Chart.js выносится в отдельный плагин-гость; единственный стек — Radzen.
+  `VizPluginRegistry.BuiltInDefaults` и `FamilyPlugins` обоих стеков уходят. Стек SelfMade, Chart.js
+  и рендереры только для них удаляются; вид без рендерера снимается ошибкой разбора; свойство
+  `render` на диаграмме, которое ничего не выбирает, запрещается.
 status: proposed
 language: ru-RU
 tags: [dashspec, adr, presentation, plugins, rendering]
@@ -24,20 +25,27 @@ boundaries:
     `DataFamily => "chart"`, а фактически рисует `chart`, `table`, `gantt` и `scalar`; запасной
     рендерер `matrix` в таблице один, хотя рендереров этого семейства четыре. Новое семейство
     (`form` плагина `Input`) не может добавить себя ни в таблицу реестра, ни в стеки, не правя их
-    код. Стек SelfMade в проде не используется; он тянет за собой 13 файлов стилей (275 КБ),
-    рендереры `TableHtml`, `ScalarHtml`, `GanttHtml`, `GanttTimeline`, `CssGrid`, которых не
-    использует ни Radzen, ни ECharts, и вторую копию списков маршрутизации. Библиотека Chart.js
-    лежит внутри проекта стека (`plugins/stack/DashSpec.Stack.SelfMade/wwwroot/lib/chartjs`), хотя
-    принадлежит рендереру `ChartJs`, а сам рендерер лежит в `DashSpec.Plugin.Viz.Builtins` рядом с
-    кодом, который делят Radzen и ECharts.
+    код. Рабочие отчёты задают хост `render = radzen` и использует
+    виды `table`, `bar`, `number`, `heatmap`, `donut`, `line`, `gantt` (через `gantt_timeline`).
+    Стек SelfMade и рендерер Chart.js в рабочих отчётах не нужны: они тянут 13 файлов стилей (275 КБ),
+    библиотеку Chart.js и рендереры `ChartJs`, `TableHtml`, `ScalarHtml`, `GanttHtml`,
+    `GanttTimeline`, `CssGrid`, которых не использует ни Radzen, ни ECharts. Свойство `render` на
+    диаграмме (`render = "chartjs"`: в рабочих отчётах и 17 файлов в `samples`) разбирается и сохраняется в
+    `ResolvedCardView.RenderPluginId`, но `CardRenderService` выбирает рендерер сам по виду и
+    его не читает; читает только страница `/spec`. Свойство ничего не выбирает и противоречит
+    DASHSPEC-ADR-0112 («автор рендерер не выбирает»). Виды `boxplot`, `box`, `treemap`, `gauge`,
+    `windrose`, `wind_rose`, `sparkline` Radzen не рисует (в `RadzenCardViz` нет ветки, они
+    попадают в `default` и рисуются линией); в рабочих отчётах они не встречаются.
   when: >-
-    Применяется при выборе рендерера карточки (`VizPluginRegistry.Resolve`) и при объявлении
-    рендерера или стека. Не меняет выбор стека: стек по-прежнему задаёт хост (`render =` в модуле
-    host), автор отчёта рендерер не выбирает (DASHSPEC-ADR-0112).
+    Применяется при выборе рендерера карточки (`VizPluginRegistry.Resolve`), при объявлении
+    рендерера или стека и при регистрации вида диаграммы. Не меняет выбор стека: стек по-прежнему
+    задаёт хост (`render =` в модуле host).
   where:
     include:
       - src/DashSpec.Abstractions/Viz/**
       - src/DashSpec.Composition/Plugins/VizPluginRegistry.cs
+      - src/DashSpec.Composition/Plugins/Builtins/DiagramBuiltinPlugin.cs
+      - src/DashSpec.Execution.Core/Parsing/SpecLibraryLoader.cs
       - plugins/stack/**
       - plugins/viz/**
       - src/DashSpec.Host/Configuration/**
@@ -60,24 +68,27 @@ decision:
     4. Рендерер, названный стеком, но отсутствующий в сборке, — ошибка при старте со списком
     плагинов сборки. Запасного рендерера и предупреждения `DS0582` нет.
     5. `BuiltInDefaults` и `FamilyPlugins` стеков в виде полных таблиц удаляются.
-    6. Стек SelfMade удаляется: проект `DashSpec.Stack.SelfMade` и его стили. Рендереры, нужные
-    только ему (`TableHtml`, `ScalarHtml`, `GanttHtml`, `GanttTimeline`, `CssGrid`), удаляются с
-    ним. Рендерер `ChartJs` выносится в отдельный плагин `DashSpec.Plugin.Viz.ChartJs` рядом с
-    `Viz.ECharts` и `Viz.Radzen`: в него переезжают `ChartJsCardViz`, `ChartCanvas`, `charts.js`,
-    библиотека Chart.js с плагином boxplot (из проекта стека) и стили `.chart-wrap*` (из стилей
-    стека). Стек Radzen делегирует ему виды, для которых у Radzen нет ветки (`boxplot`, `box`,
-    `treemap`, `gauge`), через `KindPlugins`, так же как `heatmap` делегирован ECharts. В Builtins
-    остаётся то, что делят Radzen и ECharts (`MatrixCanvas`, `HeatmapView`, панель подписей
-    матрицы, `CardVizHost`). Стек по умолчанию — `radzen`; значение `selfmade` в грамматике
-    `render =` удаляется.
+    6. Стек SelfMade удаляется вместе со стилями. Chart.js удаляется целиком: рендерер `ChartJs`,
+    `ChartCanvas`, `charts.js`, библиотека и плагин boxplot, стили `.chart-wrap*`. Удаляются и
+    рендереры, нужные только им (`TableHtml`, `ScalarHtml`, `GanttHtml`, `GanttTimeline`,
+    `CssGrid`). В `DashSpec.Plugin.Viz.Builtins` остаётся то, что делят Radzen и ECharts
+    (`MatrixCanvas`, `HeatmapView`, панель подписей матрицы, `CardVizHost`). Стек по умолчанию —
+    `radzen`; значение `selfmade` в грамматике `render =` модуля host удаляется.
+    7. Вид диаграммы регистрируется только если у него есть рендерер: ветка в `RadzenCardViz` или
+    делегирование стека гостю. `boxplot`, `box`, `treemap`, `gauge`, `windrose`, `wind_rose`,
+    `sparkline` снимаются с регистрации; отчёт с таким видом получает ошибку разбора «вид не
+    поддержан активным рендерером» со списком поддержанных, а не линию.
+    8. Свойство `render` на диаграмме и в пресете диаграммы — ошибка разбора с текстом «рендерер
+    выбирает стек хоста (`render =` в модуле host), не диаграмма». `ResolvedCardView.RenderPluginId`
+    и вывод `render=` на странице `/spec` удаляются; страница показывает рендерер, выбранный
+    реестром. Из рабочих отчётов и 17 файлов `samples` строки `render = "chartjs"` убираются.
   trade_off: >-
-    Удаление SelfMade необратимо для тех, кто его использует. Рендерер Radzen рисует вид только,
-    если для него есть ветка в `RadzenCardViz`; для `boxplot`, `treemap`, `gauge`, `windrose`
-    ветки нет, они попадают в `default` и рисуются как линия. Первые три отдаются гостю `ChartJs`.
-    `windrose` (и `wind_rose`) не рисует ни Radzen, ни Chart.js: ветки нет в `charts.js`, то есть
-    сегодня он рисуется неверно в любом стеке. Он либо получает ветку, либо снимается с поддержки
-    с ошибкой разбора; решение принимается по каталогу отчётов, а не по этому ADR. Хост без
-    `render =` переходит со SelfMade на Radzen: смена поведения по умолчанию.
+    Удаление SelfMade и Chart.js необратимо для тех, кто их использует; рабочие отчёты их не
+    используют (проверено по каталогу используемых отчётов). Ошибка разбора для `render` на диаграмме ломает
+    отчёты с этой строкой, пока она не убрана: это рабочие отчёты и семнадцать демо; их правка
+    входит в ту же работу. Виды, снятые с регистрации, в рабочих отчётах не встречаются; отчёты вне этого
+    каталога, использующие их, получат ошибку разбора, а не неверную картинку. Хост без `render =`
+    переходит со SelfMade на Radzen: смена поведения по умолчанию.
 
 alternatives:
   - id: derive-owner-from-single-family
@@ -98,19 +109,19 @@ alternatives:
   - id: keep-selfmade
     option: Оставить SelfMade как второй стек.
     why: >-
-      Не используется в проде; удваивает поверхность (стили, маршрутизация, тесты) и держит
+      Не используется в рабочих отчётах; удваивает поверхность (стили, маршрутизация, тесты) и держит
       закрытые таблицы, ради которых этот ADR.
-  - id: chartjs-stays-in-builtins
-    option: Оставить рендерер Chart.js в `DashSpec.Plugin.Viz.Builtins`, перенеся туда только библиотеку.
+  - id: chartjs-as-guest-plugin
+    option: Вынести Chart.js в плагин `DashSpec.Plugin.Viz.ChartJs` и делегировать ему `boxplot`, `treemap`, `gauge`.
     why: >-
-      Builtins держит код, общий для Radzen и ECharts; Chart.js нужен одному гостю и тянет внешнюю
-      библиотеку. Гость с внешней зависимостью — отдельный плагин, как ECharts.
-  - id: delete-chartjs
-    option: Удалить Chart.js вместе со SelfMade.
+      Эти виды в рабочих отчётах не используются; плагин поддерживал бы код ради отчётов, которых нет.
+      Если такие виды понадобятся, их рендерер пишется для Radzen или ECharts, а не возвращается
+      вторая библиотека графиков.
+  - id: keep-render-on-diagram
+    option: Оставить `render` на диаграмме и начать его читать при выборе рендерера.
     why: >-
-      Chart.js рисует `boxplot`, `treemap`, `gauge`, которых у Radzen нет; удаление превратило бы
-      их в молчаливо неверные линии. Как гость по `KindPlugins` он ничего не стоит: механизм тот
-      же, что у `heatmap` → ECharts.
+      Возвращает авторскому тексту выбор рендерера, который DASHSPEC-ADR-0112 отдал хосту; один
+      отчёт отрисуется по-разному в зависимости от стека, который автор не видит.
 
 invariants:
   - id: renderers.owner-declares-families
@@ -136,15 +147,18 @@ invariants:
     enforcement: test
   - id: renderers.every-kind-has-a-renderer
     rule: >-
-      Для каждого вида диаграммы, зарегистрированного ядром, есть рендерер: ветка в `RadzenCardViz`
-      или делегирование стека гостю. Вид без рендерера снят с поддержки ошибкой разбора; он не
-      рисуется как другой вид молча.
+      Каждый зарегистрированный вид диаграммы имеет рендерер: ветку в `RadzenCardViz` или
+      делегирование стека гостю. Вид без рендерера не регистрируется и даёт ошибку разбора; он не
+      рисуется как другой вид.
     enforcement: test
-  - id: renderers.no-selfmade
+  - id: renderers.no-render-on-diagram
+    rule: >-
+      `render` в диаграмме и в пресете диаграммы — ошибка разбора; `RenderPluginId` не существует.
+    enforcement: test
+  - id: renderers.no-selfmade-no-chartjs
     rule: >-
       В решении нет проекта `DashSpec.Stack.SelfMade`, ссылок на него, значения `selfmade` в
-      грамматике `render =` и рендереров, нужных только ему. Chart.js (библиотека, рендерер, стили)
-      лежит в `DashSpec.Plugin.Viz.ChartJs`, а не в стеке и не в Builtins.
+      грамматике `render =`, рендерера Chart.js, библиотеки Chart.js и рендереров, нужных только им.
     enforcement: test
 
 supersedes: []
@@ -171,6 +185,12 @@ code_correspondence:
         member: IVizPlugin
       role: subject
       invariants: [renderers.owner-declares-families]
+    - anchor:
+        family: code
+        file: src/DashSpec.Execution.Core/Parsing/SpecLibraryLoader.cs
+        member: SpecLibraryLoader
+      role: subject
+      invariants: [renderers.no-render-on-diagram]
 ---
 
 ## Схема
@@ -179,7 +199,7 @@ code_correspondence:
 рендерер ── объявляет ──► Families        (radzen: chart table gantt scalar)
                                           (input-form: form)
 стек ───── называет ────► Renderer        (radzen)
-                          KindPlugins     (heatmap → echarts; boxplot treemap gauge → chartjs)
+                          KindPlugins     (heatmap → echarts)
                           FamilyPlugins   (matrix  → matrix-canvas)
 
 Resolve(family, kind)
@@ -188,9 +208,12 @@ Resolve(family, kind)
    3. хозяин объявил family        ──► хозяин
    4. ровно один плагин объявил    ──► он            (form)
    5. иначе                        ──► ошибка со списком; при старте, не при отрисовке
+
+вид диаграммы ──► зарегистрирован только если для него есть рендерер (ветка Radzen или гость)
+render на диаграмме ──► ошибка разбора (выбор рендерера принадлежит хосту)
 ```
 
 Порядок работ: тесты порядка выбора (включая `form` и двусмысленность) → `Families` у рендереров и
-`Renderer` у стека → удаление таблиц → выделение плагина `Viz.ChartJs` (рендерер, библиотека, стили)
-и делегирование `boxplot`, `box`, `treemap`, `gauge` → проверка видов, нужных отчётам (`windrose`) →
-удаление SelfMade вместе с его рендерерами и стилями.
+`Renderer` у стека → удаление таблиц → ошибка разбора для `render` на диаграмме и правка рабочих отчётов
+и `samples` → снятие видов без рендерера → удаление SelfMade и Chart.js вместе с рендерерами и
+стилями.
