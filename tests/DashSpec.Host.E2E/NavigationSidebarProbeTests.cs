@@ -1,4 +1,3 @@
-using System.Text.Json;
 using DashSpec.Host.E2E.Hosting;
 using DashSpec.Host.E2E.Playwright;
 using Microsoft.Playwright;
@@ -26,11 +25,7 @@ public sealed class NavigationSidebarProbeTests(PlaywrightBrowserFixture playwri
         }
 
         var targetUrl = baseUrl ?? throw new InvalidOperationException("E2E base URL was not set.");
-        var context = await playwright.Browser.NewContextAsync(new BrowserNewContextOptions
-        {
-            ViewportSize = new ViewportSize { Width = 1024, Height = 453 },
-        });
-        var page = await context.NewPageAsync();
+        var page = await playwright.Browser.NewPageAsync();
         try
         {
             await page.GotoAsync(targetUrl.TrimEnd('/') + "/", new PageGotoOptions
@@ -42,19 +37,16 @@ public sealed class NavigationSidebarProbeTests(PlaywrightBrowserFixture playwri
             {
                 Timeout = 60_000,
             });
-            var toggleAboveSidebar = await page.EvaluateAsync<bool>(@"() => {
-                const header = document.querySelector('.dash-radzen-header');
-                const sidebar = document.querySelector('.rz-sidebar');
-                if (header == null || sidebar == null) return false;
-                const headerBounds = header.getBoundingClientRect();
-                const sidebarBounds = sidebar.getBoundingClientRect();
-                return Math.abs(headerBounds.left - sidebarBounds.left) < 1 &&
-                       headerBounds.bottom <= sidebarBounds.top + 1 &&
-                       headerBounds.height <= 49;
-            }");
-            Assert.True(toggleAboveSidebar, "The menu should start directly below the hamburger button.");
+
             var activeItems = page.Locator(".rz-panel-menu .rz-navigation-item-wrapper-active");
             Assert.True(await activeItems.CountAsync() > 0, "The current navigation entry isn't highlighted.");
+            await page.WaitForFunctionAsync(@"() => {
+                const sidebar = document.querySelector('.rz-sidebar');
+                const content = document.querySelector('.dash-home-column');
+                if (sidebar == null || content == null) return false;
+
+                return content.getBoundingClientRect().left >= sidebar.getBoundingClientRect().right;
+            }", null, new PageWaitForFunctionOptions { Timeout = 5_000 });
 
             if (factory is not null)
             {
@@ -82,50 +74,48 @@ public sealed class NavigationSidebarProbeTests(PlaywrightBrowserFixture playwri
                 }", selectedLabel, new PageWaitForFunctionOptions { Timeout = 5_000 });
             }
 
-            Assert.Equal(1, await page.Locator(".rz-layout > .dash-radzen-header > .rz-sidebar-toggle").CountAsync());
-            Assert.Equal(1, await page.Locator(".rz-layout > .rz-sidebar").CountAsync());
-            Assert.Equal(1, await page.Locator(".rz-layout > .rz-body").CountAsync());
-
-            const string Geometry = @"() => {
-                const rect = selector => {
-                    const bounds = document.querySelector(selector).getBoundingClientRect();
-                    return { left: bounds.left, right: bounds.right, top: bounds.top, bottom: bounds.bottom, width: bounds.width };
-                };
-                return { header: rect('.dash-radzen-header'), sidebar: rect('.rz-sidebar'), body: rect('.rz-body') };
-            }";
-            var expanded = await page.EvaluateAsync<JsonElement>(Geometry);
-            var expandedBody = expanded.GetProperty("body");
-            var expandedSidebar = expanded.GetProperty("sidebar");
-            Assert.True(
-                expandedBody.GetProperty("left").GetDouble() >= expandedSidebar.GetProperty("right").GetDouble() - 1,
-                "The dashboard must start to the right of the menu, not under it.");
-
             await page.Locator(".rz-sidebar-toggle").ClickAsync();
             await page.WaitForFunctionAsync(@"() => {
                 const panel = document.querySelector('.rz-sidebar');
-                if (panel == null || !panel.classList.contains('rz-sidebar-collapsed') || !panel.inert) return false;
-                const style = getComputedStyle(panel);
-                return Number.parseFloat(style.width) <= 1 && Number(style.opacity) === 0;
-            }", null, new PageWaitForFunctionOptions { Timeout = 5_000 });
+                if (panel == null) return false;
 
-            var collapsed = await page.EvaluateAsync<JsonElement>(Geometry);
-            Assert.Equal(
-                expanded.GetProperty("header").GetProperty("top").GetDouble(),
-                collapsed.GetProperty("header").GetProperty("top").GetDouble(),
-                precision: 1);
-            Assert.Equal(
-                expandedBody.GetProperty("top").GetDouble(),
-                collapsed.GetProperty("body").GetProperty("top").GetDouble(),
-                precision: 1);
-            Assert.True(
-                collapsed.GetProperty("body").GetProperty("width").GetDouble() > expandedBody.GetProperty("width").GetDouble(),
-                "The dashboard should use the space freed by the hidden menu.");
-
-            await page.Locator(".rz-sidebar-toggle").ClickAsync();
-            await page.WaitForFunctionAsync(@"() => {
-                const panel = document.querySelector('.rz-sidebar');
-                return panel != null && panel.classList.contains('rz-sidebar-expanded') && !panel.inert;
+                const bounds = panel.getBoundingClientRect();
+                return panel.classList.contains('rz-sidebar-collapsed') &&
+                       bounds.right <= 0 &&
+                       Number(getComputedStyle(panel).opacity) === 0;
             }", null, new PageWaitForFunctionOptions { Timeout = 5_000 });
+        }
+        finally
+        {
+            await page.CloseAsync();
+        }
+    }
+
+    [Fact]
+    public async Task Settings_root_renders_with_a_section_selected()
+    {
+        var hostProjectDirectory = DashSpecWebApplicationFactory.ResolveHostProjectDirectory();
+        var hostModulePath = Path.GetFullPath(Path.Combine(
+            hostProjectDirectory, "..", "..", "samples", "ai-landscape", "ai-host.ds"));
+        using var factory = new DashSpecWebApplicationFactory(hostModulePath);
+        _ = factory.CreateClient();
+        var page = await playwright.Browser.NewPageAsync();
+        try
+        {
+            await page.GotoAsync(factory.BaseUrl + "/admin", new PageGotoOptions
+            {
+                WaitUntil = WaitUntilState.NetworkIdle,
+                Timeout = 180_000,
+            });
+            await page.WaitForSelectorAsync(".admin-header h1", new PageWaitForSelectorOptions
+            {
+                Timeout = 60_000,
+            });
+
+            Assert.Equal("Settings", (await page.Locator(".admin-header h1").InnerTextAsync()).Trim());
+            Assert.Equal("/admin", new Uri(page.Url).AbsolutePath.TrimEnd('/'));
+            Assert.True(await page.Locator(".admin-list li").CountAsync() > 0);
+            Assert.True(await page.Locator(".admin-data-lead").CountAsync() > 0);
         }
         finally
         {

@@ -2,52 +2,11 @@
    the parts are linked directly via @Assets[...] in RadzenStackHead so each part
    gets its own content-hash fingerprint. */
 
-.dash-home-flow-sidebar {
+.dash-home-flow-sidebar,
+.dash-home-flow-radzen {
   display: flex;
   align-items: flex-start;
   gap: 0.75rem;
-}
-
-.dash-home-flow-radzen {
-  width: 100%;
-  min-width: 0;
-}
-
-/* RadzenLayout is a full-window shell (100vh, own scroll). Here it is a nested block:
-   it takes the height of its content so the page keeps a single scrollbar, and the
-   collapsing sidebar only frees the column on the left. */
-.dash-home-flow-radzen .rz-layout {
-  height: auto;
-  min-height: 0;
-  overflow: visible;
-  background: transparent;
-}
-
-.dash-home-flow-radzen .rz-layout > .rz-body {
-  overflow: visible;
-  margin: 0;
-  padding: 0;
-  background: transparent;
-  transform: none;
-}
-
-.dash-home-flow-radzen .dash-radzen-header {
-  height: 3rem;
-  min-height: 3rem;
-  max-height: 3rem;
-  padding: 0;
-  border: 0;
-  background: transparent;
-  box-shadow: none;
-}
-
-.dash-home-flow-radzen .dash-radzen-sidebar-toggle {
-  width: 3rem;
-  height: 3rem;
-  margin: 0;
-  padding: 0;
-  border: 0;
-  background: transparent;
 }
 
 /* [ADR-0112 §5] Radzen chrome: the nav hugs the left edge and the board takes the

@@ -11,26 +11,25 @@
 @* ADR-0073 / ADR-0112 navigation surface: the active render stack provides its
    SidebarComponent implementing StackSidebarContext. *@
 
-@if (StackControls.UsesSidebarNavigation)
-{
-    @if (StackControls.SidebarLayoutComponent is { } layoutComponent)
-    {
-        <div class="dash-home-flow-radzen">
-            <DynamicComponent Type="layoutComponent" Parameters="LayoutParameters" />
-        </div>
-    }
-    else
-    {
-        <div class="dash-home-flow-sidebar">
-            <DynamicComponent Type="StackControls.SidebarComponent" Parameters="SidebarParameters" />
-            @ChildContent
-        </div>
-    }
-}
-else
-{
-    @ChildContent
-}
+<DynamicComponent Type="StackControls.SidebarComponent"
+                  Parameters="@(new Dictionary<string, object?>
+                  {
+                      ["Context"] = new StackSidebarContext
+                      {
+                          Entries = Entries,
+                          Groups = Groups,
+                          ActiveEntryId = ActiveEntryId,
+                          Busy = Busy,
+                          SidebarLabel = SidebarText,
+                          Tabs = Tabs,
+                          ResolveTabLabel = ResolveTabLabel,
+                          ActiveTabId = ActiveTabId,
+                          SectionsMode = SectionsMode,
+                          CollapseDuplicateSection = CollapseDuplicateSection,
+                          OnSelectEntry = OnSelectEntry,
+                          OnSelectTab = OnSelectTab,
+                      },
+                  })" />
 
 @code {
     [Parameter] public IReadOnlyList<CatalogEntryDefinition> Entries { get; set; } = [];
@@ -46,8 +45,6 @@ else
     [Parameter] public string? SectionsLabel { get; set; }
 
     [Parameter] public string? SidebarLabel { get; set; }
-
-    [Parameter] public RenderFragment? ChildContent { get; set; }
 
     /// <summary>UI copy SSOT (ADR-0077): labels come from the localizer, parameters override.</summary>
     private string SidebarText => SidebarLabel ?? Loc.T("Navigation");
@@ -65,31 +62,4 @@ else
     [Parameter] public ViewerMenuSectionsMode SectionsMode { get; set; } = ViewerMenuSectionsMode.All;
 
     [Parameter] public bool CollapseDuplicateSection { get; set; }
-
-    private StackSidebarContext SidebarContext => new()
-    {
-        Entries = Entries,
-        Groups = Groups,
-        ActiveEntryId = ActiveEntryId,
-        Busy = Busy,
-        SidebarLabel = SidebarText,
-        Tabs = Tabs,
-        ResolveTabLabel = ResolveTabLabel,
-        ActiveTabId = ActiveTabId,
-        SectionsMode = SectionsMode,
-        CollapseDuplicateSection = CollapseDuplicateSection,
-        OnSelectEntry = OnSelectEntry,
-        OnSelectTab = OnSelectTab,
-    };
-
-    private IDictionary<string, object> SidebarParameters => new Dictionary<string, object>
-    {
-        ["Context"] = SidebarContext,
-    };
-
-    private IDictionary<string, object> LayoutParameters => new Dictionary<string, object>
-    {
-        ["Context"] = SidebarContext,
-        ["ChildContent"] = ChildContent!,
-    };
 }

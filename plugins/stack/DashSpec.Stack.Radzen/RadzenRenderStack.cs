@@ -12,9 +12,7 @@ public sealed class RadzenStackControlsSpecification : IRenderStackControlsSpeci
 
     public Type ButtonComponent => typeof(RadzenCardButton);
 
-    public Type SidebarComponent => typeof(RadzenSidebarMenu);
-
-    public Type? SidebarLayoutComponent => typeof(RadzenDashboardLayout);
+    public Type SidebarComponent => typeof(RadzenSidebar);
 
     public Type TabBarComponent => typeof(RadzenTabBar);
 

@@ -7,25 +7,50 @@
 @using global::Radzen
 @using global::Radzen.Blazor
 
-@* The dashboard layout owns the sidebar and header; this component supplies its menu. *@
-<RadzenPanelMenu>
-    @foreach (var group in Context.Groups)
-    {
-        <RadzenPanelMenuItem Text="@DisplayResolution.ResolveCatalogGroupTitle(group)" Expanded="true">
-            @foreach (var entry in EntriesOf(group))
+@* ADR-0073 / ADR-0112: Radzen stack's left navigation sidebar using native
+   Radzen.Blazor.RadzenSidebar, RadzenSidebarToggle, and RadzenPanelMenu. *@
+
+@* RadzenSidebar is fixed-positioned, so reserve its width in the dashboard row while expanded. *@
+<RadzenStack Orientation="Orientation.Vertical"
+             Gap="0"
+             Style="@(_expanded ? "width:var(--rz-sidebar-width, 250px);flex:0 0 var(--rz-sidebar-width, 250px)" : null)">
+    @* The fixed Radzen panel overlaps this row unless the toggle stays above it. *@
+    <RadzenStack Orientation="Orientation.Horizontal" AlignItems="AlignItems.Center" Gap="0"
+                 Style="position:relative;z-index:2;">
+        <RadzenSidebarToggle Click="@ToggleExpanded" aria-label="@Context.SidebarLabel" />
+        @if (_expanded)
+        {
+            <RadzenLabel Text="@Context.SidebarLabel" />
+        }
+    </RadzenStack>
+    <Radzen.Blazor.RadzenSidebar Expanded="@_expanded"
+                                         ExpandedChanged="@((bool v) => _expanded = v)"
+                                         Responsive="false"
+                                         aria-label="@Context.SidebarLabel">
+        <RadzenPanelMenu>
+            @foreach (var group in Context.Groups)
+            {
+                <RadzenPanelMenuItem Text="@DisplayResolution.ResolveCatalogGroupTitle(group)" Expanded="true">
+                    @foreach (var entry in EntriesOf(group))
+                    {
+                        @EntryNode(entry)
+                    }
+                </RadzenPanelMenuItem>
+            }
+            @foreach (var entry in Context.Entries.Where(entry => string.IsNullOrWhiteSpace(entry.GroupId?.Value)))
             {
                 @EntryNode(entry)
             }
-        </RadzenPanelMenuItem>
-    }
-    @foreach (var entry in Context.Entries.Where(entry => string.IsNullOrWhiteSpace(entry.GroupId?.Value)))
-    {
-        @EntryNode(entry)
-    }
-</RadzenPanelMenu>
+        </RadzenPanelMenu>
+    </Radzen.Blazor.RadzenSidebar>
+</RadzenStack>
 
 @code {
     [Parameter, EditorRequired] public StackSidebarContext Context { get; set; } = default!;
+
+    private bool _expanded = true;
+
+    private void ToggleExpanded() => _expanded = !_expanded;
 
     // Click handlers update the page; don't let Radzen replace its selected ids from the URL.
     private void IgnoreSelectedChanged(bool _) { }
