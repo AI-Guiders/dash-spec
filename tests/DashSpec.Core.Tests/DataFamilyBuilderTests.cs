@@ -138,4 +138,53 @@ public sealed class DataFamilyBuilderTests
         Assert.Same(payload, result.PayloadOf(TableFamily.Key));
         Assert.Null(result.PayloadOf(ScalarFamily.Key));
     }
+
+    private static CardDefinition BarCard() =>
+        CardTestData.Create(
+            "bar",
+            "Bar",
+            new DiagramDefinition("bar", new Dictionary<string, string> { ["x"] = "k", ["y"] = "v" }, null),
+            DashSpec.Execution.Parsing.DataSourceDefinitionFactory.Create(DataSourceKind.View, "dbo.t"),
+            [],
+            []);
+
+    private static TypedRowBatch KeyedRows(params (string Key, decimal Value)[] items) =>
+        TypedRowBatch.Create(
+            new RowTypeSchema("r", [new RowFieldSchema("k", DashPrimitiveKind.String), new RowFieldSchema("v", DashPrimitiveKind.Decimal)]),
+            [.. items.Select(i => new[] { DashValue.FromString(i.Key), DashValue.FromDecimal(i.Value) })]);
+
+    [Fact]
+    public async Task Chart_is_declared_through_the_registry_and_carries_chart_and_presentation()
+    {
+        Assert.True(DataFamilyBuilders.TryGet(DataFamilyIds.Chart, out var builder));
+
+        var payload = Assert.IsType<ChartCardPayload>(
+            await builder.BuildAsync(Context(BarCard(), KeyedRows(("a", 1m), ("b", 2m)))));
+
+        Assert.Equal(2, payload.Chart.Labels.Count);
+        Assert.Null(payload.Detail);
+        Assert.NotNull(payload.Presentation);
+    }
+
+    [Fact]
+    public void Chart_payload_shows_the_detail_chart_in_the_detail_view_only()
+    {
+        var board = new ChartPayload(["a"], []);
+        var full = new ChartPayload(["a", "b"], []);
+        var payload = new ChartCardPayload(board, full, ChartPresentation.FromProperties(new Dictionary<string, string>()));
+
+        Assert.Same(board, payload.ForView(detailView: false).Chart);
+        Assert.Same(full, payload.ForView(detailView: true).Chart);
+        Assert.Same(board, (payload with { Detail = null }).ForView(detailView: true).Chart);
+    }
+
+    [Fact]
+    public void Chart_payload_reads_back_through_its_key_and_not_through_tables()
+    {
+        var payload = new ChartCardPayload(new ChartPayload([], []), null, ChartPresentation.FromProperties(new Dictionary<string, string>()));
+        var result = new CardRenderResult("c", "C", "bar", DataFamilyIds.Chart, "plugin", Payload: payload);
+
+        Assert.Same(payload, result.PayloadOf(ChartFamily.Key));
+        Assert.Null(result.PayloadOf(TableFamily.Key));
+    }
 }

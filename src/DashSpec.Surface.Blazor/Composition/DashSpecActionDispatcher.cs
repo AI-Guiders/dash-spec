@@ -147,7 +147,7 @@ public sealed class DashSpecActionDispatcher
                 new DashSpecTableData(columns, rows));
         }
 
-        if (card.Chart is { Labels.Count: > 0 } chart)
+        if (card.PayloadOf(ChartFamily.Key)?.Chart is { Labels.Count: > 0 } chart)
         {
             var columns = new List<string> { "category" };
             columns.AddRange(chart.Series.Select(series => series.Name));

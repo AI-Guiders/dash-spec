@@ -236,7 +236,7 @@ else
         "heatmap" => Context.EffectiveCard.Matrix is null,
         "table" or "browse" => Context.EffectiveCard.PayloadOf(TableFamily.Key)?.Table is null || Table.Rows.Count == 0,
         "gantt" or "gantt_timeline" => Context.EffectiveCard.Gantt is null || Gantt.Rows.Count == 0,
-        _ => Context.EffectiveCard.Chart is null || IsEmpty(Context.EffectiveCard.Chart),
+        _ => Context.EffectiveCard.PayloadOf(ChartFamily.Key)?.Chart is null || IsEmpty(Chart),
     };
 
     /// <summary>KPI number family: the resolver's formatted value (scalar payload).</summary>
@@ -258,7 +258,7 @@ else
 
     /// <summary>Horizontal bars (bar/histogram): RadzenBarSeries vs the default vertical columns.</summary>
     private bool IsHorizontal =>
-        Context.EffectiveCard.ChartPresentation?.Orientation == ChartOrientation.Horizontal;
+        Context.EffectiveCard.PayloadOf(ChartFamily.Key)?.Presentation?.Orientation == ChartOrientation.Horizontal;
 
     private string VizStateCardId => Context.ResolveVizStateCardId();
 
@@ -270,15 +270,15 @@ else
 
     private bool GridLinesX =>
         (VizDisplayState.GetAxisLabelsXOverride(VizStateCardId) ?? true) &&
-        (Context.EffectiveCard.ChartPresentation?.GridLinesX ?? true);
+        (Context.EffectiveCard.PayloadOf(ChartFamily.Key)?.Presentation?.GridLinesX ?? true);
 
     private bool GridLinesY =>
         (VizDisplayState.GetAxisLabelsYOverride(VizStateCardId) ?? true) &&
-        (Context.EffectiveCard.ChartPresentation?.GridLinesY ?? true);
+        (Context.EffectiveCard.PayloadOf(ChartFamily.Key)?.Presentation?.GridLinesY ?? true);
 
     private bool MarkersVisible =>
         VizDisplayState.GetValueLabelsOverride(VizStateCardId) ??
-        (Context.EffectiveCard.ChartPresentation?.Markers ?? true);
+        (Context.EffectiveCard.PayloadOf(ChartFamily.Key)?.Presentation?.Markers ?? true);
 
     private bool DataLabelsVisible =>
         VizDisplayState.GetValueLabelsOverride(VizStateCardId) == true;
@@ -319,7 +319,7 @@ else
     private string ChartWrapStyle => ChartHeightStyle.Resolve(Context.Card, Context.DetailView);
 
     private bool ChartFill =>
-        Context.EffectiveCard.ChartPresentation is { StretchMode: VizStretchMode.Fill };
+        Context.EffectiveCard.PayloadOf(ChartFamily.Key)?.Presentation is { StretchMode: VizStretchMode.Fill };
 
     /// <summary>stretch_mode = fill (matrix): the wrap stops capping at the fixed px height
     /// and takes the slot; the heatmap inside owns its own floor/cap.</summary>
@@ -380,7 +380,7 @@ else
 
     private ChartSeries FirstSeries => Chart.Series[0];
 
-    private ChartPayload Chart => Context.EffectiveCard.Chart!;
+    private ChartPayload Chart => Context.EffectiveCard.PayloadOf(ChartFamily.Key)!.Chart;
 
     private TablePayload Table => Context.EffectiveCard.PayloadOf(TableFamily.Key)!.Table;
 

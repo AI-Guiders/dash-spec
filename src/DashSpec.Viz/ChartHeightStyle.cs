@@ -6,12 +6,14 @@ public static class ChartHeightStyle
 {
     public static string Resolve(CardRenderResult card, bool detailView = false)
     {
-        var baseHeight = card.ChartPresentation?.HeightPx ?? 280;
-        var chart = card.ForView(detailView).Chart ?? card.Chart;
+        var payload = card.ForView(detailView).PayloadOf(ChartFamily.Key);
+        var presentation = payload?.Presentation;
+        var baseHeight = presentation?.HeightPx ?? 280;
+        var chart = payload?.Chart;
 
         // stretch_mode = fill (WPF Stretch vocabulary): the chart takes the slot height;
         // the resolved px height rides as the floor (up_only) / cap (down_only).
-        if (card.ChartPresentation is { StretchMode: VizStretchMode.Fill } presentation)
+        if (presentation is { StretchMode: VizStretchMode.Fill })
         {
             return VizStretch.ContainerStyle(presentation.StretchMode, presentation.StretchDirection, baseHeight);
         }
@@ -20,7 +22,7 @@ public static class ChartHeightStyle
         // axis does not skip overlapping labels (chartjs autoSkip did), so the wrap grows
         // with the category count on the board as well as in the detail view.
         if (chart is not null &&
-            card.ChartPresentation?.Orientation is ChartOrientation.Horizontal &&
+            presentation?.Orientation is ChartOrientation.Horizontal &&
             chart.Labels.Count > 8)
         {
             var expanded = Math.Clamp(chart.Labels.Count * 26 + 64, baseHeight, 2400);

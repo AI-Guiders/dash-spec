@@ -4,7 +4,7 @@
 @inject DashSpec.Viz.IOnClickInteractionService Interactions
 @inject IStringLocalizer<VizStrings> Loc
 
-@if (Context.EffectiveCard.Chart is null || IsEmpty(Context.EffectiveCard.Chart))
+@if (Chart is null || IsEmpty(Chart))
 {
     <p class="empty-state">@Loc["No data for the selected period"]</p>
 }
@@ -13,16 +13,16 @@ else
     <div class="chart-wrap @ChartWrapCssClass" style="@ChartHeightStyle.Resolve(Context.Card, Context.DetailView)">
         <ChartCanvas ChartId="@DashboardVizDomIds.ChartDomId(Context.Card.Id, Context.DetailView)"
                      ChartType="@ResolveChartJsType(Context.EffectiveCard.DiagramKind)"
-                     Payload="Context.EffectiveCard.Chart"
-                     Legend="@(Context.EffectiveCard.ChartPresentation?.Legend ?? "bottom")"
-                     Stacked="@(Context.EffectiveCard.ChartPresentation?.Stacked ?? false)"
-                     FillArea="@(Context.EffectiveCard.ChartPresentation?.FillArea ?? false)"
-                     Sparkline="@(Context.EffectiveCard.ChartPresentation?.Sparkline ?? false)"
-                     Orientation="@(Context.EffectiveCard.ChartPresentation?.Orientation ?? ChartOrientation.Vertical)"
-                     ValueAxisScale="@(Context.EffectiveCard.ChartPresentation?.ValueAxisScale ?? ChartAxisScale.Decimal)"
-                     CategoryAxisLabel="@Context.EffectiveCard.ChartPresentation?.CategoryAxisLabel"
-                     ValueAxisLabel="@Context.EffectiveCard.ChartPresentation?.ValueAxisLabel"
-                     ValueAxisMax="@Context.EffectiveCard.ChartPresentation?.ValueAxisMax"
+                     Payload="Chart"
+                     Legend="@(Spec?.Legend ?? "bottom")"
+                     Stacked="@(Spec?.Stacked ?? false)"
+                     FillArea="@(Spec?.FillArea ?? false)"
+                     Sparkline="@(Spec?.Sparkline ?? false)"
+                     Orientation="@(Spec?.Orientation ?? ChartOrientation.Vertical)"
+                     ValueAxisScale="@(Spec?.ValueAxisScale ?? ChartAxisScale.Decimal)"
+                     CategoryAxisLabel="@Spec?.CategoryAxisLabel"
+                     ValueAxisLabel="@Spec?.ValueAxisLabel"
+                     ValueAxisMax="@Spec?.ValueAxisMax"
                      DetailView="@Context.DetailView"
                      CategoryClickEnabled="@CategoryClickEnabled"
                      OnCategorySelected="HandleCategorySelectedAsync" />
@@ -31,6 +31,12 @@ else
 
 @code {
     [Parameter, EditorRequired] public CardVizRenderContext Context { get; set; } = default!;
+
+    private ChartCardPayload? CardChart => Context.EffectiveCard.PayloadOf(ChartFamily.Key);
+
+    private ChartPayload? Chart => CardChart?.Chart;
+
+    private ChartPresentation? Spec => CardChart?.Presentation;
 
     private static bool IsEmpty(ChartPayload chart) =>
         chart.Points is { Count: > 0 }

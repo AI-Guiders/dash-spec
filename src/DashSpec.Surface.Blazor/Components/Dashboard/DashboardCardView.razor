@@ -720,11 +720,11 @@
         if (Card.InteriorSlotRenders is not null &&
             Card.InteriorSlotRenders.TryGetValue(DashSpec.Modeling.Core.WiringNodeIdModule.value(slot.Node.Id), out var slotRender))
         {
-            return slotRender.ChartPresentation is { StretchMode: VizStretchMode.Fill } ||
+            return slotRender.PayloadOf(ChartFamily.Key)?.Presentation is { StretchMode: VizStretchMode.Fill } ||
                    slotRender.MatrixPresentation is { StretchMode: VizStretchMode.Fill };
         }
 
-        return Card.ChartPresentation is { StretchMode: VizStretchMode.Fill } ||
+        return Card.PayloadOf(ChartFamily.Key)?.Presentation is { StretchMode: VizStretchMode.Fill } ||
                Card.MatrixPresentation is { StretchMode: VizStretchMode.Fill };
     }
 
@@ -742,7 +742,7 @@
             : string.Empty;
 
     private int EffectiveFillFloorPx =>
-        Card.ChartPresentation is { StretchMode: VizStretchMode.Fill } chart ? chart.HeightPx
+        Card.PayloadOf(ChartFamily.Key)?.Presentation is { StretchMode: VizStretchMode.Fill } chart ? chart.HeightPx
         : Card.MatrixPresentation is { StretchMode: VizStretchMode.Fill } matrix ? matrix.HeightPx
         : 320;
 

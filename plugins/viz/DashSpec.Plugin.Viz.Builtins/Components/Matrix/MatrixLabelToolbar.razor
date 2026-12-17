@@ -58,7 +58,7 @@
 
     private MatrixPresentation? MatrixSpec => Context.Card.MatrixPresentation;
 
-    private ChartPresentation? ChartSpec => Context.Card.ChartPresentation;
+    private ChartPresentation? ChartSpec => Context.Card.PayloadOf(ChartFamily.Key)?.Presentation;
 
     private bool IsInteractiveChart =>
         MatrixSpec is null &&

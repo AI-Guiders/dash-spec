@@ -8,14 +8,11 @@ public sealed record CardRenderResult(
     string DiagramKind,
     string DataFamily,
     string RenderPluginId,
-    ChartPayload? Chart = null,
-    ChartPayload? DetailChart = null,
     string? Error = null,
     bool Loading = false,
     IReadOnlyList<string>? BoundFilters = null,
     IReadOnlyList<string>? LocalFilters = null,
     PlacementDefinition? Placement = null,
-    ChartPresentation? ChartPresentation = null,
     MatrixPayload? Matrix = null,
     MatrixPayload? DetailMatrix = null,
     GanttPayload? Gantt = null,
@@ -67,14 +64,15 @@ public sealed record CardRenderResult(
         return fallbackGlobalOptions(filterName);
     }
 
-    public bool HasExpandedPayload => DetailChart is not null || DetailMatrix is not null;
+    public bool HasExpandedPayload =>
+        DetailMatrix is not null || (Payload as IDetailViewPayload)?.HasDetail == true;
 
     public CardRenderResult ForView(bool detailView) =>
         !detailView || !HasExpandedPayload
             ? this
             : this with
             {
-                Chart = DetailChart ?? Chart,
                 Matrix = DetailMatrix ?? Matrix,
+                Payload = (Payload as IDetailViewPayload)?.ForView(true) ?? Payload,
             };
 }

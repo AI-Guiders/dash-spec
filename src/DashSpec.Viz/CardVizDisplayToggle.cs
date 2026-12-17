@@ -124,13 +124,7 @@ public static class CardVizDisplayToggle
 
     private static bool TryGetChartPresentation(CardRenderResult card, out ChartPresentation presentation)
     {
-        if (card.Chart is null && card.DetailChart is null)
-        {
-            presentation = null!;
-            return false;
-        }
-
-        if (card.ChartPresentation is not { } chartPresentation)
+        if (card.PayloadOf(ChartFamily.Key)?.Presentation is not { } chartPresentation)
         {
             presentation = null!;
             return false;

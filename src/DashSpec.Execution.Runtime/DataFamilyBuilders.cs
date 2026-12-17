@@ -66,6 +66,7 @@ public static class DataFamilyBuilders
     {
         ScalarFamily.Register();
         TableFamily.Register();
+        ChartFamily.Register();
     }
 
     /// <summary>Declares the builder of a family. Declaring the same id again with another payload type is an error.</summary>

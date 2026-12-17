@@ -44,7 +44,7 @@
         Card.DataFamily is not DataFamilyIds.Scalar &&
         (Card.PayloadOf(TableFamily.Key)?.Table is { Fields.Count: > 0 } ||
          Card.Matrix is not null ||
-         Card.Chart is { Labels.Count: > 0 });
+         Card.PayloadOf(ChartFamily.Key)?.Chart is { Labels.Count: > 0 });
 
     private Task ExportCsvAsync() =>
         Context.OnCardAction.InvokeAsync(new CardActionRequest(Card.Id, "csv_export", new Dictionary<string, string>()));
