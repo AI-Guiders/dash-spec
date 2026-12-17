@@ -173,4 +173,33 @@ public sealed class ViewerPreferencesTests
         await prefs.ResetCardAsync("entry", "peak");
         Assert.Same(card, prefs.Apply("entry", card));
     }
+
+    [Fact]
+    public async Task All_lists_every_saved_layer_for_the_settings_panel()
+    {
+        var prefs = new ViewerPreferences(Declarations, new FakeWriter());
+        await prefs.SetAsync("entry", "a", "visible_rows", "5");
+        await prefs.SetAsync("entry", "a", "grid_lines", "true");
+        await prefs.SetAsync("other", "b", "visible_rows", "7");
+
+        var all = prefs.All();
+
+        Assert.Equal(2, all.Count);
+        Assert.Equal(2, all.Single(l => l.EntryId == "entry" && l.CardId == "a").Values.Count);
+        Assert.Equal("7", all.Single(l => l.EntryId == "other").Values["visible_rows"]);
+    }
+
+    [Fact]
+    public async Task Reset_all_clears_every_layer_and_every_cookie()
+    {
+        var writer = new FakeWriter();
+        var prefs = new ViewerPreferences(Declarations, writer);
+        await prefs.SetAsync("entry", "a", "visible_rows", "5");
+        await prefs.SetAsync("other", "b", "visible_rows", "7");
+
+        await prefs.ResetAllAsync();
+
+        Assert.Empty(prefs.All());
+        Assert.Empty(writer.Cookies);
+    }
 }

@@ -31,6 +31,7 @@
   <Folder Name="/plugins/">
     <Project Path="plugins/DashSpec.Plugin.Git/DashSpec.Plugin.Git.csproj" />
     <Project Path="plugins/DashSpec.Plugin.Links/DashSpec.Plugin.Links.csproj" />
+    <Project Path="plugins/DashSpec.Plugin.ViewerPrefs/DashSpec.Plugin.ViewerPrefs.csproj" />
   </Folder>
   <Folder Name="/plugins/filter/" />
   <Folder Name="/plugins/viz/" />

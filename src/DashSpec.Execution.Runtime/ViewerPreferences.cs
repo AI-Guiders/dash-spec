@@ -8,6 +8,9 @@ public interface IViewerCookieWriter
     Task WriteAsync(string name, string? value);
 }
 
+/// <summary>One card's saved overrides, as listed in the viewer's settings.</summary>
+public sealed record ViewerSavedLayer(string EntryId, string CardId, IReadOnlyDictionary<string, string> Values);
+
 public enum ViewerSetOutcome
 {
     Saved,
@@ -50,6 +53,9 @@ public sealed class ViewerPreferences(
             ? layer
             : new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
 
+    public IReadOnlyList<ViewerSavedLayer> All() =>
+        [.. _layers.Select(p => new ViewerSavedLayer(p.Key.EntryId, p.Key.CardId, p.Value))];
+
     public CardDefinition Apply(string entryId, CardDefinition card) =>
         _layers.TryGetValue((entryId, card.Id), out var layer)
             ? ViewerCardOverlay.Apply(card, layer, declarations)
@@ -85,6 +91,15 @@ public sealed class ViewerPreferences(
 
     public Task ResetCardAsync(string entryId, string cardId) =>
         PersistAsync(entryId, cardId, new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase));
+
+    public async Task ResetAllAsync()
+    {
+        foreach (var key in _layers.Keys.ToList())
+        {
+            await PersistAsync(key.EntryId, key.CardId, new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase))
+                .ConfigureAwait(false);
+        }
+    }
 
     public async Task ResetEntryAsync(string entryId)
     {

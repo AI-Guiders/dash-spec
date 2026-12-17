@@ -1,0 +1,56 @@
+@inject ViewerPreferences Preferences
+
+<div class="admin-section-content">
+    @if (_layers.Count == 0)
+    {
+        <p class="muted">You have not changed any card's display. Changes you make are kept in this browser only and never alter the report.</p>
+    }
+    else
+    {
+        <p class="muted">Kept in this browser only. The report itself is not changed.</p>
+        <table class="admin-table">
+            <thead>
+                <tr><th>Catalog entry</th><th>Card</th><th>Setting</th><th>Your value</th><th></th></tr>
+            </thead>
+            <tbody>
+                @foreach (var layer in _layers)
+                {
+                    foreach (var (name, value) in layer.Values.OrderBy(p => p.Key, StringComparer.Ordinal))
+                    {
+                        var entry = layer.EntryId;
+                        var card = layer.CardId;
+                        var property = name;
+                        <tr>
+                            <td>@entry</td>
+                            <td>@card</td>
+                            <td class="mono">@name</td>
+                            <td class="mono">@value</td>
+                            <td><button type="button" class="btn" @onclick="() => ResetPropertyAsync(entry, card, property)">Reset</button></td>
+                        </tr>
+                    }
+                }
+            </tbody>
+        </table>
+        <p>
+            <button type="button" class="btn" @onclick="ResetAllAsync">Reset everything</button>
+        </p>
+    }
+</div>
+
+@code {
+    private IReadOnlyList<ViewerSavedLayer> _layers = [];
+
+    protected override void OnInitialized() => _layers = Preferences.All();
+
+    private async Task ResetPropertyAsync(string entry, string card, string property)
+    {
+        await Preferences.SetAsync(entry, card, property, null);
+        _layers = Preferences.All();
+    }
+
+    private async Task ResetAllAsync()
+    {
+        await Preferences.ResetAllAsync();
+        _layers = Preferences.All();
+    }
+}

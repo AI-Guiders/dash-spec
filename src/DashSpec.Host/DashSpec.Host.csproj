@@ -50,6 +50,7 @@
     <ProjectReference Include="..\..\plugins\DashSpec.Plugin.Admin\DashSpec.Plugin.Admin.csproj" />
     <ProjectReference Include="..\..\plugins\DashSpec.Plugin.Git\DashSpec.Plugin.Git.csproj" />
     <ProjectReference Include="..\..\plugins\DashSpec.Plugin.Links\DashSpec.Plugin.Links.csproj" />
+    <ProjectReference Include="..\..\plugins\DashSpec.Plugin.ViewerPrefs\DashSpec.Plugin.ViewerPrefs.csproj" />
   </ItemGroup>
 
   <Target Name="StageConnectorPlugins" AfterTargets="Build;Publish">
