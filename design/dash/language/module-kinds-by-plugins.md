@@ -6,7 +6,7 @@ description: >-
   Вид модуля (`module <kind> <id>`) объявляется одним дескриптором: ключевое слово, слово импорта,
   роль в сборке, проектор и словарь для подсказок. Результат проекции доходит до потребителей.
   Код компилятора не знает имён видов: `commands` идёт тем же путём, что и любой вид плагина.
-status: proposed
+status: accepted
 language: ru-RU
 tags: [dashspec, adr, language, plugins, compiler]
 
@@ -45,21 +45,30 @@ boundaries:
 
 decision:
   what: >-
-    `UnitKindContributorDescriptor` описывает вид целиком: `KindKeyword`, `ImportKeyword` (слово
-    `import <ImportKeyword> from …`), `Role` (declaration | consumer | root), `Project(envelope) -> object`
-    и `Vocabulary` (слова и описания для подсказок редактора). Ядро регистрирует дескриптор в тех же
-    реестрах, что и свои виды: `UnitProjector`, реестр слов импорта, граф грамматики. Результат
-    проекции кладётся в `ModuleImportState` под ключом вида и id и читается потребителем по виду и типу
-    (`TryGetUnits<T>(kind)`); никакой вид не имеет собственного метода `Register<Kind>`.
+    Вид модуля описывает типизированный дескриптор `UnitKind<'T>` (F#, `Modeling.Parse`):
+    `KindKeyword`, `ImportKeyword` (слово `import <ImportKeyword> from …`), `Role`
+    (declaration | consumer | root), `Project: UnitEnvelope -> 'T` и `Vocabulary` (слова и описания
+    для подсказок редактора). Регистрация возвращает ключ `UnitKey<'T>`. Ядро кладёт дескриптор в те
+    же реестры, что и свои виды: `UnitProjector`, реестр слов импорта, граф грамматики. Результат
+    проекции хранится в `ModuleImportState` под ключом вида и id; потребитель читает его по ключу как
+    `IReadOnlyDictionary<string, 'T>`, приведения типов у него нет. Стирание типа сидит в одном
+    месте — внутри хранилища; повторная регистрация того же слова с другим `'T` — ошибка.
     `ImportKind` становится открытым: у вида плагина слово импорта идёт из дескриптора.
+    Дескриптор и реестр видов живут в слое языка (`Modeling.Parse`): `Modeling.Parse` сам ссылается на
+    `DashSpec.Abstractions`, поэтому типизированный дескриптор не может лежать в Abstractions (цикл).
+    Плагин вида ссылается на `Modeling.Parse`, как `Plugin.Commands` уже делает сегодня, и объявляет
+    `UnitKind<'T>` там; `Composition` собирает объявленные виды и передаёт компилятору.
+    Нетипизированный `IDashSpecContributorRegistry.AddUnitKind` с `Func<string, string?, object>`
+    удаляется. Ограничения .NET или C# тут нет: C# свободно ссылается на F#-проекты, дело в слоях.
     `commands` объявляется дескриптором встроенного плагина; ветка по имени в `UnitImport`,
     ветка `Custom "commands"` в словаре грамматики и `ImportKind.Commands` удаляются.
     Неизвестный вид по-прежнему даёт ошибку «module kind not recognized».
   trade_off: >-
-    Потребитель результата получает `obj` и приводит тип сам, как уже делают потребители ядра через
-    `projectViaDescriptor () :?> T`. Блок `commands` внутри отчёта (не модуль) переводится на тот же
-    результат отдельным шагом этой же работы: до перехода блок читает те же таблицы из хранилища
-    результатов, а не из `CommandAliases`.
+    Блок `commands` внутри отчёта (не модуль) в этот ADR не входит: это ключевое слово тела отчёта,
+    его точка расширения — `AddExtensionBlock`, перенос парсера блока — отдельный шаг. До него блок
+    пишет алиасы в прежнее поле `CommandAliases`, а модуль `commands` — в хранилище результатов по
+    ключу вида; читатель алиасов объединяет оба источника. Виды ядра (`hotkeys`, `template`, …)
+    остаются на своих методах `Register<Kind>`: их перенос на ключи — отдельная уборка.
 
 alternatives:
   - id: keep-commands-special-case
@@ -82,7 +91,13 @@ invariants:
     enforcement: test
   - id: module-kinds.result-delivered
     rule: >-
-      Результат `Project` вида плагина доступен потребителю по виду и id; он не отбрасывается.
+      Результат `Project` вида плагина доступен потребителю по ключу `UnitKey<'T>` как значение типа
+      `'T`, без приведения типа; он не отбрасывается. Повторная регистрация слова с другим `'T` —
+      ошибка.
+    enforcement: test
+  - id: module-kinds.no-untyped-registration
+    rule: >-
+      В `DashSpec.Abstractions` нет дескриптора вида с `object` в результате проекции.
     enforcement: test
   - id: module-kinds.importable
     rule: >-
@@ -100,7 +115,8 @@ invariants:
     enforcement: test
   - id: module-kinds.commands-through-descriptor
     rule: >-
-      Существующие тесты `commands` проходят без изменений после перевода вида на дескриптор.
+      Существующие тесты `commands` (модуль и блок в отчёте) проходят без изменений после перевода
+      вида модуля на дескриптор.
     enforcement: test
 
 supersedes: []
@@ -111,6 +127,12 @@ related:
     kind: extends
   - target: DASHSPEC-ADR-0134
     kind: extends
+
+implementation: >-
+  Реализовано: UnitKind<'T> / UnitKey<'T> и UnitProjector.declare, открытый ImportKind (Declared),
+  ModuleImportState.RegisterUnit/TryGetUnits, словарь подсказок из дескриптора, commands объявлен тем же
+  путём (CommandAliasesParser.unitKind). Нетипизированный AddUnitKind удалён. Тесты:
+  ModuleKindPluginTests, ModuleKindRegistrationTests. Блок commands внутри отчёта не входит.
 
 code_correspondence:
   anchors:
@@ -144,7 +166,7 @@ code_correspondence:
 
 ```text
 plugin.RegisterContributors
-        │  AddUnitKind(KindKeyword, ImportKeyword, Role, Project, Vocabulary)
+        │  объявляет UnitKind<'T>(KindKeyword, ImportKeyword, Role, Project: Envelope -> 'T, Vocabulary)
         ▼
 реестр вида ──► UnitProjector        (разбор `module <kind> <id>`)
             ├─► реестр слов импорта  (`import <ImportKeyword> from …`)

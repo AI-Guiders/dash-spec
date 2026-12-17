@@ -46,6 +46,7 @@
     <Compile Include="FilterFlowHoistingTests.fs" />
     <Compile Include="TailReduceAndNoDataTests.fs" />
     <Compile Include="ImportOrderIndependenceTests.fs" />
+    <Compile Include="ModuleKindPluginTests.fs" />
     <Compile Include="DiagramChromePresetResolutionTests.fs" />
     <Compile Include="DefaultFlowWiringTests.fs" />
     <Compile Include="GroupByBranchTests.fs" />

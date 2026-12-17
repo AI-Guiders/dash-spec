@@ -131,15 +131,8 @@ module internal GrammarGraphContainerRules =
                 [ kw "notation" "Default gesture notation (auto | key-gesture | vim | neovim-kbd | emacs-kbd)"
                   kw "chord_root" "Keyboard chord root"
                   kw "hotkey" "hotkey <id> … end hotkey" ]
-            | DashSpecModuleKind.Custom "commands" ->
-                [ kw "planet" "Command planet id"
-                  kw "flavor" "Command grammar flavor"
-                  kw "chord_root" "Keyboard chord root"
-                  kw "bindings" "Keyboard bindings table"
-                  kw "phrases" "Command phrases table"
-                  kw "commands" "Command aliases table" ]
-            | DashSpecModuleKind.Custom _ ->
-                []
+            | DashSpecModuleKind.Custom keyword ->
+                UnitProjector.vocabularyOf keyword |> List.map (fun (word, detail) -> kw word detail)
 
         headerStarters @ bodyStarters
 

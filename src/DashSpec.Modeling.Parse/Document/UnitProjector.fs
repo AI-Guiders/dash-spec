@@ -22,6 +22,19 @@ type UnitPluginDescriptor =
       Role: UnitCompileRole
       Project: UnitProjectionContext -> obj }
 
+/// <summary>A module kind declared with the type of its projection result (dash/language/module-kinds-by-plugins).</summary>
+type UnitKind<'T> =
+    { KindKeyword: string
+      /// <summary>The word of <c>import &lt;word&gt; from …</c>; <c>None</c> when the kind is not importable.</summary>
+      ImportKeyword: string option
+      Role: UnitCompileRole
+      Project: UnitGrammar.UnitEnvelope -> 'T
+      /// <summary>Statement words with descriptions, offered by editor completion inside the module.</summary>
+      Vocabulary: (string * string) list }
+
+/// <summary>Typed handle of a declared kind: reads its results back as <c>'T</c> without a cast.</summary>
+type UnitKey<'T> = { Keyword: string }
+
 /// <summary>
 /// First-class target domain of a <c>module template &lt;id&gt;</c> unit (DASHSPEC-ADR-0139).
 /// </summary>
@@ -337,6 +350,34 @@ module UnitProjector =
               ImportKind = None
               Role = UnitCompileRole.Consumer
               Project = fun ctx -> projector ctx.Envelope }
+
+    let private resultTypes = ConcurrentDictionary<string, Type>(StringComparer.OrdinalIgnoreCase)
+    let private vocabularies = ConcurrentDictionary<string, (string * string) list>(StringComparer.OrdinalIgnoreCase)
+
+    /// <summary>Declares a module kind. Declaring the same keyword again with another result type is an error.</summary>
+    let declare<'T> (kind: UnitKind<'T>) : UnitKey<'T> =
+        let keyword = kind.KindKeyword.Trim()
+        let existing = resultTypes.GetOrAdd(keyword, typeof<'T>)
+        if existing <> typeof<'T> then
+            raise (InvalidOperationException($"Module kind '{keyword}' is already declared with result type {existing.Name}; cannot redeclare as {typeof<'T>.Name}."))
+        let manifestRole =
+            match kind.Role with
+            | UnitCompileRole.Declaration -> UnitManifestRole.Declaration
+            | UnitCompileRole.Consumer -> UnitManifestRole.Consumer
+            | UnitCompileRole.Root -> UnitManifestRole.Root
+        let importKind = ImportKindRegistry.declare keyword kind.ImportKeyword manifestRole
+        register
+            { KindKeyword = keyword
+              ImportKind = importKind
+              Role = kind.Role
+              Project = fun ctx -> box (kind.Project ctx.Envelope) }
+        vocabularies.[keyword] <- kind.Vocabulary
+        { Keyword = keyword }
+
+    let vocabularyOf (kindKeyword: string) : (string * string) list =
+        match vocabularies.TryGetValue(kindKeyword.Trim()) with
+        | true, words -> words
+        | false, _ -> []
 
     let tryResolve (kindKeyword: string) : UnitPluginDescriptor option =
         if String.IsNullOrWhiteSpace kindKeyword then

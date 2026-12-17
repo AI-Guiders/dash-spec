@@ -101,7 +101,7 @@ module CommandAliasesParser =
         parseModuleDeclaration env.Body
 
     let parseModule (text: string) : IReadOnlyDictionary<string, string> =
-        UnitGrammar.parseUnit (DashSpecModuleKind.Custom "commands") parseEnvelope text
+        UnitGrammar.parseUnit (DashSpecModuleKind.ofKeyword "commands" false) parseEnvelope text
 
     let parse (reader: TokenReader) : IReadOnlyDictionary<string, string> =
         BlockSyntax.beginBlock reader
@@ -134,3 +134,20 @@ module CommandAliasesParser =
                 |> Option.defaultValue cu.Members
             | other -> DashSpecAst.members other
         projectFromAst members
+
+    /// <summary>The module kind commands, declared through the same path as a plugin's kind.</summary>
+    let unitKind : UnitKind<IReadOnlyDictionary<string, string>> =
+        { KindKeyword = "commands"
+          ImportKeyword = Some "commands"
+          Role = UnitCompileRole.Declaration
+          Project = parseEnvelope
+          Vocabulary =
+            [ "planet", "Command planet id"
+              "flavor", "Command grammar flavor"
+              "chord_root", "Keyboard chord root"
+              "bindings", "Keyboard bindings table"
+              "phrases", "Command phrases table"
+              "commands", "Command aliases table" ] }
+
+    /// <summary>Declares the kind (idempotent) and returns the typed key to read its units.</summary>
+    let unitKey () : UnitKey<IReadOnlyDictionary<string, string>> = UnitProjector.declare unitKind

@@ -85,7 +85,7 @@ public static class DashSpecEditorIntelligence
             case { IsUnitKindKeyword: true }:
             {
                 var stdlib = DashSpecDocGenerator.BuildStdlibCatalog();
-                foreach (var entry in ImportKindRegistry.unitManifest)
+                foreach (var entry in ImportKindRegistry.allEntries())
                 {
                     var docText = stdlib.SymbolIndex.TryGetValue($"row.{entry.UnitKeyword}", out var rowDoc) &&
                                   !string.IsNullOrWhiteSpace(rowDoc.Markdown)
@@ -97,7 +97,7 @@ public static class DashSpecEditorIntelligence
             }
 
             case { IsImportKindKeyword: true }:
-                foreach (var def in ImportKindRegistry.allDefinitions)
+                foreach (var def in ImportKindRegistry.allDefinitions())
                 {
                     results.Add(Token(def.Keyword, "keyword", $"import {def.Keyword} (module {def.ModuleKeyword})"));
                 }

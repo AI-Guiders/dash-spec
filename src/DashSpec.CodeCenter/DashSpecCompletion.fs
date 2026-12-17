@@ -18,11 +18,11 @@ module DashSpecCompletion =
             [ { Label = "end"; Kind = "keyword"; Edit = None }
               { Label = word; Kind = "keyword"; Edit = None } ]
         | GrammarExpectation.UnitKindKeyword ->
-            ImportKindRegistry.unitManifest
+            ImportKindRegistry.allEntries ()
             |> Array.map (fun e -> { Label = e.UnitKeyword; Kind = "keyword"; Edit = None })
             |> Array.toList
         | GrammarExpectation.ImportKindKeyword ->
-            ImportKindRegistry.allDefinitions
+            ImportKindRegistry.allDefinitions ()
             |> Array.map (fun d -> { Label = d.Keyword; Kind = "keyword"; Edit = None })
             |> Array.toList
         | GrammarExpectation.TransformPluginId ->

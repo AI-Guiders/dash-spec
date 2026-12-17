@@ -76,7 +76,7 @@ module ModuleHeaderParser =
             // Whole-module alias: `import stk = Demo.Stakeholder`
             reader.Advance()
             let namespaceName = AccessorGrammar.readQualifiedName reader
-            for def in ImportKindRegistry.allDefinitions do
+            for def in ImportKindRegistry.allDefinitions () do
                 imports.Add(
                     { Kind = def.Kind
                       Namespace = namespaceName

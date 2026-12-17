@@ -269,7 +269,7 @@ module internal GrammarGraphTransitions =
                 | GrammarExpectation.UnitKindKeyword ->
                     tok.LexKind = TokenKind.Ident
                 | GrammarExpectation.ImportKindKeyword ->
-                    ImportKindRegistry.allDefinitions
+                    ImportKindRegistry.allDefinitions ()
                     |> Array.exists (fun d -> String.Equals(tok.Text, d.Keyword, StringComparison.OrdinalIgnoreCase))
                 | GrammarExpectation.DiagramKindId ->
                     fst (DiagramKindRegistry.tryResolve tok.Text)

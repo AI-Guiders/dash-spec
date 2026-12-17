@@ -22,10 +22,11 @@ type ImportKind =
     | Tabs
     | Dashboards
     | Catalogs
-    | Commands
     | Hotkeys
     | Templates
     | Documentations
+    /// <summary>A kind declared by a plugin or by the language builtins (dash/language/module-kinds-by-plugins).</summary>
+    | Declared of moduleKeyword: string
 
 [<RequireQualifiedAccess>]
 type UnitManifestRole =
@@ -66,11 +67,10 @@ module ImportKindRegistry =
         | "section" -> Some ImportKind.Tabs
         | "dashboard" -> Some ImportKind.Dashboards
         | "catalog" -> Some ImportKind.Catalogs
-        | "commands" -> Some ImportKind.Commands
         | "hotkeys" -> Some ImportKind.Hotkeys
         | "template" -> Some ImportKind.Templates
         | "documentation" -> Some ImportKind.Documentations
-        | _ -> None
+        | other -> Some(ImportKind.Declared other)
 
     let private parseRole (raw: string) =
         match raw.Trim().ToLowerInvariant() with
@@ -102,12 +102,12 @@ module ImportKindRegistry =
                         Some
                             { UnitKeyword = unitKw
                               ImportKeyword = impKw
-                              ImportKind = tryMapImportKind unitKw
+                              ImportKind = (if impKw.IsSome then tryMapImportKind unitKw else None)
                               Role = parseRole cells.[2] }
                     else
                         None)
 
-    let private definitions: ImportKindDefinition[] =
+    let private builtinDefinitions: ImportKindDefinition[] =
         unitManifest
         |> Array.choose (fun entry ->
             match entry.ImportKind, entry.ImportKeyword with
@@ -118,35 +118,73 @@ module ImportKindRegistry =
                       ModuleKeyword = entry.UnitKeyword }
             | _ -> None)
 
-    let allDefinitions = definitions
+    let private gate = obj ()
+    let mutable private declaredEntries: UnitManifestEntry[] = [||]
+    let mutable private declaredDefinitions: ImportKindDefinition[] = [||]
 
-    let allKinds = definitions |> Array.map (fun d -> d.Kind) |> Array.distinct
+    /// <summary>Declares a module kind. A keyword already in the embedded manifest keeps its manifest entry; otherwise the entry is added, and declaring the same keyword again replaces it.</summary>
+    let declare (moduleKeyword: string) (importKeyword: string option) (role: UnitManifestRole) : ImportKind option =
+        if String.IsNullOrWhiteSpace moduleKeyword then
+            invalidArg "moduleKeyword" "Module keyword is required."
+
+        let moduleKw = moduleKeyword.Trim()
+        let inManifest =
+            unitManifest
+            |> Array.tryFind (fun e -> String.Equals(e.UnitKeyword, moduleKw, StringComparison.OrdinalIgnoreCase))
+        match inManifest with
+        | Some entry -> entry.ImportKind
+        | None ->
+        let kind = importKeyword |> Option.map (fun _ -> ImportKind.Declared moduleKw)
+        lock gate (fun () ->
+            let sameUnit (e: UnitManifestEntry) = String.Equals(e.UnitKeyword, moduleKw, StringComparison.OrdinalIgnoreCase)
+            declaredEntries <-
+                Array.append
+                    (declaredEntries |> Array.filter (sameUnit >> not))
+                    [| { UnitKeyword = moduleKw
+                         ImportKeyword = importKeyword
+                         ImportKind = kind
+                         Role = role } |]
+            declaredDefinitions <-
+                declaredEntries
+                |> Array.choose (fun e ->
+                    match e.ImportKind, e.ImportKeyword with
+                    | Some k, Some impKw ->
+                        Some
+                            { Kind = k
+                              Keyword = impKw
+                              ModuleKeyword = e.UnitKeyword }
+                    | _ -> None))
+        kind
+
+    let allEntries () : UnitManifestEntry[] = Array.append unitManifest declaredEntries
+
+    let allDefinitions () : ImportKindDefinition[] = Array.append builtinDefinitions declaredDefinitions
 
     let isUnitKeyword (keyword: string) =
         not (String.IsNullOrWhiteSpace keyword)
-        && unitManifest |> Array.exists (fun e -> String.Equals(e.UnitKeyword, keyword.Trim(), StringComparison.OrdinalIgnoreCase))
+        && allEntries () |> Array.exists (fun e -> String.Equals(e.UnitKeyword, keyword.Trim(), StringComparison.OrdinalIgnoreCase))
 
     let tryFindUnitEntry (unitKeyword: string) =
-        unitManifest
+        allEntries ()
         |> Array.tryFind (fun e -> String.Equals(e.UnitKeyword, unitKeyword, StringComparison.OrdinalIgnoreCase))
 
     let tryFindByKeyword (keyword: string) =
-        definitions
+        allDefinitions ()
         |> Array.tryFind (fun d -> String.Equals(d.Keyword, keyword, StringComparison.OrdinalIgnoreCase))
         |> Option.map (fun d -> d.Kind)
 
     let keyword (kind: ImportKind) =
-        definitions
+        allDefinitions ()
         |> Array.find (fun d -> d.Kind = kind)
         |> fun d -> d.Keyword
 
     /// Unit file keyword of the kind, as written after <c>module</c>.
     let moduleKeyword (kind: ImportKind) =
-        definitions
+        allDefinitions ()
         |> Array.find (fun d -> d.Kind = kind)
         |> fun d -> d.ModuleKeyword
 
     let tryFindByModuleKeyword (keyword: string) =
-        definitions
+        allDefinitions ()
         |> Array.tryFind (fun d -> String.Equals(d.ModuleKeyword, keyword, StringComparison.OrdinalIgnoreCase))
         |> Option.map (fun d -> d.Kind)

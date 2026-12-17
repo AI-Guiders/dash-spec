@@ -49,7 +49,6 @@ public interface IDashSpecContributorRegistry
 
     void AddRuleChecker(RuleCheckerContributorDescriptor descriptor);
 
-    void AddUnitKind(UnitKindContributorDescriptor descriptor);
 
     IReadOnlyList<ControlCenterSectionDescriptor> ControlCenterSections { get; }
 
@@ -70,11 +69,6 @@ public sealed record RuleCheckerContributorDescriptor(
     string CheckerId,
     string Code,
     Action<object> Validate);
-
-public sealed record UnitKindContributorDescriptor(
-    string PluginId,
-    string KindKeyword,
-    Func<string, string?, object> Project);
 
 public sealed record VizCardToolbarDescriptor(string RendererId, Type ComponentType);
 

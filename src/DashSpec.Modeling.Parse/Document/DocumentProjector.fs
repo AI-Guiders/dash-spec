@@ -1266,8 +1266,9 @@ module rec DocumentProjector =
             for fd in d.FilterDefaults do
                 FilterScopeDefaults.set shell.FilterDefaults fd.FilterId fd.Property.WireName fd.Value.Text
 
-        for kv in includes.CommandAliases do
-            shell.CommandAliases.[kv.Key] <- kv.Value
+        for unit in (includes.TryGetUnits(DashSpec.Modeling.Parse.Toolbar.CommandAliasesParser.unitKey ())).Values do
+            for kv in unit do
+                shell.CommandAliases.[kv.Key] <- kv.Value
 
         shell
 

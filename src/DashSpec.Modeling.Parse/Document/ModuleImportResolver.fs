@@ -115,7 +115,7 @@ module ModuleImportResolver =
                     let unitKeyword = ImportKindRegistry.moduleKeyword directive.Kind
                     let isWholeModuleWildcard =
                         directive.SourceOffset > 0
-                        && groupedCounts.TryGetValue((directive.SourceOffset, directive.Namespace)) = (true, ImportKindRegistry.allDefinitions.Length)
+                        && groupedCounts.TryGetValue((directive.SourceOffset, directive.Namespace)) = (true, (ImportKindRegistry.allDefinitions ()).Length)
 
                     let entries =
                         index.FindForKind(directive.Namespace, keyword, unitKeyword)
@@ -150,7 +150,7 @@ module ModuleImportResolver =
                 for directive in allImports do
                     let isWholeModuleWildcard =
                         directive.SourceOffset > 0
-                        && groupedCounts.TryGetValue((directive.SourceOffset, directive.Namespace)) = (true, ImportKindRegistry.allDefinitions.Length)
+                        && groupedCounts.TryGetValue((directive.SourceOffset, directive.Namespace)) = (true, (ImportKindRegistry.allDefinitions ()).Length)
                     if isWholeModuleWildcard && not (wholeModuleMatched.Contains((directive.SourceOffset, directive.Namespace))) then
                         raise (
                             DashSpecParseException(

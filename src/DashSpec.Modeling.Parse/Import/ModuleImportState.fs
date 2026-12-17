@@ -37,7 +37,7 @@ type ModuleImportState() =
     let runtimePaths = Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
     let defaultsDocs = Dictionary<string, DefaultsDocument>(StringComparer.OrdinalIgnoreCase)
     let textBindings = ResizeArray<TextBinding>()
-    let commandAliases = Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+    let units = Dictionary<string, Dictionary<string, obj>>(StringComparer.OrdinalIgnoreCase)
     let templates = Dictionary<string, TemplateDocument>(StringComparer.OrdinalIgnoreCase)
     let hotkeysDocs = Dictionary<string, HotkeysDocument>(StringComparer.OrdinalIgnoreCase)
     let symbolDocs = ResizeArray<DashSpecSymbolDoc>()
@@ -63,11 +63,24 @@ type ModuleImportState() =
     member _.ExportDocumentation() : IReadOnlyDictionary<LanguageObjectRef, DashSpecSymbolDoc> =
         DashSpecDocumentationExtractor.indexBySymbol symbolDocs
 
-    member _.RegisterCommandAliases(entries: IReadOnlyDictionary<string, string>) =
-        for kv in entries do
-            commandAliases.[kv.Key] <- kv.Value
+    /// <summary>Stores the projection result of a declared module kind under its keyword and unit id.</summary>
+    member _.RegisterUnit(keyword: string, id: string, result: obj) =
+        match units.TryGetValue keyword with
+        | true, byId -> byId.[id] <- result
+        | false, _ ->
+            let byId = Dictionary<string, obj>(StringComparer.OrdinalIgnoreCase)
+            byId.[id] <- result
+            units.[keyword] <- byId
 
-    member _.CommandAliases = commandAliases :> IReadOnlyDictionary<string, string>
+    /// <summary>The results of every unit of the declared kind, typed by the kind's own key.</summary>
+    member _.TryGetUnits<'T>(key: UnitKey<'T>) : IReadOnlyDictionary<string, 'T> =
+        let typed = Dictionary<string, 'T>(StringComparer.OrdinalIgnoreCase)
+        match units.TryGetValue key.Keyword with
+        | true, byId ->
+            for kv in byId do
+                typed.[kv.Key] <- unbox<'T> kv.Value
+        | false, _ -> ()
+        typed :> IReadOnlyDictionary<string, 'T>
 
     member _.RegisterDefaults(id: string, doc: DefaultsDocument) =
         defaultsDocs.[id] <- doc

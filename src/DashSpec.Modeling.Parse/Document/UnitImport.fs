@@ -189,10 +189,6 @@ module UnitImport =
                     ImportKind = Some ImportKind.Diagrams
                     Role = UnitCompileRole.Consumer
                     Project = fun ctx -> box (UnitFragmentResolver.foldDiagramModuleWithId ctx.Text) }
-                  { KindKeyword = "commands"
-                    ImportKind = Some ImportKind.Commands
-                    Role = UnitCompileRole.Declaration
-                    Project = fun ctx -> box (DashSpec.Modeling.Parse.Toolbar.CommandAliasesParser.parseEnvelope ctx.Envelope) }
                   { KindKeyword = "hotkeys"
                     ImportKind = Some ImportKind.Hotkeys
                     Role = UnitCompileRole.Declaration
@@ -326,6 +322,8 @@ module UnitImport =
             for d in descriptors do
                 UnitProjector.register d
 
+            DashSpec.Modeling.Parse.Toolbar.CommandAliasesParser.unitKey () |> ignore
+
     let private registerTypesFile (path: string) (state: ModuleImportState) =
         for def in TypeProjector.parseTypesModule (UnitSource.readUnit path) do
             state.RegisterRowType def
@@ -456,11 +454,8 @@ module UnitImport =
         | DashSpec.Modeling.Parse.Syntax.DashSpecModuleKind.Hotkeys ->
             let hk = projectViaDescriptor () :?> DashSpec.Modeling.Parse.Hotkeys.HotkeysDocument
             withQualifier hk.Id (fun k -> state.RegisterHotkeys(k, hk))
-        | DashSpec.Modeling.Parse.Syntax.DashSpecModuleKind.Custom kw when String.Equals(kw, "commands", StringComparison.OrdinalIgnoreCase) ->
-            let map = projectViaDescriptor () :?> System.Collections.Generic.IReadOnlyDictionary<string, string>
-            state.RegisterCommandAliases map
-        | DashSpec.Modeling.Parse.Syntax.DashSpecModuleKind.Custom _ ->
-            projectViaDescriptor () |> ignore
+        | DashSpec.Modeling.Parse.Syntax.DashSpecModuleKind.Custom keyword ->
+            state.RegisterUnit(keyword, env.Id, projectViaDescriptor ())
         | _ -> ()
 
     let private registerEnvelope
