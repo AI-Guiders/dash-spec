@@ -1,0 +1,13 @@
+module flow sink_composite
+
+source a: SinkRow = Sink(viewer_layer) {
+  use provider infer
+}
+
+source b: SinkRow = Sink(viewer_layer) {
+  use provider infer
+}
+
+source both = UnionAll(a, b)
+
+end flow sink_composite

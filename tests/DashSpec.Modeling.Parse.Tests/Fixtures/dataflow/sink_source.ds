@@ -1,0 +1,7 @@
+module flow sink_source
+
+source layer: SinkRow = Sink(viewer_layer) {
+  use provider infer
+}
+
+end flow sink_source

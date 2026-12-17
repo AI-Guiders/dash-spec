@@ -7,6 +7,8 @@ type SourceFromKind =
     | SqlQuery
     | SqlFile
     | Xlsx
+    /// <summary>Rows of a data sink (dash/input/input-module): no SQL, no connector.</summary>
+    | Sink
 
 /// <summary>Origin of a flow source (ADR-0126 §1): leaf storage constructors
 /// (legacy <c>from view/sql/xlsx</c> blocks transpile into Leaf on read) or

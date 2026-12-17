@@ -132,6 +132,7 @@ type SourceLeafKindSyntax =
     | SqlQuery
     | SqlFile
     | Xlsx
+    | Sink
 
 [<RequireQualifiedAccess>]
 type CompositeOriginKindSyntax =

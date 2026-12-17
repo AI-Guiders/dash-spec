@@ -227,6 +227,16 @@ module DataFlowProjectorTests =
         |> ignore
 
     [<Fact>]
+    let ``a sink is a source kind and carries its id`` () =
+        let module' = parseEmpty "sink_source.ds"
+        Assert.Equal(SourceOrigin.Leaf(SourceFromKind.Sink, "viewer_layer", None), module'.Sources.[0].Origin)
+
+    [<Fact>]
+    let ``a composite source over sinks names the source in the error`` () =
+        let ex = Assert.Throws<DashSpecParseException>(fun () -> parseEmpty "sink_composite.ds" |> ignore)
+        Assert.Contains("both", ex.Message)
+
+    [<Fact>]
     let ``new-form UnionAll source parses with empty body`` () =
         let module' = parseEmpty "union_all.ds"
         Assert.Equal(SourceOrigin.UnionAll("a", "b"), module'.Sources.[2].Origin)

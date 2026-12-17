@@ -52,6 +52,7 @@ public static class BlazorViewerSessionServiceCollectionExtensions
         });
         services.AddScoped<IDataSink>(sp => new ViewerLayerSink(sp.GetRequiredService<ViewerPreferences>()));
         services.AddScoped<DataSinkRegistry>();
+        services.AddScoped<CardRowReader>();
         services.AddScoped<IDashboardCultureAmbient>(_ =>
             new DashboardCultureAmbient(uiCulture, displayTimeZone));
         services.AddScoped<DashboardLocalizer>();

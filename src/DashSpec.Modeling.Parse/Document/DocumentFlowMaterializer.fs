@@ -64,6 +64,15 @@ module DocumentFlowMaterializer =
               TimeZone = source.TimeZone
               ProviderInfer = providerInfer
               ProviderId = providerId }
+        | SourceOrigin.Leaf(SourceFromKind.Sink, value, _) ->
+            { Kind = DataSourceKind.Sink
+              Value = value
+              SqlCarrier = None
+              Sheet = None
+              RowsType = rowsType
+              TimeZone = source.TimeZone
+              ProviderInfer = providerInfer
+              ProviderId = providerId }
         | SourceOrigin.Leaf(SourceFromKind.Xlsx, value, sheet) ->
             { Kind = DataSourceKind.Xlsx
               Value = value

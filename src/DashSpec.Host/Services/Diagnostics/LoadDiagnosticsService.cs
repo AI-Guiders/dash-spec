@@ -170,6 +170,11 @@ public sealed class LoadDiagnosticsService(
 
                 foreach (var card in loaded.Document.Cards)
                 {
+                    if (card.DataSource.Kind == DashSpec.Modeling.Parse.DataSource.DataSourceKind.Sink)
+                    {
+                        continue;
+                    }
+
                     var cardSw = Stopwatch.StartNew();
                     try
                     {

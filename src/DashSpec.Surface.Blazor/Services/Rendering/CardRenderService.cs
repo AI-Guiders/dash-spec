@@ -13,6 +13,7 @@ namespace DashSpec.Surface.Blazor.Services.Rendering;
 
 public sealed class CardRenderService(
     VizPluginRegistry vizPlugins,
+    CardRowReader rowReader,
     ICardCellDrillState cellDrill,
     IViewerRuntimeContext viewerContext) : ICardRenderer
 {
@@ -136,15 +137,18 @@ public sealed class CardRenderService(
         var effective = DocumentFlowBinder.MaterializeCard(resolved.Card, document);
         var reportTime = ResolveReportTime(document);
         var flowPath = ResolveFlowPath(document, effective);
-        var query = QueryCompiler.Compile(
+        var rows = await rowReader.ReadAsync(
             effective,
-            filters,
-            filterIndex,
-            document,
-            document.SqlDialect,
-            specDirectory,
-            reportTimePolicy: reportTime);
-        var rows = await connector.QueryAsync(query, cancellationToken).ConfigureAwait(false);
+            () => QueryCompiler.Compile(
+                effective,
+                filters,
+                filterIndex,
+                document,
+                document.SqlDialect,
+                specDirectory,
+                reportTimePolicy: reportTime),
+            connector,
+            cancellationToken).ConfigureAwait(false);
         rows = DataFlowCardDataPipeline.ApplyTransforms(document, effective, rows, filters);
         var kind = DiagramKindRegistry.Resolve(effective.Diagram.Kind);
         var renderPluginId = vizPlugins.Resolve(kind.DataFamily);
@@ -447,16 +451,19 @@ public sealed class CardRenderService(
                 var resolved = CardResolver.Resolve(slotCard, library, document.DashboardFilters);
                 var effective = DocumentFlowBinder.MaterializeCard(resolved.Card, document);
                 errorContext = effective;
-                var query = QueryCompiler.Compile(
+                var rows = await rowReader.ReadAsync(
                     effective,
-                    filters,
-                    filterIndex,
-                    document,
-                    document.SqlDialect,
-                    specDirectory,
-                    slotOverlay,
-                    ResolveReportTime(document));
-                var rows = await connector.QueryAsync(query, cancellationToken).ConfigureAwait(false);
+                    () => QueryCompiler.Compile(
+                        effective,
+                        filters,
+                        filterIndex,
+                        document,
+                        document.SqlDialect,
+                        specDirectory,
+                        slotOverlay,
+                        ResolveReportTime(document)),
+                    connector,
+                    cancellationToken).ConfigureAwait(false);
                 rows = DataFlowCardDataPipeline.ApplyTransforms(document, effective.FlowInput?.Value, rows, filters);
                 var kind = DiagramKindRegistry.Resolve(effective.Diagram.Kind);
                 var renderPluginId = vizPlugins.Resolve(kind.DataFamily);
@@ -545,15 +552,18 @@ public sealed class CardRenderService(
             QueryWithFilters = withPriorPeriod
                 ? async priorFilters =>
                 {
-                    var priorQuery = QueryCompiler.Compile(
+                    var priorRows = await rowReader.ReadAsync(
                         effective,
-                        priorFilters,
-                        filterIndex,
-                        document,
-                        document.SqlDialect,
-                        specDirectory,
-                        reportTimePolicy: reportTime);
-                    var priorRows = await connector.QueryAsync(priorQuery, cancellationToken).ConfigureAwait(false);
+                        () => QueryCompiler.Compile(
+                            effective,
+                            priorFilters,
+                            filterIndex,
+                            document,
+                            document.SqlDialect,
+                            specDirectory,
+                            reportTimePolicy: reportTime),
+                        connector,
+                        cancellationToken).ConfigureAwait(false);
                     return DataFlowCardDataPipeline.ApplyTransforms(document, effective, priorRows, priorFilters);
                 }
                 : null,

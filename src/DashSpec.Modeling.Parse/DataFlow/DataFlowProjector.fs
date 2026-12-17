@@ -469,6 +469,10 @@ module DataFlowProjector =
                         $"source '{compositeId}': composite constituent '{constituentId}' does not reference an existing source in this flow."))
             | true, def ->
                 match def.Origin with
+                | SourceOrigin.Leaf(SourceFromKind.Sink, _, _) ->
+                    raise (
+                        DashSpecParseException(
+                            $"source '{compositeId}': constituent '{constituentId}' is a data sink — rows of a sink are read as they are, they cannot be joined or unioned."))
                 | SourceOrigin.Leaf _ -> def
                 | _ ->
                     raise (
@@ -661,6 +665,7 @@ module DataFlowProjector =
         | SourceLeafKindSyntax.SqlQuery -> SourceFromKind.SqlQuery
         | SourceLeafKindSyntax.SqlFile -> SourceFromKind.SqlFile
         | SourceLeafKindSyntax.Xlsx -> SourceFromKind.Xlsx
+        | SourceLeafKindSyntax.Sink -> SourceFromKind.Sink
 
     let private mapCompositeKind (k: CompositeOriginKindSyntax) : CompositeOriginKind =
         match k with

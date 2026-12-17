@@ -36,6 +36,10 @@ module CompositeSql =
                     $"composite source '{source.Id}': {sideName} side references unknown or non-leaf source '{constituentId}' — compose view/sql-query leaves only."))
         | Some def ->
             match def.Origin with
+            | SourceOrigin.Leaf(SourceFromKind.Sink, _, _) ->
+                raise (
+                    DashSpecFlowException(
+                        $"composite source '{source.Id}': {sideName} side '{constituentId}' is a data sink — rows of a sink are read as they are, they cannot be joined or unioned."))
             | SourceOrigin.Leaf(kind, value, _) ->
                 match leafFrom kind value with
                 | Some from -> from

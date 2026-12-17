@@ -52,6 +52,8 @@ module internal SourceOriginParser =
                     Some(SourceOriginSyntax.Leaf(SourceLeafKindSyntax.SqlFile, path, None))
                 | "xlsx", [ { Kind = TokenKind.Ident | TokenKind.String; Value = path } ] ->
                     Some(SourceOriginSyntax.Leaf(SourceLeafKindSyntax.Xlsx, path, None))
+                | "sink", [ { Kind = TokenKind.Ident | TokenKind.String; Value = sinkId } ] ->
+                    Some(SourceOriginSyntax.Leaf(SourceLeafKindSyntax.Sink, sinkId, None))
                 | ("innerjoin" | "leftjoin" | "rightjoin" | "fulljoin" | "unionall" as op),
                   [ { Kind = TokenKind.Ident; Value = left }; { Kind = TokenKind.Comma }; { Kind = TokenKind.Ident; Value = right } ] ->
                     let compositeKind =

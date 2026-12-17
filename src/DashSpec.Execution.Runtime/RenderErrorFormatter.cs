@@ -35,6 +35,7 @@ public static class RenderErrorFormatter
             DataSourceKind.View => source.Value,
             DataSourceKind.Sql => "SQL",
             DataSourceKind.Xlsx => source.Value,
+            DataSourceKind.Sink => $"sink {source.Value}",
             _ => source.Value,
         };
 

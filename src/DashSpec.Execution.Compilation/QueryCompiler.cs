@@ -115,6 +115,8 @@ public static class QueryCompiler
             DataSourceKind.Sql => WrapSqlDataSource(
                 SqlDataSourceResolver.ResolveSqlBody(card.DataSource, specDirectory)),
             DataSourceKind.Xlsx => BuildXlsxOpenRowSet(card.DataSource, specDirectory, dialect),
+            DataSourceKind.Sink => throw new InvalidOperationException(
+                $"Card '{card.Id}' reads the data sink '{card.DataSource.Value}': a sink has no SQL; read it through CardRowReader."),
             _ => throw new ArgumentOutOfRangeException(nameof(card)),
         };
 
@@ -227,7 +229,8 @@ public static class QueryCompiler
         ReportTimePolicy? reportTimePolicy = null)
     {
         if (!filterDefinitions.TryGetValue(targetFieldFilterName, out var targetDef) ||
-            targetDef.Kind is not FilterKind.Field)
+            targetDef.Kind is not FilterKind.Field ||
+            card.DataSource.Kind == DataSourceKind.Sink)
         {
             return null;
         }

@@ -87,6 +87,7 @@ module internal GrammarGraphTransitions =
                       kw "SqlFile" "SqlFile(\"path.sql\")"
                       kw "SqlQuery" "SqlQuery(\"SELECT ...\")"
                       kw "Xlsx" "Xlsx(\"file.xlsx\")"
+                      kw "Sink" "Sink(sink_id)"
                       kw "InnerJoin" "InnerJoin(left, right)"
                       kw "LeftJoin" "LeftJoin(left, right)"
                       kw "RightJoin" "RightJoin(left, right)"

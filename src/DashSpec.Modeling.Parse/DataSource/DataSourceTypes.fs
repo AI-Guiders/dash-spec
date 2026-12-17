@@ -5,6 +5,7 @@ type DataSourceKind =
     | View = 0
     | Sql = 1
     | Xlsx = 2
+    | Sink = 3
 
 [<RequireQualifiedAccess>]
 type DataSourceSqlCarrier =
