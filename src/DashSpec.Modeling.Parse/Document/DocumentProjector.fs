@@ -92,6 +92,17 @@ module rec DocumentProjector =
             Dictionary<string, DashSpec.Modeling.Core.RowTypeDef>(includes.ExportRowTypes(), StringComparer.OrdinalIgnoreCase)
             :> IReadOnlyDictionary<_, _>
 
+    /// <summary>Reads the kind word after <c>module</c> when the kind's body is a report; the word is returned with its shape.</summary>
+    let private tryReadReportWord (reader: TokenReader) : (string * UnitShape) option =
+        match reader.TryPeekIdent() with
+        | Some word ->
+            match UnitProjector.shapeOf word with
+            | UnitShape.Declarations -> None
+            | shape ->
+                reader.ReadIdent() |> ignore
+                Some(word, shape)
+        | None -> None
+
     let isBlockModuleFormat (text: string) =
         if String.IsNullOrWhiteSpace text then
             invalidArg "text" "Text is required."
@@ -101,7 +112,7 @@ module rec DocumentProjector =
         reader.SkipNewlines()
 
         if not (reader.TryKeyword "module") then false
-        elif not (reader.TryKeyword "dashboard") && not (reader.TryKeyword "section") then false
+        elif (tryReadReportWord reader).IsNone then false
         else
             reader.ReadIdent() |> ignore
             reader.SkipNewlines()
@@ -113,6 +124,7 @@ module rec DocumentProjector =
 
     let private composeTabStandalone
         (reader: TokenReader)
+        (moduleWord: string)
         (specDirectory: string option)
         (parseOptions: DashSpecParseOptions)
         (diagnostics: ResizeArray<DashSpecDiagnostic>)
@@ -122,7 +134,7 @@ module rec DocumentProjector =
             parseTabReportCompile
                 reader
                 tabId
-                "section"
+                moduleWord
                 ReportCompileMode.TabStandalone
                 specDirectory
                 None
@@ -196,10 +208,10 @@ module rec DocumentProjector =
             tabs |> Seq.map (fun tab -> if tab.CardIds.Count > 0 then tab else { tab with ModulePath = includes.TryGetTabModule tab.Id })
         Seq.toList resolved :> IReadOnlyList<_>
 
-    let private parseDashboard (reader: TokenReader) (specDirectory: string option) (parseOptions: DashSpecParseOptions) =
+    let private parseDashboard (reader: TokenReader) (moduleWord: string) (specDirectory: string option) (parseOptions: DashSpecParseOptions) =
         let dashboardId = reader.ReadIdent()
         let (dashShell: ReportCompileContext), sqlDialect, palette, diagramLibraryPath, (reportTitle: string option) =
-            parseDashboardReport reader dashboardId specDirectory parseOptions (ResizeArray())
+            parseDashboardReport reader moduleWord dashboardId specDirectory parseOptions (ResizeArray())
 
         if reportTitle.IsNone || String.IsNullOrWhiteSpace (reportTitle.Value) then
             raise (DashSpecParseException($"@dashboard '{dashboardId}' report requires a title string."))
@@ -264,12 +276,10 @@ module rec DocumentProjector =
         reader.ExpectKeyword "module"
 
         let doc =
-            if reader.TryKeyword "section" then
-                composeTabStandalone reader specDirectory parseOptions diagnostics
-            elif reader.TryKeyword "dashboard" then
-                parseDashboard reader specDirectory parseOptions
-            else
-                raise (DashSpecParseException("Block module must start with @dashboard or @tab."))
+            match tryReadReportWord reader with
+            | Some(word, UnitShape.Section) -> composeTabStandalone reader word specDirectory parseOptions diagnostics
+            | Some(word, _) -> parseDashboard reader word specDirectory parseOptions
+            | None -> raise (DashSpecParseException("Block module must start with a module kind whose body is a report (dashboard or section)."))
 
         let mergedDocs = Dictionary<DashSpec.Modeling.Parse.Syntax.LanguageObjectRef, DashSpec.Modeling.Parse.Syntax.DashSpecSymbolDoc>(doc.ResolvedDocumentation)
         for pair in DashSpec.Modeling.Parse.Syntax.DashSpecDocumentationExtractor.indexBySymbol (DashSpec.Modeling.Parse.Syntax.DashSpecDocumentationExtractor.extractFromText None (fun _ -> None) text) do
@@ -297,8 +307,10 @@ module rec DocumentProjector =
         let reader = ParserUtilities.createReader text
         reader.SkipNewlines()
         reader.ExpectKeyword "module"
-        reader.ExpectKeyword "section"
-        let moduleWord = "section"
+        let moduleWord =
+            match tryReadReportWord reader with
+            | Some(word, UnitShape.Section) -> word
+            | _ -> raise (DashSpecParseException("Embedded tab module must be a module kind with the section shape."))
         let tabId = reader.ReadIdent()
 
         if not (String.Equals(tabId, expectedTabId, StringComparison.OrdinalIgnoreCase)) then
@@ -347,8 +359,7 @@ module rec DocumentProjector =
             let reader = ParserUtilities.createReader text
             reader.SkipNewlines()
             reader.ExpectKeyword "module"
-            let isDashboard = reader.TryKeyword "dashboard"
-            let moduleKind = if isDashboard then "dashboard" else reader.ExpectKeyword("section"); "section"
+            let moduleKind = match tryReadReportWord reader with Some(word, _) -> word | None -> raise (reader.Unexpected())
             let moduleId = reader.ReadIdent()
             BlockSyntax.beginBlock reader
             reader.SkipNewlines()
@@ -385,8 +396,7 @@ module rec DocumentProjector =
             let reader = ParserUtilities.createReader text
             reader.SkipNewlines()
             reader.ExpectKeyword "module"
-            let isDashboard = reader.TryKeyword "dashboard"
-            let moduleKind = if isDashboard then "dashboard" else reader.ExpectKeyword("section"); "section"
+            let moduleKind = match tryReadReportWord reader with Some(word, _) -> word | None -> raise (reader.Unexpected())
             let moduleId = reader.ReadIdent()
             BlockSyntax.beginBlock reader
             reader.SkipNewlines()
@@ -420,6 +430,7 @@ module rec DocumentProjector =
 
     let private parseDashboardReport
         (reader: TokenReader)
+        (moduleWord: string)
         (dashboardId: string)
         (specDirectory: string option)
         (parseOptions: DashSpecParseOptions)
@@ -458,9 +469,9 @@ module rec DocumentProjector =
 
         let seenCode = ref false
 
-        while not reader.IsEof && not (BlockSyntax.isBlockEnd reader "dashboard" (Some dashboardId)) do
+        while not reader.IsEof && not (BlockSyntax.isBlockEnd reader moduleWord (Some dashboardId)) do
             reader.SkipNewlines()
-            if BlockSyntax.isBlockEnd reader "dashboard" (Some dashboardId) then ()
+            if BlockSyntax.isBlockEnd reader moduleWord (Some dashboardId) then ()
             elif
                 tryParseEnvelopeSection
                     reader
@@ -510,7 +521,7 @@ module rec DocumentProjector =
 
 
         if not reader.IsEof then
-            BlockSyntax.expectBlockEnd reader "dashboard" (Some dashboardId)
+            BlockSyntax.expectBlockEnd reader moduleWord (Some dashboardId)
 
         match shell with
         | None -> raise (DashSpecParseException("@dashboard module body is empty."))

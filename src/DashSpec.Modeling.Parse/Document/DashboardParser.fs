@@ -49,11 +49,12 @@ module rec DashboardParser =
         reader.SkipNewlines()
         reader.ExpectKeyword "module"
 
-        if reader.TryKeyword "section" then
+        if (match reader.TryPeekIdent() with Some word -> UnitProjector.shapeOf word = UnitShape.Section | None -> false) then
+            reader.ReadIdent() |> ignore
             let id = reader.ReadIdent()
             id, id
         else
-            reader.ExpectKeyword "dashboard"
+            reader.ReadIdent() |> ignore
             let dashboardId = reader.ReadIdent()
             reader.SkipNewlines()
             reader.Expect TokenKind.LBrace

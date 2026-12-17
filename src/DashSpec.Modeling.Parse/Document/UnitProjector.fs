@@ -11,6 +11,13 @@ type UnitCompileRole =
     | Consumer
     | Root
 
+/// <summary>How the compiler treats the body of a module kind: only declarations, or a report (a section or a whole dashboard).</summary>
+[<RequireQualifiedAccess>]
+type UnitShape =
+    | Declarations
+    | Section
+    | Dashboard
+
 type UnitProjectionContext =
     { Text: string
       Envelope: UnitGrammar.UnitEnvelope
@@ -28,6 +35,7 @@ type UnitKind<'T> =
       /// <summary>The word of <c>import &lt;word&gt; from …</c>; <c>None</c> when the kind is not importable.</summary>
       ImportKeyword: string option
       Role: UnitCompileRole
+      Shape: UnitShape
       Project: UnitGrammar.UnitEnvelope -> 'T
       /// <summary>Statement words with descriptions, offered by editor completion inside the module.</summary>
       Vocabulary: (string * string) list }
@@ -351,6 +359,21 @@ module UnitProjector =
               Role = UnitCompileRole.Consumer
               Project = fun ctx -> projector ctx.Envelope }
 
+    let private shapes =
+        ConcurrentDictionary<string, UnitShape>(StringComparer.OrdinalIgnoreCase)
+
+    do
+        shapes.["section"] <- UnitShape.Section
+        shapes.["dashboard"] <- UnitShape.Dashboard
+
+    /// <summary>The body shape of a module kind; kinds that declared nothing hold declarations only.</summary>
+    let shapeOf (kindKeyword: string) : UnitShape =
+        if String.IsNullOrWhiteSpace kindKeyword then UnitShape.Declarations
+        else
+            match shapes.TryGetValue(kindKeyword.Trim()) with
+            | true, shape -> shape
+            | false, _ -> UnitShape.Declarations
+
     let private resultTypes = ConcurrentDictionary<string, Type>(StringComparer.OrdinalIgnoreCase)
     let private vocabularies = ConcurrentDictionary<string, (string * string) list>(StringComparer.OrdinalIgnoreCase)
 
@@ -372,6 +395,7 @@ module UnitProjector =
               Role = kind.Role
               Project = fun ctx -> box (kind.Project ctx.Envelope) }
         vocabularies.[keyword] <- kind.Vocabulary
+        shapes.[keyword] <- kind.Shape
         { Keyword = keyword }
 
     let vocabularyOf (kindKeyword: string) : (string * string) list =

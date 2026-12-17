@@ -21,6 +21,7 @@ module ModuleKindPluginTests =
         { KindKeyword = "gizmo"
           ImportKeyword = Some "gizmos"
           Role = UnitCompileRole.Declaration
+          Shape = UnitShape.Declarations
           Project = fun env -> { Id = env.Id; Words = env.View.Properties |> Seq.map (fun p -> p.Key) |> List.ofSeq }
           Vocabulary = [ "wobble", "Wobble amount"; "spin", "Spin direction" ] }
 
@@ -87,6 +88,7 @@ module ModuleKindPluginTests =
             { KindKeyword = "gizmo"
               ImportKeyword = Some "gizmos"
               Role = UnitCompileRole.Declaration
+              Shape = UnitShape.Declarations
               Project = fun _ -> { Count = 0 }
               Vocabulary = [] }
         Assert.Throws<InvalidOperationException>(fun () -> UnitProjector.declare clash |> ignore) |> ignore
@@ -100,6 +102,47 @@ module ModuleKindPluginTests =
             let includes = resolve dir "namespace Test.App\nimport commands from Test.Commands"
             let units = includes.TryGetUnits (DashSpec.Modeling.Parse.Toolbar.CommandAliasesParser.unitKey ())
             Assert.Equal("usage_date", units.["cmds"].["date"]))
+
+    let private reportBody =
+        [ "report \"Form\""
+          "  type R"
+          "    date d"
+          "    string a"
+          "    decimal v"
+          "  end type"
+          "  card c as \"C\""
+          "    diagram heatmap"
+          "      x = d"
+          "      y = a"
+          "      value = v"
+          "    end heatmap"
+          "    data flow { src [rows] -> [rows] __diagram__ }"
+          "  end card"
+          "end report" ]
+        |> String.concat "\n"
+
+    let private screenKind : UnitKind<string> =
+        { KindKeyword = "screen"
+          ImportKeyword = None
+          Role = UnitCompileRole.Consumer
+          Shape = UnitShape.Section
+          Project = fun env -> env.Id
+          Vocabulary = [] }
+
+    [<Fact>]
+    let ``a kind with the section shape compiles like a section`` () =
+        UnitProjector.declare screenKind |> ignore
+        let compile word =
+            DashboardComposer.parse (sprintf "module %s demo\n%s\nend %s\n" word reportBody word) None DashSpecParseOptions.defaultOptions
+        let asSection = compile "section"
+        let asScreen = compile "screen"
+        Assert.Equal(asSection.Cards.Count, asScreen.Cards.Count)
+        Assert.Equal("c", asScreen.Cards.[0].Id)
+
+    [<Fact>]
+    let ``a kind without the section shape is not a report`` () =
+        gizmoKey.Force() |> ignore
+        Assert.False(DocumentProjector.isBlockModuleFormat (sprintf "module gizmo demo\n%s\nend gizmo\n" reportBody))
 
     [<Fact>]
     let ``no stage compares a module kind with a name literal`` () =

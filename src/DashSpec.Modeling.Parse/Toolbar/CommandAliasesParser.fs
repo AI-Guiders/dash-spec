@@ -140,6 +140,7 @@ module CommandAliasesParser =
         { KindKeyword = "commands"
           ImportKeyword = Some "commands"
           Role = UnitCompileRole.Declaration
+          Shape = UnitShape.Declarations
           Project = parseEnvelope
           Vocabulary =
             [ "planet", "Command planet id"

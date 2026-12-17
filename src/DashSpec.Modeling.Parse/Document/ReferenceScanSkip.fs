@@ -383,13 +383,13 @@ module internal ReferenceScanSkip =
 
             reader.SkipNewlines()
             reader.ExpectKeyword "module"
-            let isDashboard = reader.TryKeyword "dashboard"
-
-            if not isDashboard then
-                reader.ExpectKeyword "section"
+            let moduleKind =
+                match reader.TryPeekIdent() with
+                | Some word when UnitProjector.shapeOf word <> UnitShape.Declarations ->
+                    reader.ReadIdent()
+                | _ -> raise (reader.Unexpected())
 
             let moduleId = reader.ReadIdent()
-            let moduleKind = if isDashboard then "dashboard" else "section"
 
             BlockSyntax.beginBlock reader
             reader.SkipNewlines()
