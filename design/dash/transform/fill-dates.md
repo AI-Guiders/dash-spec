@@ -6,7 +6,7 @@ description: >-
   Пропуски по датам в данных восполняет runtime-transform потока `fill_dates`, который автор
   пишет в `.ds`; период берётся из фильтра, шаг — из `grain`, значение пропуска — из `fill`.
 status: accepted
-implementation: "planned — тесты и код ещё не написаны"
+implementation: "implemented — runtime-transform, 15 тестов, проверено на проде"
 language: ru-RU
 tags: [dashspec, adr, dashflow, transform]
 

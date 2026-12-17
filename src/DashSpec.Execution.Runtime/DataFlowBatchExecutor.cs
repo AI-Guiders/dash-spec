@@ -6,7 +6,10 @@ namespace DashSpec.Execution.Runtime;
 /// <summary>Run dashflow transformer steps on a typed row batch (ADR-0078 / ADR-0080 v1).</summary>
 public static class DataFlowBatchExecutor
 {
-    public static TypedRowBatch Apply(TypedRowBatch batch, IReadOnlyList<DataFlowTransformerDefinition> transformers)
+    public static TypedRowBatch Apply(
+        TypedRowBatch batch,
+        IReadOnlyList<DataFlowTransformerDefinition> transformers,
+        FilterState? filters = null)
     {
         ArgumentNullException.ThrowIfNull(batch);
         ArgumentNullException.ThrowIfNull(transformers);
@@ -16,7 +19,7 @@ public static class DataFlowBatchExecutor
         {
             foreach (var step in transformer.Steps)
             {
-                current = ApplyStep(current, step, transformer.Id);
+                current = ApplyStep(current, step, transformer.Id, filters);
             }
         }
 
@@ -26,7 +29,8 @@ public static class DataFlowBatchExecutor
     private static TypedRowBatch ApplyStep(
         TypedRowBatch batch,
         DataFlowTransformStepDefinition step,
-        string transformerId)
+        string transformerId,
+        FilterState? filters)
     {
         if (step.PluginId.Equals(BuiltinScalarTransformIds.ToZone, StringComparison.OrdinalIgnoreCase))
         {
@@ -73,6 +77,11 @@ public static class DataFlowBatchExecutor
         if (step.PluginId.Equals(BuiltinScalarTransformIds.Round, StringComparison.OrdinalIgnoreCase))
         {
             return RoundBatchTransform.Apply(batch, step.Parameters);
+        }
+
+        if (step.PluginId.Equals(BuiltinScalarTransformIds.FillDates, StringComparison.OrdinalIgnoreCase))
+        {
+            return FillDatesBatchTransform.Apply(batch, step.Parameters, filters);
         }
 
         throw new NotSupportedException(
