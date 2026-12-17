@@ -5,9 +5,9 @@
 @implements IDisposable
 @inject ICardVizDisplayState VizDisplayState
 
-@if (Context.EffectiveCard.Matrix is not null)
+@if (Context.EffectiveCard.PayloadOf(MatrixFamily.Key)?.Matrix is not null)
 {
-    var presentation = Context.EffectiveCard.MatrixPresentation;
+    var presentation = Context.EffectiveCard.PayloadOf(MatrixFamily.Key)?.Presentation;
     var cardId = Context.ResolveVizStateCardId();
     var valueOverride = VizDisplayState.GetValueLabelsOverride(cardId);
     var axisXOverride = VizDisplayState.GetAxisLabelsXOverride(cardId);
@@ -24,7 +24,7 @@
     <MatrixCanvasView HostId="@DashboardVizDomIds.MatrixHostDomId(Context.Card.Id, Context.DetailView)"
                       ScrollTestId="@($"scroll-viz-{Context.Card.Id}")"
                       CanvasId="@DashboardVizDomIds.MatrixCanvasDomId(Context.Card.Id, Context.DetailView)"
-                      Payload="Context.EffectiveCard.Matrix"
+                      Payload="Context.EffectiveCard.PayloadOf(MatrixFamily.Key)?.Matrix"
                       HeightPx="@ResolveMatrixHeightPx()"
                       StretchMode="@(spec.StretchMode)"
                       StretchDirection="@(spec.StretchDirection)"
@@ -79,10 +79,10 @@
 
     private int ResolveMatrixHeightPx()
     {
-        var presentation = Context.EffectiveCard.MatrixPresentation;
+        var presentation = Context.EffectiveCard.PayloadOf(MatrixFamily.Key)?.Presentation;
         var baseHeight = presentation?.HeightPx ?? 320;
         var visibleRows = presentation?.VisibleRows;
-        var rowCount = Context.EffectiveCard.Matrix?.YLabels.Count ?? 0;
+        var rowCount = Context.EffectiveCard.PayloadOf(MatrixFamily.Key)?.Matrix?.YLabels.Count ?? 0;
 
         if (visibleRows is int vy)
         {

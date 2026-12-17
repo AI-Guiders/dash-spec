@@ -8,7 +8,7 @@
 @inject IStringLocalizer<VizStrings> Loc
 @inject IRenderStackControlsSpecification StackControls
 
-@if (Context.Card.MatrixPresentation is not null || IsInteractiveChart)
+@if (Context.Card.PayloadOf(MatrixFamily.Key)?.Presentation is not null || IsInteractiveChart)
 {
     var stackButton = StackControls.ButtonComponent;
 
@@ -56,7 +56,7 @@
 @code {
     [Parameter, EditorRequired] public VizCardToolbarContext Context { get; set; } = default!;
 
-    private MatrixPresentation? MatrixSpec => Context.Card.MatrixPresentation;
+    private MatrixPresentation? MatrixSpec => Context.Card.PayloadOf(MatrixFamily.Key)?.Presentation;
 
     private ChartPresentation? ChartSpec => Context.Card.PayloadOf(ChartFamily.Key)?.Presentation;
 

@@ -28,9 +28,6 @@ public static class CardRenderSkeletonFactory
             BoundFilters: effective.BoundFilters,
             LocalFilters: effective.LocalFilters,
             Placement: effective.Placement?.Value,
-            MatrixPresentation: kind.DataFamily is DataFamilyIds.Matrix
-                ? MatrixPresentation.FromCard(effective, library)
-                : null,
             Payload: DataFamilyBuilders.TryGet(kind.DataFamily, out var familyBuilder)
                 ? familyBuilder.Skeleton(effective, library)
                 : null,
@@ -82,9 +79,6 @@ public static class CardRenderSkeletonFactory
             BoundFilters: effective.BoundFilters,
             LocalFilters: effective.LocalFilters,
             Placement: effective.Placement?.Value,
-            MatrixPresentation: kind.DataFamily is DataFamilyIds.Matrix
-                ? MatrixPresentation.FromCard(effective, library)
-                : null,
             Payload: DataFamilyBuilders.TryGet(kind.DataFamily, out var familyBuilder)
                 ? familyBuilder.Skeleton(effective, library)
                 : null,

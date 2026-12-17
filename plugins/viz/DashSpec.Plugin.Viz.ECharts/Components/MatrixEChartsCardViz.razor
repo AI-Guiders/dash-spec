@@ -149,12 +149,12 @@
     [Parameter, EditorRequired]
     public CardVizRenderContext Context { get; set; } = default!;
 
-    private MatrixPayload Matrix => Context.EffectiveCard.Matrix!;
+    private MatrixPayload Matrix => Context.EffectiveCard.PayloadOf(MatrixFamily.Key)?.Matrix!;
 
     /// <summary><c>when | no data | message |</c> — the author's empty-state wording.</summary>
     private string? EmptyMessage => Context.EffectiveCard.EmptyMessage;
 
-    private MatrixPresentation? Presentation => Context.EffectiveCard.MatrixPresentation;
+    private MatrixPresentation? Presentation => Context.EffectiveCard.PayloadOf(MatrixFamily.Key)?.Presentation;
 
     /// <summary>Cell click — the generic drill source (ADR-0107).</summary>
     private EventCallback<HeatmapCellContext> OnCellSelected => Context.OnHeatmapCellSelected;
@@ -185,11 +185,11 @@
 
     private int? _selectedXi;
 
-    private int Rows => Context.EffectiveCard.Matrix?.YLabels.Count ?? 0;
+    private int Rows => Context.EffectiveCard.PayloadOf(MatrixFamily.Key)?.Matrix?.YLabels.Count ?? 0;
 
-    private int Cols => Context.EffectiveCard.Matrix?.XLabels.Count ?? 0;
+    private int Cols => Context.EffectiveCard.PayloadOf(MatrixFamily.Key)?.Matrix?.XLabels.Count ?? 0;
 
-    private bool Empty => Context.EffectiveCard.Matrix is null || Rows == 0 || Cols == 0;
+    private bool Empty => Context.EffectiveCard.PayloadOf(MatrixFamily.Key)?.Matrix is null || Rows == 0 || Cols == 0;
 
     private string ColorScale => HeatmapColorScale.Normalize(Presentation?.ColorScale);
 

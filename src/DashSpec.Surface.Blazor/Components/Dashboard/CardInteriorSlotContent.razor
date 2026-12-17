@@ -126,7 +126,7 @@ else if (Owner is not null)
 
     private bool IsMatrixOrPrimarySlot =>
         SlotPayload is { DataFamily: DataFamilyIds.Matrix } ||
-        (!HasSlotPayload && Owner?.Card.Matrix is not null);
+        (!HasSlotPayload && Owner?.Card.PayloadOf(MatrixFamily.Key)?.Matrix is not null);
 
     /// <summary>This slot shows a loaded cell-drill table (ADR-0107) — it gets the ✕.
     /// A table payload plus an active cell overlay on the card; awaiting-click and
@@ -180,8 +180,8 @@ else if (Owner is not null)
                 Card = Owner.Card,
                 Slot = slot,
                 DetailView = DetailView,
-                MatrixMin = slot?.Matrix?.Min ?? Owner.Card.Matrix?.Min ?? 0,
-                MatrixMax = slot?.Matrix?.Max ?? Owner.Card.Matrix?.Max ?? 0,
+                MatrixMin = slot?.PayloadOf(MatrixFamily.Key)?.Matrix?.Min ?? Owner.Card.PayloadOf(MatrixFamily.Key)?.Matrix?.Min ?? 0,
+                MatrixMax = slot?.PayloadOf(MatrixFamily.Key)?.Matrix?.Max ?? Owner.Card.PayloadOf(MatrixFamily.Key)?.Matrix?.Max ?? 0,
                 OnHeatmapCellSelected = EventCallback.Factory.Create<HeatmapCellContext>(
                     this,
                     Owner.HandleHeatmapCellSelectedAsync),

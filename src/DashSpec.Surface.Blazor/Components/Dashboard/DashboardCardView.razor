@@ -342,8 +342,8 @@
     /// stretches across sibling drill tables.</summary>
     internal RenderFragment RenderSlotLegend(CardSlotRenderResult? slotPayload) => __builder =>
     {
-        var matrix = slotPayload?.Matrix ?? (slotPayload is null ? Card.Matrix : null);
-        var presentation = slotPayload?.MatrixPresentation ?? (slotPayload is null ? Card.MatrixPresentation : null);
+        var matrix = slotPayload?.PayloadOf(MatrixFamily.Key)?.Matrix ?? (slotPayload is null ? Card.PayloadOf(MatrixFamily.Key)?.Matrix : null);
+        var presentation = slotPayload?.PayloadOf(MatrixFamily.Key)?.Presentation ?? (slotPayload is null ? Card.PayloadOf(MatrixFamily.Key)?.Presentation : null);
         if (matrix is null || presentation is null)
         {
             return;
@@ -485,7 +485,7 @@
             ActiveViewId,
             Card.Loading,
             Card.DataFamily,
-            Card.Matrix is not null,
+            Card.PayloadOf(MatrixFamily.Key)?.Matrix is not null,
             Card.Title,
             Card.FilterLinkCssClass,
             _selection?.Xi,
@@ -622,7 +622,7 @@
         Interactions.ResolveShowEffect(Card.ClickBehaviour);
 
     private ShowSelectionEffect? EffectiveShowSelection =>
-        ShowSelection ?? (Card.Matrix is not null && !HasInlineDrillTableSlot()
+        ShowSelection ?? (Card.PayloadOf(MatrixFamily.Key)?.Matrix is not null && !HasInlineDrillTableSlot()
             ? MatrixDefaultShowSelection
             : null);
 
@@ -692,7 +692,7 @@
 
         <CardSelectionDetail Effect="EffectiveShowSelection"
                              Context="_selection"
-                             Presentation="Card.MatrixPresentation" />;
+                             Presentation="Card.PayloadOf(MatrixFamily.Key)?.Presentation" />;
     };
 
     /// <summary>
@@ -721,11 +721,11 @@
             Card.InteriorSlotRenders.TryGetValue(DashSpec.Modeling.Core.WiringNodeIdModule.value(slot.Node.Id), out var slotRender))
         {
             return slotRender.PayloadOf(ChartFamily.Key)?.Presentation is { StretchMode: VizStretchMode.Fill } ||
-                   slotRender.MatrixPresentation is { StretchMode: VizStretchMode.Fill };
+                   slotRender.PayloadOf(MatrixFamily.Key)?.Presentation is { StretchMode: VizStretchMode.Fill };
         }
 
         return Card.PayloadOf(ChartFamily.Key)?.Presentation is { StretchMode: VizStretchMode.Fill } ||
-               Card.MatrixPresentation is { StretchMode: VizStretchMode.Fill };
+               Card.PayloadOf(MatrixFamily.Key)?.Presentation is { StretchMode: VizStretchMode.Fill };
     }
 
     private string InteriorSlotExtraStyle(DashSpec.Modeling.Parse.Layout.Slot slot) =>
@@ -743,7 +743,7 @@
 
     private int EffectiveFillFloorPx =>
         Card.PayloadOf(ChartFamily.Key)?.Presentation is { StretchMode: VizStretchMode.Fill } chart ? chart.HeightPx
-        : Card.MatrixPresentation is { StretchMode: VizStretchMode.Fill } matrix ? matrix.HeightPx
+        : Card.PayloadOf(MatrixFamily.Key)?.Presentation is { StretchMode: VizStretchMode.Fill } matrix ? matrix.HeightPx
         : 320;
 
     private bool IsMatrixDiagramSlot(DashSpec.Modeling.Parse.Layout.Slot slot)

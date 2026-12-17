@@ -103,7 +103,7 @@ public sealed class DashSpecActionDispatcher
                 new DashSpecTableData(columns, displayRows, typedRows, kinds));
         }
 
-        if (card.Matrix is { } matrix)
+        if (card.PayloadOf(MatrixFamily.Key)?.Matrix is { } matrix)
         {
             var rows = new List<IReadOnlyList<string>>();
             for (var yi = 0; yi < matrix.YLabels.Count; yi++)

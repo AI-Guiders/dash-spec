@@ -187,4 +187,48 @@ public sealed class DataFamilyBuilderTests
         Assert.Same(payload, result.PayloadOf(ChartFamily.Key));
         Assert.Null(result.PayloadOf(TableFamily.Key));
     }
+
+    private static CardDefinition HeatmapCard() =>
+        CardTestData.Create(
+            "hm",
+            "Heatmap",
+            new DiagramDefinition("heatmap", new Dictionary<string, string> { ["x"] = "k", ["y"] = "k", ["value"] = "v" }, null),
+            DashSpec.Execution.Parsing.DataSourceDefinitionFactory.Create(DataSourceKind.View, "dbo.t"),
+            [],
+            []);
+
+    [Fact]
+    public async Task Matrix_is_declared_through_the_registry_and_carries_matrix_and_presentation()
+    {
+        Assert.True(DataFamilyBuilders.TryGet(DataFamilyIds.Matrix, out var builder));
+
+        var payload = Assert.IsType<MatrixCardPayload>(
+            await builder.BuildAsync(Context(HeatmapCard(), KeyedRows(("a", 1m), ("b", 2m)))));
+
+        Assert.NotEmpty(payload.Matrix.XLabels);
+        Assert.Null(payload.Detail);
+        Assert.NotNull(payload.Presentation);
+    }
+
+    [Fact]
+    public void Matrix_payload_shows_the_detail_matrix_in_the_detail_view_only()
+    {
+        var board = new MatrixPayload(["a"], ["r"], [], 0, 1);
+        var full = new MatrixPayload(["a", "b"], ["r"], [], 0, 1);
+        var payload = new MatrixCardPayload(board, full, new MatrixPresentation());
+
+        Assert.Same(board, payload.ForView(detailView: false).Matrix);
+        Assert.Same(full, payload.ForView(detailView: true).Matrix);
+        Assert.Same(board, (payload with { Detail = null }).ForView(detailView: true).Matrix);
+    }
+
+    [Fact]
+    public void Matrix_payload_reads_back_through_its_key_and_not_through_charts()
+    {
+        var payload = new MatrixCardPayload(new MatrixPayload([], [], [], 0, 0), null, new MatrixPresentation());
+        var result = new CardRenderResult("m", "M", "heatmap", DataFamilyIds.Matrix, "plugin", Payload: payload);
+
+        Assert.Same(payload, result.PayloadOf(MatrixFamily.Key));
+        Assert.Null(result.PayloadOf(ChartFamily.Key));
+    }
 }

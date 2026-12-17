@@ -5,9 +5,9 @@
 @implements IDisposable
 @inject ICardVizDisplayState VizDisplayState
 
-@if (Context.Card.Matrix is not null)
+@if (Context.Card.PayloadOf(MatrixFamily.Key)?.Matrix is not null)
 {
-    var presentation = Context.Card.MatrixPresentation;
+    var presentation = Context.Card.PayloadOf(MatrixFamily.Key)?.Presentation;
     var cardId = Context.ResolveVizStateCardId();
     var spec = presentation ?? new MatrixPresentation();
     var valueOverride = VizDisplayState.GetValueLabelsOverride(cardId);
@@ -20,7 +20,7 @@
     var showLegend = VizLabelDisplayResolver.EffectiveLegendVisible(spec.ShowsGradientLegend, legendOverride);
     var flowPath = Context.Card.FlowPath;
 
-    <HeatmapView Payload="Context.Card.Matrix"
+    <HeatmapView Payload="Context.Card.PayloadOf(MatrixFamily.Key)?.Matrix"
                  ScrollTestId="@($"scroll-viz-{Context.Card.Id}")"
                  HeightPx="@spec.HeightPx"
                  StretchMode="@spec.StretchMode"

@@ -147,12 +147,6 @@ public sealed class CardRenderService(
         var rows = await connector.QueryAsync(query, cancellationToken).ConfigureAwait(false);
         rows = DataFlowCardDataPipeline.ApplyTransforms(document, effective, rows, filters);
         var kind = DiagramKindRegistry.Resolve(effective.Diagram.Kind);
-        var seriesTransform = kind.DataFamily is DataFamilyIds.Matrix
-            ? CompositionResolution.ResolveSeriesTransform(effective, library)
-            : null;
-        var matrixPresentation = kind.DataFamily is DataFamilyIds.Matrix
-            ? MatrixPresentation.FromCard(effective, library)
-            : null;
         var renderPluginId = vizPlugins.Resolve(kind.DataFamily, kind.Id);
         var primarySlotRef = CardDiagramSlotCatalog.ResolvePrimarySlotRef(card);
 
@@ -229,32 +223,6 @@ public sealed class CardRenderService(
         }
         return AttachSlots(kind.DataFamily switch
         {
-            DataFamilyIds.Matrix =>
-                new CardRenderResult(
-                    card.Id,
-                    card.Title,
-                    effective.Diagram.Kind,
-                    kind.DataFamily,
-                    renderPluginId,
-                    Matrix: ChartDataBuilder.BuildHeatmap(rows, effective.Diagram, seriesTransform, effective.Tooltip?.Value),
-                    DetailMatrix: seriesTransform is null
-                        ? null
-                        : ChartDataBuilder.BuildHeatmap(rows, effective.Diagram, null, effective.Tooltip?.Value),
-                    Placement: card.Placement?.Value,
-                    MatrixPresentation: matrixPresentation,
-                    BoundFilters: card.BoundFilters,
-                    LocalFilters: card.LocalFilters,
-                    ClickBehaviour: card.ClickBehaviour?.Value,
-                    ClickHandlers: card.ClickHandlers,
-                    ExtensionBlocks: card.ExtensionBlocks,
-                    LocalFiltersManualApply: card.LocalFiltersManualApply,
-                LocalFiltersApplySplitIndex: card.LocalFiltersApplySplitIndex?.Value,
-                    MatrixLimits: card.MatrixLimits?.Value,
-                    OversizeMessage: card.OversizeMessage?.Value,
-                    EmptyMessage: card.EmptyMessage?.Value,
-                    FilterLinkHint: filterLinkHint,
-                    FilterLinkCssClass: filterLinkCssClass,
-                    TopFilterScopeHint: topFilterScopeHint),
             DataFamilyIds.Gantt =>
                 new CardRenderResult(
                     card.Id,
@@ -290,13 +258,10 @@ public sealed class CardRenderService(
             card.DiagramKind,
             card.DataFamily,
             card.RenderPluginId,
-            Matrix: card.Matrix,
             Gantt: card.Gantt,
-            MatrixPresentation: card.MatrixPresentation,
             Error: card.Error,
             FormatDefaults: card.FormatDefaults,
             FlowPath: card.FlowPath,
-            DetailMatrix: card.DetailMatrix,
             Payload: card.Payload,
             EmptyMessage: card.EmptyMessage,
             ClickBehaviour: card.ClickBehaviour,
@@ -522,12 +487,6 @@ public sealed class CardRenderService(
                 rows = DataFlowCardDataPipeline.ApplyTransforms(document, effective.FlowInput?.Value, rows, filters);
                 var kind = DiagramKindRegistry.Resolve(effective.Diagram.Kind);
                 var renderPluginId = vizPlugins.Resolve(kind.DataFamily, kind.Id);
-                var matrixPresentation = kind.DataFamily is DataFamilyIds.Matrix
-                    ? MatrixPresentation.FromCard(effective, library)
-                    : null;
-                var seriesTransform = kind.DataFamily is DataFamilyIds.Matrix
-                    ? CompositionResolution.ResolveSeriesTransform(effective, library)
-                    : null;
 
                 var slotResult = DataFamilyBuilders.TryGet(kind.DataFamily, out _)
                     ? new CardSlotRenderResult(
@@ -538,16 +497,6 @@ public sealed class CardRenderService(
                         Payload: await FamilyPayloadAsync(kind.DataFamily, effective, library, rows, filters, filterIndex, slotCard, document, specDirectory, connector, ResolveReportTime(document), cancellationToken, withPriorPeriod: false).ConfigureAwait(false))
                     : kind.DataFamily switch
                 {
-                    DataFamilyIds.Matrix => new CardSlotRenderResult(
-                        slotRef,
-                        effective.Diagram.Kind,
-                        kind.DataFamily,
-                        renderPluginId,
-                        Matrix: ChartDataBuilder.BuildHeatmap(rows, effective.Diagram, seriesTransform, effective.Tooltip?.Value),
-                        DetailMatrix: seriesTransform is null
-                            ? null
-                            : ChartDataBuilder.BuildHeatmap(rows, effective.Diagram, null, effective.Tooltip?.Value),
-                        MatrixPresentation: matrixPresentation),
                     DataFamilyIds.Gantt => new CardSlotRenderResult(
                         slotRef,
                         effective.Diagram.Kind,

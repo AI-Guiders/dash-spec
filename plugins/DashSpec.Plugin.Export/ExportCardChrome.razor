@@ -43,7 +43,7 @@
         string.IsNullOrEmpty(Card.Error) &&
         Card.DataFamily is not DataFamilyIds.Scalar &&
         (Card.PayloadOf(TableFamily.Key)?.Table is { Fields.Count: > 0 } ||
-         Card.Matrix is not null ||
+         Card.PayloadOf(MatrixFamily.Key)?.Matrix is not null ||
          Card.PayloadOf(ChartFamily.Key)?.Chart is { Labels.Count: > 0 });
 
     private Task ExportCsvAsync() =>

@@ -233,7 +233,7 @@ else
     private bool IsEmptyForFamily => DiagramKind switch
     {
         "number" => string.IsNullOrWhiteSpace(NumberText),
-        "heatmap" => Context.EffectiveCard.Matrix is null,
+        "heatmap" => Context.EffectiveCard.PayloadOf(MatrixFamily.Key)?.Matrix is null,
         "table" or "browse" => Context.EffectiveCard.PayloadOf(TableFamily.Key)?.Table is null || Table.Rows.Count == 0,
         "gantt" or "gantt_timeline" => Context.EffectiveCard.Gantt is null || Gantt.Rows.Count == 0,
         _ => Context.EffectiveCard.PayloadOf(ChartFamily.Key)?.Chart is null || IsEmpty(Chart),
@@ -325,7 +325,7 @@ else
     /// and takes the slot; the heatmap inside owns its own floor/cap.</summary>
     private bool MatrixFill =>
         DiagramKind is "heatmap" &&
-        Context.EffectiveCard.MatrixPresentation is { StretchMode: VizStretchMode.Fill };
+        Context.EffectiveCard.PayloadOf(MatrixFamily.Key)?.Presentation is { StretchMode: VizStretchMode.Fill };
 
     private string MatrixWrapStyle => MatrixFill ? "height:100%;" : string.Empty;
 
@@ -384,7 +384,7 @@ else
 
     private TablePayload Table => Context.EffectiveCard.PayloadOf(TableFamily.Key)!.Table;
 
-    private MatrixPayload Matrix => Context.EffectiveCard.Matrix!;
+    private MatrixPayload Matrix => Context.EffectiveCard.PayloadOf(MatrixFamily.Key)?.Matrix!;
 
     private GanttPayload Gantt => Context.EffectiveCard.Gantt!;
 

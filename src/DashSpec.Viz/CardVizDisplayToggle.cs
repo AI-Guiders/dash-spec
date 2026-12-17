@@ -106,13 +106,7 @@ public static class CardVizDisplayToggle
 
     private static bool TryGetMatrixPresentation(CardRenderResult card, out MatrixPresentation presentation)
     {
-        if (card.Matrix is null && card.DetailMatrix is null)
-        {
-            presentation = null!;
-            return false;
-        }
-
-        if (card.MatrixPresentation is not { } matrixPresentation)
+        if (card.PayloadOf(MatrixFamily.Key)?.Presentation is not { } matrixPresentation)
         {
             presentation = null!;
             return false;

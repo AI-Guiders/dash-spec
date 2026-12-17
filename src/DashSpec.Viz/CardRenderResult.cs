@@ -13,10 +13,7 @@ public sealed record CardRenderResult(
     IReadOnlyList<string>? BoundFilters = null,
     IReadOnlyList<string>? LocalFilters = null,
     PlacementDefinition? Placement = null,
-    MatrixPayload? Matrix = null,
-    MatrixPayload? DetailMatrix = null,
     GanttPayload? Gantt = null,
-    MatrixPresentation? MatrixPresentation = null,
     ReportFormatDefaults? FormatDefaults = null,
     DashSpec.Modeling.Parse.Card.CardClickBehaviour? ClickBehaviour = null,
     IReadOnlyList<ExtensionBlockNode> ExtensionBlocks = null!,
@@ -64,15 +61,10 @@ public sealed record CardRenderResult(
         return fallbackGlobalOptions(filterName);
     }
 
-    public bool HasExpandedPayload =>
-        DetailMatrix is not null || (Payload as IDetailViewPayload)?.HasDetail == true;
+    public bool HasExpandedPayload => (Payload as IDetailViewPayload)?.HasDetail == true;
 
     public CardRenderResult ForView(bool detailView) =>
         !detailView || !HasExpandedPayload
             ? this
-            : this with
-            {
-                Matrix = DetailMatrix ?? Matrix,
-                Payload = (Payload as IDetailViewPayload)?.ForView(true) ?? Payload,
-            };
+            : this with { Payload = ((IDetailViewPayload)Payload!).ForView(true) };
 }
