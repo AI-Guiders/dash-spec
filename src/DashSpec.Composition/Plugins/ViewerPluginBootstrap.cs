@@ -30,6 +30,7 @@ public static class ViewerPluginBootstrap
         // Razor plugin catalogs (viz/filter/Radzen) register from DashSpec.Surface.Blazor (ADR-0117):
         // they are component libraries and would pull AspNetCore into the kernel.
         Register(new CardViewsBuiltinPlugin());
+        Register(new ViewerPresentationBuiltinPlugin());
     }
 
     public static void RegisterViewerServices(IServiceCollection services, DashSpecContributorRegistry registry)

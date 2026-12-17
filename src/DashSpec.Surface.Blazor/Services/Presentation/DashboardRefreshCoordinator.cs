@@ -55,7 +55,7 @@ public sealed class DashboardRefreshCoordinator : IDisposable
         Cards.AddRange(_session.Document.Cards.Select(card => EnrichCard(
             card,
             CardRenderSkeletonFactory.CreateLoading(
-                card,
+                _session.ApplyViewerPreferences(card),
                 _session.SpecLibrary,
                 _vizPlugins,
                 dashboardFilters,
@@ -291,7 +291,7 @@ public sealed class DashboardRefreshCoordinator : IDisposable
                 if (visibility is CardVisibilityOutcome.Hidden)
                 {
                     return (card.Id, EnrichCard(card, CardRenderSkeletonFactory.CreateLoading(
-                        card,
+                        _session.ApplyViewerPreferences(card),
                         _session.SpecLibrary,
                         _vizPlugins,
                         dashboardFilters,
@@ -380,7 +380,7 @@ public sealed class DashboardRefreshCoordinator : IDisposable
                     Cards[index] = EnrichCard(
                         card,
                         CardRenderSkeletonFactory.CreateLoading(
-                            card,
+                            _session.ApplyViewerPreferences(card),
                             _session.SpecLibrary,
                             _vizPlugins,
                             dashboardFilters,

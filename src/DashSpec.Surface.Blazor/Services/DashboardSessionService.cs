@@ -21,7 +21,8 @@ public sealed class DashboardSessionService(
     CatalogSourceState catalogState,
     IWebHostEnvironment environment,
     IHostPathResolver pathResolver,
-    CardLocalFilterUiStore cardLocalFilters) : IDashboardSession
+    CardLocalFilterUiStore cardLocalFilters,
+    ViewerPreferences viewerPreferences) : IDashboardSession
 {
     private DashboardDocument? _document;
     private IDataSourceConnector? _connector;
@@ -196,8 +197,11 @@ public sealed class DashboardSessionService(
     {
         var activeView = cardViewState.GetActiveView(card.Id)
             ?? CardViewSwitchApplier.ResolveDefaultViewId(card.ExtensionBlocks);
-        return CardViewSwitchApplier.Apply(card, activeView);
+        return ApplyViewerPreferences(CardViewSwitchApplier.Apply(card, activeView));
     }
+
+    public CardDefinition ApplyViewerPreferences(CardDefinition card) =>
+        viewerPreferences.Apply(_activeCatalogEntryId ?? _currentSpecReference ?? string.Empty, card);
 
     public async Task LoadFromTextAsync(
         string text,

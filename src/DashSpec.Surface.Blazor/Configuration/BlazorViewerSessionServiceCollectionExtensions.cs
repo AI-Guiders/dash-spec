@@ -1,5 +1,7 @@
 using System.Globalization;
+using DashSpec.Abstractions.Plugins;
 using DashSpec.Abstractions.Viz;
+using DashSpec.Execution.Runtime;
 using DashSpec.Surface.Blazor.Commands;
 using DashSpec.Surface.Blazor.Services;
 using DashSpec.Surface.Blazor.Services.Localization;
@@ -28,6 +30,19 @@ public static class BlazorViewerSessionServiceCollectionExtensions
         services.AddScoped<IDashboardSession, DashboardSessionService>();
         services.AddScoped<DashboardFilterUiState>();
         services.AddScoped<CardLocalFilterUiStore>();
+        services.AddScoped<IViewerCookieWriter, JsViewerCookieWriter>();
+        services.AddScoped(sp =>
+        {
+            var registry = sp.GetRequiredService<IDashSpecContributorRegistry>();
+            var preferences = new ViewerPreferences(registry.ViewerProperties, sp.GetRequiredService<IViewerCookieWriter>());
+            var cookies = sp.GetService<IHttpContextAccessor>()?.HttpContext?.Request.Cookies;
+            if (cookies is not null)
+            {
+                preferences.Seed(cookies);
+            }
+
+            return preferences;
+        });
         services.AddScoped<IDashboardCultureAmbient>(_ =>
             new DashboardCultureAmbient(uiCulture, displayTimeZone));
         services.AddScoped<DashboardLocalizer>();
