@@ -455,6 +455,8 @@ module UnitImport =
             let hk = projectViaDescriptor () :?> DashSpec.Modeling.Parse.Hotkeys.HotkeysDocument
             withQualifier hk.Id (fun k -> state.RegisterHotkeys(k, hk))
         | DashSpec.Modeling.Parse.Syntax.DashSpecModuleKind.Custom keyword ->
+            if UnitProjector.isTrustedOnly keyword && not (UnitSource.isEmbedded path) then
+                raise (DashSpecParseException($"'{path}': module kind '{keyword}' is accepted only from built-in modules (stdlib or plugin resources), not from a report directory or Git."))
             state.RegisterUnit(keyword, env.Id, projectViaDescriptor ())
         | _ -> ()
 

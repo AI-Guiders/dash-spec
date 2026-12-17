@@ -36,6 +36,8 @@ type UnitKind<'T> =
       ImportKeyword: string option
       Role: UnitCompileRole
       Shape: UnitShape
+      /// <summary>When true the kind is accepted only from embedded units (stdlib, plugin resources), never from a report directory or Git.</summary>
+      TrustedOnly: bool
       Project: UnitGrammar.UnitEnvelope -> 'T
       /// <summary>Statement words with descriptions, offered by editor completion inside the module.</summary>
       Vocabulary: (string * string) list }
@@ -374,6 +376,15 @@ module UnitProjector =
             | true, shape -> shape
             | false, _ -> UnitShape.Declarations
 
+    let private trustedOnly =
+        ConcurrentDictionary<string, bool>(StringComparer.OrdinalIgnoreCase)
+
+    let isTrustedOnly (kindKeyword: string) =
+        not (String.IsNullOrWhiteSpace kindKeyword)
+        && (match trustedOnly.TryGetValue(kindKeyword.Trim()) with
+            | true, v -> v
+            | false, _ -> false)
+
     let private resultTypes = ConcurrentDictionary<string, Type>(StringComparer.OrdinalIgnoreCase)
     let private vocabularies = ConcurrentDictionary<string, (string * string) list>(StringComparer.OrdinalIgnoreCase)
 
@@ -396,6 +407,7 @@ module UnitProjector =
               Project = fun ctx -> box (kind.Project ctx.Envelope) }
         vocabularies.[keyword] <- kind.Vocabulary
         shapes.[keyword] <- kind.Shape
+        trustedOnly.[keyword] <- kind.TrustedOnly
         { Keyword = keyword }
 
     let vocabularyOf (kindKeyword: string) : (string * string) list =

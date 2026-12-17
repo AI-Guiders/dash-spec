@@ -141,6 +141,7 @@ module CommandAliasesParser =
           ImportKeyword = Some "commands"
           Role = UnitCompileRole.Declaration
           Shape = UnitShape.Declarations
+          TrustedOnly = false
           Project = parseEnvelope
           Vocabulary =
             [ "planet", "Command planet id"

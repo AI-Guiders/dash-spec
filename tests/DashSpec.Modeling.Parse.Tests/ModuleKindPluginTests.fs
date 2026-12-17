@@ -22,6 +22,7 @@ module ModuleKindPluginTests =
           ImportKeyword = Some "gizmos"
           Role = UnitCompileRole.Declaration
           Shape = UnitShape.Declarations
+          TrustedOnly = false
           Project = fun env -> { Id = env.Id; Words = env.View.Properties |> Seq.map (fun p -> p.Key) |> List.ofSeq }
           Vocabulary = [ "wobble", "Wobble amount"; "spin", "Spin direction" ] }
 
@@ -89,6 +90,7 @@ module ModuleKindPluginTests =
               ImportKeyword = Some "gizmos"
               Role = UnitCompileRole.Declaration
               Shape = UnitShape.Declarations
+              TrustedOnly = false
               Project = fun _ -> { Count = 0 }
               Vocabulary = [] }
         Assert.Throws<InvalidOperationException>(fun () -> UnitProjector.declare clash |> ignore) |> ignore
@@ -126,6 +128,7 @@ module ModuleKindPluginTests =
           ImportKeyword = None
           Role = UnitCompileRole.Consumer
           Shape = UnitShape.Section
+          TrustedOnly = false
           Project = fun env -> env.Id
           Vocabulary = [] }
 
@@ -143,6 +146,43 @@ module ModuleKindPluginTests =
     let ``a kind without the section shape is not a report`` () =
         gizmoKey.Force() |> ignore
         Assert.False(DocumentProjector.isBlockModuleFormat (sprintf "module gizmo demo\n%s\nend gizmo\n" reportBody))
+
+    let private vaultKind : UnitKind<string> =
+        { KindKeyword = "vault"
+          ImportKeyword = Some "vaults"
+          Role = UnitCompileRole.Declaration
+          Shape = UnitShape.Declarations
+          TrustedOnly = true
+          Project = fun env -> env.Id
+          Vocabulary = [] }
+
+    [<Fact>]
+    let ``a trusted-only kind from the report directory is rejected with its source`` () =
+        let key = UnitProjector.declare vaultKind
+        withDir (fun dir ->
+            let path = Path.Combine(dir, "v.ds")
+            File.WriteAllText(path, "module vault v1\nnamespace Test.Vaults\n\nsecret = x\n")
+            let ex =
+                Assert.Throws<DashSpecParseException>(fun () ->
+                    resolve dir "namespace Test.App\nimport vaults from Test.Vaults" |> ignore)
+            Assert.Contains(path, ex.Message)
+            Assert.Contains("vault", ex.Message))
+
+    [<Fact>]
+    let ``a trusted-only kind from an embedded module is accepted`` () =
+        let key = UnitProjector.declare vaultKind
+        UnitSource.registerEmbeddedUnits [ "plugins/test/vault.ds", "module vault v2\nnamespace Test.EmbeddedVaults\n\nsecret = x\n" ]
+        withDir (fun dir ->
+            let includes = resolve dir "namespace Test.App\nimport vaults from Test.EmbeddedVaults"
+            Assert.True((includes.TryGetUnits key).ContainsKey "v2"))
+
+    [<Fact>]
+    let ``a kind that is not trusted-only is accepted from the report directory`` () =
+        let key = gizmoKey.Force()
+        withDir (fun dir ->
+            File.WriteAllText(Path.Combine(dir, "g.ds"), "module gizmo g9\nnamespace Test.Open\n\nwobble = 1\n")
+            let includes = resolve dir "namespace Test.App\nimport gizmos from Test.Open"
+            Assert.True((includes.TryGetUnits key).ContainsKey "g9"))
 
     [<Fact>]
     let ``no stage compares a module kind with a name literal`` () =

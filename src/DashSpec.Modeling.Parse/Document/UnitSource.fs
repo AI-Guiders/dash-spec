@@ -51,6 +51,9 @@ module UnitSource =
 
     let embeddedUnitPaths () : string list = List.ofSeq embeddedUnits.Keys
 
+    /// <summary>True when the unit comes from an embedded source (stdlib or a plugin resource), not from a file on disk.</summary>
+    let isEmbedded (path: string) = embeddedUnits.ContainsKey(normalizeKey path)
+
     let existsUnit (path: string) = embeddedUnits.ContainsKey(normalizeKey path) || File.Exists path
 
     /// Raw unit text (header intact) — for index/metadata reads; parsers get readUnit.
