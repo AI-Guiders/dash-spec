@@ -23,6 +23,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\src\DashSpec.Host\DashSpec.Host.csproj" />
+    <ProjectReference Include="..\..\plugins\DashSpec.Plugin.Input\DashSpec.Plugin.Input.csproj" />
     <ProjectReference Include="..\..\src\DashSpec.Execution.Runtime\DashSpec.Execution.Runtime.csproj" />
     <ProjectReference Include="..\..\src\DashSpec.Viz\DashSpec.Viz.csproj" />
     <ProjectReference Include="..\..\src\DashSpec.Filters\DashSpec.Filters.csproj" />

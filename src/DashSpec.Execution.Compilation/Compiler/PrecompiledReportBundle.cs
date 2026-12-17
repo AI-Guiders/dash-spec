@@ -187,13 +187,7 @@ public static class PrecompiledReportBundle
             return true;
         }
 
-        var entryRuntime = reportCompiler.ReadRuntimePath(text);
-        if (string.IsNullOrWhiteSpace(entryRuntime))
-        {
-            compiled = null!;
-            return false;
-        }
-
+        var entryRuntime = reportCompiler.ReadRuntimePath(text) ?? string.Empty;
         var specDirectory = Path.GetDirectoryName(normalizedPath);
         var compileResult = reportCompiler.Compile(text, specDirectory, parseOptionsFactory());
         var document = compileResult.Document;

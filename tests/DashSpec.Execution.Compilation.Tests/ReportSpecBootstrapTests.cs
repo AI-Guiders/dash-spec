@@ -53,7 +53,7 @@ public sealed class ReportSpecBootstrapTests
             loader(cancellationToken);
     }
 
-    private sealed class StubCompiler : IReportCompiler
+    private sealed class StubCompiler(string? runtimePath = "demo.toml") : IReportCompiler
     {
         public ReportCompileResult Compile(string text, string? specDirectory) =>
             Compile(text, specDirectory, new DashSpecParseOptions());
@@ -125,7 +125,7 @@ public sealed class ReportSpecBootstrapTests
             return new ReportCompileResult(doc, []);
         }
 
-        public string? ReadRuntimePath(string text) => "demo.toml";
+        public string? ReadRuntimePath(string text) => runtimePath;
 
         public DashSpec.Modeling.Parse.Host.HostDocument ParseHost(string text, string? specDirectory = null) =>
             throw new NotSupportedException();
@@ -184,5 +184,29 @@ public sealed class ReportSpecBootstrapTests
         Assert.Equal("demo", result.Document.Id);
         Assert.Equal("fake", result.Connector.Id);
         Assert.Equal("test", result.SourceLabel);
+    }
+
+    [Fact]
+    public async Task A_module_without_runtime_loads_when_no_card_reads_a_connector()
+    {
+        const string text = "module input demo\nend input\n";
+        var bootstrap = new ReportSpecBootstrap(
+            new StubCompiler(runtimePath: null),
+            new FakePaths(),
+            new FakeResolver(),
+            new FakeParseOptions(),
+            new FakeEnv { DefaultSpecDirectory = Path.GetTempPath() },
+            new ReportFieldOptionsLoader(new FakeFieldCache(), Microsoft.Extensions.Logging.Abstractions.NullLogger<ReportFieldOptionsLoader>.Instance));
+
+        var dir = Path.Combine(Path.GetTempPath(), "dashspec-bootstrap-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(dir);
+        var path = Path.Combine(dir, "x.ds");
+        await File.WriteAllTextAsync(path, text);
+
+        var result = await bootstrap.LoadFromTextAsync(text, path, "test", options: new ReportLoadOptions { LoadFieldOptions = false });
+
+        Assert.Equal("demo", result.Document.Id);
+        Assert.Equal(string.Empty, result.RuntimeConfigPath);
+        await Assert.ThrowsAsync<InvalidOperationException>(() => result.Connector.QueryAsync(new CompiledQuery("SELECT 1", [], new RowTypeSchema("r", [new RowFieldSchema("v", DashPrimitiveKind.String)]))));
     }
 }

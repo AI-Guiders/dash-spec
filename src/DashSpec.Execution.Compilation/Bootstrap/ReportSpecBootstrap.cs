@@ -26,17 +26,13 @@ public sealed class ReportSpecBootstrap(
         ReportLoadOptions? options = null)
     {
         options ??= new ReportLoadOptions();
-        var entryRuntime = reportCompiler.ReadRuntimePath(text);
-        if (string.IsNullOrWhiteSpace(entryRuntime))
-        {
-            throw new InvalidOperationException(
-                "В модуле нет runtime — укажите runtime { manifest = \"...\" } рядом с report.");
-        }
-
-        var configPath = runtimePaths.ResolveRuntimeConfigPath(
-            specFullPath,
-            text,
-            environment.DefaultSpecDirectory);
+        // A module without a runtime has no data provider: its cards read data sinks (dash/input/input-module).
+        var configPath = string.IsNullOrWhiteSpace(reportCompiler.ReadRuntimePath(text))
+            ? string.Empty
+            : runtimePaths.ResolveRuntimeConfigPath(
+                specFullPath,
+                text,
+                environment.DefaultSpecDirectory);
 
         var specDirectory = Path.GetDirectoryName(specFullPath);
         if (!DashSpec.Execution.Compilation.PrecompiledReportBundle.TryGetOrCompile(
@@ -47,15 +43,16 @@ public sealed class ReportSpecBootstrap(
                 parseOptionsSource.CreateOptions,
                 out var cached))
         {
-            throw new InvalidOperationException(
-                "В модуле нет runtime — укажите runtime { manifest = \"...\" } рядом с report.");
+            throw new InvalidOperationException($"Module '{specFullPath}' could not be compiled.");
         }
 
         var document = cached.Document;
         var library = cached.Library;
         var slotPlane = cached.SlotPlane;
 
-        var connector = connectorResolver.Resolve(configPath, document.ConnectorId?.Value);
+        var connector = configPath.Length == 0
+            ? NoDataConnector.Instance
+            : connectorResolver.Resolve(configPath, document.ConnectorId?.Value);
         var filterIndex = DashboardBootstrap.IndexFilters(document);
         var filters = DashboardBootstrap.CreateInitialFilters(document, DateOnly.FromDateTime(DateTime.UtcNow));
         var fieldOptions = options.LoadFieldOptions
