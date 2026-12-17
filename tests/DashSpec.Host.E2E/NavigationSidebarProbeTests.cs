@@ -74,16 +74,31 @@ public sealed class NavigationSidebarProbeTests(PlaywrightBrowserFixture playwri
                 }", selectedLabel, new PageWaitForFunctionOptions { Timeout = 5_000 });
             }
 
+            var toggleBefore = await page.EvaluateAsync<double[]>(@"() => {
+                const b = document.querySelector('.rz-sidebar-toggle').getBoundingClientRect();
+                const sidebar = document.querySelector('.rz-sidebar').getBoundingClientRect();
+                return [b.top, b.left, b.bottom, sidebar.top];
+            }");
+            Assert.True(
+                toggleBefore[3] >= toggleBefore[2] - 1,
+                "The expanded panel overlaps the toggle: it must start below the hamburger row.");
+
             await page.Locator(".rz-sidebar-toggle").ClickAsync();
             await page.WaitForFunctionAsync(@"() => {
                 const panel = document.querySelector('.rz-sidebar');
                 if (panel == null) return false;
 
-                const bounds = panel.getBoundingClientRect();
                 return panel.classList.contains('rz-sidebar-collapsed') &&
-                       bounds.right <= 0 &&
+                       panel.getBoundingClientRect().width <= 1 &&
                        Number(getComputedStyle(panel).opacity) === 0;
             }", null, new PageWaitForFunctionOptions { Timeout = 5_000 });
+
+            var toggleAfter = await page.EvaluateAsync<double[]>(@"() => {
+                const b = document.querySelector('.rz-sidebar-toggle').getBoundingClientRect();
+                return [b.top, b.left];
+            }");
+            Assert.Equal(toggleBefore[0], toggleAfter[0], 1);
+            Assert.Equal(toggleBefore[1], toggleAfter[1], 1);
         }
         finally
         {
