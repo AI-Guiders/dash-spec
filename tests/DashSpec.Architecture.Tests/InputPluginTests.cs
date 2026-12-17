@@ -1,0 +1,306 @@
+using System.Globalization;
+using DashSpec.Abstractions.Connectors;
+using DashSpec.Abstractions.Data;
+using DashSpec.Abstractions.Plugins;
+using DashSpec.Abstractions.Viz;
+using DashSpec.Abstractions.Viewer;
+using DashSpec.Composition.Plugins;
+using DashSpec.Execution.Parsing;
+using DashSpec.Execution.Runtime;
+using DashSpec.Modeling.Parse;
+using DashSpec.Modeling.Parse.Card;
+using DashSpec.Modeling.Parse.DataSource;
+using DashSpec.Modeling.Parse.Diagram;
+using DashSpec.Modeling.Parse.Filter;
+using DashSpec.Plugin.Input;
+using DashSpec.Plugin.Input.Components;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.FSharp.Core;
+using Xunit;
+
+namespace DashSpec.Architecture.Tests;
+
+/// <summary>
+/// dash/input/input-module: the Input plugin brings everything a settings screen needs — the module kind,
+/// the data family <c>form</c> with its builder and renderer — and a form card reads its rows from a sink.
+/// </summary>
+public sealed class InputPluginTests
+{
+    private const string SinkId = "viewer_layer";
+
+    private static readonly RowTypeSchema SinkSchema = new(
+        "viewer_layer_row",
+        [
+            new RowFieldSchema("target", DashPrimitiveKind.String),
+            new RowFieldSchema("property", DashPrimitiveKind.String),
+            new RowFieldSchema("value", DashPrimitiveKind.String),
+            new RowFieldSchema("input", DashPrimitiveKind.String),
+            new RowFieldSchema("min", DashPrimitiveKind.Int),
+            new RowFieldSchema("max", DashPrimitiveKind.Int),
+            new RowFieldSchema("options", DashPrimitiveKind.String),
+        ]);
+
+    private static DashValue[] Row(
+        string target,
+        string property,
+        string? value,
+        string input,
+        int? min = null,
+        int? max = null,
+        string options = "") =>
+    [
+        DashValue.FromString(target),
+        DashValue.FromString(property),
+        value is null ? DashValue.NullOf(DashPrimitiveKind.String) : DashValue.FromString(value),
+        DashValue.FromString(input),
+        min is { } low ? DashValue.FromInt(low) : DashValue.NullOf(DashPrimitiveKind.Int),
+        max is { } high ? DashValue.FromInt(high) : DashValue.NullOf(DashPrimitiveKind.Int),
+        DashValue.FromString(options),
+    ];
+
+    private static (InputDashSpecPlugin Plugin, DashSpecContributorRegistry Registry, IServiceCollection Services) Compose()
+    {
+        var plugin = new InputDashSpecPlugin();
+        var registry = new DashSpecContributorRegistry();
+        var services = new ServiceCollection();
+        var configuration = new ConfigurationBuilder().Build();
+        plugin.ConfigureServices(services, configuration);
+        registry.RegisterPlugin(plugin);
+        return (plugin, registry, services);
+    }
+
+    private static IFamilyBuilder Builder()
+    {
+        Compose();
+        Assert.True(DataFamilyBuilders.TryGet("form", out var builder), "the form family has no builder");
+        return builder;
+    }
+
+    private static FamilyBuildContext Context(TypedRowBatch rows) => new()
+    {
+        Card = new CardDefinition
+        {
+            Id = "settings",
+            Title = "Settings",
+            Diagram = new DiagramDefinition("form", new Dictionary<string, string>(), null),
+            DataSource = DataSourceDefinitionFactory.Create(DataSourceKind.Sink, SinkId),
+        },
+        Rows = rows,
+        Filters = new FilterState(),
+        FilterIndex = new Dictionary<string, FilterDefinition>(StringComparer.OrdinalIgnoreCase),
+    };
+
+    private static FamilyBuildContext Context(params DashValue[][] rows) =>
+        Context(TypedRowBatch.Create(SinkSchema, rows));
+
+    private static string Cell(TypedRowBatch batch, int row, string field) => batch[row].Get(field).AsString();
+
+    [Fact]
+    public void The_plugin_declares_input_as_a_trusted_only_section()
+    {
+        _ = new InputDashSpecPlugin();
+
+        Assert.True(UnitProjector.isTrustedOnly(InputDashSpecPlugin.KindKeyword));
+        Assert.Equal(UnitShape.Section, UnitProjector.shapeOf(InputDashSpecPlugin.KindKeyword));
+    }
+
+    [Fact]
+    public void The_plugin_declares_the_form_family_with_its_kind_builder_and_renderer()
+    {
+        var (_, registry, services) = Compose();
+
+        _ = new DashSpecParseOptionsProvider(registry).CreateOptions();
+
+        var (declared, kind) = DashSpec.Modeling.Parse.Diagram.DiagramKindRegistry.tryResolve("form");
+        Assert.True(declared);
+        Assert.Equal("form", kind.DataFamily);
+
+        Assert.True(DataFamilyRegistry.isDeclared("form"));
+        Assert.True(DataFamilyBuilders.TryGet("form", out var builder));
+        Assert.Equal(typeof(FormCardPayload), builder.PayloadType);
+
+        var renderer = Assert.Single(
+            services.Where(d => d.ServiceType == typeof(IVizPlugin))
+                .Select(d => d.ImplementationInstance)
+                .OfType<IVizPlugin>());
+        Assert.Equal(["form"], renderer.Families);
+        Assert.Equal(typeof(FormCardViz), registry.VizComponents[renderer.Id]);
+        Assert.Equal(renderer.Id, new VizPluginRegistry([renderer]).Resolve("form"));
+    }
+
+    [Fact]
+    public async Task The_builder_turns_sink_rows_into_labelled_fields_and_names_the_sink()
+    {
+        var previous = CultureInfo.CurrentUICulture;
+        CultureInfo.CurrentUICulture = new CultureInfo("ru-RU");
+        try
+        {
+            var payload = Assert.IsType<FormCardPayload>(await Builder().BuildAsync(Context(
+                Row("table", "density", null, "choice", options: "comfortable, compact"),
+                Row("heatmap", "visible_rows", "25", "number", 1, 500))));
+
+            Assert.Equal(SinkId, payload.SinkId);
+            Assert.Equal(2, payload.Fields.Count);
+
+            var density = payload.Fields[0];
+            Assert.Equal("table", density.Target);
+            Assert.Equal("density", density.Property);
+            Assert.Equal(ViewerPropertyLabels.Label("table", "density", "ru-RU"), density.Label);
+            Assert.NotEqual("density", density.Label);
+            Assert.Equal(ViewerInputKind.Choice, density.Input);
+            Assert.Null(density.Value);
+            Assert.Null(density.Min);
+            Assert.Null(density.Max);
+            Assert.Equal(["comfortable", "compact"], density.Options);
+
+            var rows = payload.Fields[1];
+            Assert.Equal("Число видимых строк", rows.Label);
+            Assert.Equal(ViewerInputKind.Number, rows.Input);
+            Assert.Equal("25", rows.Value);
+            Assert.Equal(1, rows.Min);
+            Assert.Equal(500, rows.Max);
+        }
+        finally
+        {
+            CultureInfo.CurrentUICulture = previous;
+        }
+    }
+
+    [Fact]
+    public async Task A_flag_setting_is_offered_as_a_flag()
+    {
+        var payload = Assert.IsType<FormCardPayload>(await Builder().BuildAsync(Context(
+            Row("chart", "stacked", "true", "flag", options: "true,false"))));
+
+        var field = Assert.Single(payload.Fields);
+        Assert.Equal(ViewerInputKind.Flag, field.Input);
+        Assert.Equal("true", field.Value);
+        Assert.Equal(["true", "false"], field.Options);
+    }
+
+    [Fact]
+    public async Task A_row_with_an_input_nobody_draws_names_the_setting()
+    {
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            Builder().BuildAsync(Context(Row("heatmap", "visible_rows", "1", "slider"))));
+
+        Assert.Contains("heatmap.visible_rows", ex.Message);
+        Assert.Contains("slider", ex.Message);
+    }
+
+    [Fact]
+    public async Task Rows_without_the_setting_columns_name_the_sink_and_the_missing_column()
+    {
+        var rows = TypedRowBatch.Create(
+            new RowTypeSchema("other", [new RowFieldSchema("name", DashPrimitiveKind.String)]),
+            [[DashValue.FromString("x")]]);
+
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() => Builder().BuildAsync(Context(rows)));
+
+        Assert.Contains(SinkId, ex.Message);
+        Assert.Contains("target", ex.Message);
+    }
+
+    [Fact]
+    public async Task An_input_module_with_a_form_card_compiles_and_the_card_reads_its_sink()
+    {
+        var (_, registry, _) = Compose();
+        var options = new DashSpecParseOptionsProvider(registry).CreateOptions();
+        DashSpec.Composition.Shell.DashSpecDefaultShell.RegisterGridDefault();
+
+        var dir = Path.Combine(Path.GetTempPath(), "input-module-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(dir);
+        try
+        {
+            File.WriteAllText(Path.Combine(dir, "types.ds"), """
+                module types my_view_types
+                namespace Test.MyView.Types
+
+                type ViewerLayerRow
+                  string target
+                  string property
+                  string value
+                  string input
+                  int min
+                  int max
+                  string options
+                end type
+                """);
+            File.WriteAllText(Path.Combine(dir, "flows.ds"), """
+                module flow my_view_flows
+                namespace Test.MyView.Flows
+
+                import types from Test.MyView.Types
+
+                source layer: ViewerLayerRow = Sink(viewer_layer) {
+                  use provider infer
+                }
+
+                end flow
+                """);
+            const string text = """
+                module input my_view
+                namespace Test.MyView
+
+                import flows from Test.MyView.Flows
+                import types from Test.MyView.Types
+
+                connect
+                  use flow Test.MyView.Flows
+                end connect
+
+                report "My view"
+                  card settings as "Settings"
+                    diagram form
+                    end form
+                    data flow
+                      layer [rows] -> [rows] __diagram__
+                    end data flow
+                  end card
+                end report
+
+                end input
+                """;
+
+            var document = DashSpecParser.Compile(text, dir, options).Document;
+
+            var card = Assert.Single(document.Cards);
+            var effective = DocumentFlowBinder.MaterializeCard(card, document);
+            Assert.Equal(DataSourceKind.Sink, effective.DataSource.Kind);
+            Assert.Equal(SinkId, effective.DataSource.Value);
+
+            var sink = new FixedSink();
+            var read = await new CardRowReader(new DataSinkRegistry([sink])).ReadAsync(
+                effective,
+                () => throw new InvalidOperationException("a form card must not compile a query"),
+                NoDataConnector.Instance);
+
+            Assert.Equal(1, read.Count);
+            Assert.Equal("heatmap", Cell(read, 0, "target"));
+        }
+        finally
+        {
+            try
+            {
+                Directory.Delete(dir, true);
+            }
+            catch (IOException)
+            {
+            }
+        }
+    }
+
+    private sealed class FixedSink : IDataSink
+    {
+        public string Id => SinkId;
+
+        public SinkAccess RequiredAccess => SinkAccess.Viewer;
+
+        public Task<TypedRowBatch> ReadAsync(CancellationToken cancellationToken = default) =>
+            Task.FromResult(TypedRowBatch.Create(SinkSchema, [Row("heatmap", "visible_rows", "25", "number", 1, 500)]));
+
+        public Task<SinkWriteResult> WriteAsync(SinkWrite write, CancellationToken cancellationToken = default) =>
+            Task.FromResult(SinkWriteResult.Saved);
+    }
+}

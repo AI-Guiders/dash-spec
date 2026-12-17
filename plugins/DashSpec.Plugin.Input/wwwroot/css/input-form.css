@@ -1,0 +1,28 @@
+/* Input form (dash/input/input-module): the settings of one diagram kind, one per row. */
+.iform {
+  display: grid;
+  gap: 1.25rem;
+  padding: 0.25rem 0;
+}
+
+.iform-group {
+  display: grid;
+  gap: 0.85rem;
+}
+
+.iform-target {
+  margin: 0;
+  font-size: 0.95rem;
+  font-weight: 600;
+}
+
+.iform-field {
+  display: grid;
+  gap: 0.35rem;
+}
+
+.iform-rejected {
+  margin: 0;
+  font-size: 0.85rem;
+  color: var(--rz-danger);
+}

@@ -1,0 +1,88 @@
+@namespace DashSpec.Plugin.Input.Components
+@using DashSpec.Abstractions.Connectors
+@using DashSpec.Abstractions.Viewer
+@inject IRenderStackControlsSpecification StackControls
+@inject DataSinkRegistry Sinks
+
+@* A form (dash/input/input-module): one row of the data sink is one setting. The control that edits a setting
+   is the stack's, asked for by the kind of input; a change is written to the sink the rows came from, and what
+   the sink accepted is what the controls show. *@
+
+<div class="iform" data-testid="viz-form-@Context.Card.Id">
+    @foreach (var group in Groups())
+    {
+        <section class="iform-group" data-testid="form-group-@group.Target">
+            <h3 class="iform-target">@group.Target</h3>
+            @foreach (var field in group.Fields)
+            {
+                <div class="iform-field" data-testid="form-field-@field.Target-@field.Property">
+                    <DynamicComponent Type="ControlFor(field)"
+                                      Parameters="ParametersFor(field)"
+                                      @key="(field.Target, field.Property, _rejected.ContainsKey(field))" />
+                    @if (_rejected.TryGetValue(field, out var reason))
+                    {
+                        <p class="iform-rejected" role="alert">@reason</p>
+                    }
+                </div>
+            }
+        </section>
+    }
+</div>
+
+@code {
+    [Parameter, EditorRequired]
+    public CardVizRenderContext Context { get; set; } = default!;
+
+    private FormCardPayload? Payload => Context.EffectiveCard.PayloadOf(FormFamily.Key);
+
+    // What the sink holds now: the rows the card was rendered from, plus every write it accepted since.
+    private readonly Dictionary<FormField, string?> _saved = [];
+    private readonly Dictionary<FormField, string> _rejected = [];
+
+    private sealed record Group(string Target, IReadOnlyList<FormField> Fields);
+
+    private IReadOnlyList<Group> Groups() =>
+        Payload?.Fields
+            .GroupBy(field => field.Target, StringComparer.OrdinalIgnoreCase)
+            .Select(g => new Group(g.Key, [.. g]))
+            .ToList() ?? [];
+
+    private Type ControlFor(FormField field) => field.Input switch
+    {
+        ViewerInputKind.Number => StackControls.NumberInputComponent,
+        ViewerInputKind.Flag => StackControls.FlagInputComponent,
+        _ => StackControls.ChoiceInputComponent,
+    };
+
+    private Dictionary<string, object?> ParametersFor(FormField field) => new()
+    {
+        ["Context"] = new StackValueInputContext
+        {
+            Label = field.Label,
+            Value = _saved.TryGetValue(field, out var saved) ? saved : field.Value,
+            Min = field.Min,
+            Max = field.Max,
+            Options = field.Options,
+            TestId = $"form-input-{field.Target}-{field.Property}",
+            Changed = EventCallback.Factory.Create<string?>(this, value => ChangedAsync(field, value)),
+        },
+    };
+
+    private async Task ChangedAsync(FormField field, string? value)
+    {
+        var result = await Sinks.WriteAsync(
+            Payload!.SinkId,
+            new SinkWrite(field.Target, field.Property, value),
+            SinkAccess.Viewer);
+
+        if (result.Outcome == SinkWriteOutcome.Saved)
+        {
+            _saved[field] = value;
+            _rejected.Remove(field);
+        }
+        else
+        {
+            _rejected[field] = result.Reason ?? $"The sink did not accept '{value}' for '{field.Label}'.";
+        }
+    }
+}
