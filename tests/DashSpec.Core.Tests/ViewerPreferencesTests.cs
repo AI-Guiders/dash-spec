@@ -202,4 +202,18 @@ public sealed class ViewerPreferencesTests
         Assert.Empty(prefs.All());
         Assert.Empty(writer.Cookies);
     }
+
+    [Fact]
+    public async Task Card_change_event_names_the_card()
+    {
+        var prefs = new ViewerPreferences(Declarations, new FakeWriter());
+        var seen = new List<(string, string)>();
+        prefs.CardChanged += (entry, card) => seen.Add((entry, card));
+
+        await prefs.SetAsync("entry", "peak", "visible_rows", "25");
+        await prefs.SetAsync("entry", "peak", "visible_rows", "bad");
+        await prefs.ResetCardAsync("entry", "peak");
+
+        Assert.Equal([("entry", "peak"), ("entry", "peak")], seen);
+    }
 }

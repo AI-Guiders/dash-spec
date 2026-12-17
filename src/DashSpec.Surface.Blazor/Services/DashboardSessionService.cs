@@ -201,7 +201,9 @@ public sealed class DashboardSessionService(
     }
 
     public CardDefinition ApplyViewerPreferences(CardDefinition card) =>
-        viewerPreferences.Apply(_activeCatalogEntryId ?? _currentSpecReference ?? string.Empty, card);
+        viewerPreferences.Apply(ViewerEntryKey, card);
+
+    public string ViewerEntryKey => _activeCatalogEntryId ?? _currentSpecReference ?? string.Empty;
 
     public async Task LoadFromTextAsync(
         string text,

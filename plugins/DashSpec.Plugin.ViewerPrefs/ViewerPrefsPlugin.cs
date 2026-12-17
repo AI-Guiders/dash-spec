@@ -18,15 +18,18 @@ public sealed class ViewerPrefsPlugin : IDashSpecPlugin
 
     public PluginTier Tier => PluginTier.Product;
 
-    public void ConfigureServices(IServiceCollection services, IConfiguration configuration)
-    {
-    }
+    public void ConfigureServices(IServiceCollection services, IConfiguration configuration) =>
+        services.AddScoped<ViewerPrefsPanelState>();
 
-    public void RegisterContributors(IDashSpecContributorRegistry registry) =>
+    public void RegisterContributors(IDashSpecContributorRegistry registry)
+    {
+        registry.AddCardChrome(new CardChromeContributorDescriptor(Id, "my_view", CardChromeRenderKind.Buttons));
+        registry.RegisterCardChromeComponent(Id, typeof(ViewerPrefsCardChrome));
         registry.AddControlCenterSection(new ControlCenterSectionDescriptor(
             Id,
             "my-view",
             "My view",
             "Your saved display settings for cards (stored in this browser only)",
             typeof(ViewerPrefsSection)));
+    }
 }

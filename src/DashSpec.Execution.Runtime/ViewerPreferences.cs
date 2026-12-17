@@ -31,6 +31,9 @@ public sealed class ViewerPreferences(
 
     public event Action? Changed;
 
+    /// <summary>Raised with the entry and card whose layer changed, so only that card refreshes.</summary>
+    public event Action<string, string>? CardChanged;
+
     public IReadOnlyList<ViewerPropertyDeclaration> Declarations => declarations;
 
     public void Seed(IEnumerable<KeyValuePair<string, string>> requestCookies)
@@ -124,5 +127,6 @@ public sealed class ViewerPreferences(
         await writer.WriteAsync(ViewerPreferenceCookies.Name(entryId, cardId), ViewerPreferenceCookies.Encode(layer))
             .ConfigureAwait(false);
         Changed?.Invoke();
+        CardChanged?.Invoke(entryId, cardId);
     }
 }

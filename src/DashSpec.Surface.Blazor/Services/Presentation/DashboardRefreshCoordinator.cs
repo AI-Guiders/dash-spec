@@ -13,6 +13,7 @@ public sealed class DashboardRefreshCoordinator : IDisposable
     private readonly IDashboardSession _session;
     private readonly VizPluginRegistry _vizPlugins;
     private readonly DashboardFilterUiState _filters;
+    private readonly ViewerPreferences _viewerPreferences;
     private CancellationTokenSource? _dashboardApplyCts;
     private CancellationTokenSource? _cardApplyCts;
     private CancellationTokenSource? _refreshCts;
@@ -23,11 +24,24 @@ public sealed class DashboardRefreshCoordinator : IDisposable
     public DashboardRefreshCoordinator(
         IDashboardSession session,
         VizPluginRegistry vizPlugins,
-        DashboardFilterUiState filters)
+        DashboardFilterUiState filters,
+        ViewerPreferences viewerPreferences)
     {
         _session = session;
         _vizPlugins = vizPlugins;
         _filters = filters;
+        _viewerPreferences = viewerPreferences;
+        _viewerPreferences.CardChanged += OnViewerPreferencesChanged;
+    }
+
+    private void OnViewerPreferencesChanged(string entryId, string cardId)
+    {
+        if (!string.Equals(entryId, _session.ViewerEntryKey, StringComparison.Ordinal))
+        {
+            return;
+        }
+
+        _ = RefreshSingleCardAsync(cardId);
     }
 
     public event Action? StateChanged;
@@ -130,6 +144,7 @@ public sealed class DashboardRefreshCoordinator : IDisposable
         }
 
         _disposed = true;
+        _viewerPreferences.CardChanged -= OnViewerPreferencesChanged;
         _dashboardApplyCts?.Cancel();
         _dashboardApplyCts?.Dispose();
         _dashboardApplyCts = null;

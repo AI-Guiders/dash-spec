@@ -16,6 +16,8 @@
   <ItemGroup>
     <ProjectReference Include="..\..\src\DashSpec.Abstractions\DashSpec.Abstractions.csproj" />
     <ProjectReference Include="..\..\src\DashSpec.Execution.Runtime\DashSpec.Execution.Runtime.csproj" />
+    <ProjectReference Include="..\..\src\DashSpec.Viz\DashSpec.Viz.csproj" />
+    <ProjectReference Include="..\..\src\DashSpec.Surface.Blazor\DashSpec.Surface.Blazor.csproj" />
   </ItemGroup>
 
 </Project>
