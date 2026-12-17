@@ -235,7 +235,7 @@ else
         "number" => string.IsNullOrWhiteSpace(NumberText),
         "heatmap" => Context.EffectiveCard.PayloadOf(MatrixFamily.Key)?.Matrix is null,
         "table" or "browse" => Context.EffectiveCard.PayloadOf(TableFamily.Key)?.Table is null || Table.Rows.Count == 0,
-        "gantt" or "gantt_timeline" => Context.EffectiveCard.Gantt is null || Gantt.Rows.Count == 0,
+        "gantt" or "gantt_timeline" => Context.EffectiveCard.PayloadOf(GanttFamily.Key) is null || Gantt.Rows.Count == 0,
         _ => Context.EffectiveCard.PayloadOf(ChartFamily.Key)?.Chart is null || IsEmpty(Chart),
     };
 
@@ -386,7 +386,7 @@ else
 
     private MatrixPayload Matrix => Context.EffectiveCard.PayloadOf(MatrixFamily.Key)?.Matrix!;
 
-    private GanttPayload Gantt => Context.EffectiveCard.Gantt!;
+    private GanttPayload Gantt => Context.EffectiveCard.PayloadOf(GanttFamily.Key)!;
 
     /// <summary>Gantt segments as flat Radzen tasks: one task per segment (Text = the row label).</summary>
     private IReadOnlyList<GanttTask> GanttTasks =>

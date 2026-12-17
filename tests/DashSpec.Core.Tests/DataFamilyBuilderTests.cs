@@ -231,4 +231,31 @@ public sealed class DataFamilyBuilderTests
         Assert.Same(payload, result.PayloadOf(MatrixFamily.Key));
         Assert.Null(result.PayloadOf(ChartFamily.Key));
     }
+
+    [Fact]
+    public async Task Gantt_is_declared_through_the_registry_and_carries_the_payload()
+    {
+        Assert.True(DataFamilyBuilders.TryGet(DataFamilyIds.Gantt, out var builder));
+        var card = CardTestData.Create(
+            "g",
+            "Gantt",
+            new DiagramDefinition("gantt", new Dictionary<string, string> { ["y"] = "v", ["from"] = "v", ["to"] = "v" }, null),
+            DashSpec.Execution.Parsing.DataSourceDefinitionFactory.Create(DataSourceKind.View, "dbo.t"),
+            [],
+            []);
+
+        var payload = Assert.IsType<GanttPayload>(await builder.BuildAsync(Context(card, Rows())));
+
+        Assert.Empty(payload.Rows);
+    }
+
+    [Fact]
+    public void Gantt_payload_reads_back_through_its_key_and_not_through_matrices()
+    {
+        var payload = new GanttPayload([], DateTime.UtcNow, DateTime.UtcNow, "y", 100, "HH:mm");
+        var result = new CardRenderResult("g", "G", "gantt", DataFamilyIds.Gantt, "plugin", Payload: payload);
+
+        Assert.Same(payload, result.PayloadOf(GanttFamily.Key));
+        Assert.Null(result.PayloadOf(MatrixFamily.Key));
+    }
 }

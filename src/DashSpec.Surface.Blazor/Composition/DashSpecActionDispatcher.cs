@@ -125,7 +125,7 @@ public sealed class DashSpecActionDispatcher
                 new DashSpecTableData(["x", "y", "value"], rows));
         }
 
-        if (card.Gantt is { Rows.Count: > 0 } gantt)
+        if (card.PayloadOf(GanttFamily.Key) is { Rows.Count: > 0 } gantt)
         {
             var columns = new List<string> { "app", "start", "end" };
             var rows = new List<IReadOnlyList<string>>();

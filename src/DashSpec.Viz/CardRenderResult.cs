@@ -13,7 +13,6 @@ public sealed record CardRenderResult(
     IReadOnlyList<string>? BoundFilters = null,
     IReadOnlyList<string>? LocalFilters = null,
     PlacementDefinition? Placement = null,
-    GanttPayload? Gantt = null,
     ReportFormatDefaults? FormatDefaults = null,
     DashSpec.Modeling.Parse.Card.CardClickBehaviour? ClickBehaviour = null,
     IReadOnlyList<ExtensionBlockNode> ExtensionBlocks = null!,

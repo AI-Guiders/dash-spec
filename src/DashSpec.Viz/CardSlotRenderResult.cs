@@ -7,7 +7,6 @@ public sealed record CardSlotRenderResult(
     string DiagramKind,
     string DataFamily,
     string RenderPluginId,
-    GanttPayload? Gantt = null,
     string? SlotTitle = null,
     bool AwaitingClick = false,
     string? AwaitingSource = null,

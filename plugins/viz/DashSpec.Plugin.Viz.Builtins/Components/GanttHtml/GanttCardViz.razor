@@ -1,7 +1,7 @@
 @namespace DashSpec.Plugin.Viz.Builtins.Components.GanttHtml
 @using DashSpec.Execution.Runtime
 @inject IStringLocalizer<VizStrings> Loc
-@if (Context.EffectiveCard.Gantt is { Rows.Count: > 0 } gantt)
+@if (Context.EffectiveCard.PayloadOf(GanttFamily.Key) is { Rows.Count: > 0 } gantt)
 {
     <div class="gantt-wrap" style="@($"max-height:{gantt.HeightPx}px")">
         @if (!string.IsNullOrWhiteSpace(gantt.YLabel))

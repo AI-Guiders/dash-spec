@@ -68,6 +68,7 @@ public static class DataFamilyBuilders
         TableFamily.Register();
         ChartFamily.Register();
         MatrixFamily.Register();
+        GanttFamily.Register();
     }
 
     /// <summary>Declares the builder of a family. Declaring the same id again with another payload type is an error.</summary>
@@ -92,6 +93,18 @@ public static class DataFamilyBuilders
         }
 
         return new FamilyKey<T>(id.Trim());
+    }
+
+    /// <summary>Ids of the declared families, for messages.</summary>
+    public static IReadOnlyList<string> Ids
+    {
+        get
+        {
+            lock (Gate)
+            {
+                return [.. Builders.Keys.Order(StringComparer.OrdinalIgnoreCase)];
+            }
+        }
     }
 
     public static bool TryGet(string id, out IFamilyBuilder builder)

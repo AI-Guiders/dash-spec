@@ -196,60 +196,34 @@ public sealed class CardRenderService(
             return result with { InteriorSlotRenders = allSlotRenders };
         }
 
-        if (DataFamilyBuilders.TryGet(kind.DataFamily, out _))
+        if (!DataFamilyBuilders.TryGet(kind.DataFamily, out _))
         {
-            var payload = await FamilyPayloadAsync(kind.DataFamily, effective, library, rows, filters, filterIndex, card, document, specDirectory, connector, reportTime, cancellationToken).ConfigureAwait(false);
-            return AttachSlots(new CardRenderResult(
-                card.Id,
-                card.Title,
-                effective.Diagram.Kind,
-                kind.DataFamily,
-                renderPluginId,
-                Payload: payload,
-                Placement: card.Placement?.Value,
-                BoundFilters: card.BoundFilters,
-                LocalFilters: card.LocalFilters,
-                ClickBehaviour: card.ClickBehaviour?.Value,
-                ClickHandlers: card.ClickHandlers,
-                ExtensionBlocks: card.ExtensionBlocks,
-                LocalFiltersManualApply: card.LocalFiltersManualApply,
-                LocalFiltersApplySplitIndex: card.LocalFiltersApplySplitIndex?.Value,
-                MatrixLimits: card.MatrixLimits?.Value,
-                OversizeMessage: card.OversizeMessage?.Value,
-                EmptyMessage: card.EmptyMessage?.Value,
-                FilterLinkHint: filterLinkHint,
-                FilterLinkCssClass: filterLinkCssClass,
-                TopFilterScopeHint: topFilterScopeHint));
+            throw new InvalidOperationException(
+                $"Data family '{kind.DataFamily}' of diagram '{effective.Diagram.Kind}' has no declared builder; declared: {string.Join(", ", DataFamilyBuilders.Ids)}.");
         }
-        return AttachSlots(kind.DataFamily switch
-        {
-            DataFamilyIds.Gantt =>
-                new CardRenderResult(
-                    card.Id,
-                    card.Title,
-                    effective.Diagram.Kind,
-                    kind.DataFamily,
-                    renderPluginId,
-                    Gantt: EnrichGanttPayload(
-                        ChartDataBuilder.BuildGantt(rows, effective.Diagram),
-                        effective,
-                        library),
-                    Placement: card.Placement?.Value,
-                    BoundFilters: card.BoundFilters,
-                    LocalFilters: card.LocalFilters,
-                    ClickBehaviour: card.ClickBehaviour?.Value,
-                    ClickHandlers: card.ClickHandlers,
-                    ExtensionBlocks: card.ExtensionBlocks,
-                    LocalFiltersManualApply: card.LocalFiltersManualApply,
-                LocalFiltersApplySplitIndex: card.LocalFiltersApplySplitIndex?.Value,
-                    MatrixLimits: card.MatrixLimits?.Value,
-                    OversizeMessage: card.OversizeMessage?.Value,
-                    EmptyMessage: card.EmptyMessage?.Value,
-                    FilterLinkHint: filterLinkHint,
-                    FilterLinkCssClass: filterLinkCssClass,
-                    TopFilterScopeHint: topFilterScopeHint),
-            _ => throw new ArgumentOutOfRangeException(nameof(card)),
-        });
+
+        var payload = await FamilyPayloadAsync(kind.DataFamily, effective, library, rows, filters, filterIndex, card, document, specDirectory, connector, reportTime, cancellationToken).ConfigureAwait(false);
+        return AttachSlots(new CardRenderResult(
+            card.Id,
+            card.Title,
+            effective.Diagram.Kind,
+            kind.DataFamily,
+            renderPluginId,
+            Payload: payload,
+            Placement: card.Placement?.Value,
+            BoundFilters: card.BoundFilters,
+            LocalFilters: card.LocalFilters,
+            ClickBehaviour: card.ClickBehaviour?.Value,
+            ClickHandlers: card.ClickHandlers,
+            ExtensionBlocks: card.ExtensionBlocks,
+            LocalFiltersManualApply: card.LocalFiltersManualApply,
+            LocalFiltersApplySplitIndex: card.LocalFiltersApplySplitIndex?.Value,
+            MatrixLimits: card.MatrixLimits?.Value,
+            OversizeMessage: card.OversizeMessage?.Value,
+            EmptyMessage: card.EmptyMessage?.Value,
+            FilterLinkHint: filterLinkHint,
+            FilterLinkCssClass: filterLinkCssClass,
+            TopFilterScopeHint: topFilterScopeHint));
     }
 
     private static CardSlotRenderResult ToPrimarySlotRenderResult(CardRenderResult card, string primarySlotRef) =>
@@ -258,7 +232,6 @@ public sealed class CardRenderService(
             card.DiagramKind,
             card.DataFamily,
             card.RenderPluginId,
-            Gantt: card.Gantt,
             Error: card.Error,
             FormatDefaults: card.FormatDefaults,
             FlowPath: card.FlowPath,
@@ -495,24 +468,12 @@ public sealed class CardRenderService(
                         kind.DataFamily,
                         renderPluginId,
                         Payload: await FamilyPayloadAsync(kind.DataFamily, effective, library, rows, filters, filterIndex, slotCard, document, specDirectory, connector, ResolveReportTime(document), cancellationToken, withPriorPeriod: false).ConfigureAwait(false))
-                    : kind.DataFamily switch
-                {
-                    DataFamilyIds.Gantt => new CardSlotRenderResult(
+                    : new CardSlotRenderResult(
                         slotRef,
                         effective.Diagram.Kind,
                         kind.DataFamily,
                         renderPluginId,
-                        Gantt: EnrichGanttPayload(
-                            ChartDataBuilder.BuildGantt(rows, effective.Diagram),
-                            effective,
-                            library)),
-                    _ => new CardSlotRenderResult(
-                        slotRef,
-                        effective.Diagram.Kind,
-                        kind.DataFamily,
-                        renderPluginId,
-                        Error: $"Unsupported interior slot family '{kind.DataFamily}'."),
-                };
+                        Error: $"Unsupported interior slot family '{kind.DataFamily}'; declared: {string.Join(", ", DataFamilyBuilders.Ids)}.");
                 renders[slotRef] = slotResult with
                 {
                     SlotTitle = DrillSlotTitleResolver.Resolve(
@@ -529,11 +490,12 @@ public sealed class CardRenderService(
             }
             catch (Exception ex)
             {
+                DiagramKindRegistry.TryResolve(slot.Diagram.Kind, out var errorKind);
                 renders[slotRef] = new CardSlotRenderResult(
                     slotRef,
                     slot.Diagram.Kind,
-                    DataFamilyIds.Table,
-                    vizPlugins.Resolve(DataFamilyIds.Table, slot.Diagram.Kind),
+                    errorKind?.DataFamily ?? string.Empty,
+                    errorKind is null ? string.Empty : vizPlugins.Resolve(errorKind.DataFamily, errorKind.Id),
                     Error: RenderErrorFormatter.ForCard(ex, errorContext, slotRef),
                     FormatDefaults: document.ResolvedFormatDefaults);
             }
@@ -598,15 +560,6 @@ public sealed class CardRenderService(
         };
         return await builder.BuildAsync(context).ConfigureAwait(false);
     }
-    private static GanttPayload EnrichGanttPayload(
-        GanttPayload payload,
-        CardDefinition card,
-        SpecLibrary? library) =>
-        payload with
-        {
-            VisibleRows = CompositionResolution.ResolveVisibleRows(card, library),
-        };
-
     private ReportTimePolicy ResolveReportTime(DashboardDocument document) =>
         ReportTimePolicyResolver.ResolveEffective(
             document.TimePolicy?.Value,
