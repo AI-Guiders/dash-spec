@@ -62,8 +62,7 @@
 
     private bool IsInteractiveChart =>
         MatrixSpec is null &&
-        ChartSpec is not null &&
-        !ChartSpec.Sparkline;
+        ChartSpec is not null;
 
     private bool ShowsLegendToggle =>
         MatrixSpec is not null

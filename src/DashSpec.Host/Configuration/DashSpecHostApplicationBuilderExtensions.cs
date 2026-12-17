@@ -76,8 +76,8 @@ public static class DashSpecHostApplicationBuilderExtensions
         builder.Configuration.AddInMemoryCollection(tomlLoader.FlattenCatalogGit(bootstrap));
         builder.Configuration.AddInMemoryCollection(tomlLoader.Flatten(dashSpecToml));
 
-        // Render stacks (ADR-0112): the chosen stack routes families; the color_scheme
-        // token flows to the stacks as-is — each stack reads it its own way.
+        // Render stacks (ADR-0112): controls, themes and assets; the color_scheme
+        // token flows to the stack as-is — each stack reads it its own way.
         builder.Services.AddRadzenRenderStack();
 
         var hostStackName = string.IsNullOrWhiteSpace(bootstrap.Presentation.RenderStack)
@@ -90,9 +90,7 @@ public static class DashSpecHostApplicationBuilderExtensions
             .Where(s => s is not null)
             .Cast<IRenderStack>()
             .ToArray();
-        var activeStack = registeredStacks.FirstOrDefault(s =>
-            string.Equals(s.Name, hostStackName, StringComparison.OrdinalIgnoreCase))
-            ?? registeredStacks[0];
+        var activeStack = RenderStackChoice.Pick(registeredStacks, hostStackName);
 
         var renderStackSettings = new RenderStackSettings
         {

@@ -10,7 +10,7 @@ display_timezone = "Europe/Moscow"
 product_title = "DashSpec Demo"
 catalog_label = "Отчёт"
 color_scheme = dark
-render = selfmade
+render = radzen
 surfaces = [help, settings, spec_dev]
 
 end host

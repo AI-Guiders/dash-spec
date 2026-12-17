@@ -46,7 +46,6 @@ module dashboard demo_soak
         section overview as "Overview"
             cards
                 peak_concurrent_kpi
-                peak_sparkline
                 peak_concurrent_proxy
                 peak_stacked_bar
                 activity_5min
@@ -72,16 +71,6 @@ module dashboard demo_soak
                         usage_date, user_name, app_name
                     end bind
                 end card
-
-                card peak_sparkline as "Peak trend"
-                    data flow
-                        daily_peak_tz [rows] -> [rows] __diagram__
-                    end data flow
-                    diagram demo_peak_sparkline
-                        bind
-                            usage_date, user_name, app_name
-                        end bind
-                    end card
 
                     card peak_concurrent_proxy as "Peak concurrent (proxy)"
                         data flow

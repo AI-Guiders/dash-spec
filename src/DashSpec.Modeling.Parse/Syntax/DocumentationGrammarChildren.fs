@@ -136,7 +136,7 @@ module internal DocumentationGrammarChildren =
                 addGrammarChild
                     "block"
                     "<diagram_kind>"
-                    "line | area | bar | donut | pie | heatmap | histogram | scatter | treemap | windrose | box | gauge | gantt | number | table"
+                    "line | area | bar | donut | pie | heatmap | histogram | scatter | gantt | number | table"
                     "Блок визуализации диаграммы (`<kind> … end <kind>`)."
                     [||]
             | _ -> ()

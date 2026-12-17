@@ -8,7 +8,6 @@ language = "en-US"
 | section.analytics          | Analytics                     |
 | section.detail             | Detail                        |
 | card.peak_concurrent_kpi   | Peak concurrent (max)         |
-| card.peak_sparkline        | Peak trend                    |
 | card.peak_concurrent_proxy | Peak concurrent (proxy)       |
 | card.peak_stacked_bar      | Peak by product (stacked)     |
 | card.activity_5min         | Activity 5-min                |
@@ -21,10 +20,6 @@ language = "en-US"
 | card.idle_table            | Idle minutes (user × app)     |
 | card.idle_histogram        | Idle minutes (histogram)      |
 | card.idle_vs_peak_scatter  | Idle vs peak apps             |
-| card.idle_by_app_box       | Idle minutes by app (box)     |
-| card.peak_by_app_treemap   | Peak by app (treemap)         |
-| card.peak_gauge            | Peak concurrent (gauge)       |
-| card.peak_by_app_windrose  | Peak by app (wind rose)       |
 | field.app_name             | Product                       |
 | field.distinct_users       | Users                         |
 | field.idle_minutes         | Idle minutes                  |

@@ -42,16 +42,15 @@
             <h2>Виды диаграмм (remark 4)</h2>
             <p>Тип задаётся в <code>.dashdiagram</code> (блок <code>bar</code>, <code>line</code>, <code>heatmap</code> и т.д.).</p>
             <ul>
-                <li><strong>line / area / sparkline</strong> — тренд по времени или категориям.</li>
+                <li><strong>line / area</strong> — тренд по времени или категориям.</li>
                 <li><strong>bar</strong> — столбцы (вертикальные или горизонтальные); «Развернуть» показывает все категории.</li>
                 <li><strong>pie / donut</strong> — доли; клик по сегменту может сузить фильтр.</li>
-                <li><strong>heatmap / matrix-canvas</strong> — матрица интенсивности; клик по ячейке — список пользователей (ПК) снизу.</li>
-                <li><strong>gantt / gantt-html</strong> — компактные полоски активности: <code>from</code>/<code>to</code>, <code>axis_from</code>/<code>axis_to</code>, <code>step</code> (например <code>5m</code>).</li>
-                <li><strong>gantt-timeline</strong> — split grid + ruler (chrome <code>gantt_timeline</code>): колонки начало/конец/длительность, шкала времени, <code>visible_rows</code> для скролла.</li>
+                <li><strong>heatmap</strong> — матрица интенсивности; клик по ячейке — список пользователей (ПК) снизу.</li>
+                <li><strong>gantt</strong> — компактные полоски активности: <code>from</code>/<code>to</code>, <code>axis_from</code>/<code>axis_to</code>, <code>step</code> (например <code>5m</code>).</li>
                 <li>Блок <code>defaults</code> (как в GDL): <code>time_format</code>, <code>date_format</code>, <code>datetime_format</code>, <code>filter.&lt;id&gt;.&lt;property&gt;</code> (например <code>filter.usage_date.range</code>, <code>filter.period_grain.scale</code>, <code>filter.events_top.limit</code>) — report / standalone / page / tab.</li>
                 <li><strong>table</strong> — таблица; фильтр по каждой колонке в заголовке; TOP=0 — все строки.</li>
                 <li><strong>number</strong> — KPI (одно число).</li>
-                <li><strong>scatter / histogram / box / treemap / gauge / windrose</strong> — спец. графики по данным.</li>
+                <li><strong>scatter / histogram</strong> — спец. графики по данным.</li>
             </ul>
             <p>Экспорт карточки: кнопки <strong>CSV</strong> и <strong>XLSX</strong> в шапке карточки.</p>
 

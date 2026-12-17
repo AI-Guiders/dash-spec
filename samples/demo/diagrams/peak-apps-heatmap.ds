@@ -3,7 +3,6 @@ namespace Demo.Diagrams
 
 
     heatmap
-    render = "css-grid"
     x = usage_date as "Day"
     y = user_id as "User"
     value = peak_concurrent_apps as "Apps"

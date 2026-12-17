@@ -1,4 +1,4 @@
-﻿module diagram ai_domain_bar
+module diagram ai_domain_bar
 namespace Ai.Landscape.Diagrams
 
     chrome
@@ -7,7 +7,6 @@ namespace Ai.Landscape.Diagrams
     end chrome
 
     bar
-    render = "chartjs"
     orientation = horizontal
     category = domain
     value = value

@@ -26,7 +26,7 @@ module DemoSampleParseTests =
             DashboardComposer.parse text (Some samplesDemoDir) DashSpecParseOptions.defaultOptions
 
         Assert.Equal("demo_soak", document.Id)
-        Assert.Equal(18, document.Cards.Count)
+        Assert.Equal(13, document.Cards.Count)
         Assert.Equal(8, document.Filters.Count)
         Assert.True(document.DataFlow.IsSome)
         Assert.Equal(8, document.DataFlow.Value.Sources.Length)
@@ -40,4 +40,4 @@ module DemoSampleParseTests =
 
         Assert.True(diagramIds.Contains "demo_peak_kpi")
         Assert.True(diagramIds.Contains "demo_events_detail_table")
-        Assert.Equal(9, diagramIds.Count)
+        Assert.Equal(8, diagramIds.Count)

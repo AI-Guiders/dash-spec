@@ -19,9 +19,9 @@ public sealed class ReportPreviewSessionTests
         await session.LoadSpecAsync(DemoSoakPath);
 
         Assert.Equal("demo_soak", session.Document.Id);
-        Assert.Equal(18, session.Document.Cards.Count);
+        Assert.Equal(13, session.Document.Cards.Count);
         Assert.Equal(3, session.Document.Tabs.Count);
-        Assert.Equal(18, session.Resolved.Cards.Count);
+        Assert.Equal(13, session.Resolved.Cards.Count);
         Assert.NotEmpty(session.Filters.Dates);
     }
 

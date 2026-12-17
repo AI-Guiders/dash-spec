@@ -73,52 +73,5 @@ module section analytics
                                 end bind
                             end card
 
-                            card idle_by_app_box as "Idle minutes by app (box)"
-                                data flow
-                                    idle_tz [rows] -> [rows] __diagram__
-                                end data flow
-                                diagram demo_idle_by_app_box
-                                    bind
-                                        usage_date, user_name, app_name
-                                    end bind
-                                end card
-
-                                card peak_by_app_treemap as "Peak by app (treemap)"
-                                    show flow
-                                        period_grain -> [toolbar] chrome.card.peak_by_app_treemap
-                                        period_start -> [toolbar] chrome.card.peak_by_app_treemap
-                                    end show flow
-                                    data flow
-                                        period_peak_tz [rows] -> [rows] __diagram__
-                                    end data flow
-                                    diagram demo_peak_by_app_treemap
-                                        bind
-                                            period_grain, period_start, app_name
-                                        end bind
-                                    end card
-
-                                    card peak_gauge as "Peak concurrent (gauge)"
-                                        data flow
-                                            daily_peak_tz [rows] -> [rows] __diagram__
-                                        end data flow
-                                        diagram demo_peak_gauge
-                                            bind
-                                                usage_date, user_name, app_name
-                                            end bind
-                                        end card
-
-                                        card peak_by_app_windrose as "Peak by app (wind rose)"
-                                            show flow
-                                                period_grain -> [toolbar] chrome.card.peak_by_app_windrose
-                                                period_start -> [toolbar] chrome.card.peak_by_app_windrose
-                                            end show flow
-                                            data flow
-                                                period_peak_tz [rows] -> [rows] __diagram__
-                                            end data flow
-                                            diagram demo_peak_by_app_windrose
-                                                bind
-                                                    period_grain, period_start, app_name
-                                                end bind
-                                            end card
                                         end report
                                     end section

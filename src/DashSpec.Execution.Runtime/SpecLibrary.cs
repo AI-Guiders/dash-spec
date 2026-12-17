@@ -116,15 +116,13 @@ public sealed class SpecLibrary
             throw new DashSpecParseException($"Module diagram '{id}' has no chart kind.");
         }
 
-        diagram.Properties.TryGetValue("render", out var render);
-        var diagramProps = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
-        foreach (var (key, value) in diagram.Properties)
+        if (diagram.Properties.ContainsKey("render"))
         {
-            if (!string.Equals(key, "render", StringComparison.OrdinalIgnoreCase))
-            {
-                diagramProps[key] = value;
-            }
+            throw new DashSpecParseException(
+                $"Module diagram '{id}': 'render' is not a diagram property — the renderer is chosen by the host ('render =' in the host module), not by the diagram.");
         }
+
+        var diagramProps = new Dictionary<string, string>(diagram.Properties, StringComparer.OrdinalIgnoreCase);
 
         string? presentationPreset = null;
         if (definition.Presentation?.Value is { } presentation)
@@ -186,7 +184,6 @@ public sealed class SpecLibrary
 
         _diagrams[id] = new DiagramPreset(
             diagram.Kind,
-            string.IsNullOrWhiteSpace(render) ? null : render,
             presentationPreset,
             seriesTransformPreset,
             diagramProps,
@@ -276,7 +273,6 @@ public sealed record SeriesTransformPreset(int Max, string OtherLabel);
 
 public sealed record DiagramPreset(
     string Kind,
-    string? Render,
     string? PresentationPreset,
     string? SeriesTransformPreset,
     IReadOnlyDictionary<string, string> Properties,

@@ -57,7 +57,7 @@ public class DashboardParseTests
         Assert.Equal("demo_apps", doc.Palette!.Value.Id);
         Assert.Equal("#94a3b8", doc.Palette!.Value.Properties["default"]);
         Assert.Equal("demo_apps", doc.ColorPalette);
-        Assert.Equal(18, doc.Cards.Count);
+        Assert.Equal(13, doc.Cards.Count);
         Assert.Equal(8, doc.Filters.Count);
         Assert.Equal(["usage_date", "user_name", "app_name"], doc.DashboardFilters);
         Assert.True(doc.FiltersChrome.IsBarLayout);

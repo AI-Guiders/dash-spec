@@ -51,3 +51,15 @@ module DataFamilyTests =
         Assert.Throws<ArgumentException>(fun () ->
             DataFamilyRegistry.declare { Id = " "; Properties = []; FullWidth = false })
         |> ignore
+
+    [<Theory>]
+    [<InlineData("boxplot")>]
+    [<InlineData("box")>]
+    [<InlineData("treemap")>]
+    [<InlineData("gauge")>]
+    [<InlineData("windrose")>]
+    [<InlineData("wind_rose")>]
+    [<InlineData("sparkline")>]
+    let ``a kind no renderer draws is not in the language`` (kind: string) =
+        Assert.False(fst (DiagramKindRegistry.tryResolve kind), kind)
+        Assert.DoesNotContain(kind, DashSpec.Modeling.Parse.Lexing.DashSpecKeywords.diagramKinds)

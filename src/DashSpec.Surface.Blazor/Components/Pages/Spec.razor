@@ -251,11 +251,6 @@ else if (_export is not null)
             chunks.Add($"top={card.SeriesTransform["max"]}");
         }
 
-        if (card.RenderPluginId is not null)
-        {
-            chunks.Add($"render={card.RenderPluginId}");
-        }
-
         return chunks.Count == 0 ? "—" : string.Join(" · ", chunks.Take(5));
     }
 
@@ -265,11 +260,6 @@ else if (_export is not null)
         AppendGroup(sb, "chart", card.ChartPresentation);
         AppendGroup(sb, "matrix", card.MatrixPresentation);
         AppendGroup(sb, "transform", card.SeriesTransform);
-        if (card.RenderPluginId is not null)
-        {
-            sb.AppendLine($"render = {card.RenderPluginId}");
-        }
-
         return sb.ToString().TrimEnd();
     }
 
@@ -321,11 +311,6 @@ else if (_export is not null)
         foreach (var row in PropRows("transform", card.SeriesTransform))
         {
             yield return row;
-        }
-
-        if (card.RenderPluginId is not null)
-        {
-            yield return ("render", "plugin", card.RenderPluginId);
         }
     }
 

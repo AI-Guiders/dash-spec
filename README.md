@@ -273,7 +273,6 @@ series
 end series
 
 line
-  render = "chartjs"
   x = bucket_start_utc
   x_format = time.short
   x_step = 5m

@@ -19,7 +19,6 @@ public static class SpecLibraryLoader
     private static readonly HashSet<string> DiagramPresetReservedKeys = new(StringComparer.OrdinalIgnoreCase)
     {
         "kind",
-        "render",
         "presentation",
         "transform.series",
     };
@@ -204,6 +203,9 @@ public static class SpecLibraryLoader
             bindFilters);
     }
 
+    internal static string RenderOnDiagramMessage(string where) =>
+        $"{where}: 'render' is not a diagram property — the renderer is chosen by the host ('render =' in the host module), not by the diagram.";
+
     private static DiagramPreset ParseDiagramPreset(IReadOnlyDictionary<string, string> props, string id)
     {
         if (!props.TryGetValue("kind", out var kind) || string.IsNullOrWhiteSpace(kind))
@@ -220,7 +222,11 @@ public static class SpecLibraryLoader
             throw new DashSpecParseException($"diagram.{id}: {ex.Message}");
         }
 
-        props.TryGetValue("render", out var render);
+        if (props.ContainsKey("render"))
+        {
+            throw new DashSpecParseException(RenderOnDiagramMessage($"diagram.{id}"));
+        }
+
         props.TryGetValue("presentation", out var presentation);
         props.TryGetValue("transform.series", out var seriesTransform);
 
@@ -235,7 +241,6 @@ public static class SpecLibraryLoader
 
         return new DiagramPreset(
             kind,
-            string.IsNullOrWhiteSpace(render) ? null : render,
             string.IsNullOrWhiteSpace(presentation) ? null : presentation,
             string.IsNullOrWhiteSpace(seriesTransform) ? null : seriesTransform,
             diagramProps);

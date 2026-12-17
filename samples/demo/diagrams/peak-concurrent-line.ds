@@ -8,7 +8,6 @@ namespace Demo.Diagrams
     end series
 
     line
-    render = "chartjs"
     x = usage_date
     x_format = date.short
     y = peak_concurrent_proxy

@@ -13,7 +13,6 @@ namespace Demo.Diagrams
     end series
 
     donut
-    render = "chartjs"
     category = app_name as "Product"
     value = distinct_users as "Users"
     scale_value = integer

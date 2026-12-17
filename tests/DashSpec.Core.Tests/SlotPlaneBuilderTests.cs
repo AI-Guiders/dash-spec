@@ -105,7 +105,7 @@ public sealed class SlotPlaneBuilderTests
                     data flow
                         daily_peak_tz [rows] -> [rows] __diagram__
                     end data flow
-                    diagram demo_peak_gauge
+                    diagram demo_peak_kpi
                 end card
             end report
             end dashboard
@@ -184,7 +184,7 @@ public sealed class SlotPlaneBuilderTests
                     data flow
                         daily_peak_tz [rows] -> [rows] __diagram__
                     end data flow
-                    diagram demo_peak_gauge
+                    diagram demo_peak_kpi
                         bind
                             usage_date, app_name
                         end bind
@@ -344,7 +344,7 @@ public sealed class SlotPlaneBuilderTests
                     data flow
                         daily_peak_tz [rows] -> [rows] __diagram__
                     end data flow
-                    diagram demo_peak_gauge
+                    diagram demo_peak_kpi
                         bind
                             usage_date, app_name
                         end bind

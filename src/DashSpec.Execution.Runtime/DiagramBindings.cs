@@ -27,12 +27,10 @@ public static class DiagramBindings
     public static IEnumerable<string> SelectColumnRoles(string? kind) =>
         kind?.ToLowerInvariant() switch
         {
-            "bar" or "pie" or "donut" or "doughnut" or "treemap" or "windrose" or "wind_rose" => ["x", "y", "reference", "series", "color"],
-            "line" or "area" or "sparkline" => ["x", "y", "series"],
+            "bar" or "pie" or "donut" or "doughnut" => ["x", "y", "reference", "series", "color"],
+            "line" or "area" => ["x", "y", "series"],
             "scatter" => ["x", "y", "size"],
             "histogram" => ["value", "x"],
-            "box" or "boxplot" => ["value", "x"],
-            "gauge" => ["value"],
             "heatmap" => ["x", "y", "value"],
             "gantt" => ["y", "from", "to", "color"],
             _ => ["x", "y", "series", "value"],
@@ -107,7 +105,7 @@ public static class DiagramBindings
         // charts (the line DSL block accepts category=/value= and the QueryCompiler
         // groups by them) — the role lookup must accept both spellings, or the
         // render dies on a diagram the compiler happily accepted.
-        if (kind?.ToLowerInvariant() is "line" or "area" or "sparkline" or "scatter")
+        if (kind?.ToLowerInvariant() is "line" or "area" or "scatter")
         {
             return r switch
             {
@@ -132,11 +130,10 @@ public static class DiagramBindings
     }
 
     public static bool IsCategoryChart(string? kind) =>
-        kind?.ToLowerInvariant() is "bar" or "pie" or "donut" or "doughnut" or "treemap"
-            or "windrose" or "wind_rose";
+        kind?.ToLowerInvariant() is "bar" or "pie" or "donut" or "doughnut";
 
     public static bool IsRadialChart(string? kind) =>
-        kind?.ToLowerInvariant() is "pie" or "donut" or "doughnut" or "windrose" or "wind_rose";
+        kind?.ToLowerInvariant() is "pie" or "donut" or "doughnut";
 
     private static string DescribeExpected(string role, string? kind) =>
         IsCategoryChart(kind) && role is "x" or "y"

@@ -12,7 +12,6 @@ public sealed record ChartPresentation(
     string? ValueAxisLabel = null,
     double? ValueAxisMax = null,
     bool FillArea = false,
-    bool Sparkline = false,
     VizStretchMode StretchMode = VizStretchMode.None,
     VizStretchDirection StretchDirection = VizStretchDirection.UpOnly,
     bool GridLinesX = true,
@@ -27,13 +26,11 @@ public sealed record ChartPresentation(
         string? diagramKind = null)
     {
         var kind = diagramKind?.ToLowerInvariant();
-        var sparkline = kind is "sparkline";
-
         var legend = properties.TryGetValue("legend", out var rawLegend)
             ? rawLegend.ToLowerInvariant()
-            : sparkline ? "hidden" : "bottom";
+            : "bottom";
 
-        var height = sparkline ? 64 : 280;
+        var height = 280;
         if (properties.TryGetValue("height", out var rawHeight) &&
             int.TryParse(rawHeight, out var parsedHeight) &&
             parsedHeight > 0)
@@ -74,8 +71,8 @@ public sealed record ChartPresentation(
             valueAxisMax = 100;
         }
 
-        var (gridLinesX, gridLinesY) = ResolveGridLines(properties, sparkline);
-        var markers = ResolveMarkers(properties, sparkline);
+        var (gridLinesX, gridLinesY) = ResolveGridLines(properties);
+        var markers = ResolveMarkers(properties);
 
         return new ChartPresentation(
             legend,
@@ -86,7 +83,6 @@ public sealed record ChartPresentation(
             valueAxisScale,
             ValueAxisMax: valueAxisMax,
             FillArea: fillArea,
-            Sparkline: sparkline,
             StretchMode: VizStretch.ResolveMode(properties),
             StretchDirection: VizStretch.ResolveDirection(properties),
             GridLinesX: gridLinesX,
@@ -94,15 +90,8 @@ public sealed record ChartPresentation(
             Markers: markers);
     }
 
-    private static (bool X, bool Y) ResolveGridLines(
-        IReadOnlyDictionary<string, string> properties,
-        bool sparkline)
+    private static (bool X, bool Y) ResolveGridLines(IReadOnlyDictionary<string, string> properties)
     {
-        if (sparkline)
-        {
-            return (false, false);
-        }
-
         if (!properties.TryGetValue("grid_lines", out var raw) || string.IsNullOrWhiteSpace(raw))
         {
             return (true, true);
@@ -117,15 +106,8 @@ public sealed record ChartPresentation(
         };
     }
 
-    private static bool ResolveMarkers(
-        IReadOnlyDictionary<string, string> properties,
-        bool sparkline)
+    private static bool ResolveMarkers(IReadOnlyDictionary<string, string> properties)
     {
-        if (sparkline)
-        {
-            return false;
-        }
-
         if (!properties.TryGetValue("markers", out var raw) || string.IsNullOrWhiteSpace(raw))
         {
             return true;

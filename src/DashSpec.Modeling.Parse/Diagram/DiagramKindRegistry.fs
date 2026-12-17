@@ -39,19 +39,12 @@ module DiagramKindRegistry =
         let builtins =
             [ "line", { Id = "line"; DataFamily = "chart"; Properties = chartProperties; RequiredRoles = chartRequired; SupportsTopLimit = false; AllowExtensionProperties = true }
               "area", { Id = "area"; DataFamily = "chart"; Properties = chartProperties; RequiredRoles = chartRequired; SupportsTopLimit = false; AllowExtensionProperties = true }
-              "sparkline", { Id = "sparkline"; DataFamily = "chart"; Properties = chartProperties; RequiredRoles = chartRequired; SupportsTopLimit = false; AllowExtensionProperties = true }
               "bar", { Id = "bar"; DataFamily = "chart"; Properties = chartProperties; RequiredRoles = chartRequired; SupportsTopLimit = true; AllowExtensionProperties = true }
               "pie", { Id = "pie"; DataFamily = "chart"; Properties = chartProperties; RequiredRoles = chartRequired; SupportsTopLimit = true; AllowExtensionProperties = true }
               "donut", { Id = "donut"; DataFamily = "chart"; Properties = chartProperties; RequiredRoles = chartRequired; SupportsTopLimit = true; AllowExtensionProperties = true }
               "doughnut", { Id = "doughnut"; DataFamily = "chart"; Properties = chartProperties; RequiredRoles = chartRequired; SupportsTopLimit = true; AllowExtensionProperties = true }
               "scatter", { Id = "scatter"; DataFamily = "chart"; Properties = chartProperties; RequiredRoles = chartRequired; SupportsTopLimit = false; AllowExtensionProperties = true }
               "histogram", { Id = "histogram"; DataFamily = "chart"; Properties = chartProperties; RequiredRoles = [ "value" ]; SupportsTopLimit = false; AllowExtensionProperties = true }
-              "box", { Id = "box"; DataFamily = "chart"; Properties = chartProperties; RequiredRoles = [ "value" ]; SupportsTopLimit = false; AllowExtensionProperties = true }
-              "boxplot", { Id = "boxplot"; DataFamily = "chart"; Properties = chartProperties; RequiredRoles = [ "value" ]; SupportsTopLimit = false; AllowExtensionProperties = true }
-              "treemap", { Id = "treemap"; DataFamily = "chart"; Properties = chartProperties; RequiredRoles = chartRequired; SupportsTopLimit = true; AllowExtensionProperties = true }
-              "gauge", { Id = "gauge"; DataFamily = "chart"; Properties = chartProperties; RequiredRoles = [ "value" ]; SupportsTopLimit = false; AllowExtensionProperties = true }
-              "windrose", { Id = "windrose"; DataFamily = "chart"; Properties = chartProperties; RequiredRoles = chartRequired; SupportsTopLimit = true; AllowExtensionProperties = true }
-              "wind_rose", { Id = "wind_rose"; DataFamily = "chart"; Properties = chartProperties; RequiredRoles = chartRequired; SupportsTopLimit = true; AllowExtensionProperties = true }
               "table", { Id = "table"; DataFamily = "table"; Properties = tableProperties; RequiredRoles = []; SupportsTopLimit = true; AllowExtensionProperties = false }
               "number", { Id = "number"; DataFamily = "scalar"; Properties = numberProperties; RequiredRoles = [ "value" ]; SupportsTopLimit = false; AllowExtensionProperties = false }
               "heatmap", { Id = "heatmap"; DataFamily = "matrix"; Properties = heatmapProperties; RequiredRoles = [ "x"; "y"; "value" ]; SupportsTopLimit = false; AllowExtensionProperties = true }

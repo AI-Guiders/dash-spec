@@ -10,7 +10,7 @@ public static class CardDiagramResolver
     {
         if (string.IsNullOrWhiteSpace(card.Diagram.UsePreset?.Value))
         {
-            return new ResolvedCardView(card, RenderPluginId: null);
+            return new ResolvedCardView(card);
         }
 
         var presetId = card.Diagram.UsePreset!.Value;
@@ -43,7 +43,7 @@ public static class CardDiagramResolver
             .WithInspect(ToFSharpOption(inspect))
             .WithTooltip(ToFSharpOption(tooltip));
 
-        return new ResolvedCardView(resolvedCard, preset.Render);
+        return new ResolvedCardView(resolvedCard);
     }
 
     public static string ResolveKind(CardDefinition card, SpecLibrary? library) =>
@@ -106,4 +106,4 @@ public static class CardDiagramResolver
         value is null ? FSharpOption<T>.None : FSharpOption<T>.Some(value);
 }
 
-public sealed record ResolvedCardView(CardDefinition Card, string? RenderPluginId);
+public sealed record ResolvedCardView(CardDefinition Card);

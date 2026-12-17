@@ -159,8 +159,8 @@ internal static class RowTypeAnalyzer
 
         var requiresNumeric = (kind, r) switch
         {
-            ("heatmap" or "gauge" or "histogram" or "box" or "boxplot", "value") => !isCountAggregate,
-            ("bar" or "pie" or "donut" or "doughnut" or "treemap" or "windrose" or "wind_rose" or "line" or "area" or "sparkline", "y" or "reference") => !isCountAggregate,
+            ("heatmap" or "histogram", "value") => !isCountAggregate,
+            ("bar" or "pie" or "donut" or "doughnut" or "line" or "area", "y" or "reference") => !isCountAggregate,
             ("scatter", "x" or "y" or "size") => !isCountAggregate,
             _ => false,
         };

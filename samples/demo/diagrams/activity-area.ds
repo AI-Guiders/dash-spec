@@ -13,7 +13,6 @@ namespace Demo.Diagrams
     end series
 
     area
-    render = "chartjs"
     x = bucket_start_utc
     x_format = date.short
     y = event_count

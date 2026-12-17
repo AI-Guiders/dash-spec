@@ -45,6 +45,31 @@ public sealed class RendererResolutionTests
         Assert.Contains("'b'", error.Message);
     }
 
+    private sealed class FakeStack(string name) : IRenderStack
+    {
+        public string Name => name;
+
+        public IRenderStackControlsSpecification Controls => null!;
+    }
+
+    [Fact]
+    public void The_host_stack_is_found_by_name()
+    {
+        var stack = RenderStackChoice.Pick([new FakeStack("radzen")], "RADZEN");
+
+        Assert.Equal("radzen", stack.Name);
+    }
+
+    [Fact]
+    public void An_unknown_host_stack_is_an_error_listing_the_registered_ones()
+    {
+        var error = Assert.Throws<InvalidOperationException>(() =>
+            RenderStackChoice.Pick([new FakeStack("radzen")], "radzn"));
+
+        Assert.Contains("radzn", error.Message);
+        Assert.Contains("radzen", error.Message);
+    }
+
     [Fact]
     public void The_stack_does_not_route_renderers()
     {

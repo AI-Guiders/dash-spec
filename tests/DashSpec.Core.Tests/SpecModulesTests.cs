@@ -45,7 +45,6 @@ public class SpecModulesTests
         [
             "[diagram.demo_peak_line]",
             "kind = \"line\"",
-            "render = \"chartjs\"",
             "presentation = \"line_bottom_300\"",
             "\"transform.series\" = \"top5\"",
             "x = \"usage_date\"",
@@ -56,10 +55,42 @@ public class SpecModulesTests
         var preset = library.TryGetDiagram("demo_peak_line");
         Assert.NotNull(preset);
         Assert.Equal("line", preset!.Kind);
-        Assert.Equal("chartjs", preset.Render);
         Assert.Equal("line_bottom_300", preset.PresentationPreset);
         Assert.Equal("top5", preset.SeriesTransformPreset);
         Assert.Equal("usage_date", preset.Properties["x"]);
+    }
+
+    [Fact]
+    public void A_diagram_preset_cannot_choose_a_renderer()
+    {
+        var error = Assert.Throws<DashSpecParseException>(() => SpecLibraryLoader.Parse(
+        [
+            "[diagram.demo_peak_line]",
+            "kind = \"line\"",
+            "render = \"chartjs\"",
+        ]));
+
+        Assert.Contains("render", error.Message);
+        Assert.Contains("demo_peak_line", error.Message);
+    }
+
+    [Theory]
+    [InlineData("boxplot")]
+    [InlineData("box")]
+    [InlineData("treemap")]
+    [InlineData("gauge")]
+    [InlineData("windrose")]
+    [InlineData("wind_rose")]
+    [InlineData("sparkline")]
+    public void A_kind_no_renderer_draws_is_not_a_kind(string kind)
+    {
+        var error = Assert.Throws<DashSpecParseException>(() => SpecLibraryLoader.Parse(
+        [
+            "[diagram.demo]",
+            $"kind = \"{kind}\"",
+        ]));
+
+        Assert.Contains(kind, error.Message);
     }
 
     [Fact]

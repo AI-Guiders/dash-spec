@@ -1,4 +1,4 @@
-﻿module diagram ai_country_bar_2024
+module diagram ai_country_bar_2024
 namespace Ai.Landscape.Diagrams
 
     chrome
@@ -7,7 +7,6 @@ namespace Ai.Landscape.Diagrams
     end chrome
 
     bar
-    render = "chartjs"
     orientation = horizontal
     category = country
     value = value

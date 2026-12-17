@@ -12,8 +12,8 @@ module DashSpecKeywords =
 
     /// Built-in diagram kind ids of the language; plugins extend the active set via <see cref="registerDiagramKind"/>.
     let diagramKinds =
-        [ "line"; "area"; "sparkline"; "bar"; "pie"; "donut"; "doughnut"; "scatter"; "histogram"; "box"
-          "boxplot"; "treemap"; "gauge"; "windrose"; "wind_rose"; "table"; "number"; "heatmap"; "gantt" ]
+        [ "line"; "area"; "bar"; "pie"; "donut"; "doughnut"; "scatter"; "histogram";
+          "table"; "number"; "heatmap"; "gantt" ]
 
     let private activeDiagramKinds =
         let d = ConcurrentDictionary<string, bool>(StringComparer.OrdinalIgnoreCase)

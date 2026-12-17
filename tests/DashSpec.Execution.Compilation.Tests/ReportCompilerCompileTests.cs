@@ -57,7 +57,7 @@ public sealed class ReportCompilerCompileTests
         var result = compiler.Compile(text, specDir, DashSpecParseOptions.Default);
 
         Assert.Equal("demo_soak", result.Document.Id);
-        Assert.Equal(18, result.Document.Cards.Count);
+        Assert.Equal(13, result.Document.Cards.Count);
         Assert.True(result.Document.ResolvedModuleDiagrams.ContainsKey("demo_peak_kpi"));
         Assert.DoesNotContain(text, "!include", StringComparison.Ordinal);
     }
