@@ -46,6 +46,8 @@ public sealed class DashSpecContributorRegistry : IDashSpecContributorRegistry
     private readonly List<Type> _headComponents = [];
     private readonly List<Type> _scriptsComponents = [];
     private readonly List<ControlCenterSectionDescriptor> _controlCenterSections = [];
+    private readonly List<DashSpec.Abstractions.Viewer.ViewerPropertyDeclaration> _viewerProperties = [];
+    private readonly Dictionary<string, string> _viewerPropertyProviders = new(StringComparer.OrdinalIgnoreCase);
 
     /// <summary>
     /// Assemblies that contribute routable components to the viewer.
@@ -306,6 +308,36 @@ public sealed class DashSpecContributorRegistry : IDashSpecContributorRegistry
         _controlCenterSections.Add(descriptor with { Parameters = parameters });
         TrackComponentAssembly(descriptor.ComponentType);
         TrackPlugin(descriptor.PluginId);
+    }
+
+    public IReadOnlyList<DashSpec.Abstractions.Viewer.ViewerPropertyDeclaration> ViewerProperties => _viewerProperties;
+
+    public IReadOnlyDictionary<string, string> ViewerPropertyProviders => _viewerPropertyProviders;
+
+    public void AddViewerProperty(string pluginId, DashSpec.Abstractions.Viewer.ViewerPropertyDeclaration declaration)
+    {
+        ArgumentNullException.ThrowIfNull(declaration);
+
+        if (string.IsNullOrWhiteSpace(pluginId) || !ContainsPlugin(pluginId))
+        {
+            throw new InvalidOperationException(
+                $"Viewer property '{declaration.Name}' must be declared by a registered plugin.");
+        }
+
+        if (string.IsNullOrWhiteSpace(declaration.Name))
+        {
+            throw new ArgumentException("Viewer property name is required.", nameof(declaration));
+        }
+
+        if (_viewerPropertyProviders.TryGetValue(declaration.Name, out var owner))
+        {
+            throw new InvalidOperationException(
+                $"Viewer property '{declaration.Name}' is already declared by plugin '{owner}' (plugin '{pluginId}' tried to declare it again).");
+        }
+
+        _viewerProperties.Add(declaration);
+        _viewerPropertyProviders[declaration.Name] = pluginId;
+        TrackPlugin(pluginId);
     }
 
     public void AddCommand(DashSpecCommandDescriptor descriptor)

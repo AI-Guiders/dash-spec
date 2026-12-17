@@ -54,6 +54,15 @@ public interface IDashSpecContributorRegistry
     IReadOnlyList<ControlCenterSectionDescriptor> ControlCenterSections { get; }
 
     void AddControlCenterSection(ControlCenterSectionDescriptor descriptor);
+
+    /// <summary>Presentation properties the viewer may override, as declared by their providers.</summary>
+    IReadOnlyList<DashSpec.Abstractions.Viewer.ViewerPropertyDeclaration> ViewerProperties { get; }
+
+    /// <summary>Property name to the id of the plugin that declared it.</summary>
+    IReadOnlyDictionary<string, string> ViewerPropertyProviders { get; }
+
+    /// <summary>A provider declares a presentation property: its name, value type and accepted values.</summary>
+    void AddViewerProperty(string pluginId, DashSpec.Abstractions.Viewer.ViewerPropertyDeclaration declaration);
 }
 
 public sealed record RuleCheckerContributorDescriptor(
