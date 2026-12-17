@@ -145,7 +145,7 @@ public sealed class CardRenderService(
             specDirectory,
             reportTimePolicy: reportTime);
         var rows = await connector.QueryAsync(query, cancellationToken).ConfigureAwait(false);
-        rows = DataFlowCardDataPipeline.ApplyTransforms(document, effective, rows);
+        rows = DataFlowCardDataPipeline.ApplyTransforms(document, effective, rows, filters);
         var kind = DiagramKindRegistry.Resolve(effective.Diagram.Kind);
         var chartPresentation = kind.DataFamily is DiagramDataFamily.Chart
             ? CompositionResolution.ResolveChartPresentation(effective, library)
@@ -229,7 +229,7 @@ public sealed class CardRenderService(
                     specDirectory,
                     reportTimePolicy: reportTime);
                 var priorRows = await connector.QueryAsync(priorQuery, cancellationToken).ConfigureAwait(false);
-                priorRows = DataFlowCardDataPipeline.ApplyTransforms(document, effective, priorRows);
+                priorRows = DataFlowCardDataPipeline.ApplyTransforms(document, effective, priorRows, priorFilters);
                 if (KpiPriorPeriod.TryReadScalar(priorRows, effective.Diagram, out var priorValue))
                 {
                     (numberDelta, numberDeltaTone) = KpiPriorPeriod.FormatDelta(currentValue, priorValue);
@@ -608,7 +608,7 @@ public sealed class CardRenderService(
                     slotOverlay,
                     ResolveReportTime(document));
                 var rows = await connector.QueryAsync(query, cancellationToken).ConfigureAwait(false);
-                rows = DataFlowCardDataPipeline.ApplyTransforms(document, effective.FlowInput?.Value, rows);
+                rows = DataFlowCardDataPipeline.ApplyTransforms(document, effective.FlowInput?.Value, rows, filters);
                 var kind = DiagramKindRegistry.Resolve(effective.Diagram.Kind);
                 var renderPluginId = vizPlugins.Resolve(kind.DataFamily, kind.Id);
                 var chartPresentation = kind.DataFamily is DiagramDataFamily.Chart

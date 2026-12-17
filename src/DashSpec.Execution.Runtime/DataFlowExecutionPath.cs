@@ -76,6 +76,12 @@ public sealed record DataFlowExecutionPath(
 
     private static DataFlowTransformStepDefinition InvertStep(DataFlowTransformStepDefinition step)
     {
+        if (step.PluginId.Equals(BuiltinScalarTransformIds.FillDates, StringComparison.OrdinalIgnoreCase))
+        {
+            // fill_dates adds rows and moves no coordinates: its inverse is the identity.
+            return step;
+        }
+
         if (!step.PluginId.Equals(BuiltinScalarTransformIds.ToZone, StringComparison.OrdinalIgnoreCase))
         {
             throw new NotSupportedException(

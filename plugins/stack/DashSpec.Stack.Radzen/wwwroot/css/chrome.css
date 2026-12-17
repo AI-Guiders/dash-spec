@@ -9,6 +9,17 @@
   gap: 0.75rem;
 }
 
+/* The Radzen sidebar is position:fixed by default (it assumes a RadzenLayout shell). Here it
+   lives in the sidebar column under the toggle row, so it stays in the normal flow: the toggle
+   keeps its place on top and collapsing only frees the column. */
+.dash-home-flow-sidebar .rz-sidebar {
+  position: static;
+  top: auto;
+  bottom: auto;
+  height: auto;
+  overflow: visible;
+}
+
 /* [ADR-0112 §5] Radzen chrome: the nav hugs the left edge and the board takes the
    rest of the window — the centered 1680px shell was the selfmade layout. */
 .shell-content {
