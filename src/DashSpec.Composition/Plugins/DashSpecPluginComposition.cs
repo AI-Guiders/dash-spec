@@ -233,7 +233,6 @@ public static class DashSpecPluginComposition
             "scope_builtin",
             "diagram_builtin",
             "on_click_default",
-            "viz_matrix_canvas",
             "filter_widgets_builtin",
             "command_bar",
             "studio",

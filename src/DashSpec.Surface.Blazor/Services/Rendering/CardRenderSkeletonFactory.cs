@@ -17,7 +17,7 @@ public static class CardRenderSkeletonFactory
         var resolved = CardResolver.Resolve(card, library, dashboardFilters);
         var effective = resolved.Card;
         var kind = DiagramKindRegistry.Resolve(effective.Diagram.Kind);
-        var renderPluginId = vizPlugins.Resolve(kind.DataFamily, kind.Id);
+        var renderPluginId = vizPlugins.Resolve(kind.DataFamily);
         return new CardRenderResult(
             effective.Id,
             effective.Title,
@@ -68,7 +68,7 @@ public static class CardRenderSkeletonFactory
         var resolved = CardResolver.Resolve(card, library, dashboardFilters);
         var effective = resolved.Card;
         var kind = DiagramKindRegistry.Resolve(effective.Diagram.Kind);
-        var renderPluginId = vizPlugins.Resolve(kind.DataFamily, kind.Id);
+        var renderPluginId = vizPlugins.Resolve(kind.DataFamily);
         return new CardRenderResult(
             effective.Id,
             effective.Title,

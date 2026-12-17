@@ -45,18 +45,6 @@ public sealed class JavaScriptSmokeTests
 
         await page.WaitForSelectorAsync(".help-page h1", new PageWaitForSelectorOptions { Timeout = 60_000 });
 
-        await page.EvaluateAsync(@"() => {
-            if (typeof window.dashSpecMatrix !== 'object') {
-                throw new Error('dashSpecMatrix is not loaded');
-            }
-            if (typeof window.dashSpecCharts !== 'object') {
-                throw new Error('dashSpecCharts is not loaded');
-            }
-            if (typeof window.Chart !== 'function') {
-                throw new Error('Chart.js is not loaded');
-            }
-        }");
-
         capture.AssertClean();
     }
 
@@ -101,15 +89,5 @@ public sealed class JavaScriptSmokeTests
         await page.WaitForTimeoutAsync(3000);
 
         capture.AssertClean();
-
-        var matrixPainted = await page.EvaluateAsync<bool>(@"() => {
-            const canvas = document.querySelector('canvas.matrix-canvas');
-            return canvas != null && canvas.width > 1 && canvas.height > 1;
-        }");
-
-        if (await page.EvaluateAsync<bool>("() => document.querySelector('canvas.matrix-canvas') != null"))
-        {
-            Assert.True(matrixPainted, "matrix canvas element present but bitmap is still 1×1 (JS paint did not run)");
-        }
     }
 }

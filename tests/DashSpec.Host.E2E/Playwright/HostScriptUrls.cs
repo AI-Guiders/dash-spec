@@ -5,7 +5,6 @@ public static class HostScriptUrls
 {
     public static readonly string[] FirstPartyScripts =
     [
-        "/_content/DashSpec.Plugin.Viz.Builtins/js/matrix-canvas.js",
         "/js/aiguiders-input.js",
         "/js/dashspec-download.js",
     ];

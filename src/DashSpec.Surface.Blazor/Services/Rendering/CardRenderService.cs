@@ -147,7 +147,7 @@ public sealed class CardRenderService(
         var rows = await connector.QueryAsync(query, cancellationToken).ConfigureAwait(false);
         rows = DataFlowCardDataPipeline.ApplyTransforms(document, effective, rows, filters);
         var kind = DiagramKindRegistry.Resolve(effective.Diagram.Kind);
-        var renderPluginId = vizPlugins.Resolve(kind.DataFamily, kind.Id);
+        var renderPluginId = vizPlugins.Resolve(kind.DataFamily);
         var primarySlotRef = CardDiagramSlotCatalog.ResolvePrimarySlotRef(card);
 
         var (filterLinkHint, filterLinkCssClass) = CardFilterLinkHints.Resolve(card, document);
@@ -459,7 +459,7 @@ public sealed class CardRenderService(
                 var rows = await connector.QueryAsync(query, cancellationToken).ConfigureAwait(false);
                 rows = DataFlowCardDataPipeline.ApplyTransforms(document, effective.FlowInput?.Value, rows, filters);
                 var kind = DiagramKindRegistry.Resolve(effective.Diagram.Kind);
-                var renderPluginId = vizPlugins.Resolve(kind.DataFamily, kind.Id);
+                var renderPluginId = vizPlugins.Resolve(kind.DataFamily);
 
                 var slotResult = DataFamilyBuilders.TryGet(kind.DataFamily, out _)
                     ? new CardSlotRenderResult(
@@ -495,7 +495,7 @@ public sealed class CardRenderService(
                     slotRef,
                     slot.Diagram.Kind,
                     errorKind?.DataFamily ?? string.Empty,
-                    errorKind is null ? string.Empty : vizPlugins.Resolve(errorKind.DataFamily, errorKind.Id),
+                    errorKind is null ? string.Empty : vizPlugins.Resolve(errorKind.DataFamily),
                     Error: RenderErrorFormatter.ForCard(ex, errorContext, slotRef),
                     FormatDefaults: document.ResolvedFormatDefaults);
             }
