@@ -1,3 +1,4 @@
+using DashSpec.Abstractions.Plugins;
 using DashSpec.Abstractions.Viz;
 using DashSpec.Composition.Plugins;
 using Xunit;
@@ -68,6 +69,33 @@ public sealed class RendererResolutionTests
 
         Assert.Contains("radzn", error.Message);
         Assert.Contains("radzen", error.Message);
+    }
+
+    [Fact]
+    public void A_card_slot_has_a_diagram_host_and_every_stack_family_has_a_renderer()
+    {
+        var plugins = new List<IDashSpecPlugin>();
+        var registry = new DashSpec.Composition.Plugins.DashSpecContributorRegistry();
+        var services = new Microsoft.Extensions.DependencyInjection.ServiceCollection();
+        _ = typeof(DashSpec.Stack.Radzen.RadzenRenderStack).Assembly;
+        _ = typeof(DashSpec.Plugin.Viz.RadzenUI.Plugins.RadzenVizDashSpecPlugin).Assembly;
+        DashSpec.Surface.Blazor.Composition.SurfaceCompositionServices.RegisterBuiltInPlugins(
+            registry, services, new Microsoft.Extensions.Configuration.ConfigurationBuilder().Build(), plugins.Add);
+
+        Assert.True(
+            registry.PluginComponents.ContainsKey(DashSpecPluginComponents.CardDiagram),
+            "no plugin registers the card diagram host: slots render empty");
+
+        var renderers = services
+            .Where(d => d.ServiceType == typeof(IVizPlugin))
+            .Select(d => d.ImplementationInstance as IVizPlugin)
+            .OfType<IVizPlugin>()
+            .ToList();
+        var registryOfRenderers = new VizPluginRegistry(renderers);
+        foreach (var family in new[] { "chart", "table", "scalar", "matrix", "gantt" })
+        {
+            Assert.False(string.IsNullOrEmpty(registryOfRenderers.Resolve(family)), family);
+        }
     }
 
     [Fact]

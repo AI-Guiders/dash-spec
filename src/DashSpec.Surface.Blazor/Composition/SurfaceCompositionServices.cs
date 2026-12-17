@@ -30,6 +30,7 @@ public static class SurfaceCompositionServices
         }
 
         // Ensure core builtin UI plugin assemblies and stacks referenced by the surface/kernel are loaded into AppDomain.
+        _ = typeof(DashSpec.Plugin.Viz.Builtins.Plugins.VizHostDashSpecPlugin).Assembly;
         _ = typeof(DashSpec.Plugin.Filter.Builtins.FilterBuiltinsPluginCatalog).Assembly;
         _ = typeof(DashSpec.Plugin.Viz.EChartsUI.Plugins.EChartsVizDashSpecPlugin).Assembly;
 

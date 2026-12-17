@@ -15,7 +15,7 @@
     "src/DashSpec.Surface.Blazor/Components/Dashboard/DashboardPagePicker.razor": 1,
     "src/DashSpec.Surface.Blazor/Components/Dashboard/DashboardToolbar.razor": 2,
     "src/DashSpec.Host/Components/ControlCenter/HostAdminSection.razor": 1,
-    "src/DashSpec.Surface.Blazor/Components/Pages/Help.razor": 42,
+    "src/DashSpec.Surface.Blazor/Components/Pages/Help.razor": 41,
     "src/DashSpec.Surface.Blazor/Components/Pages/Spec.razor": 8
   }
 }
