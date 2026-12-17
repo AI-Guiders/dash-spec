@@ -6,7 +6,6 @@ using DashSpec.Compiler.Contract;
 using DashSpec.Execution.Parsing;
 using DashSpec.Execution.Runtime;
 using DashSpec.Stack.Radzen;
-using DashSpec.Stack.SelfMade;
 using DashSpec.Host.Data;
 using DashSpec.Host.Plugins;
 using DashSpec.Host.Security;
@@ -79,11 +78,10 @@ public static class DashSpecHostApplicationBuilderExtensions
 
         // Render stacks (ADR-0112): the chosen stack routes families; the color_scheme
         // token flows to the stacks as-is — each stack reads it its own way.
-        builder.Services.AddSelfMadeRenderStack();
         builder.Services.AddRadzenRenderStack();
 
         var hostStackName = string.IsNullOrWhiteSpace(bootstrap.Presentation.RenderStack)
-            ? "selfmade"
+            ? "radzen"
             : bootstrap.Presentation.RenderStack.Trim();
         var registeredStacks = builder.Services
             .Where(d => d.ServiceType == typeof(IRenderStack))

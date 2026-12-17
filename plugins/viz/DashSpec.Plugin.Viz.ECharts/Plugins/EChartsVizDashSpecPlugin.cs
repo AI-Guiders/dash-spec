@@ -46,7 +46,5 @@ public sealed class EChartsVizDashSpecPlugin : VizDashSpecPluginBase
     private sealed class EChartsVizBackend : IVizPlugin
     {
         public string Id => RendererIdValue;
-
-        public string DataFamily => "matrix";
     }
 }

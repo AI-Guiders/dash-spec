@@ -27,7 +27,6 @@ public static class ResolutionLint
         "tab.card_placement",         // DS0579
         "flow.unfiltered",            // DS0580
         "diagram.column_not_in_type", // DS0581
-        "bundle.renderer_missing",    // DS0582 (VizPluginRegistry fallback announcements)
         "filter.grain_default_missing", // DS0583 (grain_filter target declares no default)
     ];
 

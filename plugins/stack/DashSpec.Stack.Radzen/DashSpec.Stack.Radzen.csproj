@@ -2,7 +2,7 @@
 
   <!-- Radzen render stack (ADR-0112): the stack is the visual language of the
        surface. It reads the author's theme token and links its own reading of
-       it — the host never links stack css. Companion of DashSpec.Stack.SelfMade. -->
+       it — the host never links stack css. -->
   <PropertyGroup>
     <TargetFramework>net11.0</TargetFramework>
     <Nullable>enable</Nullable>

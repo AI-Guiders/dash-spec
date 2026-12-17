@@ -35,7 +35,5 @@ public sealed class RadzenMatrixVizDashSpecPlugin : VizDashSpecPluginBase
     private sealed class RadzenHeatmapBackend : IVizPlugin
     {
         public string Id => RendererIdValue;
-
-        public string DataFamily => "matrix";
     }
 }

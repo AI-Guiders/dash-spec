@@ -58,6 +58,14 @@ public sealed class RadzenVizDashSpecPlugin : VizDashSpecPluginBase
     {
         public string Id => RendererIdValue;
 
-        public string DataFamily => "chart";
+        public IReadOnlyList<string> Families { get; } = ["chart", "table", "gantt", "scalar"];
+
+        // Square-cell heatmap: the ECharts guest keeps cells square at any filter width.
+        public IReadOnlyDictionary<string, string> KindDelegations { get; } =
+            new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase) { ["heatmap"] = VizPluginIds.ECharts };
+
+        // No Radzen matrix canvas: the canvas renderer draws the matrix family.
+        public IReadOnlyDictionary<string, string> FamilyDelegations { get; } =
+            new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase) { ["matrix"] = VizPluginIds.MatrixCanvas };
     }
 }

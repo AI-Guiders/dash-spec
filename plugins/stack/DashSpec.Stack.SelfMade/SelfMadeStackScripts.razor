@@ -1,7 +1,0 @@
-@* SelfMade stack scripts (ADR-0112): the stack mounts its own libraries —
-   chartjs (the stack's chart engine). Rendered after <Routes/> so the DOM
-   exists for widget glue; synchronous scripts finish before blazor.web.js
-   starts the runtime. Flatpickr + glue live with the Filter.Builtins widgets
-   (FilterBuiltinsScripts, both stacks). *@
-<script src="@Assets["_content/DashSpec.Stack.SelfMade/lib/chartjs/chart.umd.min.js"]"></script>
-<script src="@Assets["_content/DashSpec.Stack.SelfMade/lib/chartjs/chartjs-chart-boxplot.umd.min.js"]"></script>

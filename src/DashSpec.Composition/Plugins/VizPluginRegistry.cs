@@ -3,33 +3,17 @@ using DashSpec.Abstractions.Viz;
 namespace DashSpec.Composition.Plugins;
 
 /// <summary>
-/// Renderer resolution per render stack (ADR-0112): the author never picks a renderer —
-/// the effective stack routes each data family and may delegate a single kind to a
-/// guest renderer. Unknown stack or family falls back to the builtin family defaults.
+/// Renderer resolution (ADR-0112, dash/presentation/renderer-resolution): the author never picks
+/// a renderer. The host renderer is the plugin named like the active stack; it and every other
+/// renderer declare their own families, and the host renderer declares what it hands to guests.
+/// Every inconsistency (unknown stack, host renderer or guest missing from the bundle, a family
+/// with two candidates) fails at construction — at host start, not when a card renders.
 /// </summary>
 public sealed class VizPluginRegistry
 {
-    private static readonly IReadOnlyDictionary<string, string> BuiltInDefaults =
-        new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
-        {
-            [DataFamilyIds.Chart] = VizPluginIds.ChartJs,
-            [DataFamilyIds.Table] = VizPluginIds.TableHtml,
-            [DataFamilyIds.Scalar] = VizPluginIds.ScalarHtml,
-            [DataFamilyIds.Matrix] = VizPluginIds.MatrixCanvas,
-            [DataFamilyIds.Gantt] = VizPluginIds.GanttHtml,
-        };
-
     private readonly IReadOnlyDictionary<string, IVizPlugin> _byId;
-    private readonly IReadOnlyList<IRenderStack> _stacks;
-    private readonly IRenderStackSettings _settings;
-    private readonly Lock _fallbackLock = new();
-    private readonly HashSet<string> _announcedFallbacks = new(StringComparer.OrdinalIgnoreCase);
-
-    /// <summary>DS0582: fires once per distinct (stack, family/kind, missing plugin) when the
-    /// stack's pick is not active (not in the bundle) and rendering silently falls back to
-    /// the builtin default. The host subscribes and logs — a missing bundle entry is an
-    /// operator decision to revisit, not noise to swallow (the empty-cards class).</summary>
-    public event Action<string>? SilentFallback;
+    private readonly IVizPlugin _host;
+    private readonly IReadOnlyDictionary<string, string> _familyOwners;
 
     public VizPluginRegistry(
         IEnumerable<IVizPlugin> plugins,
@@ -37,57 +21,99 @@ public sealed class VizPluginRegistry
         IRenderStackSettings settings)
     {
         _byId = plugins.ToDictionary(x => x.Id, StringComparer.OrdinalIgnoreCase);
-        _stacks = stacks.ToList();
-        _settings = settings;
-    }
 
-    private void AnnounceFallback(string stack, string family, string? kindId, string missing)
-    {
-        var key = $"{stack}|{kindId ?? family}|{missing}";
-        lock (_fallbackLock)
+        var stackName = settings.HostStack?.Trim() ?? string.Empty;
+        var stackList = stacks.ToList();
+        var stack = stackList.FirstOrDefault(s => string.Equals(s.Name, stackName, StringComparison.OrdinalIgnoreCase))
+            ?? throw new InvalidOperationException(
+                $"Render stack '{stackName}' is not registered. Registered stacks: {Join(stackList.Select(s => s.Name))}.");
+
+        _host = _byId.TryGetValue(stack.Name, out var host)
+            ? host
+            : throw new InvalidOperationException(
+                $"The '{stack.Name}' stack has no host renderer: no renderer with id '{stack.Name}' is in the bundle. " +
+                $"Renderers in the bundle: {Join(_byId.Keys)}.");
+
+        foreach (var (kind, guest) in _host.KindDelegations)
         {
-            if (!_announcedFallbacks.Add(key))
-            {
-                return;
-            }
+            RequireInBundle(guest, $"'{_host.Id}' delegation of kind '{kind}'");
         }
 
-        var fallback = BuiltInDefaults.TryGetValue(family, out var fb) ? fb : "?";
-        SilentFallback?.Invoke(
-            $"DS0582 bundle.renderer_missing: the '{stack}' stack routes {(kindId is null ? family : $"kind '{kindId}'")} " +
-            $"to '{missing}', but it is not an active plugin — rendering falls back to '{fallback}'. " +
-            $"Add '{missing}' to the runtime bundle.");
+        foreach (var (family, guest) in _host.FamilyDelegations)
+        {
+            RequireInBundle(guest, $"'{_host.Id}' delegation of family '{family}'");
+        }
+
+        _familyOwners = ResolveFamilyOwners();
     }
+
+    /// <summary>Families some renderer in the bundle declares.</summary>
+    public IReadOnlyCollection<string> DeclaredFamilies =>
+        _byId.Values.SelectMany(p => p.Families).Distinct(StringComparer.OrdinalIgnoreCase).Order().ToList();
 
     public string Resolve(string family, string? kindId)
     {
-        var stackName = _settings.HostStack?.Trim();
-        var stack = _stacks.FirstOrDefault(s =>
-            string.Equals(s.Name, stackName, StringComparison.OrdinalIgnoreCase));
-
-        if (stack is not null)
+        if (!string.IsNullOrWhiteSpace(kindId) && _host.KindDelegations.TryGetValue(kindId.Trim(), out var kindGuest))
         {
-            // Kind delegation first: the stack says "this kind is not mine — a guest renders it".
-            if (!string.IsNullOrWhiteSpace(kindId) &&
-                stack.KindPlugins.TryGetValue(kindId.Trim(), out var kindPick) &&
-                _byId.ContainsKey(kindPick))
+            return kindGuest;
+        }
+
+        if (_familyOwners.TryGetValue(family, out var owner))
+        {
+            return owner;
+        }
+
+        throw new InvalidOperationException(
+            $"No renderer draws data family '{family}'. Declared families: {Join(DeclaredFamilies)}.");
+    }
+
+    private Dictionary<string, string> ResolveFamilyOwners()
+    {
+        var owners = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var (family, guest) in _host.FamilyDelegations)
+        {
+            owners[family] = guest;
+        }
+
+        var declarers = _byId.Values
+            .SelectMany(p => p.Families.Select(f => (Family: f, Plugin: p.Id)))
+            .GroupBy(x => x.Family, StringComparer.OrdinalIgnoreCase);
+
+        foreach (var group in declarers)
+        {
+            if (owners.ContainsKey(group.Key))
             {
-                return kindPick;
+                continue;
             }
 
-            if (stack.FamilyPlugins.TryGetValue(family.ToString(), out var pick))
+            var ids = group.Select(x => x.Plugin).ToList();
+            if (ids.Contains(_host.Id, StringComparer.OrdinalIgnoreCase))
             {
-                if (_byId.ContainsKey(pick))
-                {
-                    return pick;
-                }
-
-                AnnounceFallback(stack.Name, family.ToString(), kindId, pick);
+                owners[group.Key] = _host.Id;
+            }
+            else if (ids.Count == 1)
+            {
+                owners[group.Key] = ids[0];
+            }
+            else
+            {
+                throw new InvalidOperationException(
+                    $"Data family '{group.Key}' is declared by several renderers ({Join(ids)}) and the host " +
+                    $"renderer '{_host.Id}' neither draws it nor delegates it. Delegate it in '{_host.Id}' (FamilyDelegations).");
             }
         }
 
-        return BuiltInDefaults.TryGetValue(family, out var fallback)
-            ? fallback
-            : throw new InvalidOperationException($"No viz plugin registered for data family {family}.");
+        return owners;
     }
+
+    private void RequireInBundle(string pluginId, string role)
+    {
+        if (!_byId.ContainsKey(pluginId))
+        {
+            throw new InvalidOperationException(
+                $"Renderer '{pluginId}' ({role}) is not in the bundle. Renderers in the bundle: {Join(_byId.Keys)}.");
+        }
+    }
+
+    private static string Join(IEnumerable<string> items) => string.Join(", ", items.Order(StringComparer.OrdinalIgnoreCase));
 }

@@ -67,9 +67,9 @@ public sealed class PresentationTomlSection
     public string LargeFieldFilterLayout { get; set; } = string.Empty;
 
     /// <summary>
-    /// Render stack (ADR-0112): the visual language of the surface — <c>selfmade</c> | <c>radzen</c>.
+    /// Render stack (ADR-0112): the visual language of the surface — <c>radzen</c>.
     /// The stack routes families internally and may delegate a kind to a guest renderer.
-    /// Empty = selfmade (the pre-Radzen visual, exactly as it was).
+    /// Empty = radzen.
     /// </summary>
     public string RenderStack { get; set; } = string.Empty;
 }

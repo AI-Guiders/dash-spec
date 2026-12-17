@@ -38,7 +38,7 @@ module internal GrammarGraphTransitions =
         | "color_scheme" ->
             [ GrammarExpectation.ValueDomain("color_scheme", [ "dark"; "light"; "contrast" ]) ]
         | "render" ->
-            [ GrammarExpectation.ValueDomain("render", [ "radzen"; "echarts"; "selfmade" ]) ]
+            [ GrammarExpectation.ValueDomain("render", [ "radzen"; "echarts" ]) ]
         | "sqldialect" | "sql_dialect" ->
             [ GrammarExpectation.ValueDomain("sqldialect", [ "tsql"; "postgres"; "sqlite" ]) ]
         | "time_zone" | "timezone" | "time_basis" ->
