@@ -13,21 +13,35 @@
   min-width: 0;
 }
 
-.dash-home-flow-radzen .dash-radzen-layout {
-  grid-template-areas:
-    "dash-radzen-toggle dash-radzen-toggle"
-    "rz-sidebar rz-body";
-  grid-template-rows: 3rem minmax(0, 1fr);
+/* RadzenLayout is a full-window shell (100vh, own scroll). Here it is a nested block:
+   it takes the height of its content so the page keeps a single scrollbar, and the
+   collapsing sidebar only frees the column on the left. */
+.dash-home-flow-radzen .rz-layout {
+  height: auto;
+  min-height: 0;
+  overflow: visible;
+  background: transparent;
 }
 
-.dash-home-flow-radzen .dash-radzen-toggle-area {
-  grid-area: dash-radzen-toggle;
-  z-index: 2;
-  width: 3rem;
+.dash-home-flow-radzen .rz-layout > .rz-body {
+  overflow: visible;
+  margin: 0;
+  padding: 0;
+  background: transparent;
+  transform: none;
+}
+
+.dash-home-flow-radzen .dash-radzen-header {
   height: 3rem;
+  min-height: 3rem;
+  max-height: 3rem;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
 }
 
-.dash-home-flow-radzen .dash-radzen-toggle-area .rz-sidebar-toggle {
+.dash-home-flow-radzen .dash-radzen-sidebar-toggle {
   width: 3rem;
   height: 3rem;
   margin: 0;

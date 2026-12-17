@@ -4,11 +4,12 @@
 @using global::Radzen
 @using global::Radzen.Blazor
 
-<RadzenLayout class="dash-radzen-layout">
-    <div class="dash-radzen-toggle-area">
-        <RadzenSidebarToggle Click="@ToggleExpanded"
+<RadzenLayout>
+    <RadzenHeader class="dash-radzen-header">
+        <RadzenSidebarToggle class="dash-radzen-sidebar-toggle"
+                             Click="@ToggleExpanded"
                              ToggleAriaLabel="@Context.SidebarLabel" />
-    </div>
+    </RadzenHeader>
     <RadzenSidebar @bind-Expanded="_expanded"
                    Responsive="false"
                    aria-label="@Context.SidebarLabel">
