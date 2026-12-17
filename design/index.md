@@ -1,7 +1,7 @@
 ---
 type: Index
 title: "ADR index — dash-spec"
-description: "Автоматический индекс ADR (144 решений); генерируется scripts/gen-adr-index.py — не редактировать руками."
+description: "Автоматический индекс ADR (148 решений); генерируется scripts/gen-adr-index.py — не редактировать руками."
 tags: [adr, index, dashspec]
 language: ru-RU
 ---
@@ -14,7 +14,11 @@ language: ru-RU
 
 | Identity | Title | Status |
 |----------|-------|--------|
+| [dash/control-center/plugin-owned-sections](dash/control-center/plugin-owned-sections.md) | Control Center sections as plugin contributions | accepted |
 | [dash/filter/click-set-target-scope](dash/filter/click-set-target-scope.md) | Click `set` follows the filter's declared scope | accepted |
+| [dash/git-catalog/plugin-owned-module](dash/git-catalog/plugin-owned-module.md) | Git catalog lifecycle as a built-in plugin | accepted |
+| [dash/transform/fill-dates](dash/transform/fill-dates.md) | Transform `fill_dates` — явная достройка пропущенных дат периода | accepted |
+| [dash/transform/fill-dates-database](dash/transform/fill-dates-database.md) | Transform `fill_dates` на стороне БД — отложено | draft |
 | [DASHSPEC-ADR-0001](DASHSPEC-ADR-0001-connectors-as-plugins.md) | Коннекторы как plugins | Accepted |
 | [DASHSPEC-ADR-0002](DASHSPEC-ADR-0002-layout-and-presentation.md) | Layout и presentation в spec | Accepted |
 | [DASHSPEC-ADR-0003](DASHSPEC-ADR-0003-diagram-kinds-registry.md) | Diagram kinds — registry вместо enum | Accepted |
