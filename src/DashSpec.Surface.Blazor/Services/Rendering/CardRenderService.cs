@@ -210,42 +210,14 @@ public sealed class CardRenderService(
 
         if (kind.DataFamily is DataFamilyIds.Scalar)
         {
-            string? numberDelta = null;
-            string? numberDeltaTone = null;
-            if (KpiPriorPeriod.WantsPriorDelta(effective.Diagram) &&
-                KpiPriorPeriod.TryBuildPriorFilters(
-                    EnumerateCardFilters(card),
-                    filters,
-                    filterIndex,
-                    out var priorFilters) &&
-                KpiPriorPeriod.TryReadScalar(rows, effective.Diagram, out var currentValue))
-            {
-                var priorQuery = QueryCompiler.Compile(
-                    effective,
-                    priorFilters,
-                    filterIndex,
-                    document,
-                    document.SqlDialect,
-                    specDirectory,
-                    reportTimePolicy: reportTime);
-                var priorRows = await connector.QueryAsync(priorQuery, cancellationToken).ConfigureAwait(false);
-                priorRows = DataFlowCardDataPipeline.ApplyTransforms(document, effective, priorRows, priorFilters);
-                if (KpiPriorPeriod.TryReadScalar(priorRows, effective.Diagram, out var priorValue))
-                {
-                    (numberDelta, numberDeltaTone) = KpiPriorPeriod.FormatDelta(currentValue, priorValue);
-                }
-            }
-
+            var payload = await ScalarFamilyPayloadAsync(effective, library, rows, filters, filterIndex, card, document, specDirectory, connector, reportTime, cancellationToken).ConfigureAwait(false);
             return AttachSlots(new CardRenderResult(
                 card.Id,
                 card.Title,
                 effective.Diagram.Kind,
                 kind.DataFamily,
                 renderPluginId,
-                Number: FormatNumber(rows, effective.Diagram),
-                NumberScale: effective.Diagram.Properties.TryGetValue("scale_value", out var numberScale) ? numberScale : null,
-                NumberDelta: numberDelta,
-                NumberDeltaTone: numberDeltaTone,
+                Payload: payload,
                 Placement: card.Placement?.Value,
                 BoundFilters: card.BoundFilters,
                 LocalFilters: card.LocalFilters,
@@ -258,7 +230,6 @@ public sealed class CardRenderService(
                 OversizeMessage: card.OversizeMessage?.Value,
                 EmptyMessage: card.EmptyMessage?.Value));
         }
-
         return AttachSlots(kind.DataFamily switch
         {
             DataFamilyIds.Chart =>
@@ -383,10 +354,7 @@ public sealed class CardRenderService(
             ChartPresentation: card.ChartPresentation,
             DetailChart: card.DetailChart,
             DetailMatrix: card.DetailMatrix,
-            Number: card.Number,
-            NumberScale: card.NumberScale,
-            NumberDelta: card.NumberDelta,
-            NumberDeltaTone: card.NumberDeltaTone,
+            Payload: card.Payload,
             EmptyMessage: card.EmptyMessage,
             ClickBehaviour: card.ClickBehaviour,
             ClickHandlers: card.ClickHandlers);
@@ -631,8 +599,7 @@ public sealed class CardRenderService(
                         effective.Diagram.Kind,
                         kind.DataFamily,
                         renderPluginId,
-                        Number: FormatNumber(rows, effective.Diagram),
-                        NumberScale: effective.Diagram.Properties.TryGetValue("scale_value", out var numberScale) ? numberScale : null),
+                        Payload: await ScalarFamilyPayloadAsync(effective, library, rows, filters, filterIndex, slotCard, document, specDirectory, connector, ResolveReportTime(document), cancellationToken, withPriorPeriod: false).ConfigureAwait(false)),
                     DataFamilyIds.Table => new CardSlotRenderResult(
                         slotRef,
                         effective.Diagram.Kind,
@@ -730,78 +697,47 @@ public sealed class CardRenderService(
         }
     }
 
-    private static string? FormatNumber(
+    private async Task<ScalarPayload> ScalarFamilyPayloadAsync(
+        CardDefinition effective,
+        SpecLibrary? library,
         DashSpec.Abstractions.Data.TypedRowBatch rows,
-        DiagramDefinition diagram)
+        FilterState filters,
+        IReadOnlyDictionary<string, FilterDefinition> filterIndex,
+        CardDefinition authored,
+        DashboardDocument document,
+        string? specDirectory,
+        IDataSourceConnector connector,
+        ReportTimePolicy reportTime,
+        CancellationToken cancellationToken,
+        bool withPriorPeriod = true)
     {
-        if (rows.IsEmpty)
+        DataFamilyBuilders.TryGet(DataFamilyIds.Scalar, out var builder);
+        var context = new FamilyBuildContext
         {
-            return null;
-        }
-
-        var value = rows[0].GetClr(DiagramBindings.Column(diagram, "value"));
-        if (value is null or DBNull)
-        {
-            return "0";
-        }
-
-        return value switch
-        {
-            DateOnly => LabelFormat.FormatObject(value, LabelFormat.ResolveDateFormat(null)),
-            DashSpec.Abstractions.Data.DashDisplayDateTime display => LabelFormat.FormatObject(
-                display,
-                display.Civil.TimeOfDay == TimeSpan.Zero
-                    ? LabelFormat.ResolveDateFormat(null)
-                    : LabelFormat.ResolveDateTimeFormat(null)),
-            DateTime dt => LabelFormat.FormatObject(
-                value,
-                dt.TimeOfDay == TimeSpan.Zero
-                    ? LabelFormat.ResolveDateFormat(null)
-                    : LabelFormat.ResolveDateTimeFormat(null)),
-            _ => FormatScalarMeasure(value, diagram),
+            Card = effective,
+            Library = library,
+            Rows = rows,
+            Filters = filters,
+            FilterIndex = filterIndex,
+            CardFilterNames = [.. EnumerateCardFilters(authored)],
+            QueryWithFilters = withPriorPeriod
+                ? async priorFilters =>
+                {
+                    var priorQuery = QueryCompiler.Compile(
+                        effective,
+                        priorFilters,
+                        filterIndex,
+                        document,
+                        document.SqlDialect,
+                        specDirectory,
+                        reportTimePolicy: reportTime);
+                    var priorRows = await connector.QueryAsync(priorQuery, cancellationToken).ConfigureAwait(false);
+                    return DataFlowCardDataPipeline.ApplyTransforms(document, effective, priorRows, priorFilters);
+                }
+                : null,
         };
+        return (ScalarPayload)await builder.BuildAsync(context).ConfigureAwait(false);
     }
-
-    private static string FormatScalarMeasure(object value, DiagramDefinition diagram)
-    {
-        var culture = LabelFormat.ResolveReportCulture();
-        var preferInteger =
-            diagram.Properties.TryGetValue("scale_value", out var scale) &&
-            scale.Equals("integer", StringComparison.OrdinalIgnoreCase);
-        var preferPercent =
-            diagram.Properties.TryGetValue("scale_value", out var percentScale) &&
-            percentScale.Equals("percent", StringComparison.OrdinalIgnoreCase);
-
-        if (preferPercent)
-        {
-            return value switch
-            {
-                IFormattable formattable => formattable.ToString("N1", culture) + " %",
-                _ => Convert.ToString(value, culture) + " %",
-            };
-        }
-
-        if (preferInteger)
-        {
-            return value switch
-            {
-                IFormattable formattable => formattable.ToString("N0", culture) ?? "—",
-                _ => Convert.ToString(value, culture) ?? "—",
-            };
-        }
-
-        return value switch
-        {
-            byte or sbyte or short or ushort or int or uint or long or ulong =>
-                ((IFormattable)value).ToString("N0", culture) ?? "—",
-            decimal d when d == decimal.Truncate(d) => d.ToString("N0", culture),
-            double d when Math.Abs(d % 1) < 1e-9 => d.ToString("N0", culture),
-            float f when Math.Abs(f % 1) < 1e-6f => f.ToString("N0", culture),
-            IFormattable formattable => formattable.ToString(null, culture) ?? "—",
-            _ => Convert.ToString(value, culture) ?? "—",
-        };
-    }
-
     private static GanttPayload EnrichGanttPayload(
         GanttPayload payload,
         CardDefinition card,

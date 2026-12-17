@@ -1,0 +1,108 @@
+using DashSpec.Abstractions.Data;
+using DashSpec.Execution.Runtime;
+using DashSpec.Viz;
+using Xunit;
+
+namespace DashSpec.Core.Tests;
+
+/// <summary>dash/language/data-families-by-plugins: a family builds a typed payload; the card pipeline looks it up by id.</summary>
+public sealed class DataFamilyBuilderTests
+{
+    static DataFamilyBuilderTests() => DashSpecTestCulture.Ensure();
+
+    private sealed record GizmoPayload(string Rows);
+
+    private sealed record OtherPayload(int Count);
+
+    private static CardDefinition NumberCard(string kind = "number") =>
+        CardTestData.Create(
+            "kpi",
+            "KPI",
+            new DiagramDefinition(kind, new Dictionary<string, string> { ["value"] = "v" }, null),
+            DashSpec.Execution.Parsing.DataSourceDefinitionFactory.Create(DataSourceKind.View, "dbo.t"),
+            [],
+            []);
+
+    private static TypedRowBatch Rows(params decimal[] values) =>
+        TypedRowBatch.Create(
+            new RowTypeSchema("r", [new RowFieldSchema("v", DashPrimitiveKind.Decimal)]),
+            [.. values.Select(v => new[] { DashValue.FromDecimal(v) })]);
+
+    private static FamilyBuildContext Context(CardDefinition card, TypedRowBatch rows) =>
+        new()
+        {
+            Card = card,
+            Library = null,
+            Rows = rows,
+            CardFilterNames = [],
+            Filters = new FilterState(),
+            FilterIndex = new Dictionary<string, FilterDefinition>(StringComparer.OrdinalIgnoreCase),
+        };
+
+    [Fact]
+    public async Task A_declared_family_builds_a_payload_that_reads_back_as_its_type()
+    {
+        var key = DataFamilyBuilders.Declare("gizmo_family", ctx => Task.FromResult(new GizmoPayload($"rows={ctx.Rows.Count}")));
+
+        Assert.True(DataFamilyBuilders.TryGet("gizmo_family", out var builder));
+        var payload = await builder.BuildAsync(Context(NumberCard(), Rows(1, 2, 3)));
+        var result = new CardRenderResult("kpi", "KPI", "gizmo", "gizmo_family", "plugin", Payload: payload);
+
+        Assert.Equal("rows=3", result.PayloadOf(key)!.Rows);
+    }
+
+    [Fact]
+    public void A_payload_of_another_family_does_not_read_back()
+    {
+        var key = DataFamilyBuilders.Declare("gizmo_family_b", _ => Task.FromResult(new GizmoPayload("x")));
+        var result = new CardRenderResult("kpi", "KPI", "number", DataFamilyIds.Scalar, "plugin", Payload: new GizmoPayload("x"));
+
+        Assert.Null(result.PayloadOf(key));
+    }
+
+    [Fact]
+    public void Declaring_an_id_again_with_another_payload_type_is_an_error()
+    {
+        DataFamilyBuilders.Declare("gizmo_family_c", _ => Task.FromResult(new GizmoPayload("x")));
+
+        Assert.Throws<InvalidOperationException>(() =>
+            DataFamilyBuilders.Declare("gizmo_family_c", _ => Task.FromResult(new OtherPayload(1))));
+    }
+
+    [Fact]
+    public void An_undeclared_family_has_no_builder()
+    {
+        Assert.False(DataFamilyBuilders.TryGet("no_such_family", out _));
+    }
+
+    [Fact]
+    public async Task Scalar_is_declared_through_the_same_registry_and_formats_the_value()
+    {
+        Assert.True(DataFamilyBuilders.TryGet(DataFamilyIds.Scalar, out var builder));
+
+        var payload = Assert.IsType<ScalarPayload>(await builder.BuildAsync(Context(NumberCard(), Rows(1234m))));
+
+        Assert.Equal(1234m.ToString("N0", LabelFormat.ResolveReportCulture()), payload.Number);
+        Assert.Null(payload.Delta);
+    }
+
+    [Fact]
+    public async Task Scalar_with_no_rows_has_no_number()
+    {
+        Assert.True(DataFamilyBuilders.TryGet(DataFamilyIds.Scalar, out var builder));
+
+        var payload = Assert.IsType<ScalarPayload>(await builder.BuildAsync(Context(NumberCard(), Rows())));
+
+        Assert.Null(payload.Number);
+    }
+
+    [Fact]
+    public void Scalar_payload_reads_back_through_its_key()
+    {
+        var result = new CardRenderResult(
+            "kpi", "KPI", "number", DataFamilyIds.Scalar, "plugin",
+            Payload: new ScalarPayload("5", "integer", null, null));
+
+        Assert.Equal("5", result.PayloadOf(ScalarFamily.Key)!.Number);
+    }
+}

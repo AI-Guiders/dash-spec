@@ -11,10 +11,6 @@ public sealed record CardRenderResult(
     ChartPayload? Chart = null,
     ChartPayload? DetailChart = null,
     TablePayload? Table = null,
-    string? Number = null,
-    string? NumberScale = null,
-    string? NumberDelta = null,
-    string? NumberDeltaTone = null,
     string? Error = null,
     bool Loading = false,
     IReadOnlyList<string>? BoundFilters = null,
@@ -50,8 +46,15 @@ public sealed record CardRenderResult(
     /// <summary>Граф (G), которым получены данные карточки: клик-значения конвертируются его инверсией.</summary>
     DataFlowExecutionPath? FlowPath = null,
     /// <summary>ADR-0119/0120: card-scoped field option domains resolved from the card's own stream/period.</summary>
-    FieldOptionsCatalog? LocalFieldOptions = null)
+    FieldOptionsCatalog? LocalFieldOptions = null,
+    /// <summary>The family's own payload (dash/language/data-families-by-plugins); read it with <see cref="PayloadOf{T}"/>.</summary>
+    object? Payload = null)
 {
+    /// <summary>The payload as the family's declared type; null when the card belongs to another family or has none.</summary>
+    public T? PayloadOf<T>(FamilyKey<T> key)
+        where T : class =>
+        string.Equals(DataFamily, key.Id, StringComparison.OrdinalIgnoreCase) ? Payload as T : null;
+
     public IReadOnlyList<string> ResolveFieldOptions(
         string filterName,
         Func<string, IReadOnlyList<string>> fallbackGlobalOptions)

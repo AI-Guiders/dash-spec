@@ -242,14 +242,14 @@ else
     /// <summary>KPI number family: the resolver's formatted value (scalar payload).</summary>
     private bool IsNumberFamily => DiagramKind == "number";
 
-    private string? NumberText => Context.EffectiveCard.Number;
+    private string? NumberText => Context.EffectiveCard.PayloadOf(ScalarFamily.Key)?.Number;
 
     /// <summary><c>when | no data | message |</c> — the author's empty-state wording.</summary>
     private string? EmptyMessage => Context.EffectiveCard.EmptyMessage;
 
     /// <summary><c>scale_value = percent</c> numbers ride a radial gauge (0..100 traffic).</summary>
     private bool IsPercentGauge =>
-        string.Equals(Context.EffectiveCard.NumberScale, "percent", StringComparison.OrdinalIgnoreCase);
+        string.Equals(Context.EffectiveCard.PayloadOf(ScalarFamily.Key)?.Scale, "percent", StringComparison.OrdinalIgnoreCase);
 
     private double GaugeValue =>
         double.TryParse((NumberText ?? "0").Replace(',', '.').TrimEnd('%'), System.Globalization.CultureInfo.InvariantCulture, out var v)

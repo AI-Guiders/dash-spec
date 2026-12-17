@@ -1,0 +1,114 @@
+using DashSpec.Abstractions.Data;
+
+namespace DashSpec.Execution.Runtime;
+
+/// <summary>Payload of the scalar family: the formatted number and the optional prior-period delta.</summary>
+public sealed record ScalarPayload(string? Number, string? Scale, string? Delta, string? DeltaTone);
+
+/// <summary>The scalar family (KPI number), declared through the same registry as any family.</summary>
+public static class ScalarFamily
+{
+    public static FamilyKey<ScalarPayload> Key { get; } = new(DataFamilyIds.Scalar);
+
+    internal static void Register() => DataFamilyBuilders.Declare(DataFamilyIds.Scalar, BuildAsync);
+
+    private static async Task<ScalarPayload> BuildAsync(FamilyBuildContext context)
+    {
+        var diagram = context.Card.Diagram;
+        string? delta = null;
+        string? tone = null;
+        if (context.QueryWithFilters is { } queryPrior &&
+            KpiPriorPeriod.WantsPriorDelta(diagram) &&
+            KpiPriorPeriod.TryBuildPriorFilters(
+                context.CardFilterNames,
+                context.Filters,
+                context.FilterIndex,
+                out var priorFilters) &&
+            KpiPriorPeriod.TryReadScalar(context.Rows, diagram, out var current))
+        {
+            var priorRows = await queryPrior(priorFilters).ConfigureAwait(false);
+            if (KpiPriorPeriod.TryReadScalar(priorRows, diagram, out var prior))
+            {
+                (delta, tone) = KpiPriorPeriod.FormatDelta(current, prior);
+            }
+        }
+
+        return new ScalarPayload(
+            FormatNumber(context.Rows, diagram),
+            diagram.Properties.TryGetValue("scale_value", out var scale) ? scale : null,
+            delta,
+            tone);
+    }
+
+    internal static string? FormatNumber(
+        TypedRowBatch rows,
+        DiagramDefinition diagram)
+    {
+        if (rows.IsEmpty)
+        {
+            return null;
+        }
+
+        var value = rows[0].GetClr(DiagramBindings.Column(diagram, "value"));
+        if (value is null or DBNull)
+        {
+            return "0";
+        }
+
+        return value switch
+        {
+            DateOnly => LabelFormat.FormatObject(value, LabelFormat.ResolveDateFormat(null)),
+            DashSpec.Abstractions.Data.DashDisplayDateTime display => LabelFormat.FormatObject(
+                display,
+                display.Civil.TimeOfDay == TimeSpan.Zero
+                    ? LabelFormat.ResolveDateFormat(null)
+                    : LabelFormat.ResolveDateTimeFormat(null)),
+            DateTime dt => LabelFormat.FormatObject(
+                value,
+                dt.TimeOfDay == TimeSpan.Zero
+                    ? LabelFormat.ResolveDateFormat(null)
+                    : LabelFormat.ResolveDateTimeFormat(null)),
+            _ => FormatScalarMeasure(value, diagram),
+        };
+    }
+
+    private static string FormatScalarMeasure(object value, DiagramDefinition diagram)
+    {
+        var culture = LabelFormat.ResolveReportCulture();
+        var preferInteger =
+            diagram.Properties.TryGetValue("scale_value", out var scale) &&
+            scale.Equals("integer", StringComparison.OrdinalIgnoreCase);
+        var preferPercent =
+            diagram.Properties.TryGetValue("scale_value", out var percentScale) &&
+            percentScale.Equals("percent", StringComparison.OrdinalIgnoreCase);
+
+        if (preferPercent)
+        {
+            return value switch
+            {
+                IFormattable formattable => formattable.ToString("N1", culture) + " %",
+                _ => Convert.ToString(value, culture) + " %",
+            };
+        }
+
+        if (preferInteger)
+        {
+            return value switch
+            {
+                IFormattable formattable => formattable.ToString("N0", culture) ?? "—",
+                _ => Convert.ToString(value, culture) ?? "—",
+            };
+        }
+
+        return value switch
+        {
+            byte or sbyte or short or ushort or int or uint or long or ulong =>
+                ((IFormattable)value).ToString("N0", culture) ?? "—",
+            decimal d when d == decimal.Truncate(d) => d.ToString("N0", culture),
+            double d when Math.Abs(d % 1) < 1e-9 => d.ToString("N0", culture),
+            float f when Math.Abs(f % 1) < 1e-6f => f.ToString("N0", culture),
+            IFormattable formattable => formattable.ToString(null, culture) ?? "—",
+            _ => Convert.ToString(value, culture) ?? "—",
+        };
+    }
+}

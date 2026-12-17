@@ -22,10 +22,12 @@ public sealed record CardSlotRenderResult(
     ChartPresentation? ChartPresentation = null,
     ChartPayload? DetailChart = null,
     MatrixPayload? DetailMatrix = null,
-    string? Number = null,
-    string? NumberScale = null,
-    string? NumberDelta = null,
-    string? NumberDeltaTone = null,
     string? EmptyMessage = null,
     DashSpec.Modeling.Parse.Card.CardClickBehaviour? ClickBehaviour = null,
-    IReadOnlyList<DashSpec.Modeling.Parse.Card.CardClickHandler>? ClickHandlers = null);
+    IReadOnlyList<DashSpec.Modeling.Parse.Card.CardClickHandler>? ClickHandlers = null,
+    object? Payload = null)
+{
+    public T? PayloadOf<T>(FamilyKey<T> key)
+        where T : class =>
+        string.Equals(DataFamily, key.Id, StringComparison.OrdinalIgnoreCase) ? Payload as T : null;
+}
