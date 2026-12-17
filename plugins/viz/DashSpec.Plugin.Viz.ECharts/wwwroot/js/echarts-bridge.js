@@ -138,13 +138,18 @@
       body.addEventListener('scroll', onScroll, { passive: true });
       sync();
 
+      // Drive the body only while it can still move in the wheel direction; at an edge the
+      // wheel falls through to the page (scroll chaining) instead of trapping it on the strip.
       const forward = function (e) {
-        if (body.scrollWidth > body.clientWidth || body.scrollHeight > body.clientHeight) {
+        const room = function (pos, delta, size, total) {
+          return delta < 0 ? pos > 0 : delta > 0 ? pos + size < total - 1 : false;
+        };
+        const canX = room(body.scrollLeft, e.deltaX, body.clientWidth, body.scrollWidth);
+        const canY = room(body.scrollTop, e.deltaY, body.clientHeight, body.scrollHeight);
+        if (canX || canY) {
           body.scrollLeft += e.deltaX;
           body.scrollTop += e.deltaY;
-          if (body.scrollLeft !== 0 || e.deltaX !== 0 || e.deltaY !== 0) {
-            e.preventDefault();
-          }
+          e.preventDefault();
         }
       };
       [xInner.parentElement, yInner.parentElement].forEach(function (strip) {

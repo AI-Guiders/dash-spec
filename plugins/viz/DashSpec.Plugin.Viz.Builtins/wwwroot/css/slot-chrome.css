@@ -24,3 +24,18 @@
   margin: 0;
   font-size: 0.78rem;
 }
+
+/* The stack around a diagram in a card slot: renderers stack their frame, legend and
+   selection detail in a column; a filling diagram (stretch fill) passes the slot height through. */
+.card-viz-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+  flex: 0 0 auto;
+  min-width: 0;
+  align-self: stretch;
+}
+
+.card-viz-stack .card-selection-detail {
+  margin-top: 0;
+}
