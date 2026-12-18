@@ -1,0 +1,11 @@
+/// The viewer's saved layer as a source: read as it is, no SQL and no connector (dash/input/input-module).
+module flow my_view_flows
+namespace DashSpec.Input.MyView.Flows
+
+import types from DashSpec.Input.MyView.Types
+
+source layer: ViewerLayerRow = Sink(viewer_layer) {
+  use provider infer
+}
+
+end flow

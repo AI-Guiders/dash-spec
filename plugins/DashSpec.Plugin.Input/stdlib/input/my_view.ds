@@ -1,0 +1,24 @@
+/// «My view» — the viewer's own look of diagrams (dash/presentation/viewer-local-overrides). The Control Center
+/// shows this module as its section: a form over the viewer's saved layer, drawn with the stack's controls and
+/// written back to the same sink (dash/input/input-module).
+module input my_view
+namespace DashSpec.Input.MyView
+
+import flows from DashSpec.Input.MyView.Flows
+import types from DashSpec.Input.MyView.Types
+
+connect
+  use flow DashSpec.Input.MyView.Flows
+end connect
+
+report "My view"
+  card settings as "Diagram look"
+    diagram form
+    end form
+    data flow
+      layer [rows] -> [rows] __diagram__
+    end data flow
+  end card
+end report
+
+end input

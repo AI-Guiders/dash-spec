@@ -18,4 +18,8 @@ public static class DashSpecPluginComponents
 
     /// <summary>Topbar link/launcher for DashSpec Studio (supplied by the studio plugin).</summary>
     public const string HostStudioLink = "host.studio_link";
+
+    /// <summary>A report-shaped module shown inside another page — a Control Center section that is a built-in
+    /// module (dash/input/input-module); supplied by the surface.</summary>
+    public const string EmbeddedReport = "page.embedded_report";
 }

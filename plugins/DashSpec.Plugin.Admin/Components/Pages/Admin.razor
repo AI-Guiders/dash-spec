@@ -42,7 +42,14 @@
                 {
                     <h2>@section.Title</h2>
                     <p class="muted admin-data-lead">@section.Description</p>
-                    <DynamicComponent Type="section.ComponentType" Parameters="ComponentParameters(section)" />
+                    @if (section.ModuleLogicalPath is { } module)
+                    {
+                        <DynamicComponent Type="ModuleComponent" Parameters="ModuleParameters(module)" />
+                    }
+                    else
+                    {
+                        <DynamicComponent Type="section.ComponentType" Parameters="ComponentParameters(section)" />
+                    }
                 }
             </div>
         </div>
@@ -84,4 +91,30 @@
 
     private static IDictionary<string, object>? ComponentParameters(ControlCenterSectionDescriptor section) =>
         section.Parameters?.ToDictionary(static pair => pair.Key, static pair => pair.Value, StringComparer.Ordinal);
+
+    /// <summary>The component that shows a report-shaped module inside a page; the surface registers it.</summary>
+    private Type ModuleComponent =>
+        Contributors.TryGetPluginComponent(DashSpecPluginComponents.EmbeddedReport, out var type)
+            ? type
+            : throw new InvalidOperationException("No component is registered to show a Control Center section that is a built-in module.");
+
+    /// <summary>Parameters of <c>DashSpecEmbeddedReport</c>: the module's built-in text at its logical path.</summary>
+    private IDictionary<string, object> ModuleParameters(string module)
+    {
+        var text = Contributors.EmbeddedUnits
+            .FirstOrDefault(unit => string.Equals(unit.LogicalPath, module, StringComparison.Ordinal))
+            .Content;
+
+        if (string.IsNullOrWhiteSpace(text))
+        {
+            throw new InvalidOperationException($"Built-in module '{module}' of the Control Center is not registered.");
+        }
+
+        return new Dictionary<string, object>
+        {
+            ["SpecText"] = text,
+            ["SpecFullPath"] = module,
+            ["SourceLabel"] = $"control-center:{module}",
+        };
+    }
 }

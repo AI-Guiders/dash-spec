@@ -20,6 +20,9 @@ public sealed class InputDashSpecPlugin : VizDashSpecPluginBase
     public const string KindKeyword = "input";
     public const string RendererIdValue = "input_form";
 
+    /// <summary>Logical path of the plugin's built-in module the «My view» Control Center section shows.</summary>
+    public const string MyViewModule = "stdlib/input/my_view.ds";
+
     public override string Id => "input";
 
     public override string DisplayName => "Input modules";
@@ -47,6 +50,14 @@ public sealed class InputDashSpecPlugin : VizDashSpecPluginBase
             FormFamily.Id,
             SupportsTopLimit: false,
             BindingProperties: []));
+
+        // The viewer's settings screen is a built-in input module, not a component (dash/input/input-module).
+        registry.AddControlCenterSection(new ControlCenterSectionDescriptor(
+            Id,
+            "my-view",
+            "My view",
+            "How diagrams look to you, by diagram type (stored in this browser only)",
+            MyViewModule));
     }
 
     protected override IVizPlugin CreateBackend() => new FormRenderer();

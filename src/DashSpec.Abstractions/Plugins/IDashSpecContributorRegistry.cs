@@ -29,6 +29,9 @@ public interface IDashSpecContributorRegistry
     /// </summary>
     void RegisterPluginComponent(string slotId, Type componentType);
 
+    /// <summary>The component registered for a well-known slot (<see cref="DashSpecPluginComponents"/>).</summary>
+    bool TryGetPluginComponent(string slotId, out Type componentType);
+
     /// <summary>
     /// Registers a plugin-owned card chrome component, rendered in the card head toolbar for every card.
     /// The component decides whether it applies and owns its own copy (ADR-0077).
@@ -53,6 +56,9 @@ public interface IDashSpecContributorRegistry
     IReadOnlyList<ControlCenterSectionDescriptor> ControlCenterSections { get; }
 
     void AddControlCenterSection(ControlCenterSectionDescriptor descriptor);
+
+    /// <summary>Built-in modules of plugins (logical path, text); they are embedded units of the language.</summary>
+    IReadOnlyList<(string LogicalPath, string Content)> EmbeddedUnits { get; }
 
     /// <summary>Presentation properties the viewer may override, as declared by their providers.</summary>
     IReadOnlyList<DashSpec.Abstractions.Viewer.ViewerPropertyDeclaration> ViewerProperties { get; }
@@ -130,11 +136,30 @@ public sealed record VizRendererDescriptor(
     string RendererId,
     string DataFamily);
 
-/// <summary>A component and its navigation metadata contributed to the Control Center.</summary>
+/// <summary>
+/// A page of the Control Center: a plugin's component, or a built-in report-shaped module
+/// (dash/input/input-module) that the surface shows with the embedded report.
+/// </summary>
 public sealed record ControlCenterSectionDescriptor(
     string PluginId,
     string Id,
     string Title,
     string Description,
-    Type ComponentType,
-    IReadOnlyDictionary<string, object>? Parameters = null);
+    Type? ComponentType,
+    IReadOnlyDictionary<string, object>? Parameters = null)
+{
+    /// <summary>Logical path of the built-in module the section shows; null when the section is a component.</summary>
+    public string? ModuleLogicalPath { get; init; }
+
+    /// <summary>A section that is a built-in module: there is no component, the page is the module.</summary>
+    public ControlCenterSectionDescriptor(
+        string pluginId,
+        string id,
+        string title,
+        string description,
+        string moduleLogicalPath)
+        : this(pluginId, id, title, description, null, null)
+    {
+        ModuleLogicalPath = moduleLogicalPath;
+    }
+}

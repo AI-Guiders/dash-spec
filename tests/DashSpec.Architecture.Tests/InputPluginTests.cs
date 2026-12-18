@@ -15,6 +15,8 @@ using DashSpec.Modeling.Parse.Diagram;
 using DashSpec.Modeling.Parse.Filter;
 using DashSpec.Plugin.Input;
 using DashSpec.Plugin.Input.Components;
+using DashSpec.Surface.Blazor.Components.Dashboard;
+using DashSpec.Surface.Blazor.Composition;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.FSharp.Core;
@@ -361,6 +363,62 @@ public sealed class InputPluginTests
         {
             DeleteDir(dir);
         }
+    }
+
+    [Fact]
+    public void The_plugin_offers_the_my_view_section_as_a_built_in_module_that_loads()
+    {
+        var (_, registry, _) = Compose();
+
+        var section = Assert.Single(registry.ControlCenterSections);
+        Assert.Equal("my-view", section.Id);
+        Assert.Null(section.ComponentType);
+        var path = Assert.IsType<string>(section.ModuleLogicalPath);
+
+        // The screen and the modules it imports are the plugin's built-in units.
+        var units = registry.EmbeddedUnits.ToDictionary(u => u.LogicalPath, u => u.Content, StringComparer.Ordinal);
+        Assert.True(units.ContainsKey(path));
+        Assert.Contains(units.Keys, p => p.EndsWith("flows.ds", StringComparison.OrdinalIgnoreCase));
+        Assert.Contains(units.Keys, p => p.EndsWith("types.ds", StringComparison.OrdinalIgnoreCase));
+
+        // The screen loads the way the Control Center loads it: built-in text at its logical path.
+        DashSpec.Composition.Shell.DashSpecDefaultShell.RegisterGridDefault();
+        var dir = NewDir();
+        try
+        {
+            var ok = PrecompiledReportBundle.TryGetOrCompile(
+                units[path],
+                path,
+                dir,
+                new ReportCompiler(),
+                new DashSpecParseOptionsProvider(registry).CreateOptions,
+                out var compiled);
+
+            Assert.True(ok);
+            var card = Assert.Single(compiled.Document.Cards);
+            Assert.Equal("form", card.Diagram.Kind);
+        }
+        finally
+        {
+            DeleteDir(dir);
+        }
+    }
+
+    [Fact]
+    public void The_surface_supplies_the_component_that_shows_a_section_module()
+    {
+        var registry = new DashSpecContributorRegistry();
+        var services = new ServiceCollection();
+
+        SurfaceCompositionServices.RegisterBuiltInPlugins(
+            registry,
+            services,
+            new ConfigurationBuilder().Build(),
+            _ => { });
+
+        Assert.Equal(
+            typeof(DashSpecEmbeddedReport),
+            registry.PluginComponents[DashSpecPluginComponents.EmbeddedReport]);
     }
 
     private sealed class FixedSink : IDataSink

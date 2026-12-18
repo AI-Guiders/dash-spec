@@ -120,7 +120,9 @@ private readonly Dictionary<string, Type> _vizComponents = new(StringComparer.Or
             }
 
             using var reader = new StreamReader(stream);
-            _embeddedUnits.Add((resourceName, reader.ReadToEnd()));
+
+            // A logical path always uses forward slashes, whatever the resource name carries from the OS.
+            _embeddedUnits.Add((resourceName.Replace('\\', '/'), reader.ReadToEnd()));
         }
 
         if (plugin.HeadComponent is { } headType)
@@ -274,7 +276,13 @@ private readonly Dictionary<string, Type> _vizComponents = new(StringComparer.Or
     public void AddControlCenterSection(ControlCenterSectionDescriptor descriptor)
     {
         ArgumentNullException.ThrowIfNull(descriptor);
-        ArgumentNullException.ThrowIfNull(descriptor.ComponentType);
+
+        if (descriptor.ComponentType is null && string.IsNullOrWhiteSpace(descriptor.ModuleLogicalPath))
+        {
+            throw new ArgumentException(
+                "A Control Center section is either a component or a built-in module.",
+                nameof(descriptor));
+        }
 
         if (string.IsNullOrWhiteSpace(descriptor.PluginId) || !ContainsPlugin(descriptor.PluginId))
         {
@@ -303,7 +311,11 @@ private readonly Dictionary<string, Type> _vizComponents = new(StringComparer.Or
             static pair => pair.Value,
             StringComparer.Ordinal);
         _controlCenterSections.Add(descriptor with { Parameters = parameters });
-        TrackComponentAssembly(descriptor.ComponentType);
+        if (descriptor.ComponentType is { } componentType)
+        {
+            TrackComponentAssembly(componentType);
+        }
+
         TrackPlugin(descriptor.PluginId);
     }
 
@@ -480,6 +492,9 @@ private readonly Dictionary<string, Type> _vizComponents = new(StringComparer.Or
     public IReadOnlyDictionary<string, Type> CardChromeComponents => _cardChromeComponents;
 
     public IReadOnlyDictionary<string, Type> PluginComponents => _PluginComponents;
+
+    public bool TryGetPluginComponent(string slotId, out Type componentType) =>
+        _PluginComponents.TryGetValue(slotId, out componentType!);
 
     public IReadOnlyDictionary<string, FilterWidgetContributorDescriptor> FilterWidgets => _filterWidgets;
 

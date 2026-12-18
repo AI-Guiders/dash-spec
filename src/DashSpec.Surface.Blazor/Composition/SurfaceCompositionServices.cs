@@ -1,5 +1,6 @@
 using DashSpec.Abstractions.Plugins;
 using DashSpec.Composition.Plugins;
+using DashSpec.Surface.Blazor.Components.Dashboard;
 using DashSpec.Viz;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -53,6 +54,10 @@ public static class SurfaceCompositionServices
                 }
             }
         }
+
+        // The surface supplies the component that shows a Control Center section which is a built-in module
+        // (dash/input/input-module): the page is the module itself.
+        registry.RegisterPluginComponent(DashSpecPluginComponents.EmbeddedReport, typeof(DashSpecEmbeddedReport));
     }
 
     public static void RegisterComponentRegistries(IServiceCollection services, DashSpecContributorRegistry registry)

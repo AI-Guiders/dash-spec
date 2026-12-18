@@ -67,7 +67,6 @@ public static class DashSpecPluginLoader
                 // Surface UI binding (ADR-0117): razor catalogs and session services —
                 // after kernel builtins, before external loads, matching the pre-split order.
                 _ = typeof(AdminPlugin).Assembly;
-                _ = typeof(DashSpec.Plugin.ViewerPrefs.ViewerPrefsPlugin).Assembly;
                 _ = typeof(DashSpec.Plugin.Input.InputDashSpecPlugin).Assembly;
                 SurfaceCompositionServices.RegisterBuiltInPlugins(
                     registry,

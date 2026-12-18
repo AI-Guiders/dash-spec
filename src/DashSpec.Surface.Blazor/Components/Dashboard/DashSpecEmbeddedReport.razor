@@ -6,6 +6,7 @@
 @using Microsoft.Extensions.DependencyInjection
 @inject IServiceScopeFactory ScopeFactory
 @inject DashboardLocalizer Loc
+@inject ViewerPreferences Preferences
 
 <div class="dash-embedded-report">
     @if (_page is null)
@@ -133,6 +134,10 @@
         }
 
         _scope = ScopeFactory.CreateScope();
+
+        // The embedded page works on the same saved layer as the page it sits in: a Control Center section
+        // writes the viewer's layer and the dashboard outside re-renders — not a copy seeded from the cookies.
+        _scope.ServiceProvider.GetRequiredService<ViewerPreferencesShare>().Shared = Preferences;
         _page = _scope.ServiceProvider.GetRequiredService<DashboardPageController>();
         _page.UiDispatcher = InvokeAsync;
         _page.Changed += OnPageStateChanged;
