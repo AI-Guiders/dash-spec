@@ -1,0 +1,19 @@
+/// Titles of «My view» the viewer reads: one tab per diagram kind, and the two cards on each tab.
+module texts my_view_texts
+namespace DashSpec.Input.MyView.Texts
+
+language = "ru-RU"
+
+| target                | label           |
+| section.chart         | Диаграмма       |
+| section.heatmap       | Тепловая карта  |
+| section.gantt         | Диаграмма Ганта |
+| section.table         | Таблица         |
+| card.chart_settings   | Настройки       |
+| card.chart_preview    | Пример          |
+| card.heatmap_settings | Настройки       |
+| card.heatmap_preview  | Пример          |
+| card.gantt_settings   | Настройки       |
+| card.gantt_preview    | Пример          |
+| card.table_settings   | Настройки       |
+| card.table_preview    | Пример          |

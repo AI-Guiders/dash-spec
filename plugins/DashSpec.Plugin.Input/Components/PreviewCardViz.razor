@@ -1,0 +1,34 @@
+@namespace DashSpec.Plugin.Input.Components
+@using Microsoft.AspNetCore.Components.Web
+@inject IDashSpecContributorRegistry Contributors
+
+@* A preview (dash/input/input-module): the default report's own card of the kind this card names, shown bare
+   inside this one. The report itself is drawn by the surface's embedded-report component; the preview only
+   says which kind to show and what to say when the report has no such card. *@
+
+@if (Context.EffectiveCard.PayloadOf(PreviewFamily.Key) is not { } preview)
+{
+    <div class="card-error">The preview card has no payload.</div>
+}
+else if (Contributors.TryGetPluginComponent(DashSpecPluginComponents.EmbeddedReport, out var report))
+{
+    <div class="ipreview" data-testid="viz-preview-@Context.Card.Id-@preview.Kind">
+        <DynamicComponent Type="report" Parameters="Parameters(preview)" />
+    </div>
+}
+else
+{
+    <div class="card-error">No embedded-report component is registered: a preview needs the one that shows a report inside a page.</div>
+}
+
+@code {
+    [Parameter, EditorRequired]
+    public CardVizRenderContext Context { get; set; } = default!;
+
+    private Dictionary<string, object?> Parameters(PreviewCardPayload preview) => new()
+    {
+        ["CardKind"] = preview.Kind,
+        ["MissingCardMessage"] = Context.EffectiveCard.EmptyMessage,
+        ["SourceLabel"] = $"preview:{preview.Kind}",
+    };
+}

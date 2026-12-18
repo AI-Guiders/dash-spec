@@ -75,20 +75,20 @@ public sealed class InputPluginTests
         return (plugin, registry, services);
     }
 
-    private static IFamilyBuilder Builder()
+    private static IFamilyBuilder Builder(string family = "form")
     {
         Compose();
-        Assert.True(DataFamilyBuilders.TryGet("form", out var builder), "the form family has no builder");
+        Assert.True(DataFamilyBuilders.TryGet(family, out var builder), $"the {family} family has no builder");
         return builder;
     }
 
-    private static FamilyBuildContext Context(TypedRowBatch rows) => new()
+    private static FamilyBuildContext Context(TypedRowBatch rows, IReadOnlyDictionary<string, string>? properties = null) => new()
     {
         Card = new CardDefinition
         {
             Id = "settings",
             Title = "Settings",
-            Diagram = new DiagramDefinition("form", new Dictionary<string, string>(), null),
+            Diagram = new DiagramDefinition("form", properties ?? new Dictionary<string, string>(), null),
             DataSource = DataSourceDefinitionFactory.Create(DataSourceKind.Sink, SinkId),
         },
         Rows = rows,
@@ -174,12 +174,12 @@ public sealed class InputPluginTests
     }
 
     [Fact]
-    public void The_plugin_declares_input_as_a_trusted_only_section()
+    public void The_plugin_declares_input_as_a_trusted_only_report_module()
     {
         _ = new InputDashSpecPlugin();
 
         Assert.True(UnitProjector.isTrustedOnly(InputDashSpecPlugin.KindKeyword));
-        Assert.Equal(UnitShape.Section, UnitProjector.shapeOf(InputDashSpecPlugin.KindKeyword));
+        Assert.Equal(UnitShape.Dashboard, UnitProjector.shapeOf(InputDashSpecPlugin.KindKeyword));
     }
 
     [Fact]
@@ -200,10 +200,68 @@ public sealed class InputPluginTests
         var renderer = Assert.Single(
             services.Where(d => d.ServiceType == typeof(IVizPlugin))
                 .Select(d => d.ImplementationInstance)
-                .OfType<IVizPlugin>());
+                .OfType<IVizPlugin>(),
+            r => r.Families.Contains("form"));
         Assert.Equal(["form"], renderer.Families);
         Assert.Equal(typeof(FormCardViz), registry.VizComponents[renderer.Id]);
         Assert.Equal(renderer.Id, new VizPluginRegistry([renderer]).Resolve("form"));
+    }
+
+    [Fact]
+    public void The_plugin_declares_the_preview_family_with_its_kind_builder_and_renderer()
+    {
+        var (_, registry, services) = Compose();
+
+        _ = new DashSpecParseOptionsProvider(registry).CreateOptions();
+
+        var (declared, kind) = DashSpec.Modeling.Parse.Diagram.DiagramKindRegistry.tryResolve("preview");
+        Assert.True(declared);
+        Assert.Equal("preview", kind.DataFamily);
+        Assert.Contains(kind.Properties, p => p.Name == "kind");
+
+        Assert.True(DataFamilyBuilders.TryGet("preview", out var builder));
+        Assert.Equal(typeof(PreviewCardPayload), builder.PayloadType);
+
+        var renderer = Assert.Single(
+            services.Where(d => d.ServiceType == typeof(IVizPlugin))
+                .Select(d => d.ImplementationInstance)
+                .OfType<IVizPlugin>(),
+            r => r.Families.Contains("preview"));
+        Assert.Equal(["preview"], renderer.Families);
+        Assert.Equal(typeof(PreviewCardViz), registry.VizComponents[renderer.Id]);
+    }
+
+    [Fact]
+    public async Task The_form_shows_only_the_targets_the_card_names()
+    {
+        var rows = TypedRowBatch.Create(SinkSchema,
+        [
+            Row("chart", "height", null, "number", 50, 4000),
+            Row("heatmap", "visible_rows", "25", "number", 1, 500),
+            Row("table", "density", null, "choice", options: "comfortable, compact"),
+        ]);
+
+        var only = Assert.IsType<FormCardPayload>(await Builder().BuildAsync(
+            Context(rows, new Dictionary<string, string> { ["target"] = "table, chart" })));
+        // Settings keep the order of the sink's rows; the card only chooses which of them to show.
+        Assert.Equal(["chart", "table"], only.Fields.Select(f => f.Target));
+
+        var all = Assert.IsType<FormCardPayload>(await Builder().BuildAsync(Context(rows)));
+        Assert.Equal(3, all.Fields.Count);
+    }
+
+    [Fact]
+    public async Task The_preview_takes_its_kind_from_the_card()
+    {
+        var payload = Assert.IsType<PreviewCardPayload>(await Builder("preview").BuildAsync(Context(
+            TypedRowBatch.Empty,
+            new Dictionary<string, string> { ["kind"] = "heatmap" })));
+
+        Assert.Equal("heatmap", payload.Kind);
+
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() => Builder("preview").BuildAsync(Context(TypedRowBatch.Empty)));
+
+        Assert.Contains("kind", ex.Message);
     }
 
     [Fact]
@@ -395,8 +453,13 @@ public sealed class InputPluginTests
                 out var compiled);
 
             Assert.True(ok);
-            var card = Assert.Single(compiled.Document.Cards);
-            Assert.Equal("form", card.Diagram.Kind);
+
+            // Four screens, one per diagram kind the viewer can adjust: a form and a preview of the report's card.
+            var cards = compiled.Document.Cards;
+            Assert.Equal(8, cards.Count);
+            Assert.Equal(4, compiled.Document.Tabs.Count);
+            Assert.Equal(4, cards.Count(c => c.Diagram.Kind == "form"));
+            Assert.Equal(4, cards.Count(c => c.Diagram.Kind == "preview" && c.Diagram.Properties.ContainsKey("kind")));
         }
         finally
         {

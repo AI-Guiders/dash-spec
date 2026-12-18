@@ -26,3 +26,9 @@
   font-size: 0.85rem;
   color: var(--rz-danger);
 }
+
+/* A preview (dash/input/input-module): the report's own card, drawn inside the preview card. */
+.ipreview {
+  display: grid;
+  min-width: 0;
+}

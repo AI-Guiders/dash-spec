@@ -55,10 +55,20 @@ public static class FormFamily
             }
         }
 
+        // The card names the diagram kinds or families it shows (target = heatmap, table); none means all of them.
+        var targets = context.Card.Diagram.Properties.TryGetValue("target", out var named)
+            ? named.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+            : [];
+
         var language = CultureInfo.CurrentUICulture.Name;
         var fields = new List<FormField>(batch.Count);
         for (var i = 0; i < batch.Count; i++)
         {
+            if (targets.Length > 0 && !targets.Contains(batch[i].Get("target").AsString(), StringComparer.OrdinalIgnoreCase))
+            {
+                continue;
+            }
+
             fields.Add(Field(batch[i], language));
         }
 

@@ -12,7 +12,12 @@
     @foreach (var group in Groups())
     {
         <section class="iform-group" data-testid="form-group-@group.Target">
-            <h3 class="iform-target">@group.Target</h3>
+            @* One card usually shows one kind (the section already names it); a heading only when there are several. *@
+            @if (Groups().Count > 1)
+            {
+                <h3 class="iform-target">@group.Target</h3>
+            }
+
             @foreach (var field in group.Fields)
             {
                 <div class="iform-field" data-testid="form-field-@field.Target-@field.Property">

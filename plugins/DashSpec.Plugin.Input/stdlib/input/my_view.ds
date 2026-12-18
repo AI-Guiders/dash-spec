@@ -1,23 +1,177 @@
 /// «My view» — the viewer's own look of diagrams (dash/presentation/viewer-local-overrides). The Control Center
-/// shows this module as its section: a form over the viewer's saved layer, drawn with the stack's controls and
-/// written back to the same sink (dash/input/input-module).
+/// shows this module as its section. One tab per diagram kind the viewer can adjust: on the left the form over
+/// the viewer's saved layer, drawn with the stack's controls and written back to the same sink; on the right the
+/// report's own card of that kind, so the effect of a setting is visible at once (dash/input/input-module).
 module input my_view
 namespace DashSpec.Input.MyView
 
 import flows from DashSpec.Input.MyView.Flows
 import types from DashSpec.Input.MyView.Types
+import texts from DashSpec.Input.MyView.Texts
 
 connect
   use flow DashSpec.Input.MyView.Flows
 end connect
 
 report "My view"
-  card settings as "Diagram look"
+  section chart
+    cards
+      chart_settings
+      chart_preview
+    end cards
+  end section
+
+  section heatmap
+    cards
+      heatmap_settings
+      heatmap_preview
+    end cards
+  end section
+
+  section gantt
+    cards
+      gantt_settings
+      gantt_preview
+    end cards
+  end section
+
+  section table
+    cards
+      table_settings
+      table_preview
+    end cards
+  end section
+
+  card chart_settings
+    layout
+      place
+        row = 1
+        col = 1
+        span = 4
+      end place
+    end layout
     diagram form
+      target = chart
     end form
     data flow
       layer [rows] -> [rows] __diagram__
     end data flow
+  end card
+
+  card chart_preview
+    layout
+      place
+        row = 1
+        col = 5
+        span = 8
+      end place
+    end layout
+    when
+      | state   | message                                                   |
+      | no data | В отчёте нет диаграммы такого вида — показать нечего.      |
+    end when
+    diagram preview
+      kind = chart
+    end preview
+  end card
+
+  card heatmap_settings
+    layout
+      place
+        row = 1
+        col = 1
+        span = 4
+      end place
+    end layout
+    diagram form
+      target = heatmap
+    end form
+    data flow
+      layer [rows] -> [rows] __diagram__
+    end data flow
+  end card
+
+  card heatmap_preview
+    layout
+      place
+        row = 1
+        col = 5
+        span = 8
+      end place
+    end layout
+    when
+      | state   | message                                                   |
+      | no data | В отчёте нет тепловой карты — показать нечего.             |
+    end when
+    diagram preview
+      kind = heatmap
+    end preview
+  end card
+
+  card gantt_settings
+    layout
+      place
+        row = 1
+        col = 1
+        span = 4
+      end place
+    end layout
+    diagram form
+      target = gantt
+    end form
+    data flow
+      layer [rows] -> [rows] __diagram__
+    end data flow
+  end card
+
+  card gantt_preview
+    layout
+      place
+        row = 1
+        col = 5
+        span = 8
+      end place
+    end layout
+    when
+      | state   | message                                                   |
+      | no data | В отчёте нет диаграммы Ганта — показать нечего.            |
+    end when
+    diagram preview
+      kind = gantt
+    end preview
+  end card
+
+  card table_settings
+    layout
+      place
+        row = 1
+        col = 1
+        span = 4
+      end place
+    end layout
+    diagram form
+      target = table
+    end form
+    data flow
+      layer [rows] -> [rows] __diagram__
+    end data flow
+  end card
+
+  card table_preview
+    layout
+      place
+        row = 1
+        col = 5
+        span = 8
+      end place
+    end layout
+    when
+      | state   | message                                                   |
+      | no data | В отчёте нет таблицы — показать нечего.                    |
+    end when
+    diagram preview
+      kind = table
+    end preview
   end card
 end report
 
