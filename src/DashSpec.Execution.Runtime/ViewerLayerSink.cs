@@ -42,7 +42,7 @@ public sealed class ViewerLayerSink(ViewerPreferences preferences) : IDataSink
                 .Where(declaration => declaration.AppliesToDiagram(spec.Id, spec.DataFamily))
                 .Select(declaration => Row(spec.Id, declaration)))
             .ToList();
-        rows.AddRange(DashSpec.Modeling.Parse.Card.CardDiagramSlotBuilder.roleWords.SelectMany(role => preferences.Declarations
+        rows.AddRange(DashSpec.Modeling.Parse.Card.SlotRoles.roleWords.SelectMany(role => preferences.Declarations
             .Where(declaration => declaration.AppliesToDiagram(SlotRoleTargets.For(role), SlotRoleTargets.Family))
             .Select(declaration => Row(SlotRoleTargets.For(role), declaration))));
         return Task.FromResult(TypedRowBatch.Create(Schema, rows));

@@ -136,6 +136,7 @@
     <Compile Include="Card\CardDiagramOverrideParser.fs" />
     <Compile Include="Card\CardClickParser.fs" />
     <Compile Include="Card\CardDiagramSlotBuilder.fs" />
+    <Compile Include="Card\SlotRoles.fs" />
     <Compile Include="Card\CardInteriorFlowResolver.fs" />
     <Compile Include="Card\CardParser.fs" />
     <Compile Include="Layout\CardLayoutRefResolver.fs" />

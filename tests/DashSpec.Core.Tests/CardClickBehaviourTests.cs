@@ -172,87 +172,63 @@ public class CardClickBehaviourTests
         Assert.Equal("drill", effect.TryGetDrillTarget!.Value.SlotId);
     }
 
-    [Fact]
-    public void A_slot_names_its_role_after_the_diagram_name_and_a_slot_without_one_has_none()
-    {
-        var doc = DashSpecTestRowTypes.ParseDashboard("""
-            module section demo
-              report
-              title = "demo"
-              card peak as "Peak"
-              diagram heatmap
-              x = a
-              y = value
-              value = c
-              end heatmap
-              diagram ref drill role drill cell_table
-              data flow
-              fixture_src [rows] -> [rows] __diagram__
-              fixture_src [rows] -> [rows] drill
-              end data flow
-              end card
-              end report
-            end section
-            """);
+    private static string RolesCard(string imports) => $$"""
+        module section demo
+        {{imports}}
+          report
+          title = "demo"
+          card peak as "Peak"
+          diagram heatmap
+          x = a
+          y = value
+          value = c
+          end heatmap
+          diagram ref drill cell_table
+          data flow
+          fixture_src [rows] -> [rows] __diagram__
+          fixture_src [rows] -> [rows] drill
+          end data flow
+          end card
+          end report
+        end section
+        """;
 
-        var slots = doc.Cards[0].DiagramSlots;
+    [Fact]
+    public void A_slot_takes_its_role_from_the_imported_roles_module_and_the_others_have_none()
+    {
+        var slots = DashSpecTestRowTypes.ParseDashboard(RolesCard("import roles from DashSpec.Std")).Cards[0].DiagramSlots;
+
         Assert.Equal("drill", Microsoft.FSharp.Core.OptionModule.ToObj(slots["drill"].Role));
         Assert.Null(Microsoft.FSharp.Core.OptionModule.ToObj(slots["__diagram__"].Role));
     }
 
     [Fact]
-    public void A_switch_slot_with_payload_lines_carries_its_role_too()
+    public void Without_a_roles_module_no_slot_has_a_role()
     {
-        var doc = DashSpecTestRowTypes.ParseDashboard("""
-            module section demo
-              report
-              title = "demo"
-              card peak as "Peak"
-              diagram heatmap
-              x = a
-              y = value
-              value = c
-              end heatmap
-              diagram ref drill role drill
-              payload one cell_table
-              payload two cell_table
-              data flow
-              fixture_src [rows] -> [rows] __diagram__
-              fixture_src [rows] -> [rows] drill.one
-              fixture_src [rows] -> [rows] drill.two
-              end data flow
-              end card
-              end report
-            end section
-            """);
+        var slots = DashSpecTestRowTypes.ParseDashboard(RolesCard("")).Cards[0].DiagramSlots;
 
-        Assert.Equal("drill", Microsoft.FSharp.Core.OptionModule.ToObj(doc.Cards[0].DiagramSlots["drill"].Role));
+        Assert.All(slots.Values, slot => Assert.Null(Microsoft.FSharp.Core.OptionModule.ToObj(slot.Role)));
     }
+
     [Fact]
     public void A_role_outside_the_vocabulary_is_an_error_naming_the_words()
     {
-        var ex = Assert.Throws<DashSpecParseException>(() => DashSpecTestRowTypes.ParseDashboard("""
-            module section demo
-              report
-              title = "demo"
-              card peak as "Peak"
-              diagram heatmap
-              x = a
-              y = value
-              value = c
-              end heatmap
-              diagram ref drill role sidekick cell_table
-              data flow
-              fixture_src [rows] -> [rows] __diagram__
-              fixture_src [rows] -> [rows] drill
-              end data flow
-              end card
-              end report
-            end section
-            """));
+        var dir = Path.Combine(Path.GetTempPath(), "dashspec-roles-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(dir);
+        try
+        {
+            File.WriteAllText(Path.Combine(dir, "roles.ds"), "module roles my_roles\nnamespace Custom.Roles\n\n| slot | role |\n| side | sidekick |\n");
 
-        Assert.Contains("drill", ex.Message);
-        Assert.Contains("detail", ex.Message);
+            var ex = Assert.Throws<DashSpecParseException>(() =>
+                DashSpecTestRowTypes.ParseDashboard(RolesCard("import roles from Custom.Roles"), dir));
+
+            Assert.Contains("drill", ex.Message);
+            Assert.Contains("detail", ex.Message);
+        }
+        finally
+        {
+            Directory.Delete(dir, recursive: true);
+        }
     }
     [Fact]
     public void Parse_on_click_rejects_unknown_show_format()

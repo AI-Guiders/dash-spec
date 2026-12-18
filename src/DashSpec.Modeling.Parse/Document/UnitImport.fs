@@ -323,6 +323,7 @@ module UnitImport =
                 UnitProjector.register d
 
             DashSpec.Modeling.Parse.Toolbar.CommandAliasesParser.unitKey () |> ignore
+            DashSpec.Modeling.Parse.Card.SlotRoles.unitKey () |> ignore
 
     let private registerTypesFile (path: string) (state: ModuleImportState) =
         for def in TypeProjector.parseTypesModule (UnitSource.readUnit path) do

@@ -211,7 +211,7 @@ public sealed class DashboardSessionService(
 
     public IReadOnlyList<DashSpec.Modeling.Parse.Layout.Slot>? ViewerInteriorFor(string cardId)
     {
-        var sides = string.Join('|', DashSpec.Modeling.Parse.Card.CardDiagramSlotBuilder.roleWords.Select(role => viewerPreferences.SideOf(role)));
+        var sides = string.Join('|', DashSpec.Modeling.Parse.Card.SlotRoles.roleWords.Select(role => viewerPreferences.SideOf(role)));
         if (_viewerInteriors.TryGetValue(cardId, out var cached) && cached.Sides == sides)
         {
             return cached.Slots;

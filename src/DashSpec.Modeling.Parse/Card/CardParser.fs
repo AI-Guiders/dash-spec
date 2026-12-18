@@ -590,7 +590,6 @@ module CardParser =
                     if diagramSlotRef.Value.IsNone then diagramSlotRef.Value <- Some r
                     r
                 | None -> CardDiagramSlotBuilder.DiagramSlotId
-            let role = if reader.TryKeywordSameLine "role" then Some(reader.ReadIdentSameLine()) else None
             // ADR-0113: `payload` on the following lines declares a switch slot.
             match reader.TryPeekIdent() with
             | Some next when String.Equals(next, "payload", StringComparison.OrdinalIgnoreCase) ->
@@ -601,7 +600,6 @@ module CardParser =
                 | Some d ->
                     CardDiagramSlotBuilder.touchDiagram slotBuilder slotRef d legend.Value presentation.Value seriesTransform.Value
                 | None -> ()
-            role |> Option.iter (fun word -> CardDiagramSlotBuilder.setRole slotBuilder slotRef word id)
             reader.SkipNewlines()
 
         let onPlace () =
@@ -795,6 +793,17 @@ module CardParser =
             | None when useCardPreset.IsSome ->
                 Dictionary<string, CardDiagramSlot>(StringComparer.OrdinalIgnoreCase) :> IReadOnlyDictionary<_, _>
             | None -> raise (DashSpecParseException($"Card '{id}': failed to build diagram slots."))
+
+        let slotRoles = SlotRoles.rolesOf includes
+        let diagramSlotsFinal =
+            if slotRoles.Count = 0 then diagramSlotsFinal
+            else
+                let withRoles = Dictionary<string, CardDiagramSlot>(StringComparer.OrdinalIgnoreCase)
+                for kv in diagramSlotsFinal do
+                    match slotRoles.TryGetValue kv.Key with
+                    | true, role -> withRoles.[kv.Key] <- { kv.Value with Role = Some role }
+                    | _ -> withRoles.[kv.Key] <- kv.Value
+                withRoles :> IReadOnlyDictionary<_, _>
 
         for slot in diagramSlotsFinal.Values do
             validateCardFilterBinding id slot.BoundFilters filters

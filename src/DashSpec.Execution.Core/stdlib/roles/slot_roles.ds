@@ -1,0 +1,7 @@
+/// Роли слотов карточки: слот с таким именем получает роль, и зритель выбирает его положение (слева, справа, сверху, снизу).
+module roles slot_roles
+namespace DashSpec.Std
+
+| slot   | role   |
+| drill  | drill  |
+| detail | detail |

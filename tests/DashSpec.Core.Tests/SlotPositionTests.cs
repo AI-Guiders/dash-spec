@@ -83,6 +83,7 @@ public sealed class SlotPositionTests
 
     private const string TwoSlotCard = """
         module section demo
+        import roles from DashSpec.Std
           report
           title = "demo"
           card peak as "Peak"
@@ -91,7 +92,7 @@ public sealed class SlotPositionTests
           y = value
           value = c
           end heatmap
-          diagram ref drill role drill cell_table
+          diagram ref drill cell_table
           data flow
           fixture_src [rows] -> [rows] __diagram__
           fixture_src [rows] -> [rows] drill

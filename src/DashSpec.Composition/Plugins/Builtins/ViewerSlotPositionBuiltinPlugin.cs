@@ -26,5 +26,5 @@ public sealed class ViewerSlotPositionBuiltinPlugin : IDashSpecPlugin
         registry.AddViewerProperty(
             Id,
             ViewerPropertyDeclaration.Choice("position", "left", "right", "top", "bottom")
-                .WithAppliesTo([.. CardDiagramSlotBuilder.roleWords.Select(SlotRoleTargets.For)]));
+                .WithAppliesTo([.. DashSpec.Modeling.Parse.Card.SlotRoles.roleWords.Select(SlotRoleTargets.For)]));
 }
