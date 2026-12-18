@@ -59,12 +59,42 @@ else if (IsChartFamily)
            Categorical charts show it for real multi-series splits only — a single-series
            legend would just restate the axis labels, the chartjs renderer hid it too. *@
         <RadzenChart Style="height:100%" TItem="RadzenPoint" SeriesClick="OnSeriesClick">
-            <RadzenLegend Visible="@LegendVisible" Position="LegendPosition.Bottom" />
+            <RadzenLegend Visible="@LegendVisible" Position="@LegendPlacement" />
             @switch (DiagramKind)
             {
                 case "bar":
                 case "histogram":
-                    @if (IsHorizontal)
+                    @if (IsHorizontal && Stacked)
+                    {
+                        @foreach (var series in Chart.Series)
+                        {
+                            <RadzenStackedBarSeries TItem="RadzenPoint"
+                                                    Data="PointsOf(series)"
+                                                    CategoryProperty="Label"
+                                                    ValueProperty="Value"
+                                                    Title="@SeriesTitle(series)"
+                                                    Fill="@SeriesColor(series)"
+                                                    Fills="@series.PointColors">
+                                <RadzenSeriesDataLabels Visible="@DataLabelsVisible" />
+                            </RadzenStackedBarSeries>
+                        }
+                    }
+                    else if (Stacked)
+                    {
+                        @foreach (var series in Chart.Series)
+                        {
+                            <RadzenStackedColumnSeries TItem="RadzenPoint"
+                                                       Data="PointsOf(series)"
+                                                       CategoryProperty="Label"
+                                                       ValueProperty="Value"
+                                                       Title="@SeriesTitle(series)"
+                                                       Fill="@SeriesColor(series)"
+                                                       Fills="@series.PointColors">
+                                <RadzenSeriesDataLabels Visible="@DataLabelsVisible" />
+                            </RadzenStackedColumnSeries>
+                        }
+                    }
+                    else if (IsHorizontal)
                     {
                         @foreach (var series in Chart.Series)
                         {
@@ -140,14 +170,28 @@ else if (IsChartFamily)
                 case "area":
                     @foreach (var series in Chart.Series)
                     {
-                        <RadzenAreaSeries TItem="RadzenPoint"
-                                          Data="PointsOf(series)"
-                                          CategoryProperty="Label"
-                                          ValueProperty="Value"
-                                          Title="@SeriesTitle(series)"
-                                          Fill="@SeriesColor(series)">
-                            <RadzenSeriesDataLabels Visible="@DataLabelsVisible" />
-                        </RadzenAreaSeries>
+                        @if (Stacked)
+                        {
+                            <RadzenStackedAreaSeries TItem="RadzenPoint"
+                                                     Data="PointsOf(series)"
+                                                     CategoryProperty="Label"
+                                                     ValueProperty="Value"
+                                                     Title="@SeriesTitle(series)"
+                                                     Fill="@SeriesColor(series)">
+                                <RadzenSeriesDataLabels Visible="@DataLabelsVisible" />
+                            </RadzenStackedAreaSeries>
+                        }
+                        else
+                        {
+                            <RadzenAreaSeries TItem="RadzenPoint"
+                                              Data="PointsOf(series)"
+                                              CategoryProperty="Label"
+                                              ValueProperty="Value"
+                                              Title="@SeriesTitle(series)"
+                                              Fill="@SeriesColor(series)">
+                                <RadzenSeriesDataLabels Visible="@DataLabelsVisible" />
+                            </RadzenAreaSeries>
+                        }
                     }
                     <RadzenCategoryAxis LabelFit="CategoryAxisLabelFit.Auto" Visible="@AxisLabelsXVisible">
                         <RadzenGridLines Visible="@GridLinesX" />
@@ -159,15 +203,30 @@ else if (IsChartFamily)
                 default:
                     @foreach (var series in Chart.Series)
                     {
-                        <RadzenLineSeries TItem="RadzenPoint"
-                                          Data="PointsOf(series)"
-                                          CategoryProperty="Label"
-                                          ValueProperty="Value"
-                                          Title="@SeriesTitle(series)"
-                                          Stroke="@SeriesColor(series)">
-                            <RadzenMarkers Visible="@MarkersVisible" MarkerType="MarkerType.Circle" />
-                            <RadzenSeriesDataLabels Visible="@DataLabelsVisible" />
-                        </RadzenLineSeries>
+                        @if (Stacked)
+                        {
+                            <RadzenStackedLineSeries TItem="RadzenPoint"
+                                                     Data="PointsOf(series)"
+                                                     CategoryProperty="Label"
+                                                     ValueProperty="Value"
+                                                     Title="@SeriesTitle(series)"
+                                                     Stroke="@SeriesColor(series)">
+                                <RadzenMarkers Visible="@MarkersVisible" MarkerType="MarkerType.Circle" />
+                                <RadzenSeriesDataLabels Visible="@DataLabelsVisible" />
+                            </RadzenStackedLineSeries>
+                        }
+                        else
+                        {
+                            <RadzenLineSeries TItem="RadzenPoint"
+                                              Data="PointsOf(series)"
+                                              CategoryProperty="Label"
+                                              ValueProperty="Value"
+                                              Title="@SeriesTitle(series)"
+                                              Stroke="@SeriesColor(series)">
+                                <RadzenMarkers Visible="@MarkersVisible" MarkerType="MarkerType.Circle" />
+                                <RadzenSeriesDataLabels Visible="@DataLabelsVisible" />
+                            </RadzenLineSeries>
+                        }
                     }
                     <RadzenCategoryAxis LabelFit="CategoryAxisLabelFit.Auto" Visible="@AxisLabelsXVisible">
                         <RadzenGridLines Visible="@GridLinesX" />
@@ -290,9 +349,25 @@ else
         get
         {
             var legendOverride = VizDisplayState.GetLegendOverride(VizStateCardId);
-            return legendOverride ?? (DiagramKind is "pie" or "donut" or "doughnut" || Chart.Series.Count > 1);
+            return legendOverride ?? (!LegendHidden && (DiagramKind is "pie" or "donut" or "doughnut" || Chart.Series.Count > 1));
         }
     }
+
+    private bool LegendHidden =>
+        string.Equals(Context.EffectiveCard.PayloadOf(ChartFamily.Key)?.Presentation?.Legend, "hidden", StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>The legend's side: <c>legend = top | bottom | left | right</c>; bottom when the card says nothing else.</summary>
+    private LegendPosition LegendPlacement =>
+        Context.EffectiveCard.PayloadOf(ChartFamily.Key)?.Presentation?.Legend?.ToLowerInvariant() switch
+        {
+            "top" => LegendPosition.Top,
+            "left" => LegendPosition.Left,
+            "right" => LegendPosition.Right,
+            _ => LegendPosition.Bottom,
+        };
+
+    private bool Stacked =>
+        Context.EffectiveCard.PayloadOf(ChartFamily.Key)?.Presentation?.Stacked ?? false;
 
     protected override void OnInitialized()
     {

@@ -309,7 +309,7 @@ public sealed class InputPluginTests
             Assert.Null(density.Value);
             Assert.Null(density.Min);
             Assert.Null(density.Max);
-            Assert.Equal(["comfortable", "compact"], density.Options);
+            Assert.Equal(["comfortable", "compact"], density.Options.Select(o => o.Value));
 
             var rows = payload.Fields[1];
             Assert.Equal("Число видимых строк", rows.Label);
@@ -325,6 +325,28 @@ public sealed class InputPluginTests
     }
 
     [Fact]
+    public async Task A_setting_of_a_family_is_named_for_each_of_its_kinds_and_a_choice_names_its_values()
+    {
+        var previous = CultureInfo.CurrentUICulture;
+        CultureInfo.CurrentUICulture = new CultureInfo("ru-RU");
+        try
+        {
+            var payload = Assert.IsType<FormCardPayload>(await Builder().BuildAsync(Context(
+                Row("bar", "stacked", null, "flag", options: "true,false"),
+                Row("bar", "legend", null, "choice", options: "hidden,top,bottom"))));
+
+            Assert.Equal("Накопление (столбики друг на друге)", payload.Fields[0].Label);
+            var legend = payload.Fields[1];
+            Assert.Equal("Легенда", legend.Label);
+            Assert.Equal(["Скрыта", "Сверху", "Снизу"], legend.Options.Select(o => o.Label));
+            Assert.Equal(["hidden", "top", "bottom"], legend.Options.Select(o => o.Value));
+        }
+        finally
+        {
+            CultureInfo.CurrentUICulture = previous;
+        }
+    }
+    [Fact]
     public async Task A_flag_setting_is_offered_as_a_flag()
     {
         var payload = Assert.IsType<FormCardPayload>(await Builder().BuildAsync(Context(
@@ -333,7 +355,7 @@ public sealed class InputPluginTests
         var field = Assert.Single(payload.Fields);
         Assert.Equal(ViewerInputKind.Flag, field.Input);
         Assert.Equal("true", field.Value);
-        Assert.Equal(["true", "false"], field.Options);
+        Assert.Equal(["true", "false"], field.Options.Select(o => o.Value));
     }
 
     [Fact]
@@ -478,10 +500,10 @@ public sealed class InputPluginTests
 
             // A tab per diagram kind the viewer can adjust, each with a form and a preview of the report's card.
             var cards = compiled.Document.Cards;
-            Assert.Equal(18, cards.Count);
-            Assert.Equal(9, compiled.Document.Tabs.Count);
-            Assert.Equal(9, cards.Count(c => c.Diagram.Kind == "form" && c.Diagram.Properties.ContainsKey("target")));
-            Assert.Equal(9, cards.Count(c => c.Diagram.Kind == "preview" && c.Diagram.Properties.ContainsKey("kind")));
+            Assert.Equal(16, cards.Count);
+            Assert.Equal(8, compiled.Document.Tabs.Count);
+            Assert.Equal(8, cards.Count(c => c.Diagram.Kind == "form" && c.Diagram.Properties.ContainsKey("target")));
+            Assert.Equal(8, cards.Count(c => c.Diagram.Kind == "preview" && c.Diagram.Properties.ContainsKey("kind")));
             Assert.Contains(cards, c => c.Diagram.Kind == "form"
                 && c.Diagram.Properties["target"].Split(',').Select(t => t.Trim()).SequenceEqual(["pie", "donut", "doughnut"]));
         }

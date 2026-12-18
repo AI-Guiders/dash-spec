@@ -63,13 +63,6 @@ report "My view"
     end cards
   end section
 
-  section gantt
-    cards
-      gantt_settings
-      gantt_preview
-    end cards
-  end section
-
   section table
     cards
       table_settings
@@ -354,46 +347,6 @@ report "My view"
     end when
     diagram preview
       kind = [heatmap]
-    end preview
-  end card
-
-  card gantt_settings
-    layout
-      place
-        row = 1
-        col = 1
-        span = 4
-      end place
-    end layout
-    chrome
-      slot_expand = off
-    end chrome
-    diagram form
-      target = [gantt]
-    end form
-    data flow
-      layer [rows] -> [rows] __diagram__
-    end data flow
-  end card
-
-  card gantt_preview
-    layout
-      place
-        row = 1
-        col = 5
-        span = 8
-      end place
-    end layout
-    chrome
-      title = hidden
-      slot_expand = off
-    end chrome
-    when
-      | state   | message                                                   |
-      | no data | В отчёте нет диаграммы Ганта — показать нечего.            |
-    end when
-    diagram preview
-      kind = [gantt]
     end preview
   end card
 

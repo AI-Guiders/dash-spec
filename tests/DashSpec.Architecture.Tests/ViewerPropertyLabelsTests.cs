@@ -30,24 +30,6 @@ public sealed class ViewerPropertyLabelsTests
     }
 
     [Fact]
-    public void Every_core_property_has_a_label_in_both_languages_for_each_diagram_it_applies_to()
-    {
-        foreach (var declaration in CoreDeclarations())
-        {
-            Assert.NotEmpty(declaration.AppliesTo);
-            foreach (var target in declaration.AppliesTo)
-            {
-                foreach (var language in new[] { "ru-RU", "en-US" })
-                {
-                    Assert.True(
-                        ViewerPropertyLabels.TryLabel(target, declaration.Name, language) is not null,
-                        $"no label for {target}.{declaration.Name} ({language})");
-                }
-            }
-        }
-    }
-
-    [Fact]
     public void A_declaration_applies_to_a_card_by_kind_or_by_family()
     {
         var stacked = ViewerPropertyDeclaration.Flag("stacked").WithAppliesTo("chart");

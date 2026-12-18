@@ -88,6 +88,9 @@ public sealed class StackTabBarContext
 /// The role declares WHAT is edited; the stack paints the control. An empty <see cref="Value"/> means
 /// "not set" (the report's own value applies); <see cref="Changed"/> receives null to clear.
 /// </summary>
+/// <summary>One value of a choice setting and its label.</summary>
+public sealed record StackChoice(string Value, string Label);
+
 public sealed class StackValueInputContext
 {
     public required string Label { get; init; }
@@ -100,8 +103,8 @@ public sealed class StackValueInputContext
 
     public int? Max { get; init; }
 
-    /// <summary>Values for choice/flag controls.</summary>
-    public IReadOnlyList<string> Options { get; init; } = [];
+    /// <summary>What a choice control offers: the value that is saved and the words the viewer reads.</summary>
+    public IReadOnlyList<StackChoice> Options { get; init; } = [];
 
     /// <summary>Shown when no value is set (what the report itself says).</summary>
     public string? Placeholder { get; init; }

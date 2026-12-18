@@ -8,6 +8,8 @@
 <RadzenFormField Text="@Context.Label" Variant="Variant.Outlined">
     <RadzenDropDown TValue="string"
                     Data="@Context.Options"
+                    TextProperty="@nameof(StackChoice.Label)"
+                    ValueProperty="@nameof(StackChoice.Value)"
                     Value="@Context.Value"
                     AllowClear="true"
                     Placeholder="@Context.Placeholder"

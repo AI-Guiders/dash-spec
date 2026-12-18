@@ -12,7 +12,6 @@ language = "ru-RU"
 | section.scatter         | Точечная диаграмма      |
 | section.histogram       | Гистограмма             |
 | section.heatmap         | Тепловая карта          |
-| section.gantt           | Диаграмма Ганта         |
 | section.table           | Таблица                 |
 | card.bar_settings       | Настройки               |
 | card.bar_preview        | Пример                  |
@@ -28,7 +27,5 @@ language = "ru-RU"
 | card.histogram_preview  | Пример                  |
 | card.heatmap_settings   | Настройки               |
 | card.heatmap_preview    | Пример                  |
-| card.gantt_settings     | Настройки               |
-| card.gantt_preview      | Пример                  |
 | card.table_settings     | Настройки               |
 | card.table_preview      | Пример                  |

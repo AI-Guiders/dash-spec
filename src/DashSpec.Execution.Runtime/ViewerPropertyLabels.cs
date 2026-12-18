@@ -21,6 +21,10 @@ public static class ViewerPropertyLabels
     public static string LabelFor(string kind, string family, string property, string language) =>
         TryLabel(kind, property, language) ?? TryLabel(family, property, language) ?? property;
 
+    /// <summary>The name of one value of a choice (<c>chart.legend.top</c>): kind first, then family.</summary>
+    public static string? TryOptionLabel(string kind, string family, string property, string value, string language) =>
+        TryLabel(kind, $"{property}.{value}", language) ?? TryLabel(family, $"{property}.{value}", language);
+
     public static string Label(string diagram, string property, string language) =>
         TryLabel(diagram, property, language) ?? property;
 

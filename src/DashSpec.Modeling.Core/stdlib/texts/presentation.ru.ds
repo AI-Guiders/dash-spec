@@ -14,3 +14,37 @@ language = "ru-RU"
 | table.page_size        | Строк на странице |
 | table.density          | Плотность строк |
 | chart.stacked          | Накопление (столбики друг на друге) |
+| heatmap.color_scale                | Цветовая шкала |
+| heatmap.color_scale.heat           | Тёплая (от синего к красному) |
+| heatmap.color_scale.mono           | Одноцветная |
+| chart.stacked                      | Накопление (столбики друг на друге) |
+| chart.orientation                  | Направление столбцов |
+| chart.orientation.vertical         | Вертикальные |
+| chart.orientation.horizontal       | Горизонтальные |
+| chart.legend                       | Легенда |
+| chart.legend.hidden                | Скрыта |
+| chart.legend.top                   | Сверху |
+| chart.legend.bottom                | Снизу |
+| chart.legend.left                  | Слева |
+| chart.legend.right                 | Справа |
+| chart.grid_lines                   | Линии сетки |
+| chart.grid_lines.both              | Обе |
+| chart.grid_lines.x                 | Вертикальные |
+| chart.grid_lines.y                 | Горизонтальные |
+| chart.grid_lines.none              | Нет |
+| chart.markers                      | Маркеры точек |
+| table.column_filters               | Фильтры в заголовках колонок |
+| table.grouping                     | Группировка перетаскиванием |
+| table.frozen_columns               | Закреплённых колонок слева |
+| table.column_size                  | Ширина колонок |
+| table.column_size.content          | По содержимому |
+| table.column_size.header           | По заголовку |
+| table.column_size.cells            | По ячейкам |
+| table.column_size.fill             | На всю ширину |
+| table.align                        | Выравнивание текста |
+| table.align.left                   | Слева |
+| table.align.center                 | По центру |
+| table.align.right                  | Справа |
+| table.align.justify                | По ширине |
+| table.density.comfortable          | Обычная |
+| table.density.compact              | Компактная |

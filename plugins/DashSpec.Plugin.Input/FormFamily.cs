@@ -4,6 +4,7 @@ using DashSpec.Abstractions.Viewer;
 using DashSpec.Execution.Runtime;
 using DashSpec.Modeling.Parse;
 using DashSpec.Modeling.Parse.Diagram;
+using DashSpec.Viz;
 using Microsoft.FSharp.Collections;
 
 namespace DashSpec.Plugin.Input;
@@ -20,7 +21,7 @@ public sealed record FormField(
     string? Value,
     int? Min,
     int? Max,
-    IReadOnlyList<string> Options)
+    IReadOnlyList<StackChoice> Options)
 {
     /// <summary>The setting's handle for tests and the DOM: its kinds and its property.</summary>
     public string Key => string.Join("-", Targets);
@@ -107,6 +108,8 @@ public static class FormFamily
         var target = row.Get("target").AsString();
         var property = row.Get("property").AsString();
         var inputName = row.Get("input").AsString();
+        var resolved = DashSpec.Modeling.Parse.Diagram.DiagramKindRegistry.tryResolve(target);
+        var family = resolved.Item1 ? resolved.Item2.DataFamily : target;
         if (!Enum.TryParse<ViewerInputKind>(inputName, ignoreCase: true, out var declared) || !Enum.IsDefined(declared))
         {
             throw new InvalidOperationException(
@@ -126,11 +129,13 @@ public static class FormFamily
         return new FormField(
             [target],
             property,
-            ViewerPropertyLabels.Label(target, property, language),
+            ViewerPropertyLabels.LabelFor(target, family, property, language),
             input,
             row.Get("value").IsNull ? null : row.Get("value").AsString(),
             row.Get("min").IsNull ? null : row.Get("min").AsInt32(),
             row.Get("max").IsNull ? null : row.Get("max").AsInt32(),
-            options);
+            [.. options.Select(value => new StackChoice(
+                value,
+                ViewerPropertyLabels.TryOptionLabel(target, family, property, value, language) ?? value))]);
     }
 }

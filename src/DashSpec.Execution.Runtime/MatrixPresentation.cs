@@ -42,7 +42,6 @@ public sealed record MatrixPresentation(
 
         var xFormat = LabelFormat.ResolveAxisFormat(diagram.Properties.GetValueOrDefault("x_format"));
         var yFormat = diagram.Properties.GetValueOrDefault("y_format") ?? "user.short";
-        var colorScale = diagram.Properties.GetValueOrDefault("color_scale") ?? "heat";
         var valueLabels = VizAxisPresentationParser.ParseValueLabels(diagram.Properties);
         var valueLabelsThreshold = VizAxisPresentationParser.ParseValueLabelsThreshold(diagram.Properties);
         var axisLabelsX = VizAxisPresentationParser.ParseAxisLabels(diagram.Properties, "axis_labels_x");
@@ -53,6 +52,7 @@ public sealed record MatrixPresentation(
         var axisScroll = VizAxisPresentationParser.ParseAxisScroll(diagram.Properties);
 
         var stretchProps = ChartChromeProperties.Merge(card, library);
+        var colorScale = ResolveKnob(stretchProps, diagram.Properties, "color_scale") ?? "heat";
 
         return new MatrixPresentation(
             height,

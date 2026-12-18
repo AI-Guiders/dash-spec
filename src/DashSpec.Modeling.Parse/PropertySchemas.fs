@@ -56,7 +56,9 @@ module PropertySchemas =
           spec "page_size" Scalar
           spec "align" Scalar
           spec "grid_lines" Scalar
-          spec "markers" Scalar ]
+          spec "markers" Scalar
+          spec "orientation" Scalar
+          spec "color_scale" Scalar ]
 
     let private extraPresentationProperties = HashSet<string>(StringComparer.OrdinalIgnoreCase)
 

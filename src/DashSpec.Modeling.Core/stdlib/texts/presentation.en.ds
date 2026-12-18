@@ -14,3 +14,36 @@ language = "en-US"
 | table.page_size        | Rows per page |
 | table.density          | Row density |
 | chart.stacked          | Stacked |
+| heatmap.color_scale                | Color scale |
+| heatmap.color_scale.heat           | Warm (blue to red) |
+| heatmap.color_scale.mono           | Single color |
+| chart.orientation                  | Bar direction |
+| chart.orientation.vertical         | Vertical |
+| chart.orientation.horizontal       | Horizontal |
+| chart.legend                       | Legend |
+| chart.legend.hidden                | Hidden |
+| chart.legend.top                   | Top |
+| chart.legend.bottom                | Bottom |
+| chart.legend.left                  | Left |
+| chart.legend.right                 | Right |
+| chart.grid_lines                   | Grid lines |
+| chart.grid_lines.both              | Both |
+| chart.grid_lines.x                 | Vertical |
+| chart.grid_lines.y                 | Horizontal |
+| chart.grid_lines.none              | None |
+| chart.markers                      | Point markers |
+| table.column_filters               | Filters in column headers |
+| table.grouping                     | Group by dragging |
+| table.frozen_columns               | Pinned columns on the left |
+| table.column_size                  | Column width |
+| table.column_size.content          | By content |
+| table.column_size.header           | By header |
+| table.column_size.cells            | By cells |
+| table.column_size.fill             | Fill the width |
+| table.align                        | Text alignment |
+| table.align.left                   | Left |
+| table.align.center                 | Center |
+| table.align.right                  | Right |
+| table.align.justify                | Justified |
+| table.density.comfortable          | Comfortable |
+| table.density.compact              | Compact |
