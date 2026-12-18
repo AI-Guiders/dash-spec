@@ -11,6 +11,12 @@ public sealed class HostReportConnectorResolver(
 {
     public IDataSourceConnector Resolve(string runtimeConfigPath, string? connectorId)
     {
+        // A module without a runtime has no data provider: its cards read data sinks (dash/input/input-module).
+        if (string.IsNullOrWhiteSpace(runtimeConfigPath))
+        {
+            return NoDataConnector.Instance;
+        }
+
         var connector = inner.Resolve(runtimeConfigPath, connectorId);
         if (string.Equals(connector.Id, "witdb", StringComparison.OrdinalIgnoreCase)
             || connector is TelemetryRecordingConnector)

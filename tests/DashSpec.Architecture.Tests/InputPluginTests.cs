@@ -421,6 +421,17 @@ public sealed class InputPluginTests
             registry.PluginComponents[DashSpecPluginComponents.EmbeddedReport]);
     }
 
+    [Fact]
+    public void A_module_without_a_runtime_has_no_data_provider_when_its_cards_are_rendered()
+    {
+        // The blank path returns before anything else is asked; the resolver's own dependencies stay unused.
+        var resolver = new DashSpec.Host.Services.Platform.HostReportConnectorResolver(null!, null!);
+
+        var connector = resolver.Resolve(string.Empty, null);
+
+        Assert.Same(NoDataConnector.Instance, connector);
+    }
+
     private sealed class FixedSink : IDataSink
     {
         public string Id => SinkId;
