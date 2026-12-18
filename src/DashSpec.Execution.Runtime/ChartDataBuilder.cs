@@ -184,7 +184,8 @@ public sealed record MatrixPayload(
     IReadOnlyList<double>? ColMaxs = null,
     IReadOnlyList<DateTime>? XBucketStarts = null,
     DashPrimitiveKind ValueKind = DashPrimitiveKind.Int,
-    string? ValueFormat = null)
+    string? ValueFormat = null,
+    IReadOnlyList<DateTime>? XDates = null)
 {
     public string FormatValue(double? value, ReportFormatDefaults? defaults = null)
     {

@@ -54,6 +54,7 @@ public class ChartDataBuilderTests
         var matrix = ChartDataBuilder.BuildHeatmap(rows, diagram, tooltip: PeakAppsTooltip);
 
         Assert.Equal(["23.06", "25.06"], matrix.XLabels);
+        Assert.Equal([new DateTime(2026, 6, 23), new DateTime(2026, 6, 25)], matrix.XDates);
         Assert.Equal(["bob", "alice"], matrix.YLabels);
         Assert.Equal(10, matrix.Cells[0][1]);
         Assert.Equal(6, matrix.Cells[1][1]);

@@ -599,15 +599,21 @@
     private string FormatYLabel(string label) =>
         LabelFormat.Format(label, Presentation?.YFormat ?? "user.short");
 
+    /// <summary>A caption is about this wide (<c>dd.MM</c> at the axis font size, with padding).</summary>
+    private const int XLabelWidthPx = 40;
+
+    private IReadOnlyCollection<int>? _xLabelColumns;
+    private MatrixPayload? _xLabelColumnsFor;
+
     private bool ShouldShowXLabel(int index)
     {
-        if (Cols <= 14)
+        if (!ReferenceEquals(_xLabelColumnsFor, Matrix))
         {
-            return true;
+            _xLabelColumns = MatrixXAxisLabels.Visible(Cols, Matrix.XDates, CellPx, XLabelWidthPx);
+            _xLabelColumnsFor = Matrix;
         }
 
-        var step = (int)Math.Ceiling(Cols / 14.0);
-        return index == 0 || index == Cols - 1 || index % step == 0;
+        return _xLabelColumns!.Contains(index);
     }
 
     public async ValueTask DisposeAsync()

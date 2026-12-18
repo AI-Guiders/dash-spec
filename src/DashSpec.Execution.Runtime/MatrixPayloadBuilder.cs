@@ -169,7 +169,20 @@ internal static class MatrixPayloadBuilder
             max = 0;
         }
 
-        return FinalizeMatrix(rows, valueColumn, xLabels, yLabels, cells, min, max, tooltips, diagram, xBucketStarts: null);
+        return FinalizeMatrix(
+            rows,
+            valueColumn,
+            xLabels,
+            yLabels,
+            cells,
+            min,
+            max,
+            tooltips,
+            diagram,
+            xBucketStarts: null,
+            xDates: xLabels.Select(label => xSortKeys[label]).Where(d => d != DateTime.MaxValue).Count() == xLabels.Count
+                ? [.. xLabels.Select(label => xSortKeys[label])]
+                : null);
     }
 
     private static MatrixPayload BuildHourGrid(
@@ -414,7 +427,8 @@ internal static class MatrixPayloadBuilder
         double max,
         string?[][]? tooltips,
         DiagramDefinition diagram,
-        IReadOnlyList<DateTime>? xBucketStarts)
+        IReadOnlyList<DateTime>? xBucketStarts,
+        IReadOnlyList<DateTime>? xDates = null)
     {
         diagram.Properties.TryGetValue("color_normalize", out var normalizeRaw);
         var normalize = MatrixColorNormalizeParser.Parse(normalizeRaw);
@@ -452,7 +466,8 @@ internal static class MatrixPayloadBuilder
             colMaxs,
             xBucketStarts,
             valueKind,
-            valueFormat);
+            valueFormat,
+            xDates ?? xBucketStarts);
     }
 
     private static (double[] RowMins, double[] RowMaxs) ComputeRowRanges(
