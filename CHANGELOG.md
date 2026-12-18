@@ -5,6 +5,28 @@
 
 ## [Unreleased]
 
+## [0.5.1] - 2026-12-18
+
+### Added
+
+- **Viewer preferences, «My view» (dash/presentation/viewer-local-overrides)** — зритель перекрывает presentation-свойства, не меняя отчёт: слой по виду диаграммы или семейству хранится в cookie, поставщики свойств объявляют имена и допустимые значения, подписи берутся из `module texts`. Раздел Control Center — встроенный модуль `input` на ds: вкладка на каждый вид диаграммы, форма на контролов стека, рядом пример — настоящая карточка отчёта.
+- **Module kinds by plugins (dash/language/module-kinds-by-plugins)** — вид модуля объявляет плагин типизированным дескриптором; `commands` идёт тем же путём; доверенные виды принимаются только из встроенных модулей.
+- **`module input` (dash/input/input-module)** — поток отчёма, повёрнутый к записи: приёмник данных (`IDataSink`), источник `Sink(<id>)` в потоке; карточка читает строки приёмника без SQL и без коннектора.
+- **Data families by plugins (dash/language/data-families-by-plugins)** — семейство объявляется в реестре, построитель нагрузки даёт типизированный результат, конвейер карточек не ветвится по имени семейства.
+- **`fill_dates`** — трансформ явного заполнения дат по периоду фильтра.
+- **Список в скобках** — свойство-список записывается так же, как цвета: `target = [pie, donut]`.
+
+### Changed
+
+- **Выбор рендерера (dash/presentation/renderer-resolution)** — одно семейство, один рендерер; рендерер сам объявляет свои семейства, стек отдаёт только контролы, темы и стили. `render =` на диаграмме — ошибка разбора.
+- **Блок диаграммы читается по дереву разбора (dash/language/diagram-block-from-tree)** — значения свойств больше не собираются по токенам; одно свойство в строке.
+- **Боковое меню** — гамбургер прячет панель, не наезжая на доску и не сдвигая раскладку; разделы Control Center объявляются плагинами.
+
+### Removed
+
+- Стек **SelfMade**, рендерер **Chart.js** и рендереры `CssGrid`, `TableHtml`, `ScalarHtml`, `GanttHtml`, `GanttTimeline`, `matrix-canvas`, `radzen_heatmap`.
+- Виды без рендерера: `boxplot`, `box`, `treemap`, `gauge`, `windrose`, `wind_rose`, `sparkline` — отчёт с таким видом даёт ошибку «неизвестный вид».
+
 ## [0.5.0] - 2026-12-07
 
 ### Added
@@ -67,6 +89,7 @@
 - Reference sample [`samples/demo/`](samples/demo/) (`demo-soak.dashspec`, `demo-analytics.dashspec`)
 - ADR trail в `design/` (connectors, bind-only filters, presentation, tab modules, …)
 
+[0.5.1]: https://github.com/AI-Guiders/dash-spec/compare/v0.5.0...v0.5.1
 [0.5.0]: https://github.com/AI-Guiders/dash-spec/compare/v0.3.0...v0.5.0
 [0.3.0]: https://github.com/AI-Guiders/dash-spec/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/AI-Guiders/dash-spec/releases/tag/v0.2.0
