@@ -18,7 +18,8 @@ public sealed class ReportPagesAndCatalogTests
               title = "Overview"
               card a as "A"
               diagram bar
-              x = a y = b
+              x = a
+              y = b
               end bar
               data flow { fixture_src [rows] -> [rows] __diagram__ }
               end card
@@ -26,7 +27,8 @@ public sealed class ReportPagesAndCatalogTests
               page detail
               card b as "B"
               diagram bar
-              x = a y = b
+              x = a
+              y = b
               end bar
               data flow { fixture_src [rows] -> [rows] __diagram__ }
               end card
@@ -55,7 +57,8 @@ public sealed class ReportPagesAndCatalogTests
               goto entry soak
               end click
               diagram bar
-              x = a y = b
+              x = a
+              y = b
               end bar
               data flow { fixture_src [rows] -> [rows] __diagram__ }
               end card
@@ -93,7 +96,8 @@ public sealed class ReportPagesAndCatalogTests
               goto entry detail preserving filters usage_date, user_name
               end click
               diagram bar
-              x = a y = b
+              x = a
+              y = b
               end bar
               data flow { fixture_src [rows] -> [rows] __diagram__ }
               end card
@@ -122,7 +126,8 @@ public sealed class ReportPagesAndCatalogTests
               goto entry detail preserving filters
               end click
               diagram bar
-              x = a y = b
+              x = a
+              y = b
               end bar
               data flow { fixture_src [rows] -> [rows] __diagram__ }
               end card
@@ -179,7 +184,8 @@ public sealed class ReportPagesAndCatalogTests
                 title = "Overview"
                 card plain as "Plain"
                 diagram bar
-                x = a y = b
+                x = a
+                y = b
                 end bar
                 data flow { fixture_src [rows] -> [rows] __diagram__ }
                 end card
@@ -195,7 +201,8 @@ public sealed class ReportPagesAndCatalogTests
                 page p1
                 card paged as "Paged"
                 diagram bar
-                x = a y = b
+                x = a
+                y = b
                 end bar
                 data flow { fixture_src [rows] -> [rows] __diagram__ }
                 end card
@@ -252,14 +259,16 @@ public sealed class ReportPagesAndCatalogTests
               page overview
               card a as "A"
               diagram bar
-              x = a y = b
+              x = a
+              y = b
               end bar
               data flow { fixture_src [rows] -> [rows] __diagram__ }
               end card
               end page
               card orphan as "Orphan"
               diagram bar
-              x = a y = b
+              x = a
+              y = b
               end bar
               data flow { fixture_src [rows] -> [rows] __diagram__ }
               end card

@@ -71,7 +71,8 @@ public sealed class CardVisibilityAndPhaseTests
               card browse as "Browse"
               when user_name empty
               diagram bar
-              x = a y = b
+              x = a
+              y = b
               end bar
               data flow { fixture_src [rows] -> [rows] __diagram__ }
               end card
@@ -108,7 +109,8 @@ public sealed class CardVisibilityAndPhaseTests
               focus detail
               end click
               diagram bar
-              x = a y = b
+              x = a
+              y = b
               end bar
               data flow { fixture_src [rows] -> [rows] __diagram__ }
               end card
@@ -155,7 +157,8 @@ public sealed class CardVisibilityAndPhaseTests
               focus detail
               end click
               diagram bar
-              x = a y = b
+              x = a
+              y = b
               end bar
               data flow { fixture_src [rows] -> [rows] __diagram__ }
               end card

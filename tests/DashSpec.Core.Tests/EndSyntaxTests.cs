@@ -14,7 +14,8 @@ public sealed class EndSyntaxTests
               page peak_util
               card a as "A"
               diagram bar
-              category = x value = y
+              category = x
+              value = y
               end bar
               data flow { fixture_src [rows] -> [rows] __diagram__ }
               end card
@@ -38,7 +39,8 @@ public sealed class EndSyntaxTests
               card peak_by_app
                 title = "Peak"
                 diagram bar
-                  category = x value = y
+                  category = x
+                  value = y
                 end bar
                 data flow { fixture_src [rows] -> [rows] __diagram__ }
               end card
@@ -87,7 +89,8 @@ public sealed class EndSyntaxTests
               derive usage_date from period_start
               card c as "C"
               diagram bar
-              category = x value = y
+              category = x
+              value = y
               end bar
               data flow { fixture_src [rows] -> [rows] __diagram__ }
               bind

@@ -48,6 +48,7 @@
     <Compile Include="ImportOrderIndependenceTests.fs" />
     <Compile Include="ModuleKindPluginTests.fs" />
     <Compile Include="InputModuleGuardTests.fs" />
+    <Compile Include="DiagramBlockTests.fs" />
     <Compile Include="DataFamilyTests.fs" />
     <Compile Include="DiagramChromePresetResolutionTests.fs" />
     <Compile Include="DefaultFlowWiringTests.fs" />

@@ -76,12 +76,24 @@ module PropertyBlockParser =
                         else
                             raise (DashSpecInvalidValueException($"Property '{p.Key}' in {blockName} requires a string literal.", p.Key, p.Span.Start))
                     | PropertyValueType.Scalar ->
-                        if p.ValueTokens.Length = 1 then
-                            values.[p.Key] <- unwrapQuotes p.ValueText
-                        else
+                        // One value expression, whatever its surface (a string, a number, a dotted name such as
+                        // `dd.MM`, a relative day) — everything but lists and `as` aliases.
+                        match p.Value with
+                        | DashSpec.Modeling.Parse.Syntax.PropertyValueSyntax.CommaList _
+                        | DashSpec.Modeling.Parse.Syntax.PropertyValueSyntax.BracketList _
+                        | DashSpec.Modeling.Parse.Syntax.PropertyValueSyntax.Aliased _ ->
                             raise (DashSpecInvalidValueException($"Property '{p.Key}' in {blockName} requires a scalar value.", p.Key, p.Span.Start))
+                        | value -> values.[p.Key] <- unwrapQuotes value.Text
                     | PropertyValueType.CommaList ->
                         values.[p.Key] <- p.ValueText.Replace(" , ", ", ", StringComparison.Ordinal)
+                    | PropertyValueType.BracketList ->
+                        match p.Value with
+                        | DashSpec.Modeling.Parse.Syntax.PropertyValueSyntax.BracketList items ->
+                            values.[p.Key] <- (items |> Array.map (fun item -> item.Text) |> String.concat ", ")
+                        // The lexer reads an empty pair of brackets as one "empty cell" token.
+                        | _ when p.ValueText.Trim() = "[]" -> values.[p.Key] <- ""
+                        | _ ->
+                            raise (DashSpecInvalidValueException($"Property '{p.Key}' in {blockName} requires a list in brackets: [a, b].", p.Key, p.Span.Start))
                     | PropertyValueType.RestOfLine
                     | PropertyValueType.DateRange
                     | PropertyValueType.QualifiedName ->
@@ -113,7 +125,12 @@ module PropertyBlockParser =
             | DashSpec.Modeling.Parse.Syntax.DashSpecAstNode.EndBlock _ -> ()
             | memberNode when DashSpec.Modeling.Parse.Syntax.DashSpecAst.isTrivia memberNode -> ()
             | other ->
-                let lineText = DashSpec.Modeling.Parse.Syntax.DashSpecAst.tokens other |> Array.map (fun t -> t.Text) |> String.concat " "
+                let tokens = DashSpec.Modeling.Parse.Syntax.DashSpecAst.tokens other
+                let lineText = tokens |> Array.map (fun t -> t.Text) |> String.concat " "
+                let assignments = tokens |> Array.filter (fun t -> t.LexKind = TokenKind.Eq) |> Array.length
+                // ADR-0130: one property per line; the token reader used to take several on one line.
+                if assignments > 1 then
+                    raise (DashSpecUnexpectedStatementException($"One property per line in {blockName} block: '{lineText}' holds several assignments; put each on its own line.", (DashSpec.Modeling.Parse.Syntax.DashSpecAst.span other).Start))
                 raise (DashSpecUnexpectedStatementException($"Unexpected statement '{lineText}' in {blockName} block.", (DashSpec.Modeling.Parse.Syntax.DashSpecAst.span other).Start))
 
         if tableRows.Count > 0 then

@@ -12,6 +12,10 @@ module PropertySchemas =
         | DateRange
         | QualifiedName
         | CommaList
+        /// <summary>A list written in brackets, the way colors are: <c>[blue, green, amber]</c>. Stored as
+        /// <c>blue, green, amber</c> — the same text a comma list gives. Read from the syntax tree
+        /// (dash/language/diagram-block-from-tree).</summary>
+        | BracketList
         | RestOfLine
         | ColumnBinding
 

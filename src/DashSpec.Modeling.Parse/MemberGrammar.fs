@@ -18,6 +18,8 @@ module MemberGrammar =
         | PropertyValueType.DateRange -> reader.ReadDateDefaultValue()
         | PropertyValueType.QualifiedName -> AccessorGrammar.readQualifiedName reader
         | PropertyValueType.CommaList -> reader.ReadCommaSeparatedValues()
+        | PropertyValueType.BracketList ->
+            invalidOp "A property list in brackets is read from the syntax tree, not from tokens (dash/language/diagram-block-from-tree)."
         | PropertyValueType.RestOfLine -> reader.ReadRestOfLine()
         | PropertyValueType.ColumnBinding -> invalidOp "ColumnBinding must be handled separately."
 

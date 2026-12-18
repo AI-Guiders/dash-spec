@@ -59,6 +59,22 @@ module BlockSyntax =
             let label = match endId with Some id -> $"{endKind} {id}" | None -> endKind
             raise (DashSpec.Modeling.Core.DashSpecParseException($"Expected end {label}."))
 
+    /// <summary>The exact source of a block's body: from where the reader stands to the block's end
+    /// (<c>end &lt;kind&gt;</c> or the closing brace). The reader stops right after the block. Returns the
+    /// text and the offset it starts at. Reading requires source text on the reader.</summary>
+    let takeBlockSource (reader: TokenReader) (endKind: string) : string * int =
+        match reader.SourceText with
+        | None ->
+            raise (System.InvalidOperationException($"Reading the '{endKind}' block from its source requires source text on TokenReader."))
+        | Some text ->
+            beginBlock reader
+            let start = reader.CurrentOffset
+            while not reader.IsEof && not (isBlockEnd reader endKind None) do
+                reader.Advance()
+            let stop = reader.CurrentOffset
+            expectBlockEnd reader endKind None
+            text.Substring(start, stop - start), start
+
 /// <summary>Inline tooltip body slice for C# <c>TooltipModuleParser</c> bridge.</summary>
 module TokenReaderTooltip =
 
