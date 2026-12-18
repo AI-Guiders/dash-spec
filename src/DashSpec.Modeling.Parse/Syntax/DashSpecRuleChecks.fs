@@ -15,7 +15,7 @@ type DashSpecRuleFinding =
     member this.Severity = this.Descriptor.Severity
     member this.ToException() = this.Descriptor.CreateException(this.Message, Some this.Span.Start)
 
-/// <summary>Language rules evaluated in one document-order pass over the surface tree (ADR-0102).</summary>
+/// <summary>Language rules evaluated in one document-order pass over the surface tree (dash/language/one-language).</summary>
 module DashSpecRuleChecks =
 
     type private BlockFrame =

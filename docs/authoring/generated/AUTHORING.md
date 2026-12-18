@@ -273,7 +273,7 @@
             
              `as <alias>` задаёт имя для ссылок по alias (`use flow report_flow`).
             
-             ADR-0098, ADR-0101, ADR-0102.
+             ADR-0098, ADR-0101, dash/language/one-language.
 
 ---
 

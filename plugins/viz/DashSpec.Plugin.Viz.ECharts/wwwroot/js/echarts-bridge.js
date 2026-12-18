@@ -215,7 +215,7 @@
       }
     },
 
-    // Viewer selection (ADR-0116) lives server-side now: the selected cell is baked
+    // Viewer selection (dash/radzen/heatmap-feedback) lives server-side now: the selected cell is baked
     // into the option (accent fill) on every render — no JS-side repaint roundtrip.
 
     dispose: function (dotnet) {

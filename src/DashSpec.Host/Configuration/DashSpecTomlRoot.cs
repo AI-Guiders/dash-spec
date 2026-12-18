@@ -45,7 +45,7 @@ public sealed class HostTomlSection
     /// <summary>Reference to the active <c>module host</c> unit in a <c>.ds</c> document.</summary>
     public string Dashhost { get; set; } = string.Empty;
 
-    /// <summary>WitDB path for Control Center settings (ADR-0042). Default: %ProgramData%\DashSpec\host-settings.witdb</summary>
+    /// <summary>WitDB path for Control Center settings (dash/control-center/witdb-settings). Default: %ProgramData%\DashSpec\host-settings.witdb</summary>
     public string DatabasePath { get; set; } = string.Empty;
 
     /// <summary>Windows service name for deployment (optional; default <c>DashSpecHost</c>).</summary>
@@ -104,7 +104,7 @@ public sealed class CatalogGitTomlSection
 
     public string Password { get; set; } = string.Empty;
 
-    /// <summary>HMAC secret for POST /v1/admin/catalog/sync (DASHSPEC-ADR-0041).</summary>
+    /// <summary>HMAC secret for POST /v1/admin/catalog/sync (dash/git-catalog/push-sync).</summary>
     public string SyncWebhookSecret { get; set; } = string.Empty;
 
     /// <summary>Lab only: accept unsigned sync POSTs when secret is set.</summary>

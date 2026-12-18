@@ -1,16 +1,14 @@
+---
 type: Note
-id: DASHSPEC-ADR-0120-MAP
-title: "ADR-0120 имплементация — карта файлов и порядок работ"
+title: "Фильтры — узлы графа потоков: имплементация — карта файлов и порядок работ"
 status: "living"
-date: 2026-11-07
-tags: [dashspec, adr-0120, filters, dashflow, implementation]
+tags: [dashspec, filters, dashflow, implementation, plan]
 language: ru
 relates:
-  - DASHSPEC-ADR-0120
-
+  - dash/filter/filters-as-flow-nodes
 ---
 
-# Карта имплементации ADR-0120 (filters as flow nodes)
+# Карта имплементации `dash/filter/filters-as-flow-nodes`
 
 ## Точки входа (разведка 2026-11-07)
 
@@ -25,17 +23,16 @@ relates:
 
 ## Порядок работ
 
-1. **IR**: `DashflowParamPortDef { Name; DashType; Default }` + параметрический узел (`DashflowParamNodeDef`); типы скаляров — из 0079.
+1. **IR**: `DashflowParamPortDef { Name; DashType; Default }` + параметрический узел (`DashflowParamNodeDef`); типы скаляров — из ADR-0079.
 2. **Скоуп**: резолв по размещению узла (report `data flow` / card `data flow`) — контекст уже знает владельца.
 3. **Session**: значения параметров per-instance keyed by узел+скоуп; инертный выбор (stale) — универсально.
 4. **Компилятор**: source-локальность — значения param-узлов сворачиваются в WHERE compiled-запроса; линт runtime-before-source.
 5. **Опции**: distinct по входному потоку узла, лениво, кэш per-card.
-6. **Транспиляция**: legacy `filter/bind` → узлы на чтении (решено OQ1).
+6. **Транспиляция**: legacy `filter/bind` → узлы на чтение (решено OQ1).
 7. **Тулбары**: param-презентация (combobox/day), `when .no_data`.
 8. **reduce-плагин** — после фильтров.
 
 ## Правила работ
 
-- CDP для всего codebase-доступа (не терминальный grep).
 - Каждый слой — с юнит-тестами до следующего.
-- Прогон LUS-корпуса (localhost:5000) как приёмка каждого слоя.
+- Прогон продуктового корпуса (localhost:5000) как приёмка каждого слоя.

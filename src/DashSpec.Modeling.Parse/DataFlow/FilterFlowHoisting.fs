@@ -4,7 +4,7 @@ open System
 open DashSpec.Modeling.Core
 
 /// <summary>
-/// ADR-0120 execution-locality hoisting: the compiler lifts <c>database</c> nodes
+/// dash/filter/filters-as-flow-nodes execution-locality hoisting: the compiler lifts <c>database</c> nodes
 /// of a path to its prefix (they fold into one source query), commuting them past
 /// <c>runtime</c> nodes. A lift is legal only when the runtime node does not touch
 /// the database node's column (ADR-0079 port typing); otherwise — loud error, never
@@ -25,7 +25,7 @@ module FilterFlowHoisting =
           Locality: NodeLocality
           TouchedColumns: string list }
 
-    /// Known runtime plugins (ADR-0120 dictionary): everything that shifts or
+    /// Known runtime plugins (dash/filter/filters-as-flow-nodes dictionary): everything that shifts or
     /// renames for display. Unknown plugins are a loud error at hoisting time —
     /// the dictionary grows via ADR only, no silent defaults.
     module RuntimePluginRegistry =

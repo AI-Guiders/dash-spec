@@ -90,7 +90,7 @@ type DashboardDocument =
       DataFlowPath: string option
       DataFlow: DataFlowModule option
       ReportScopeFlow: ScopeFlowDefinition option
-      /// ADR-0120: synthesized filter param nodes + data edges routed through
+      /// dash/filter/filters-as-flow-nodes: synthesized filter param nodes + data edges routed through
       /// them (scope by placement). Additive IR — legacy consumers unaffected.
       FilterFlowPlan: FilterNodeSynthesis.FilterFlowPlan option
       WiringGraph: WiringGraph

@@ -10,7 +10,7 @@ using OutWit.Database.EntityFramework.Extensions;
 
 namespace DashSpec.Host.Services.Settings;
 
-/// <summary>Apply WitDB host_settings onto bootstrap (DASHSPEC-ADR-0042).</summary>
+/// <summary>Apply WitDB host_settings onto bootstrap (dash/control-center/witdb-settings).</summary>
 public sealed class HostSettingsOverlayService(IHostDatabaseInitializer hostDatabase) : IHostSettingsOverlay
 {
     public void Apply(DashSpecTomlRoot bootstrap)

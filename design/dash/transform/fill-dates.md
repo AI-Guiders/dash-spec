@@ -131,7 +131,7 @@ related:
     kind: alternative-to
   - target: design/DASHSPEC-ADR-0078-dashflow-data-plane
     kind: extends
-  - target: design/DASHSPEC-ADR-0120-filters-as-flow-nodes
+  - target: dash/filter/filters-as-flow-nodes
     kind: complements
   - target: design/DASHSPEC-ADR-0125-dashspec-managed-views
     kind: complements

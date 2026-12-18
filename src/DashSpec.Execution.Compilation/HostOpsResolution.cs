@@ -2,7 +2,7 @@ using DashSpec.Execution.Runtime;
 
 namespace DashSpec.Execution.Compilation;
 
-/// <summary>Host planet ops merge chains (ADR-0057 §8, ADR-0042, ADR-0054).</summary>
+/// <summary>Host planet ops merge chains (ADR-0057 §8, dash/control-center/witdb-settings, ADR-0054).</summary>
 public static class HostOpsResolution
 {
     /// <summary>WitDB live value wins over dashhost / TOML bootstrap.</summary>

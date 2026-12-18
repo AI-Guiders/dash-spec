@@ -14,7 +14,7 @@ type LayoutSlotScope =
     | CardFilterChrome = 3
 
 /// <summary>
-/// Slot provenance ([ADR-0109] spirit / [ADR-0111]): the assembly records substituted defaults
+/// Slot provenance ([dash/filter/click-wiring-ssot] spirit / [ADR-0111]): the assembly records substituted defaults
 /// instead of applying them silently.
 /// </summary>
 type PlacementProvenance =
@@ -76,7 +76,7 @@ and [<CLIMutable>] SlotContainer =
       Title: string option
       Slots: IReadOnlyList<Slot> }
 
-/// <summary>Recorded initial route ([ADR-0111]): a default, recorded at assembly ([ADR-0109]).</summary>
+/// <summary>Recorded initial route ([ADR-0111]): a default, recorded at assembly ([dash/filter/click-wiring-ssot]).</summary>
 [<CLIMutable>]
 type VisualRoute =
     { EntryId: string

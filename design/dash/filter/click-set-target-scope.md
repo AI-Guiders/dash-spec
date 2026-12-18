@@ -79,13 +79,13 @@ invariants:
     enforcement: test
 
 related:
-  - target: design/DASHSPEC-ADR-0060-vertical-filter-plugins
+  - target: dash/filter/widget-plugins
     kind: constrains
   - target: design/DASHSPEC-ADR-0066-card-refresh-scopes
     kind: extends
   - target: design/DASHSPEC-ADR-0108-eventsource-handler
     kind: extends
-  - target: design/DASHSPEC-ADR-0109-filter-wiring-ssot
+  - target: dash/filter/click-wiring-ssot
     kind: constrains
 
 code_correspondence:

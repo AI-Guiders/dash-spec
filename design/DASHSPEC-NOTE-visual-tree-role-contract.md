@@ -10,7 +10,7 @@ relates:
   - DASHSPEC-ADR-0112
   - DASHSPEC-ADR-0111
   - DASHSPEC-ADR-0059
-  - DASHSPEC-ADR-0060
+  - dash/filter/widget-plugins
 ---
 
 # DASHSPEC-NOTE-visual-tree-role-contract

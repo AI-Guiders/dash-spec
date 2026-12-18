@@ -36,7 +36,7 @@ public sealed record CardRenderResult(
     IReadOnlyList<DashSpec.Modeling.Parse.Card.CardClickHandler>? ClickHandlers = null,
     /// <summary>Граф (G), которым получены данные карточки: клик-значения конвертируются его инверсией.</summary>
     DataFlowExecutionPath? FlowPath = null,
-    /// <summary>ADR-0119/0120: card-scoped field option domains resolved from the card's own stream/period.</summary>
+    /// <summary>dash/filter/options-data-domain, dash/filter/filters-as-flow-nodes: card-scoped field option domains resolved from the card's own stream/period.</summary>
     FieldOptionsCatalog? LocalFieldOptions = null,
     /// <summary>The family's own payload (dash/language/data-families-by-plugins); read it with <see cref="PayloadOf{T}"/>.</summary>
     object? Payload = null,

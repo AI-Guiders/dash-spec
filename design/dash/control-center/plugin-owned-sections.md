@@ -82,7 +82,7 @@ depends_on: []
 related:
   - target: DASHSPEC-ADR-0142
     kind: extends
-  - target: DASHSPEC-ADR-0042
+  - target: dash/control-center/witdb-settings
     kind: constrains
   - target: dash/git-catalog/plugin-owned-module
     kind: constrains

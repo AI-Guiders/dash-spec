@@ -50,7 +50,7 @@ module CardVisibilityParser =
         if String.IsNullOrWhiteSpace filterName then
             raise (DashSpecParseException($"Card '{cardId}': when requires filter name or oversize."))
 
-        // ADR-0120: `when <filter>.no_data` — the param node's option domain is empty.
+        // dash/filter/filters-as-flow-nodes: `when <filter>.no_data` — the param node's option domain is empty.
         if reader.IsAt TokenKind.Dot then
             reader.Advance()
             let state = reader.ReadIdent()

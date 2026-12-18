@@ -216,7 +216,7 @@ public class QueryCompilerTests
             end dashboard
 """); var card = document.Cards[0];
 
-        // The click overlay is the bind's own scope (ADR-0109): no flow line, no card
+        // The click overlay is the bind's own scope (dash/filter/click-wiring-ssot): no flow line, no card
         // bind — the overlay must still reach the SQL.
         Assert.DoesNotContain(card.BoundFilters, f => string.Equals(f, "app_name", StringComparison.OrdinalIgnoreCase));
 

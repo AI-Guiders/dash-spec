@@ -591,7 +591,7 @@ public static class QueryCompiler
         return BuildDistinctFieldSql(filter, null);
     }
 
-    /// <summary>ADR-0120 cascade domains: when the filter declares
+    /// <summary>dash/filter/filters-as-flow-nodes cascade domains: when the filter declares
     /// <c>depends</c>, the option domain is constrained by the depended filter's
     /// current selection — the predicate derived from types (field → equality on
     /// the depended filter's column). An empty selection means "nothing chosen
@@ -781,7 +781,7 @@ public static class QueryCompiler
         RowTypeSchema rowSchema,
         IReadOnlyDictionary<string, FilterDeriveDefinition>? filterDerives)
     {
-        // ADR-0109 (click wiring SSOT): the overlay is scoped by its own click binds —
+        // dash/filter/click-wiring-ssot (click wiring SSOT): the overlay is scoped by its own click binds —
         // it applies even when the filter is not flow-bound to this slot. A missing
         // flow line used to silently drop the overlay and render the drill unfiltered.
         var filterNames = cellDrillOverlay is null || cellDrillOverlay.IsEmpty

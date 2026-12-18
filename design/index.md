@@ -1,7 +1,7 @@
 ---
 type: Index
 title: "ADR index — dash-spec"
-description: "Автоматический индекс ADR (149 решений); генерируется scripts/gen-adr-index.py — не редактировать руками."
+description: "Автоматический индекс ADR (157 решений); генерируется scripts/gen-adr-index.py — не редактировать руками."
 tags: [adr, index, dashspec]
 language: ru-RU
 ---
@@ -15,9 +15,25 @@ language: ru-RU
 | Identity | Title | Status |
 |----------|-------|--------|
 | [dash/control-center/plugin-owned-sections](dash/control-center/plugin-owned-sections.md) | Control Center sections as plugin contributions | accepted |
+| [dash/control-center/witdb-settings](dash/control-center/witdb-settings.md) | Host Control Center + WitDB settings SSOT | accepted |
 | [dash/filter/click-set-target-scope](dash/filter/click-set-target-scope.md) | Click `set` follows the filter's declared scope | accepted |
+| [dash/filter/click-wiring-ssot](dash/filter/click-wiring-ssot.md) | SSOT проводки фильтров клика | accepted |
+| [dash/filter/filters-as-flow-nodes](dash/filter/filters-as-flow-nodes.md) | Фильтры — узлы графа потоков (transform с типизированным параметром) | draft |
+| [dash/filter/options-data-domain](dash/filter/options-data-domain.md) | Опции field-фильтра — из скоупа экземпляра (домен данных владельца) | superseded |
+| [dash/filter/widget-plugins](dash/filter/widget-plugins.md) | Vertical filter widget plugins | accepted |
 | [dash/git-catalog/plugin-owned-module](dash/git-catalog/plugin-owned-module.md) | Git catalog lifecycle as a built-in plugin | accepted |
+| [dash/git-catalog/push-sync](dash/git-catalog/push-sync.md) | Git catalog sync on push (webhook), poll as safety net | accepted |
+| [dash/git-catalog/source](dash/git-catalog/source.md) | Git catalog source | accepted |
+| [dash/input/input-module](dash/input/input-module.md) | `module input`: the report pipeline turned toward writing | proposed |
+| [dash/language/data-families-by-plugins](dash/language/data-families-by-plugins.md) | Data families are declared by plugins; the card pipeline does not switch on a closed list | proposed |
+| [dash/language/diagram-block-from-tree](dash/language/diagram-block-from-tree.md) | Блок диаграммы читается по дереву разбора, а не по токенам | draft |
+| [dash/language/module-kinds-by-plugins](dash/language/module-kinds-by-plugins.md) | Module kinds are declared by plugins; no kind is special-cased by name | accepted |
+| [dash/language/one-language](dash/language/one-language.md) | One language | accepted |
+| [dash/matrix/axis-scroll-sticky](dash/matrix/axis-scroll-sticky.md) | Matrix heatmap — sticky axis scroll | accepted |
+| [dash/presentation/renderer-resolution](dash/presentation/renderer-resolution.md) | One family, one renderer; a kind nobody draws does not exist; SelfMade and Chart.js are removed | proposed |
+| [dash/presentation/slot-position-by-viewer](dash/presentation/slot-position-by-viewer.md) | Зритель выбирает, с какой стороны карточки стоит слот с ролью | draft |
 | [dash/presentation/viewer-local-overrides](dash/presentation/viewer-local-overrides.md) | Локальные предпочтения зрителя перекрывают presentation отчёта | draft |
+| [dash/radzen/heatmap-feedback](dash/radzen/heatmap-feedback.md) | Radzen-тепловая карта — паритет и размеры от контента | accepted |
 | [dash/transform/fill-dates](dash/transform/fill-dates.md) | Transform `fill_dates` — явная достройка пропущенных дат периода | accepted |
 | [dash/transform/fill-dates-database](dash/transform/fill-dates-database.md) | Transform `fill_dates` на стороне БД — отложено | draft |
 | [DASHSPEC-ADR-0001](DASHSPEC-ADR-0001-connectors-as-plugins.md) | Коннекторы как plugins | Accepted |
@@ -60,8 +76,6 @@ language: ru-RU
 | [DASHSPEC-ADR-0038](DASHSPEC-ADR-0038-structured-card-and-report-composition.md) | Структурированный card и report как composition | Proposed |
 | [DASHSPEC-ADR-0039](DASHSPEC-ADR-0039-chart-chrome-merge.md) | Chart chrome merge (`chrome { use … }`) | Accepted |
 | [DASHSPEC-ADR-0040](DASHSPEC-ADR-0040-chart-recipes-coords-channels.md) | Chart recipes — coords / channels / marks (narrow) | Accepted |
-| [DASHSPEC-ADR-0041](DASHSPEC-ADR-0041-git-catalog-push-sync.md) | Git catalog sync on push (webhook), poll as safety net | Accepted |
-| [DASHSPEC-ADR-0042](DASHSPEC-ADR-0042-host-control-center-witdb.md) | Host Control Center + WitDB settings SSOT | Accepted |
 | [DASHSPEC-ADR-0043](DASHSPEC-ADR-0043-filter-command-palette.md) | Filter command palette (CommandPlane adapter) | Accepted |
 | [DASHSPEC-ADR-0044](DASHSPEC-ADR-0044-date-filter-value-constructor.md) | Date filter value constructor (CCL) | Accepted |
 | [DASHSPEC-ADR-0045](DASHSPEC-ADR-0045-date-filter-grain-constructors.md) | Date filter grain constructors | Accepted |
@@ -69,7 +83,6 @@ language: ru-RU
 | [DASHSPEC-ADR-0047](DASHSPEC-ADR-0047-platform-surfaces-viewer-split.md) | DashSpec Platform vs surfaces (Web Host = viewer) | Accepted |
 | [DASHSPEC-ADR-0048](DASHSPEC-ADR-0048-model-migration-map.md) | Карта миграции модели (C -> только F#) | Working document |
 | [DASHSPEC-ADR-0048](DASHSPEC-ADR-0048-modeling-execution-split-fsharp.md) | Modeling vs Execution — planet DSL split (F# parse) | Accepted |
-| [DASHSPEC-ADR-0049](DASHSPEC-ADR-0049-git-catalog.md) | Git catalog source | Accepted |
 | [DASHSPEC-ADR-0050](DASHSPEC-ADR-0050-category-chart-color-column.md) | Category chart color — column binding | Accepted |
 | [DASHSPEC-ADR-0051](DASHSPEC-ADR-0051-fullscreen-detail-payload.md) | Fullscreen detail payload (без Other) | Accepted |
 | [DASHSPEC-ADR-0051](DASHSPEC-ADR-0051-language-affinity-modeling-execution.md) | Language affinity — Modeling (F#) vs Execution (C#) | Accepted |
@@ -81,7 +94,6 @@ language: ru-RU
 | [DASHSPEC-ADR-0057](DASHSPEC-ADR-0057-resolution-registry.md) | Resolution registry — единая точка «кто побеждает» | Accepted |
 | [DASHSPEC-ADR-0058](DASHSPEC-ADR-0058-display-bindings.md) | Display bindings (`bind display`) | Accepted |
 | [DASHSPEC-ADR-0059](DASHSPEC-ADR-0059-vertical-viz-plugins.md) | Vertical viz render plugins | Accepted |
-| [DASHSPEC-ADR-0060](DASHSPEC-ADR-0060-vertical-filter-plugins.md) | Vertical filter widget plugins | Accepted |
 | [DASHSPEC-ADR-0061](DASHSPEC-ADR-0061-layout-board-weights-and-filter-place.md) | Layout board weights and filter `place` | Accepted |
 | [DASHSPEC-ADR-0062](DASHSPEC-ADR-0062-viz-axis-presentation.md) | Viz axis presentation (diagram-agnostic) | Accepted |
 | [DASHSPEC-ADR-0063](DASHSPEC-ADR-0063-layout-board-nest.md) | Layout board nest (cell as grid) | Accepted |
@@ -104,7 +116,6 @@ language: ru-RU
 | [DASHSPEC-ADR-0081](DASHSPEC-ADR-0081-type-plugins.md) | Semantic types as plugins | Accepted (concept; loader phased) |
 | [DASHSPEC-ADR-0082](DASHSPEC-ADR-0082-dashspec-sdk.md) | DashSpec SDK (plugin author surface) | Accepted (packaging phased) |
 | [DASHSPEC-ADR-0083](DASHSPEC-ADR-0083-dataflow-engine-cockpit-transport.md) | Dashflow — federation **DataFlow** (separate from Cockpit) | Accepted (architecture; implementation phased) |
-| [DASHSPEC-ADR-0084](DASHSPEC-ADR-0084-matrix-axis-scroll-sticky.md) | Matrix heatmap — sticky axis scroll | Accepted |
 | [DASHSPEC-ADR-0085](DASHSPEC-ADR-0085-data-acquisition-architecture-analyzers.md) | Data Acquisition vs Data Flow — boundaries and DSPEC analyzers | Accepted |
 | [DASHSPEC-ADR-0086](DASHSPEC-ADR-0086-surfaces-as-plugins-bff.md) | Surfaces as plugins — viewer-agnostic platform + BFF | Accepted |
 | [DASHSPEC-ADR-0087](DASHSPEC-ADR-0087-typed-row-batch-analyzers.md) | Typed row batch (`rows R`) — wire model and DSPEC031–034 | Accepted |
@@ -124,21 +135,18 @@ language: ru-RU
 | [DASHSPEC-ADR-0099-B3](DASHSPEC-ADR-0099-B3-viewer-migration-checklist.md) | viewer migration checklist (Host -> Surface.Blazor) | Accepted |
 | [DASHSPEC-ADR-0100](DASHSPEC-ADR-0100-diagram-kind-catalog.md) | Diagram kind — вертикальная плагинная способность и каталог-композиция (SSOT) | Accepted |
 | [DASHSPEC-ADR-0101](DASHSPEC-ADR-0101-single-unit-file-type.md) | Single compilation-unit file type (`.ds`) and `module <kind> <id>` envelope | Accepted |
-| [DASHSPEC-ADR-0102](DASHSPEC-ADR-0102-one-language.md) | One language | Accepted |
 | [DASHSPEC-ADR-0103](DASHSPEC-ADR-0103-surfaces-read-ir-must-not-parse.md) | Surfaces read the F# IR; they must not parse | Accepted |
 | [DASHSPEC-ADR-0104](DASHSPEC-ADR-0104-table-columns-pipe-table.md) | Table columns pipe-table — `id \| format \| label \| sorting` | Accepted |
 | [DASHSPEC-ADR-0105](DASHSPEC-ADR-0105-filters-pipe-table.md) | Filters pipe-table — `filters { \| id \| bind \| … \| }` | Accepted |
 | [DASHSPEC-ADR-0106](DASHSPEC-ADR-0106-multi-form-constructs.md) | Multi-form constructs — `Construct.declare` | Accepted |
 | [DASHSPEC-ADR-0107](DASHSPEC-ADR-0107-sourced-clicks.md) | Sourced clicks — `on <source> click` + the click table | Accepted |
 | [DASHSPEC-ADR-0108](DASHSPEC-ADR-0108-eventsource-handler.md) | EventSource + Handler — the interaction subsystem | Accepted (direction) |
-| [DASHSPEC-ADR-0109](DASHSPEC-ADR-0109-filter-wiring-ssot.md) | SSOT проводки фильтров клика | Accepted |
 | [DASHSPEC-ADR-0110](DASHSPEC-ADR-0110-host-shell-slot-plane.md) | Оболочка хоста как слотовая плоскость — nav-плагин и открытые контент-слоты | Accepted |
 | [DASHSPEC-ADR-0111](DASHSPEC-ADR-0111-assembled-slot-plane.md) | Собранная слотовая плоскость — SSOT визуальной композиции | Accepted |
 | [DASHSPEC-ADR-0112](DASHSPEC-ADR-0112-render-stack-and-theme-token.md) | Рендер-стек — выбор визуального фреймворка и тема как токен | Accepted |
 | [DASHSPEC-ADR-0113](DASHSPEC-ADR-0113-property-based-testing.md) | Property-based testing — парсеры и грамматики как исполняемые законы | Proposed |
 | [DASHSPEC-ADR-0114](DASHSPEC-ADR-0114-switch-slot-payloads.md) | Switch slot — multi-payload diagram slot | Accepted |
 | [DASHSPEC-ADR-0115](DASHSPEC-ADR-0115-radzen-table-grid-extras.md) | Radzen-рендер — паритет фич с self-made | Accepted |
-| [DASHSPEC-ADR-0116](DASHSPEC-ADR-0116-radzen-heatmap-feedback.md) | Radzen-тепловая карта — паритет и размеры от контента | Accepted |
 | [DASHSPEC-ADR-0117](DASHSPEC-ADR-0117-dsc-cli-composition-root.md) | dsc — CLI composition root; компилятор — библиотека за контрактом | Accepted |
 | [DASHSPEC-ADR-0118](DASHSPEC-ADR-0118-filter-widget-role-contract.md) | Контракт ролей фильтров — skin уходит стеку, реализации становятся замещаемыми | Accepted |
 | [DASHSPEC-ADR-0122](DASHSPEC-ADR-0122-default-flow-wiring.md) | Default flow wiring — компилятор синтезирует линейные дуги карточек | Accepted |

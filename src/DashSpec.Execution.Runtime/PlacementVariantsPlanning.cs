@@ -8,7 +8,7 @@ namespace DashSpec.Execution.Runtime;
 /// with explicit cells): the wide class keeps the author's grid as declared; mid re-scales
 /// spans into half the columns and lets the grid auto-flow (dense) — dense never overlaps,
 /// so declared boards need no packing; narrow stacks everything full width. Card interiors
-/// are not this path — auto interiors are a flex flow ([ADR-0116]). The browser switches
+/// are not this path — auto interiors are a flex flow ([dash/radzen/heatmap-feedback]). The browser switches
 /// variants by media query — pure CSS, zero runtime computation.
 /// </summary>
 public static class PlacementVariantsPlanning

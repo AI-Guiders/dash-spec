@@ -14,7 +14,7 @@ open DashSpec.Modeling.Parse.Tooltip
 
 module rec DashboardComposer =
 
-    /// SSOT (ADR-0109): tabs may declare the same filter (same kind + same bound
+    /// SSOT (dash/filter/click-wiring-ssot): tabs may declare the same filter (same kind + same bound
     /// column) — one filter, not a conflict. Display chrome (widget/ref) stays the
     /// first declaration's; conflicting binds (different kind or column) still raise.
     let private filterDeclarationEquivalent (left: FilterDefinition) (right: FilterDefinition) =

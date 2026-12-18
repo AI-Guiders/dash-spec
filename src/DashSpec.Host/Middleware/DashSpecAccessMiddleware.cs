@@ -58,7 +58,7 @@ public sealed class DashSpecAccessMiddleware(
             path.StartsWithSegments("/access", StringComparison.OrdinalIgnoreCase) ||
             path.StartsWithSegments("/v1/admin/catalog/sync", StringComparison.OrdinalIgnoreCase))
         {
-            // catalog/sync has its own HMAC / X-Api-Key gate (DASHSPEC-ADR-0041).
+            // catalog/sync has its own HMAC / X-Api-Key gate (dash/git-catalog/push-sync).
             return true;
         }
 

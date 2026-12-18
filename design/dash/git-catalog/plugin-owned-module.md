@@ -87,11 +87,11 @@ supersedes: []
 superseded_by: []
 depends_on: []
 related:
-  - target: DASHSPEC-ADR-0041
+  - target: dash/git-catalog/push-sync
     kind: extends
-  - target: DASHSPEC-ADR-0049
+  - target: dash/git-catalog/source
     kind: extends
-  - target: DASHSPEC-ADR-0042
+  - target: dash/control-center/witdb-settings
     kind: constrains
   - target: dash/control-center/plugin-owned-sections
     kind: constrains

@@ -5,13 +5,13 @@ open DashSpec.Modeling.Core
 open DashSpec.Modeling.Parse.Filter
 
 /// <summary>
-/// ADR-0120 sugar→IR: each <c>FilterDefinition</c> transpiles into a typed
+/// dash/filter/filters-as-flow-nodes sugar→IR: each <c>FilterDefinition</c> transpiles into a typed
 /// transformer node with a param port — the graph-era representation of a filter.
 /// Pure synthesis; wiring into report/card flows is the placement resolver's job.
 /// </summary>
 module FilterNodeSynthesis =
 
-    /// <summary>ADR-0120 compile artifact: synthesized filter param nodes plus
+    /// <summary>dash/filter/filters-as-flow-nodes compile artifact: synthesized filter param nodes plus
     /// the re-routed Data edges (producer → filters in bind order → card
     /// anchor). Additive IR — legacy consumers unaffected.</summary>
     [<CLIMutable>]
@@ -26,7 +26,7 @@ module FilterNodeSynthesis =
         | Report
         | Card of cardId: string
 
-    /// Param value type by filter kind (ADR-0120: date stops being a special
+    /// Param value type by filter kind (dash/filter/filters-as-flow-nodes: date stops being a special
     /// kind — daterange is just another scalar parameter type).
     let paramValueType (kind: FilterKind) =
         match kind with
@@ -69,7 +69,7 @@ module FilterNodeSynthesis =
     let synthesizeCardScope (cardId: string) (filters: FilterDefinition seq) =
         filters |> Seq.map (synthesize (FilterNodeScope.Card cardId)) |> Array.ofSeq
 
-    /// <summary>ADR-0120: the author's <c>series max = N</c> sugar becomes a
+    /// <summary>dash/filter/filters-as-flow-nodes: the author's <c>series max = N</c> sugar becomes a
     /// <c>reduce</c> transform instance on the card path (no special node kind —
     /// the tail is just the transform's <c>tail</c> parameter). Options tap before
     /// it (full domain), the matrix consumes its output ("as on the diagram").</summary>

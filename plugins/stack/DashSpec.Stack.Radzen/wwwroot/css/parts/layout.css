@@ -224,7 +224,7 @@
   color: var(--muted);
 }
 
-/* Control Center (ADR-0042) — List | Data like Forge/GH settings */
+/* Control Center (dash/control-center/witdb-settings) — List | Data like Forge/GH settings */
 .admin {
   display: flex;
   flex-direction: column;

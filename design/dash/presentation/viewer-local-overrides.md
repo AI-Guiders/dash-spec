@@ -193,7 +193,7 @@ related:
     kind: constrains
   - target: design/DASHSPEC-ADR-0074-host-shell-composed-view
     kind: complements
-  - target: design/DASHSPEC-ADR-0116-radzen-heatmap-feedback
+  - target: dash/radzen/heatmap-feedback
     kind: extends
 
 code_correspondence:

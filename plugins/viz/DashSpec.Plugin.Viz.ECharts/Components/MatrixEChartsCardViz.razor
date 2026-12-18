@@ -14,7 +14,7 @@
    follow the data (N × cell), so cells stay square at any filter width; no CSS stretch
    to fight. The wrap is the scroll viewport; the axis strips are DOM and sticky
    (dates pin to the top, users pin to the left — the reader always sees both axes,
-   ADR-0084 parity). ECharts paints the cells only. Payload contracts ride the same
+   dash/matrix/axis-scroll-sticky parity). ECharts paints the cells only. Payload contracts ride the same
    ADR-0107 wires as every matrix renderer: cell / category item / X-label clicks,
    bucket intervals, per-cell color normalization. *@
 <div class="ech-root">
@@ -260,7 +260,7 @@
         }
     }
 
-    /// <summary>The frame is the bounded viewport (ADR-0084: axes must stay visible) —
+    /// <summary>The frame is the bounded viewport (dash/matrix/axis-scroll-sticky: axes must stay visible) —
     /// a fixed 2×2 pane: corner + X strip + Y strip + the scrollable body. The axes
     /// never move and nothing ever scrolls under them; only the body pane scrolls and
     /// the strips' inner content shifts in sync. Non-stretch height follows
@@ -297,7 +297,7 @@
     {
         base.OnParametersSet();
 
-        // Selection is viewer feedback (ADR-0116): it survives payload refreshes — a
+        // Selection is viewer feedback (dash/radzen/heatmap-feedback): it survives payload refreshes — a
         // click often loads the drill slot, which rebuilds this card's result object;
         // the highlight must not blink away with it. It drops only when the selected
         // cell no longer exists in the matrix.

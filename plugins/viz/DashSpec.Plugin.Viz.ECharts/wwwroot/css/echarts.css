@@ -1,7 +1,7 @@
 /* ECharts plugin (spike): frozen panes — the frame is a fixed 2×2 grid (corner, X strip,
    Y strip, body). The body pane is the ONLY scroller; the axis strips are overflow:hidden
    and their inner content shifts in sync (JS transforms). Axes never move and nothing
-   ever scrolls under them (ADR-0084: the reader always sees both axes). Square cells are
+   ever scrolls under them (dash/matrix/axis-scroll-sticky: the reader always sees both axes). Square cells are
    geometry: every data track is exactly CellPx wide/tall. */
 .ech-frame {
   display: grid;

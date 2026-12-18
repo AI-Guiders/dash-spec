@@ -1,4 +1,4 @@
-/* Dashboard toolbar (ADR-0060 / ADR-0022). Host: grid shell; plugin: bar widget chrome. */
+/* Dashboard toolbar (dash/filter/widget-plugins / ADR-0022). Host: grid shell; plugin: bar widget chrome. */
 
 [data-toolbar-layout="bar"] .toolbar-filter-cell .filter-field {
   flex: 1 1 auto;
@@ -61,7 +61,7 @@
   text-overflow: ellipsis;
 }
 
-/* The CELL is the two-row grid ([ADR-0060]): row 1 — the section-owned label
+/* The CELL is the two-row grid ([dash/filter/widget-plugins]): row 1 — the section-owned label
    (top's scope hint rides it), row 2 — the widget's control-only markup. The
    widgets render no label of their own in this mode; their aria-labels stay. */
 [data-toolbar-cells="labeled"] .toolbar-filter-cell {

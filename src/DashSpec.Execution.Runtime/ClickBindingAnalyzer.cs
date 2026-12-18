@@ -3,7 +3,7 @@ using DashSpec.Core.Interaction;
 namespace DashSpec.Execution.Runtime;
 
 /// <summary>
-/// Click wiring SSOT (ADR-0109): every `set filter=x|y|value` bind (sourced handlers
+/// Click wiring SSOT (dash/filter/click-wiring-ssot): every `set filter=x|y|value` bind (sourced handlers
 /// and the legacy generic behaviour) must reference a declared filter. An unknown
 /// bind used to fail silently — the overlay skipped it and the drill rendered
 /// unfiltered and titleless.

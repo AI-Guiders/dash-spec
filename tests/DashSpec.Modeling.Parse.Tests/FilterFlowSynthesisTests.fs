@@ -8,7 +8,7 @@ open DashSpec.Modeling.Parse.Document
 [<Xunit.Collection("GridDefault")>]
 module FilterFlowSynthesisTests =
 
-    /// ADR-0120 compile phase: bound filters transpile into param nodes
+    /// dash/filter/filters-as-flow-nodes compile phase: bound filters transpile into param nodes
     /// (scope by placement) and card data edges re-route through them.
     [<Fact>]
     let ``filter flow plan synthesizes nodes and routes card edges through them`` () =

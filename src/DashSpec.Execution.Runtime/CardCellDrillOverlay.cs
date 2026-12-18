@@ -67,7 +67,7 @@ public sealed class CardCellDrillOverlay
     public bool TryGetFieldDisplay(string filterName, out string value) =>
         _fieldDisplay.TryGetValue(filterName, out value!);
 
-    /// <summary>Filter names this overlay carries (ADR-0109: the click bind is the overlay's own scope).</summary>
+    /// <summary>Filter names this overlay carries (dash/filter/click-wiring-ssot: the click bind is the overlay's own scope).</summary>
     public IEnumerable<string> FilterNames
     {
         get

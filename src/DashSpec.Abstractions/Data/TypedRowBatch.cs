@@ -17,7 +17,7 @@ public sealed class TypedRowBatch
 
     public IReadOnlyList<TypedDataRow> Rows { get; }
 
-    /// <summary>Grouping organization (ADR-0120 runtime locality — a payload→payload
+    /// <summary>Grouping organization (dash/filter/filters-as-flow-nodes runtime locality — a payload→payload
     /// transform like to_zone): rows stay rows, the batch additionally carries contiguous
     /// group runs over <see cref="GroupFieldName"/>. Null = the flat view.</summary>
     public IReadOnlyList<RowGroupRun>? Groups { get; private set; }

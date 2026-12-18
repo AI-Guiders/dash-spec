@@ -3,7 +3,7 @@ using DashSpec.Modeling.Parse.Filter;
 
 namespace DashSpec.Filters;
 
-/// <summary>Host → filter widget plugin contract (ADR-0060).</summary>
+/// <summary>Host → filter widget plugin contract (dash/filter/widget-plugins).</summary>
 public sealed class FilterWidgetRenderContext
 {
     public required FilterDefinition Filter { get; init; }

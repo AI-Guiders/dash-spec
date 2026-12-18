@@ -69,7 +69,7 @@ type DataFlowTransformStepDef =
     { PluginId: string
       Parameters: DataFlowTransformParam[] }
 
-/// <summary>Typed widget-value port of a filter transformer (ADR-0120):
+/// <summary>Typed widget-value port of a filter transformer (dash/filter/filters-as-flow-nodes):
 /// <c>param event_type: string = all</c>. <c>DependsOn</c> carries the
 /// cascade-domain edge (<c>depends</c> column of the filters table): the
 /// option domain of this parameter is constrained by that parameter's value.

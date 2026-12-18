@@ -18,7 +18,7 @@ module FlowPortsParser =
           ValueType: string
           Shape: PortShape }
 
-    /// <summary><c>param name: type = default</c> — typed widget-value port (ADR-0120).</summary>
+    /// <summary><c>param name: type = default</c> — typed widget-value port (dash/filter/filters-as-flow-nodes).</summary>
     type ParsedParamDecl =
         { Name: string
           ValueType: string

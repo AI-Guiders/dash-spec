@@ -14,7 +14,7 @@ public sealed class FilterState
     public void SetField(string name, IReadOnlyList<string> values) =>
         _fields[name] = new FieldFilterValue(values);
 
-    /// <summary>ADR-0120 inert selection: revalidate a stored selection against the
+    /// <summary>dash/filter/filters-as-flow-nodes inert selection: revalidate a stored selection against the
     /// current option domain. Active values outside the domain move to inert (kept
     /// grey with <paramref name="reason"/>, excluded from the compiled query);
     /// inert values back inside the domain return to active. Nothing is silently

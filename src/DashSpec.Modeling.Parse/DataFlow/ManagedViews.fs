@@ -138,7 +138,7 @@ module ManagedViews =
         | Some value -> not (String.IsNullOrWhiteSpace value)
         | None -> false
 
-    /// iTVF parameters + the WHERE fragment they produce (ADR-0120 binding, ADR-0125 §3).
+    /// iTVF parameters + the WHERE fragment they produce (dash/filter/filters-as-flow-nodes binding, ADR-0125 §3).
     /// daterange ports expand into a half-open [from, to) pair — the shape the reader pushes.
     let private parametersOf (bound: DataFlowParamPortDef list) =
         let mutable parameters = []

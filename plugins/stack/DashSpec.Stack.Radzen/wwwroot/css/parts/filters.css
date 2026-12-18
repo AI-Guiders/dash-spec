@@ -416,7 +416,7 @@
 }
 
 .card-interior-grid {
-  /* [ADR-0116]: the interior is a flex flow — the declared span rides as flex-grow
+  /* [dash/radzen/heatmap-feedback]: the interior is a flex flow — the declared span rides as flex-grow
      weight (--fx), the browser lays slots side by side and wraps them when they
      stop fitting. Overlaps are impossible by construction; no viewport classes. */
   display: flex;

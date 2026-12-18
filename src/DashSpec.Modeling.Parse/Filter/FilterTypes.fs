@@ -31,7 +31,7 @@ type FilterDefinition =
       GrainLabels: IReadOnlyDictionary<string, string> option
       ApplyMode: string
       Placement: PlacementDefinition option
-      /// ADR-0120 cascade domains (filters-table `depends` column): this filter's
+      /// dash/filter/filters-as-flow-nodes cascade domains (filters-table `depends` column): this filter's
       /// option domain is constrained by the referenced filter's current value
       /// (`platform` for a sibling, `report.<id>` for a report-scope filter).
       DependsOn: string option }

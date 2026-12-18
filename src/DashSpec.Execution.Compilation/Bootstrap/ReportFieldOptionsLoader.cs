@@ -52,7 +52,7 @@ public sealed class ReportFieldOptionsLoader(
             return (filter.Name, []);
         }
 
-        // ADR-0120 cascade domains: the option domain of a `depends` filter is
+        // dash/filter/filters-as-flow-nodes cascade domains: the option domain of a `depends` filter is
         // constrained by the depended filter's current selection (field → equality).
         // Bootstrap (no selections yet) keeps the full domain; reload after a value
         // change narrows it. The predicate rides the SQL, so the cache key

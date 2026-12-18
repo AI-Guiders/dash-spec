@@ -157,7 +157,7 @@ bracket = "F:src/DashSpec.Host/Components/Layout/MainLayout.razor"
 kind = "documents"
 
 [[workspace.correspondence.code_anchors]]
-doc = "design/DASHSPEC-ADR-0042-host-control-center-witdb.md"
+doc = "design/dash/control-center/witdb-settings.md"
 file = "src/DashSpec.Host/Services/Settings/HostSettingsOverlay.cs"
 bracket = "F:src/DashSpec.Host/Services/Settings/HostSettingsOverlay.cs"
 kind = "implements"
