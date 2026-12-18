@@ -26,7 +26,10 @@ module DataFamilyIds =
 type DataFamilyDescriptor =
     { Id: string
       Properties: PropertySchemas.PropertySpec list
-      FullWidth: bool }
+      FullWidth: bool
+      /// <summary>True when the family's cards write to a data sink (dash/input/input-module): such kinds
+      /// live only in built-in modules, so a report that arrives from outside cannot write to a sink.</summary>
+      InputOnly: bool }
 
 module DataFamilyRegistry =
 
@@ -42,11 +45,11 @@ module DataFamilyRegistry =
         families.[normalize descriptor.Id] <- { descriptor with Id = normalize descriptor.Id }
 
     do
-        declare { Id = DataFamilyIds.Chart; Properties = PropertySchemas.chartDiagram; FullWidth = false }
-        declare { Id = DataFamilyIds.Table; Properties = PropertySchemas.tableDiagram; FullWidth = true }
-        declare { Id = DataFamilyIds.Scalar; Properties = PropertySchemas.numberDiagram; FullWidth = false }
-        declare { Id = DataFamilyIds.Matrix; Properties = PropertySchemas.heatmapDiagram; FullWidth = true }
-        declare { Id = DataFamilyIds.Gantt; Properties = PropertySchemas.ganttDiagram; FullWidth = true }
+        declare { Id = DataFamilyIds.Chart; Properties = PropertySchemas.chartDiagram; FullWidth = false; InputOnly = false }
+        declare { Id = DataFamilyIds.Table; Properties = PropertySchemas.tableDiagram; FullWidth = true; InputOnly = false }
+        declare { Id = DataFamilyIds.Scalar; Properties = PropertySchemas.numberDiagram; FullWidth = false; InputOnly = false }
+        declare { Id = DataFamilyIds.Matrix; Properties = PropertySchemas.heatmapDiagram; FullWidth = true; InputOnly = false }
+        declare { Id = DataFamilyIds.Gantt; Properties = PropertySchemas.ganttDiagram; FullWidth = true; InputOnly = false }
 
     let known () = families.Keys |> Seq.sort |> Seq.toList
 

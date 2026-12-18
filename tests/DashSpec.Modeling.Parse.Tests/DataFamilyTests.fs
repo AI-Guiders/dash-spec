@@ -9,18 +9,19 @@ open DashSpec.Modeling.Parse.Diagram
 [<Xunit.Collection("GridDefault")>]
 module DataFamilyTests =
 
-    let private formFamily : DataFamilyDescriptor =
-        { Id = "form"
+    let private memoFamily : DataFamilyDescriptor =
+        { Id = "memo"
           Properties = []
-          FullWidth = true }
+          FullWidth = true
+          InputOnly = false }
 
     [<Fact>]
     let ``a declared family carries its kinds`` () =
-        DataFamilyRegistry.declare formFamily
-        DiagramKindRegistry.registerPluginKind "form_kind" "form" false []
-        let found, spec = DiagramKindRegistry.tryResolve "form_kind"
+        DataFamilyRegistry.declare memoFamily
+        DiagramKindRegistry.registerPluginKind "memo_kind" "memo" false []
+        let found, spec = DiagramKindRegistry.tryResolve "memo_kind"
         Assert.True found
-        Assert.Equal("form", spec.DataFamily)
+        Assert.Equal("memo", spec.DataFamily)
 
     [<Fact>]
     let ``a kind of an unknown family is an error that lists the known families`` () =
@@ -38,18 +39,18 @@ module DataFamilyTests =
 
     [<Fact>]
     let ``layout width comes from the descriptor`` () =
-        DataFamilyRegistry.declare formFamily
+        DataFamilyRegistry.declare memoFamily
         Assert.True(DataFamilyRegistry.isFullWidth "table")
         Assert.True(DataFamilyRegistry.isFullWidth "matrix")
         Assert.True(DataFamilyRegistry.isFullWidth "gantt")
         Assert.False(DataFamilyRegistry.isFullWidth "chart")
         Assert.False(DataFamilyRegistry.isFullWidth "scalar")
-        Assert.True(DataFamilyRegistry.isFullWidth "form")
+        Assert.True(DataFamilyRegistry.isFullWidth "memo")
 
     [<Fact>]
     let ``declaring a family with an empty id is an error`` () =
         Assert.Throws<ArgumentException>(fun () ->
-            DataFamilyRegistry.declare { Id = " "; Properties = []; FullWidth = false })
+            DataFamilyRegistry.declare { Id = " "; Properties = []; FullWidth = false; InputOnly = false })
         |> ignore
 
     [<Theory>]

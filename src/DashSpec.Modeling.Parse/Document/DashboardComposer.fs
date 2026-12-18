@@ -6,6 +6,7 @@ open System.IO
 open DashSpec.Modeling.Core
 open DashSpec.Modeling.Parse
 open DashSpec.Modeling.Parse.Card
+open DashSpec.Modeling.Parse.Diagram
 open DashSpec.Modeling.Parse.Filter
 open DashSpec.Modeling.Parse.Lexing
 open DashSpec.Modeling.Parse.Presentation
@@ -67,6 +68,40 @@ module rec DashboardComposer =
                | true, value -> String.Equals(kv.Value, value, StringComparison.Ordinal)
                | false, _ -> false)
 
+    /// <summary>Every diagram kind a card draws: the primary one and each interior slot's.</summary>
+    let private diagramKindsOf (card: CardDefinition) : string seq =
+        seq {
+            yield card.Diagram.Kind
+            for slot in card.DiagramSlots.Values do
+                yield slot.Diagram.Kind
+        }
+
+    let private tryKind (kind: string) =
+        let (found, spec) = DiagramKindRegistry.tryResolve kind
+        if found then Some spec else None
+
+    /// <summary>dash/input/input-module: a diagram kind of a family that writes to a data sink lives only in a
+    /// built-in module — a trusted-only kind. A report that arrives from outside cannot write to a sink.</summary>
+    let private rejectWritingKinds (moduleKind: string) (document: DashboardDocument) =
+        if not (UnitProjector.isTrustedOnly moduleKind) then
+            let writes (spec: DiagramKindRegistry.DiagramKindSpec) =
+                spec.DataFamily
+                |> DataFamilyRegistry.tryFind
+                |> Option.map (fun family -> family.InputOnly)
+                |> Option.defaultValue false
+
+            document.Cards
+            |> Seq.collect (fun card -> diagramKindsOf card |> Seq.map (fun kind -> card, kind))
+            |> Seq.choose (fun (card, kind) -> tryKind kind |> Option.map (fun spec -> card, spec))
+            |> Seq.filter (fun (_, spec) -> writes spec)
+            |> Seq.tryHead
+            |> Option.iter (fun (card, spec) ->
+                raise (
+                    DashSpecParseException(
+                        $"Card '{card.Id}' draws '{spec.Id}', which writes to a data sink: only a built-in input module may hold it."
+                    )
+                ))
+
     let parse (text: string) (specDirectory: string option) (parseOptions: DashSpecParseOptions) =
         if String.IsNullOrWhiteSpace text then
             invalidArg "text" "Text is required."
@@ -83,6 +118,10 @@ module rec DashboardComposer =
                 | Some dir -> mergeTabModules document dir parseOptions
             else
                 document
+
+        // The root's kind word: the first module line of the text.
+        let (moduleKind, _) = UnitSource.tryKindAndId text
+        rejectWritingKinds moduleKind merged
 
         DocumentCompilePipeline.completeDocument merged
 

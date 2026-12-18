@@ -5,6 +5,7 @@ using DashSpec.Abstractions.Plugins;
 using DashSpec.Abstractions.Viz;
 using DashSpec.Abstractions.Viewer;
 using DashSpec.Composition.Plugins;
+using DashSpec.Execution.Compilation;
 using DashSpec.Execution.Parsing;
 using DashSpec.Execution.Runtime;
 using DashSpec.Modeling.Parse;
@@ -18,6 +19,8 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.FSharp.Core;
 using Xunit;
+
+using DashSpec.Compiler.Contract;
 
 namespace DashSpec.Architecture.Tests;
 
@@ -95,6 +98,78 @@ public sealed class InputPluginTests
         Context(TypedRowBatch.Create(SinkSchema, rows));
 
     private static string Cell(TypedRowBatch batch, int row, string field) => batch[row].Get(field).AsString();
+
+    private static string NewDir()
+    {
+        var dir = Path.Combine(Path.GetTempPath(), "input-root-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(dir);
+        return dir;
+    }
+
+    private static void DeleteDir(string dir)
+    {
+        try
+        {
+            Directory.Delete(dir, true);
+        }
+        catch (IOException)
+        {
+        }
+    }
+
+    /// <summary>Writes the modules a settings screen imports next to it and returns the screen's own text.</summary>
+    private static string MyViewModule(string dir)
+    {
+        File.WriteAllText(Path.Combine(dir, "types.ds"), """
+            module types my_view_types
+            namespace Test.MyView.Types
+
+            type ViewerLayerRow
+              string target
+              string property
+              string value
+              string input
+              int min
+              int max
+              string options
+            end type
+            """);
+        File.WriteAllText(Path.Combine(dir, "flows.ds"), """
+            module flow my_view_flows
+            namespace Test.MyView.Flows
+
+            import types from Test.MyView.Types
+
+            source layer: ViewerLayerRow = Sink(viewer_layer) {
+              use provider infer
+            }
+
+            end flow
+            """);
+        return """
+            module input my_view
+            namespace Test.MyView
+
+            import flows from Test.MyView.Flows
+            import types from Test.MyView.Types
+
+            connect
+              use flow Test.MyView.Flows
+            end connect
+
+            report "My view"
+              card settings as "Settings"
+                diagram form
+                end form
+                data flow
+                  layer [rows] -> [rows] __diagram__
+                end data flow
+              end card
+            end report
+
+            end input
+            """;
+    }
 
     [Fact]
     public void The_plugin_declares_input_as_a_trusted_only_section()
@@ -209,69 +284,17 @@ public sealed class InputPluginTests
         var options = new DashSpecParseOptionsProvider(registry).CreateOptions();
         DashSpec.Composition.Shell.DashSpecDefaultShell.RegisterGridDefault();
 
-        var dir = Path.Combine(Path.GetTempPath(), "input-module-" + Guid.NewGuid().ToString("N"));
-        Directory.CreateDirectory(dir);
+        var dir = NewDir();
         try
         {
-            File.WriteAllText(Path.Combine(dir, "types.ds"), """
-                module types my_view_types
-                namespace Test.MyView.Types
-
-                type ViewerLayerRow
-                  string target
-                  string property
-                  string value
-                  string input
-                  int min
-                  int max
-                  string options
-                end type
-                """);
-            File.WriteAllText(Path.Combine(dir, "flows.ds"), """
-                module flow my_view_flows
-                namespace Test.MyView.Flows
-
-                import types from Test.MyView.Types
-
-                source layer: ViewerLayerRow = Sink(viewer_layer) {
-                  use provider infer
-                }
-
-                end flow
-                """);
-            const string text = """
-                module input my_view
-                namespace Test.MyView
-
-                import flows from Test.MyView.Flows
-                import types from Test.MyView.Types
-
-                connect
-                  use flow Test.MyView.Flows
-                end connect
-
-                report "My view"
-                  card settings as "Settings"
-                    diagram form
-                    end form
-                    data flow
-                      layer [rows] -> [rows] __diagram__
-                    end data flow
-                  end card
-                end report
-
-                end input
-                """;
-
-            var document = DashSpecParser.Compile(text, dir, options).Document;
+            var document = DashSpecParser.Compile(MyViewModule(dir), dir, options).Document;
 
             var card = Assert.Single(document.Cards);
             var effective = DocumentFlowBinder.MaterializeCard(card, document);
             Assert.Equal(DataSourceKind.Sink, effective.DataSource.Kind);
             Assert.Equal(SinkId, effective.DataSource.Value);
 
-            var sink = new FixedSink();
-            var read = await new CardRowReader(new DataSinkRegistry([sink])).ReadAsync(
+            var read = await new CardRowReader(new DataSinkRegistry([new FixedSink()])).ReadAsync(
                 effective,
                 () => throw new InvalidOperationException("a form card must not compile a query"),
                 NoDataConnector.Instance);
@@ -281,13 +304,62 @@ public sealed class InputPluginTests
         }
         finally
         {
-            try
-            {
-                Directory.Delete(dir, true);
-            }
-            catch (IOException)
-            {
-            }
+            DeleteDir(dir);
+        }
+    }
+
+    [Fact]
+    public void A_trusted_only_module_is_not_loaded_from_a_file()
+    {
+        var dir = NewDir();
+        try
+        {
+            var text = MyViewModule(dir);
+            var path = Path.Combine(dir, "my_view.ds");
+            File.WriteAllText(path, text);
+
+            var ex = Assert.Throws<InvalidOperationException>(() =>
+                PrecompiledReportBundle.TryGetOrCompile(
+                    text,
+                    path,
+                    dir,
+                    new ReportCompiler(),
+                    () => new DashSpec.Compiler.Contract.DashSpecParseOptions(),
+                    out _));
+
+            Assert.Contains(path, ex.Message);
+            Assert.Contains("input", ex.Message);
+        }
+        finally
+        {
+            DeleteDir(dir);
+        }
+    }
+
+    [Fact]
+    public void A_trusted_only_module_given_as_built_in_text_is_loaded()
+    {
+        var (_, registry, _) = Compose();
+        DashSpec.Composition.Shell.DashSpecDefaultShell.RegisterGridDefault();
+
+        var dir = NewDir();
+        try
+        {
+            // Built-in text has no file behind it; the path only says where its imports are looked up.
+            var ok = PrecompiledReportBundle.TryGetOrCompile(
+                MyViewModule(dir),
+                Path.Combine(dir, "my_view.ds"),
+                dir,
+                new ReportCompiler(),
+                new DashSpecParseOptionsProvider(registry).CreateOptions,
+                out var compiled);
+
+            Assert.True(ok);
+            Assert.Single(compiled.Document.Cards);
+        }
+        finally
+        {
+            DeleteDir(dir);
         }
     }
 

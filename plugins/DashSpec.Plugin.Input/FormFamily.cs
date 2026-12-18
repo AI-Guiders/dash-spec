@@ -38,7 +38,7 @@ public static class FormFamily
     /// <summary>Declares the family in the language and its builder in the pipeline; declaring it again is harmless.</summary>
     public static void Declare()
     {
-        DataFamilyRegistry.declare(new DataFamilyDescriptor(Id, FSharpList<PropertySchemas.PropertySpec>.Empty, false));
+        DataFamilyRegistry.declare(new DataFamilyDescriptor(Id, FSharpList<PropertySchemas.PropertySpec>.Empty, false, true));
         DataFamilyBuilders.Declare(Id, BuildAsync);
     }
 

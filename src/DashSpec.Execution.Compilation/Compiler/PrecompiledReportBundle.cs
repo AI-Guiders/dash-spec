@@ -163,6 +163,20 @@ public static class PrecompiledReportBundle
             reports.Select(r => r.EntryId).ToList());
     }
 
+    /// <summary>
+    /// A trusted-only module kind (dash/input/input-module) is never loaded from a file: a report directory or
+    /// an upload cannot supply it — only built-in text, which has no file behind it, can.
+    /// </summary>
+    private static void RejectTrustedKindFromFile(string text, string fullPath)
+    {
+        var (kind, _) = DashSpec.Modeling.Parse.Document.UnitSource.tryKindAndId(text);
+        if (DashSpec.Modeling.Parse.UnitProjector.isTrustedOnly(kind) && File.Exists(fullPath))
+        {
+            throw new InvalidOperationException(
+                $"'{fullPath}': module kind '{kind}' is accepted only from built-in modules (stdlib or plugin resources), not from a file.");
+        }
+    }
+
     public static bool TryGetOrCompile(
         string text,
         string specFullPath,
@@ -172,6 +186,7 @@ public static class PrecompiledReportBundle
         out CachedCompiledReport compiled)
     {
         var normalizedPath = Path.GetFullPath(specFullPath);
+        RejectTrustedKindFromFile(text, normalizedPath);
         var specHash = ComputeTextSha256(text);
         var rootDir = !string.IsNullOrWhiteSpace(defaultSpecDirectory) && Directory.Exists(defaultSpecDirectory)
             ? Path.GetFullPath(defaultSpecDirectory)
@@ -224,6 +239,14 @@ public static class PrecompiledReportBundle
         List<BundleReportEntry> reports)
     {
         var text = File.ReadAllText(specFullPath);
+
+        // A file cannot hold a trusted-only module kind: the corpus bundle carries built-in text only.
+        var (kind, _) = DashSpec.Modeling.Parse.Document.UnitSource.tryKindAndId(text);
+        if (DashSpec.Modeling.Parse.UnitProjector.isTrustedOnly(kind))
+        {
+            return;
+        }
+
         var runtimePath = compiler.ReadRuntimePath(text);
         if (string.IsNullOrWhiteSpace(runtimePath))
         {
