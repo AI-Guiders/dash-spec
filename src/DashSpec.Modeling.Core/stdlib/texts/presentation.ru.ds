@@ -49,3 +49,13 @@ language = "ru-RU"
 | table.density.comfortable          | Обычная |
 | table.density.compact              | Компактная |
 | heatmap.cell_size                  | Размер клетки |
+| drill.position | Положение |
+| drill.position.left | Слева |
+| drill.position.right | Справа |
+| drill.position.top | Сверху |
+| drill.position.bottom | Снизу |
+| detail.position | Положение |
+| detail.position.left | Слева |
+| detail.position.right | Справа |
+| detail.position.top | Сверху |
+| detail.position.bottom | Снизу |

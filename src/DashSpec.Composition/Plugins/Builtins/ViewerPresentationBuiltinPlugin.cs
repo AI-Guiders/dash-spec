@@ -44,5 +44,6 @@ public sealed class ViewerPresentationBuiltinPlugin : IDashSpecPlugin
         registry.AddViewerProperty(Id, ViewerPropertyDeclaration.Flag("grouping").WithAppliesTo("table"));
         registry.AddViewerProperty(Id, ViewerPropertyDeclaration.Integer("frozen_columns", 0, 8).WithAppliesTo("table"));
         registry.AddViewerProperty(Id, ViewerPropertyDeclaration.Choice("column_size", "content", "header", "cells", "fill").WithAppliesTo("table"));
-        registry.AddViewerProperty(Id, ViewerPropertyDeclaration.Choice("align", "left", "center", "right", "justify").WithAppliesTo("table"));    }
+        registry.AddViewerProperty(Id, ViewerPropertyDeclaration.Choice("align", "left", "center", "right", "justify").WithAppliesTo("table"));
+    }
 }

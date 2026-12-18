@@ -70,6 +70,13 @@ report "My view"
     end cards
   end section
 
+  section slots
+    cards
+      drill_settings
+      detail_settings
+    end cards
+  end section
+
   card bar_settings
     layout
       place
@@ -388,6 +395,43 @@ report "My view"
     diagram preview
       kind = [table]
     end preview
+  end card
+  card drill_settings
+    layout
+      place
+        row = 1
+        col = 1
+        span = 6
+      end place
+    end layout
+    chrome
+      slot_expand = off
+    end chrome
+    diagram form
+      target = [slot_drill]
+    end form
+    data flow
+      layer [rows] -> [rows] __diagram__
+    end data flow
+  end card
+
+  card detail_settings
+    layout
+      place
+        row = 1
+        col = 1
+        span = 6
+      end place
+    end layout
+    chrome
+      slot_expand = off
+    end chrome
+    diagram form
+      target = [slot_detail]
+    end form
+    data flow
+      layer [rows] -> [rows] __diagram__
+    end data flow
   end card
 end report
 

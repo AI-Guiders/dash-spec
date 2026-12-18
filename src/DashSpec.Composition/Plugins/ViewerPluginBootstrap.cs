@@ -31,6 +31,7 @@ public static class ViewerPluginBootstrap
         // they are component libraries and would pull AspNetCore into the kernel.
         Register(new CardViewsBuiltinPlugin());
         Register(new ViewerPresentationBuiltinPlugin());
+        Register(new ViewerSlotPositionBuiltinPlugin());
     }
 
     public static void RegisterViewerServices(IServiceCollection services, DashSpecContributorRegistry registry)

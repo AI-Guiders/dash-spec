@@ -516,9 +516,9 @@ public sealed class InputPluginTests
 
             // A tab per diagram kind the viewer can adjust, each with a form and a preview of the report's card.
             var cards = compiled.Document.Cards;
-            Assert.Equal(16, cards.Count);
-            Assert.Equal(8, compiled.Document.Tabs.Count);
-            Assert.Equal(8, cards.Count(c => c.Diagram.Kind == "form" && c.Diagram.Properties.ContainsKey("target")));
+            Assert.Equal(18, cards.Count);
+            Assert.Equal(9, compiled.Document.Tabs.Count);
+            Assert.Equal(10, cards.Count(c => c.Diagram.Kind == "form" && c.Diagram.Properties.ContainsKey("target")));
             Assert.Equal(8, cards.Count(c => c.Diagram.Kind == "preview" && c.Diagram.Properties.ContainsKey("kind")));
             Assert.Contains(cards, c => c.Diagram.Kind == "form"
                 && c.Diagram.Properties["target"].Split(',').Select(t => t.Trim()).SequenceEqual(["pie", "donut", "doughnut"]));

@@ -380,6 +380,9 @@ type CardDefinition =
     member this.WithBoundFilters(boundFilters: IReadOnlyList<string>) =
         { this with BoundFilters = boundFilters }
 
+    member this.WithInteriorBoard(interiorBoard: LayoutBoardDefinition option) =
+        { this with InteriorBoard = interiorBoard }
+
     member this.WithDiagramSlots(diagramSlots: IReadOnlyDictionary<string, CardDiagramSlot>) =
         { this with DiagramSlots = diagramSlots }
 

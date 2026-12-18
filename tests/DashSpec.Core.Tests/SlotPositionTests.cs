@@ -81,6 +81,49 @@ public sealed class SlotPositionTests
         Assert.Same(withoutPrimary, SlotPosition.Apply(withoutPrimary, "heatmap", "drill", SlotSide.Left));
     }
 
+    private const string TwoSlotCard = """
+        module section demo
+          report
+          title = "demo"
+          card peak as "Peak"
+          diagram heatmap
+          x = a
+          y = value
+          value = c
+          end heatmap
+          diagram ref drill role drill cell_table
+          data flow
+          fixture_src [rows] -> [rows] __diagram__
+          fixture_src [rows] -> [rows] drill
+          end data flow
+          layout
+            [ diagram:3 drill:1 ]
+          end layout
+          end card
+          end report
+        end section
+        """;
+
+    [Fact]
+    public void A_viewer_side_for_a_role_moves_the_slots_that_carry_that_role()
+    {
+        var card = DashSpecTestRowTypes.ParseDashboard(TwoSlotCard).Cards[0];
+
+        var moved = SlotPositionPlanner.Reseat(card, role => role == "drill" ? SlotSide.Bottom : null);
+
+        Assert.NotNull(moved);
+        var rows = moved!.InteriorBoard!.Value.Rows.Select(r => string.Join(",", r)).ToArray();
+        Assert.Equal(["diagram:3", "drill"], rows);
+    }
+
+    [Fact]
+    public void Nothing_to_move_gives_no_new_card()
+    {
+        var card = DashSpecTestRowTypes.ParseDashboard(TwoSlotCard).Cards[0];
+
+        Assert.Null(SlotPositionPlanner.Reseat(card, _ => null));
+        Assert.Null(SlotPositionPlanner.Reseat(card, role => role == "detail" ? SlotSide.Left : null));
+    }
     [Fact]
     public void The_sides_are_read_from_words()
     {

@@ -48,3 +48,13 @@ language = "en-US"
 | table.density.comfortable          | Comfortable |
 | table.density.compact              | Compact |
 | heatmap.cell_size                  | Cell size |
+| drill.position | Position |
+| drill.position.left | Left |
+| drill.position.right | Right |
+| drill.position.top | Top |
+| drill.position.bottom | Bottom |
+| detail.position | Position |
+| detail.position.left | Left |
+| detail.position.right | Right |
+| detail.position.top | Top |
+| detail.position.bottom | Bottom |

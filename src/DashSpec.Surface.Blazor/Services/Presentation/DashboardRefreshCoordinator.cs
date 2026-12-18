@@ -1,3 +1,4 @@
+using DashSpec.Abstractions.Viewer;
 using DashSpec.Execution.Runtime;
 using DashSpec.Composition.Plugins;
 using DashSpec.Abstractions.Hosting;
@@ -41,7 +42,9 @@ public sealed class DashboardRefreshCoordinator : IDisposable
             {
                 var (kind, family) = _session.ViewerTargets(card);
                 return string.Equals(kind, target, StringComparison.OrdinalIgnoreCase) ||
-                    string.Equals(family, target, StringComparison.OrdinalIgnoreCase);
+                    string.Equals(family, target, StringComparison.OrdinalIgnoreCase) ||
+                    (SlotRoleTargets.TryRole(target, out var role) &&
+                        card.DiagramSlots.Values.Any(slot => string.Equals(Microsoft.FSharp.Core.OptionModule.ToObj(slot.Role), role, StringComparison.OrdinalIgnoreCase)));
             })
             .Select(card => card.Id)
             .ToList();

@@ -125,6 +125,12 @@ public static class FormFamily
         var inputName = row.Get("input").AsString();
         var resolved = DashSpec.Modeling.Parse.Diagram.DiagramKindRegistry.tryResolve(target);
         var family = resolved.Item1 ? resolved.Item2.DataFamily : target;
+        var labelKind = target;
+        if (SlotRoleTargets.TryRole(target, out var role))
+        {
+            labelKind = role;
+            family = SlotRoleTargets.Family;
+        }
         if (!Enum.TryParse<ViewerInputKind>(inputName, ignoreCase: true, out var declared) || !Enum.IsDefined(declared))
         {
             throw new InvalidOperationException(
@@ -144,13 +150,13 @@ public static class FormFamily
         return new FormField(
             [target],
             property,
-            ViewerPropertyLabels.LabelFor(target, family, property, language),
+            ViewerPropertyLabels.LabelFor(labelKind, family, property, language),
             input,
             row.Get("value").IsNull ? null : row.Get("value").AsString(),
             row.Get("min").IsNull ? null : row.Get("min").AsInt32(),
             row.Get("max").IsNull ? null : row.Get("max").AsInt32(),
             [.. options.Select(value => new StackChoice(
                 value,
-                ViewerPropertyLabels.TryOptionLabel(target, family, property, value, language) ?? value))]);
+                ViewerPropertyLabels.TryOptionLabel(labelKind, family, property, value, language) ?? value))]);
     }
 }

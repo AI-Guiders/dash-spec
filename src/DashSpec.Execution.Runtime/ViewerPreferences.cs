@@ -56,6 +56,10 @@ public sealed class ViewerPreferences(
             ? layer
             : new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
 
+    /// <summary>The side the viewer chose for slots carrying <paramref name="role"/>, or null when none was chosen.</summary>
+    public SlotSide? SideOf(string role) =>
+        LayerFor(SlotRoleTargets.For(role)).TryGetValue("position", out var word) ? SlotPosition.ParseSide(word) : null;
+
     public IReadOnlyList<ViewerSavedLayer> All() =>
         [.. _layers.Select(p => new ViewerSavedLayer(p.Key, p.Value))];
 

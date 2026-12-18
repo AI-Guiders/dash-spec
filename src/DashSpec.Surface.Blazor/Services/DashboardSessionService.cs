@@ -206,6 +206,24 @@ public sealed class DashboardSessionService(
         return viewerPreferences.Apply(card, kind, family);
     }
 
+    private readonly Dictionary<string, (string Sides, IReadOnlyList<DashSpec.Modeling.Parse.Layout.Slot>? Slots)> _viewerInteriors =
+        new(StringComparer.OrdinalIgnoreCase);
+
+    public IReadOnlyList<DashSpec.Modeling.Parse.Layout.Slot>? ViewerInteriorFor(string cardId)
+    {
+        var sides = string.Join('|', DashSpec.Modeling.Parse.Card.CardDiagramSlotBuilder.roleWords.Select(role => viewerPreferences.SideOf(role)));
+        if (_viewerInteriors.TryGetValue(cardId, out var cached) && cached.Sides == sides)
+        {
+            return cached.Slots;
+        }
+
+        var card = Document.Cards.FirstOrDefault(c => string.Equals(c.Id, cardId, StringComparison.OrdinalIgnoreCase));
+        var moved = card is null ? null : SlotPositionPlanner.Reseat(card, viewerPreferences.SideOf);
+        var slots = moved is null ? null : SlotPlaneBuilder.PlanInterior(Document, moved);
+        _viewerInteriors[cardId] = (sides, slots);
+        return slots;
+    }
+
     public (string Kind, string Family) ViewerTargets(CardDefinition card)
     {
         var kind = CardResolver.ResolveKind(card, _specLibrary, Document.DashboardFilters);
@@ -232,6 +250,7 @@ public sealed class DashboardSessionService(
         _specDirectory = loaded.SpecDirectory;
         _runtimeConfigPath = loaded.RuntimeConfigPath;
         SlotPlane = loaded.SlotPlane;
+        _viewerInteriors.Clear();
         LoadedSpecSource = loaded.SourceLabel;
     }
 }

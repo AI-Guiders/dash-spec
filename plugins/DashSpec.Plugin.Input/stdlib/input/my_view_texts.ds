@@ -29,3 +29,6 @@ language = "ru-RU"
 | card.heatmap_preview    | Пример                  |
 | card.table_settings     | Настройки               |
 | card.table_preview      | Пример                  |
+| section.slots             | Положение подробностей  |
+| card.drill_settings      | Подробности по клику    |
+| card.detail_settings     | Подробности             |

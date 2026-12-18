@@ -332,6 +332,10 @@ public static class SlotPlaneBuilder
             .ToList();
     }
 
+    /// <summary>The interior of one card planned on its own, for a card whose board the viewer changed.</summary>
+    public static IReadOnlyList<Slot> PlanInterior(DashboardDocument document, CardDefinition card) =>
+        PlanInterior(document, card, document.WiringGraph.Nodes);
+
     /// <summary>Card interior: the declared board or the synthesized default ([ADR-0111]).</summary>
     static IReadOnlyList<Slot> PlanInterior(
         DashboardDocument document,
