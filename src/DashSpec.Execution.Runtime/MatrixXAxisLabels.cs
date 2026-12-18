@@ -7,6 +7,10 @@ namespace DashSpec.Execution.Runtime;
 /// </summary>
 public static class MatrixXAxisLabels
 {
+    /// <summary>The width a caption takes: the longest formatted label at the axis font size, plus padding; never less than a <c>dd.MM</c> caption.</summary>
+    public static int LabelWidthPx(IEnumerable<string> labels) =>
+        Math.Max(40, labels.Select(l => l.Length).DefaultIfEmpty(0).Max() * 6 + 10);
+
     public static IReadOnlyCollection<int> Visible(int columns, IReadOnlyList<DateTime>? days, int cellPx, int labelPx)
     {
         if (columns <= 0)

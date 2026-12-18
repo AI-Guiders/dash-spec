@@ -28,7 +28,8 @@ public sealed record MatrixPresentation(
         VizStretchDirection StretchDirection = VizStretchDirection.UpOnly,
         string? XAxisPlacement = null,
         string? YAxisPlacement = null,
-        string? Align = null) : IVizAxisPresentationSpec
+        string? Align = null,
+        int CellPx = 32) : IVizAxisPresentationSpec
 {
     public static MatrixPresentation FromCard(CardDefinition card, SpecLibrary? library = null)
     {
@@ -80,8 +81,12 @@ public sealed record MatrixPresentation(
             VizStretch.ResolveDirection(stretchProps),
             ParsePlacement(ResolveKnob(stretchProps, diagram.Properties, "x_axis_placement"), "x_axis_placement", "top", "bottom"),
             ParsePlacement(ResolveKnob(stretchProps, diagram.Properties, "y_axis_placement"), "y_axis_placement", "left", "right"),
-            ParsePlacement(ResolveKnob(stretchProps, diagram.Properties, "align"), "align", "left", "center"));
+            ParsePlacement(ResolveKnob(stretchProps, diagram.Properties, "align"), "align", "left", "center"),
+            ResolveCellPx(ResolveKnob(stretchProps, diagram.Properties, "cell_size")));
     }
+
+    private static int ResolveCellPx(string? raw) =>
+        int.TryParse(raw?.Trim(), out var px) ? Math.Clamp(px, 20, 48) : 32;
 
     /// <summary>Placement knobs resolve from the presentation preset (stdlib heatmap_tall
     /// carries the explicit defaults) with the per-diagram property as an override —

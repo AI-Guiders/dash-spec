@@ -75,4 +75,23 @@ public sealed class MatrixXAxisLabelsTests
 
         Assert.Equal(34, visible.Count);
     }
-}
+
+    [Fact]
+    public void A_caption_is_as_wide_as_the_longest_formatted_label()
+    {
+        Assert.Equal(40, MatrixXAxisLabels.LabelWidthPx(["01.09", "17.12"]));
+        Assert.True(MatrixXAxisLabels.LabelWidthPx(["01.09.2026"]) > MatrixXAxisLabels.LabelWidthPx(["01.09"]));
+        Assert.True(MatrixXAxisLabels.LabelWidthPx(["01.09.2026 14:00"]) > MatrixXAxisLabels.LabelWidthPx(["01.09.2026"]));
+        Assert.Equal(40, MatrixXAxisLabels.LabelWidthPx([]));
+    }
+
+    [Fact]
+    public void Longer_captions_are_shown_less_often_and_a_bigger_cell_shows_them_more_often()
+    {
+        var narrow = MatrixXAxisLabels.Visible(100, null, cellPx: 32, labelPx: MatrixXAxisLabels.LabelWidthPx(["01.09"]));
+        var wide = MatrixXAxisLabels.Visible(100, null, cellPx: 32, labelPx: MatrixXAxisLabels.LabelWidthPx(["01.09.2026 14:00"]));
+        var wideBigCell = MatrixXAxisLabels.Visible(100, null, cellPx: 48, labelPx: MatrixXAxisLabels.LabelWidthPx(["01.09.2026 14:00"]));
+
+        Assert.True(wide.Count < narrow.Count);
+        Assert.True(wideBigCell.Count > wide.Count);
+    }}

@@ -47,3 +47,4 @@ language = "en-US"
 | table.align.justify                | Justified |
 | table.density.comfortable          | Comfortable |
 | table.density.compact              | Compact |
+| heatmap.cell_size                  | Cell size |

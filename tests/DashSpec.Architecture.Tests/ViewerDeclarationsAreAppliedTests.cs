@@ -62,7 +62,7 @@ public sealed class ViewerDeclarationsAreAppliedTests
         Assert.Equal(
             new[]
             {
-                "align", "color_scale", "column_filters", "column_size", "density", "frozen_columns", "grid_lines", "grouping",
+                "align", "cell_size", "color_scale", "column_filters", "column_size", "density", "frozen_columns", "grid_lines", "grouping",
                 "height", "legend", "markers", "max_height", "orientation", "page_size", "stacked", "visible_rows",
             },
             offered.Keys.Order(StringComparer.Ordinal).ToArray());
@@ -73,6 +73,7 @@ public sealed class ViewerDeclarationsAreAppliedTests
         Assert.Equal(["chart"], offered["legend"]);
         Assert.Equal(["line", "scatter"], offered["markers"]);
         Assert.Equal(["heatmap"], offered["color_scale"]);
+        Assert.Equal(["heatmap"], offered["cell_size"]);
     }
 
     [Fact]

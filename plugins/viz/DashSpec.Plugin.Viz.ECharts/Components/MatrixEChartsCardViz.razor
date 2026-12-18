@@ -117,7 +117,7 @@
 </div>
 
 @code {
-    private const int CellPx = 32;
+    private int CellPx => Presentation?.CellPx ?? 32;
     private const int ScrollbarReservePx = 16;
     private const int XLabelPx = 24;
 
@@ -599,18 +599,21 @@
     private string FormatYLabel(string label) =>
         LabelFormat.Format(label, Presentation?.YFormat ?? "user.short");
 
-    /// <summary>A caption is about this wide (<c>dd.MM</c> at the axis font size, with padding).</summary>
-    private const int XLabelWidthPx = 40;
-
     private IReadOnlyCollection<int>? _xLabelColumns;
     private MatrixPayload? _xLabelColumnsFor;
+    private int _xLabelCellPx;
 
     private bool ShouldShowXLabel(int index)
     {
-        if (!ReferenceEquals(_xLabelColumnsFor, Matrix))
+        if (!ReferenceEquals(_xLabelColumnsFor, Matrix) || _xLabelCellPx != CellPx)
         {
-            _xLabelColumns = MatrixXAxisLabels.Visible(Cols, Matrix.XDates, CellPx, XLabelWidthPx);
+            _xLabelColumns = MatrixXAxisLabels.Visible(
+                Cols,
+                Matrix.XDates,
+                CellPx,
+                MatrixXAxisLabels.LabelWidthPx(Matrix.XLabels.Select(FormatXLabel)));
             _xLabelColumnsFor = Matrix;
+            _xLabelCellPx = CellPx;
         }
 
         return _xLabelColumns!.Contains(index);

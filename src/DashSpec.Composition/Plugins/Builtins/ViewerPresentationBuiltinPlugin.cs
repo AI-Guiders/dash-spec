@@ -28,6 +28,7 @@ public sealed class ViewerPresentationBuiltinPlugin : IDashSpecPlugin
 
         registry.AddViewerProperty(Id, ViewerPropertyDeclaration.Integer("visible_rows", 1, 500).WithAppliesTo("heatmap"));
         registry.AddViewerProperty(Id, ViewerPropertyDeclaration.Integer("height", 50, 4000).WithAppliesTo("chart", "heatmap", "table"));
+        registry.AddViewerProperty(Id, ViewerPropertyDeclaration.Integer("cell_size", 20, 48).WithAppliesTo("heatmap"));
         registry.AddViewerProperty(Id, ViewerPropertyDeclaration.Choice("color_scale", "heat", "mono").WithAppliesTo("heatmap"));
 
         registry.AddViewerProperty(Id, ViewerPropertyDeclaration.Flag("stacked").WithAppliesTo("bar", "area", "line"));

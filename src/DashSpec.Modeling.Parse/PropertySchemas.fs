@@ -58,7 +58,8 @@ module PropertySchemas =
           spec "grid_lines" Scalar
           spec "markers" Scalar
           spec "orientation" Scalar
-          spec "color_scale" Scalar ]
+          spec "color_scale" Scalar
+          spec "cell_size" Scalar ]
 
     let private extraPresentationProperties = HashSet<string>(StringComparer.OrdinalIgnoreCase)
 
@@ -271,6 +272,7 @@ module PropertySchemas =
           spec "color_scale" Scalar
           spec "height" Scalar
           spec "visible_rows" Scalar
+          spec "cell_size" Scalar
           spec "color_normalize" Scalar
           spec "axis_scroll" Scalar ]
 
