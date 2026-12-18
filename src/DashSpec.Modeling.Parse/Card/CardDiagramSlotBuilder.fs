@@ -26,6 +26,7 @@ module CardDiagramSlotBuilder =
           mutable Presentation: PresentationBlock option
           mutable SeriesTransform: SeriesTransformBlock option
           mutable FlowInput: CardFlowInput option
+          mutable Role: string option
           Payloads: ResizeArray<PayloadScratch> }
 
     type Builder =
@@ -48,6 +49,7 @@ module CardDiagramSlotBuilder =
                   Presentation = None
                   SeriesTransform = None
                   FlowInput = None
+                  Role = None
                   Payloads = ResizeArray<PayloadScratch>() }
             builder.Order.Add slotRef
 
@@ -56,6 +58,14 @@ module CardDiagramSlotBuilder =
 
         builder.Slots.[slotRef]
 
+    let roleWords = [ "drill"; "detail" ]
+
+    let setRole (builder: Builder) (slotRef: string) (role: string) (cardId: string) =
+        let word = role.Trim().ToLowerInvariant()
+        if not (List.contains word roleWords) then
+            let known = String.Join(", ", roleWords)
+            raise (DashSpecParseException($"Card '{cardId}': slot '{slotRef}' role '{role}' is not known; use {known}."))
+        (ensure builder slotRef).Role <- Some word
     let ensureSlot (builder: Builder) (slotRef: string) = ensure builder slotRef
 
     let resolveSlotRef (builder: Builder) (explicitRef: string option) =
@@ -204,7 +214,8 @@ module CardDiagramSlotBuilder =
                           Presentation = scratch.Presentation
                           SeriesTransform = scratch.SeriesTransform
                           FlowInput = slotFlowInput
-                          Payloads = payloads }
+                          Payloads = payloads
+                          Role = scratch.Role }
                 else
                     let flowBacked = Option.isSome slotFlowInput
                     match scratch.Diagram, scratch.DataSource with
@@ -218,7 +229,8 @@ module CardDiagramSlotBuilder =
                               Presentation = scratch.Presentation
                               SeriesTransform = scratch.SeriesTransform
                               FlowInput = slotFlowInput
-                              Payloads = [] }
+                              Payloads = []
+                              Role = scratch.Role }
                     | Some diagram, None when flowBacked ->
                         built.[slotRef] <-
                             { SlotRef = slotRef
@@ -229,7 +241,8 @@ module CardDiagramSlotBuilder =
                               Presentation = scratch.Presentation
                               SeriesTransform = scratch.SeriesTransform
                               FlowInput = slotFlowInput
-                              Payloads = [] }
+                              Payloads = []
+                              Role = scratch.Role }
                     | None, _ ->
                         raise (DashSpecParseException($"Card '{cardId}': diagram slot '{slotRef}' requires a diagram."))
                     | Some diagram, None ->
@@ -242,7 +255,8 @@ module CardDiagramSlotBuilder =
                               Presentation = scratch.Presentation
                               SeriesTransform = scratch.SeriesTransform
                               FlowInput = slotFlowInput
-                              Payloads = [] }
+                              Payloads = []
+                              Role = scratch.Role }
 
             Some(built :> IReadOnlyDictionary<_, _>)
 

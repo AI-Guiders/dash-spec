@@ -317,7 +317,9 @@ type CardDiagramSlot =
       SeriesTransform: SeriesTransformBlock option
       FlowInput: CardFlowInput option
       /// Switch-slot payloads (ADR-0113); empty = classic single-diagram slot.
-      Payloads: IReadOnlyList<CardSlotPayload> }
+      Payloads: IReadOnlyList<CardSlotPayload>
+      /// Work the slot does for the card (drill, detail); the viewer positions slots by role.
+      Role: string option }
 
     member this.WithDataSource(dataSource: DataSourceDefinition) =
         { this with DataSource = dataSource }

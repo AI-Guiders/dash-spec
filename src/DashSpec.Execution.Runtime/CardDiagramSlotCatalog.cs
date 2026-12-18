@@ -25,7 +25,8 @@ public static class CardDiagramSlotCatalog
                 card.Presentation,
                 card.SeriesTransform,
                 card.FlowInput,
-                Array.Empty<CardSlotPayload>()),
+                Array.Empty<CardSlotPayload>(),
+                null),
         };
     }
 

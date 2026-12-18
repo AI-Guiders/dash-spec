@@ -590,6 +590,7 @@ module CardParser =
                     if diagramSlotRef.Value.IsNone then diagramSlotRef.Value <- Some r
                     r
                 | None -> CardDiagramSlotBuilder.DiagramSlotId
+            let role = if reader.TryKeywordSameLine "role" then Some(reader.ReadIdentSameLine()) else None
             // ADR-0113: `payload` on the following lines declares a switch slot.
             match reader.TryPeekIdent() with
             | Some next when String.Equals(next, "payload", StringComparison.OrdinalIgnoreCase) ->
@@ -600,6 +601,7 @@ module CardParser =
                 | Some d ->
                     CardDiagramSlotBuilder.touchDiagram slotBuilder slotRef d legend.Value presentation.Value seriesTransform.Value
                 | None -> ()
+                role |> Option.iter (fun word -> CardDiagramSlotBuilder.setRole slotBuilder slotRef word id)
             reader.SkipNewlines()
 
         let onPlace () =

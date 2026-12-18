@@ -173,6 +173,60 @@ public class CardClickBehaviourTests
     }
 
     [Fact]
+    public void A_slot_names_its_role_after_the_diagram_name_and_a_slot_without_one_has_none()
+    {
+        var doc = DashSpecTestRowTypes.ParseDashboard("""
+            module section demo
+              report
+              title = "demo"
+              card peak as "Peak"
+              diagram heatmap
+              x = a
+              y = value
+              value = c
+              end heatmap
+              diagram ref drill role drill cell_table
+              data flow
+              fixture_src [rows] -> [rows] __diagram__
+              fixture_src [rows] -> [rows] drill
+              end data flow
+              end card
+              end report
+            end section
+            """);
+
+        var slots = doc.Cards[0].DiagramSlots;
+        Assert.Equal("drill", Microsoft.FSharp.Core.OptionModule.ToObj(slots["drill"].Role));
+        Assert.Null(Microsoft.FSharp.Core.OptionModule.ToObj(slots["__diagram__"].Role));
+    }
+
+    [Fact]
+    public void A_role_outside_the_vocabulary_is_an_error_naming_the_words()
+    {
+        var ex = Assert.Throws<DashSpecParseException>(() => DashSpecTestRowTypes.ParseDashboard("""
+            module section demo
+              report
+              title = "demo"
+              card peak as "Peak"
+              diagram heatmap
+              x = a
+              y = value
+              value = c
+              end heatmap
+              diagram ref drill role sidekick cell_table
+              data flow
+              fixture_src [rows] -> [rows] __diagram__
+              fixture_src [rows] -> [rows] drill
+              end data flow
+              end card
+              end report
+            end section
+            """));
+
+        Assert.Contains("drill", ex.Message);
+        Assert.Contains("detail", ex.Message);
+    }
+    [Fact]
     public void Parse_on_click_rejects_unknown_show_format()
     {
         var ex = Assert.Throws<DashSpecParseException>(() => DashSpecTestRowTypes.ParseDashboard("""
