@@ -601,7 +601,7 @@ module CardParser =
                 | Some d ->
                     CardDiagramSlotBuilder.touchDiagram slotBuilder slotRef d legend.Value presentation.Value seriesTransform.Value
                 | None -> ()
-                role |> Option.iter (fun word -> CardDiagramSlotBuilder.setRole slotBuilder slotRef word id)
+            role |> Option.iter (fun word -> CardDiagramSlotBuilder.setRole slotBuilder slotRef word id)
             reader.SkipNewlines()
 
         let onPlace () =

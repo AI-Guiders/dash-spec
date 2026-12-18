@@ -869,8 +869,11 @@ public sealed class DashboardPageController : IDisposable
 
     /// <summary>The assembled interior slice for a card ([ADR-0111] P1); render reads it, no planning.</summary>
     public IReadOnlyList<DashSpec.Modeling.Parse.Layout.Slot>? InteriorSlotsFor(string cardId) =>
-        _session.ViewerInteriorFor(cardId)
-        ?? (_session.SlotPlane?.CardInteriors.TryGetValue(cardId, out var slots) == true ? slots : null);
+        _session.SlotPlane?.CardInteriors.TryGetValue(cardId, out var slots) == true ? slots : null;
+
+    /// <summary>The interior with the sides the viewer chose for slot roles; null when none applies to the card.</summary>
+    public IReadOnlyList<DashSpec.Modeling.Parse.Layout.Slot>? ViewerInteriorSlotsFor(string cardId) =>
+        _session.ViewerInteriorFor(cardId);
 
     /// <summary>The assembled local filter chrome slice for a card ([ADR-0111] P1); render reads it, no planning.</summary>
     public IReadOnlyList<DashSpec.Modeling.Parse.Layout.Slot>? FilterChromeSlotsFor(string cardId) =>

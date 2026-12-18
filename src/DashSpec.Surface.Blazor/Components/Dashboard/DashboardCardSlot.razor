@@ -6,7 +6,7 @@
                        Card="Card"
                        PlacementStyle="@PlacementStyle"
                        GridColumns="@Page.Session.Document.Layout.Columns"
-                       InteriorSlotPlan="@(Slot?.Inner?.Value?.Slots ?? Page.InteriorSlotsFor(Card.Id))"
+                       InteriorSlotPlan="@(Page.ViewerInteriorSlotsFor(Card.Id) ?? Slot?.Inner?.Value?.Slots ?? Page.InteriorSlotsFor(Card.Id))"
                        FilterChromeSlotPlan="@Page.FilterChromeSlotsFor(Card.Id)"
                        DashboardBoundFilters="Page.DashboardBoundForCard(Card)"
                        FilterIndex="Page.Session.FilterIndex"

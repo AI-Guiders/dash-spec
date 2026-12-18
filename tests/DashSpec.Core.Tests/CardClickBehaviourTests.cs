@@ -201,6 +201,34 @@ public class CardClickBehaviourTests
     }
 
     [Fact]
+    public void A_switch_slot_with_payload_lines_carries_its_role_too()
+    {
+        var doc = DashSpecTestRowTypes.ParseDashboard("""
+            module section demo
+              report
+              title = "demo"
+              card peak as "Peak"
+              diagram heatmap
+              x = a
+              y = value
+              value = c
+              end heatmap
+              diagram ref drill role drill
+              payload one cell_table
+              payload two cell_table
+              data flow
+              fixture_src [rows] -> [rows] __diagram__
+              fixture_src [rows] -> [rows] drill.one
+              fixture_src [rows] -> [rows] drill.two
+              end data flow
+              end card
+              end report
+            end section
+            """);
+
+        Assert.Equal("drill", Microsoft.FSharp.Core.OptionModule.ToObj(doc.Cards[0].DiagramSlots["drill"].Role));
+    }
+    [Fact]
     public void A_role_outside_the_vocabulary_is_an_error_naming_the_words()
     {
         var ex = Assert.Throws<DashSpecParseException>(() => DashSpecTestRowTypes.ParseDashboard("""
