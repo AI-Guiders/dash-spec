@@ -111,5 +111,8 @@ public sealed class StackValueInputContext
 
     public bool Disabled { get; init; }
 
+    /// <summary>The caption is drawn by the form beside the control: the control draws only the value.</summary>
+    public bool Captionless { get; init; }
+
     public string? TestId { get; init; }
 }

@@ -10,6 +10,21 @@
   gap: 0.35rem;
 }
 
+.iform--table .iform-field {
+  grid-template-columns: minmax(8rem, 1fr) minmax(9rem, 12rem);
+  align-items: center;
+  column-gap: 0.75rem;
+}
+
+.iform--table .iform-rejected {
+  grid-column: 1 / -1;
+}
+
+.iform-caption {
+  font-size: 0.9rem;
+  line-height: 1.25;
+}
+
 .iform-rejected {
   margin: 0;
   font-size: 0.85rem;

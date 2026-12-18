@@ -122,6 +122,12 @@ invariants:
       Контролы формы рисуются ролями стека (`NumberInputComponent`, `ChoiceInputComponent`,
       `FlagInputComponent`); модуль не содержит разметки.
     enforcement: test
+  - id: input.form-shape-is-the-forms-own
+    rule: >-
+      Раскладка полей формы задаётся свойством `shape = list | table` карточки orm (по умолчанию 	able):
+      подпись из module texts стоит слева, контроль стека справа, и контроль не рисует собственную подпись.
+      Раскладкой карточек (stack, hstack) форма не управляет.
+    enforcement: test
   - id: input.preview-reads-written-layer
     rule: >-
       Превью показывает карточку после изменения слоя зрителя в той же сессии без перезагрузки.
@@ -162,6 +168,19 @@ code_correspondence:
       role: subject
       invariants: [input.same-store-read-write, input.invalid-value-not-written]
 ---
+
+## Раскладка формы
+
+`	ext
+shape = table
+
+  Высота                              [ 320 ▲▼ ]
+  Накопление (столбики друг на друге) [ ◯── ]
+  Направление столбцов                [ Горизонтальные ▼ ]
+  Легенда                             [ Сверху ▼ ]
+
+shape = list   — контроль сам несёт подпись над собой, поля друг под другом
+`
 
 ## Чтение и запись — один поток
 

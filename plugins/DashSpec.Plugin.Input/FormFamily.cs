@@ -28,7 +28,14 @@ public sealed record FormField(
 }
 
 /// <summary>Payload of the form family: the settings a data sink holds, and the sink they come from.</summary>
-public sealed record FormCardPayload(string SinkId, IReadOnlyList<FormField> Fields);
+/// <summary>How a form lays its settings out: a caption beside each control, or each control carrying its own caption.</summary>
+public enum FormShape
+{
+    Table,
+    List,
+}
+
+public sealed record FormCardPayload(string SinkId, IReadOnlyList<FormField> Fields, FormShape Shape = FormShape.Table);
 
 /// <summary>
 /// The form family (dash/input/input-module). Its rows come from a data sink: one row is one setting of one
@@ -51,7 +58,9 @@ public static class FormFamily
             Id,
             FSharpList<PropertySchemas.PropertySpec>.Cons(
                 new PropertySchemas.PropertySpec("target", PropertySchemas.PropertyValueType.BracketList),
-                FSharpList<PropertySchemas.PropertySpec>.Empty),
+                FSharpList<PropertySchemas.PropertySpec>.Cons(
+                    new PropertySchemas.PropertySpec("shape", PropertySchemas.PropertyValueType.Scalar),
+                    FSharpList<PropertySchemas.PropertySpec>.Empty)),
             false,
             true));
         DataFamilyBuilders.Declare(Id, BuildAsync);
@@ -100,7 +109,13 @@ public static class FormFamily
             }
         }
 
-        return Task.FromResult(new FormCardPayload(sinkId, [.. fields.Values]));
+        var shape = context.Card.Diagram.Properties.TryGetValue("shape", out var shapeWord) ? shapeWord.Trim().ToLowerInvariant() : "table";
+        return Task.FromResult(new FormCardPayload(sinkId, [.. fields.Values], shape switch
+        {
+            "table" => FormShape.Table,
+            "list" => FormShape.List,
+            _ => throw new InvalidOperationException($"Form shape '{shape}' is not known; use table or list."),
+        }));
     }
 
     private static FormField Field(TypedDataRow row, string language)

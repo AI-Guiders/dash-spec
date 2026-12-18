@@ -8,10 +8,14 @@
    asked for by the kind of input; a change is written to the sink the rows came from — to every kind the
    setting belongs to — and what the sink accepted is what the controls show. *@
 
-<div class="iform" data-testid="viz-form-@Context.Card.Id">
+<div class="iform iform--@(Shape == FormShape.Table ? "table" : "list")" data-testid="viz-form-@Context.Card.Id">
     @foreach (var field in Fields)
     {
         <div class="iform-field" data-testid="form-field-@field.Key-@field.Property">
+            @if (Shape == FormShape.Table)
+            {
+                <span class="iform-caption">@field.Label</span>
+            }
             <DynamicComponent Type="ControlFor(field)"
                               Parameters="ParametersFor(field)"
                               @key="(field.Key, field.Property, _rejected.ContainsKey(field))" />
@@ -26,6 +30,8 @@
 @code {
     [Parameter, EditorRequired]
     public CardVizRenderContext Context { get; set; } = default!;
+
+    private FormShape Shape => Context.EffectiveCard.PayloadOf(FormFamily.Key)?.Shape ?? FormShape.Table;
 
     private IReadOnlyList<FormField> Fields =>
         Context.EffectiveCard.PayloadOf(FormFamily.Key)?.Fields ?? [];
@@ -46,6 +52,7 @@
         ["Context"] = new StackValueInputContext
         {
             Label = field.Label,
+            Captionless = Shape == FormShape.Table,
             Value = _saved.TryGetValue(field, out var saved) ? saved : field.Value,
             Min = field.Min,
             Max = field.Max,

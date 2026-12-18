@@ -7,7 +7,10 @@
    "not set" is a clear button next to the switch. *@
 
 <RadzenStack Orientation="Orientation.Horizontal" AlignItems="AlignItems.Center" Gap="0.5rem">
-    <RadzenLabel Text="@Context.Label" />
+    @if (!Context.Captionless)
+    {
+        <RadzenLabel Text="@Context.Label" />
+    }
     <RadzenSwitch Value="@IsOn"
                   Disabled="@Context.Disabled"
                   Change="@(value => Context.Changed.InvokeAsync(value ? "true" : "false"))"

@@ -5,7 +5,7 @@
 
 @* ADR-0112: the Radzen stack's number setting — RadzenNumeric (up/down). Surface: StackValueInputContext. *@
 
-<RadzenFormField Text="@Context.Label" Variant="Variant.Outlined">
+<RadzenFormField Text="@(Context.Captionless ? null : Context.Label)" Variant="Variant.Outlined">
     <RadzenNumeric TValue="int?"
                    Value="@Current"
                    Min="@Context.Min"

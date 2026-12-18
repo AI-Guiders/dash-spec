@@ -347,6 +347,22 @@ public sealed class InputPluginTests
         }
     }
     [Fact]
+    public async Task The_form_is_a_table_unless_it_says_it_is_a_list()
+    {
+        var rows = TypedRowBatch.Create(SinkSchema, [Row("table", "density", null, "choice", options: "comfortable, compact")]);
+
+        var byDefault = Assert.IsType<FormCardPayload>(await Builder().BuildAsync(Context(rows)));
+        var list = Assert.IsType<FormCardPayload>(await Builder().BuildAsync(
+            Context(rows, new Dictionary<string, string> { ["shape"] = "list" })));
+
+        Assert.Equal(FormShape.Table, byDefault.Shape);
+        Assert.Equal(FormShape.List, list.Shape);
+
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() => Builder().BuildAsync(
+            Context(rows, new Dictionary<string, string> { ["shape"] = "grid" })));
+        Assert.Contains("shape", ex.Message);
+    }
+    [Fact]
     public async Task A_flag_setting_is_offered_as_a_flag()
     {
         var payload = Assert.IsType<FormCardPayload>(await Builder().BuildAsync(Context(
