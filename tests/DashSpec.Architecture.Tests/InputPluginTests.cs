@@ -244,10 +244,32 @@ public sealed class InputPluginTests
         var only = Assert.IsType<FormCardPayload>(await Builder().BuildAsync(
             Context(rows, new Dictionary<string, string> { ["target"] = "table, chart" })));
         // Settings keep the order of the sink's rows; the card only chooses which of them to show.
-        Assert.Equal(["chart", "table"], only.Fields.Select(f => f.Target));
+        Assert.Equal(["chart", "table"], only.Fields.Select(f => f.Key));
 
         var all = Assert.IsType<FormCardPayload>(await Builder().BuildAsync(Context(rows)));
         Assert.Equal(3, all.Fields.Count);
+    }
+
+    [Fact]
+    public async Task The_form_shows_once_what_several_kinds_share_and_sets_them_together()
+    {
+        var rows = TypedRowBatch.Create(SinkSchema,
+        [
+            Row("donut", "height", null, "number", 50, 4000),
+            Row("donut", "stacked", null, "flag", options: "true,false"),
+            Row("pie", "height", "300", "number", 50, 4000),
+            Row("pie", "stacked", null, "flag", options: "true,false"),
+            Row("bar", "height", null, "number", 50, 4000),
+        ]);
+
+        var payload = Assert.IsType<FormCardPayload>(await Builder().BuildAsync(
+            Context(rows, new Dictionary<string, string> { ["target"] = "pie, donut" })));
+
+        Assert.Equal(["height", "stacked"], payload.Fields.Select(f => f.Property));
+        Assert.Equal(["donut", "pie"], payload.Fields[0].Targets);
+        Assert.Equal("donut-pie", payload.Fields[0].Key);
+        Assert.Equal("300", payload.Fields[0].Value);
+        Assert.Null(payload.Fields[1].Value);
     }
 
     [Fact]
@@ -255,9 +277,9 @@ public sealed class InputPluginTests
     {
         var payload = Assert.IsType<PreviewCardPayload>(await Builder("preview").BuildAsync(Context(
             TypedRowBatch.Empty,
-            new Dictionary<string, string> { ["kind"] = "heatmap" })));
+            new Dictionary<string, string> { ["kind"] = "pie, donut, doughnut" })));
 
-        Assert.Equal("heatmap", payload.Kind);
+        Assert.Equal(["pie", "donut", "doughnut"], payload.Kinds);
 
         var ex = await Assert.ThrowsAsync<InvalidOperationException>(() => Builder("preview").BuildAsync(Context(TypedRowBatch.Empty)));
 
@@ -279,7 +301,7 @@ public sealed class InputPluginTests
             Assert.Equal(2, payload.Fields.Count);
 
             var density = payload.Fields[0];
-            Assert.Equal("table", density.Target);
+            Assert.Equal(["table"], density.Targets);
             Assert.Equal("density", density.Property);
             Assert.Equal(ViewerPropertyLabels.Label("table", "density", "ru-RU"), density.Label);
             Assert.NotEqual("density", density.Label);
@@ -454,12 +476,14 @@ public sealed class InputPluginTests
 
             Assert.True(ok);
 
-            // Four screens, one per diagram kind the viewer can adjust: a form and a preview of the report's card.
+            // A tab per diagram kind the viewer can adjust, each with a form and a preview of the report's card.
             var cards = compiled.Document.Cards;
-            Assert.Equal(8, cards.Count);
-            Assert.Equal(4, compiled.Document.Tabs.Count);
-            Assert.Equal(4, cards.Count(c => c.Diagram.Kind == "form"));
-            Assert.Equal(4, cards.Count(c => c.Diagram.Kind == "preview" && c.Diagram.Properties.ContainsKey("kind")));
+            Assert.Equal(18, cards.Count);
+            Assert.Equal(9, compiled.Document.Tabs.Count);
+            Assert.Equal(9, cards.Count(c => c.Diagram.Kind == "form" && c.Diagram.Properties.ContainsKey("target")));
+            Assert.Equal(9, cards.Count(c => c.Diagram.Kind == "preview" && c.Diagram.Properties.ContainsKey("kind")));
+            Assert.Contains(cards, c => c.Diagram.Kind == "form"
+                && c.Diagram.Properties["target"].Split(',').Select(t => t.Trim()).SequenceEqual(["pie", "donut", "doughnut"]));
         }
         finally
         {

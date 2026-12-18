@@ -8,23 +8,30 @@ using Microsoft.FSharp.Collections;
 
 namespace DashSpec.Plugin.Input;
 
-/// <summary>One setting of a form as the viewer edits it.</summary>
+/// <summary>
+/// One setting of a form as the viewer edits it. <see cref="Targets"/> are the diagram kinds it sets together —
+/// more than one when the card names kinds that share the setting (pie, donut).
+/// </summary>
 public sealed record FormField(
-    string Target,
+    IReadOnlyList<string> Targets,
     string Property,
     string Label,
     ViewerInputKind Input,
     string? Value,
     int? Min,
     int? Max,
-    IReadOnlyList<string> Options);
+    IReadOnlyList<string> Options)
+{
+    /// <summary>The setting's handle for tests and the DOM: its kinds and its property.</summary>
+    public string Key => string.Join("-", Targets);
+}
 
-/// <summary>Payload of the form family: the settings a data sink holds, one per row, and the sink they come from.</summary>
+/// <summary>Payload of the form family: the settings a data sink holds, and the sink they come from.</summary>
 public sealed record FormCardPayload(string SinkId, IReadOnlyList<FormField> Fields);
 
 /// <summary>
-/// The form family (dash/input/input-module). Its rows come from a data sink: one row is one setting, named by
-/// <c>target</c> (a diagram kind or family) and <c>property</c>; the label is the module-texts entry of the setting.
+/// The form family (dash/input/input-module). Its rows come from a data sink: one row is one setting of one
+/// diagram kind (<c>target</c>, <c>property</c>); the label is the module-texts entry of the setting.
 /// </summary>
 public static class FormFamily
 {
@@ -38,7 +45,14 @@ public static class FormFamily
     /// <summary>Declares the family in the language and its builder in the pipeline; declaring it again is harmless.</summary>
     public static void Declare()
     {
-        DataFamilyRegistry.declare(new DataFamilyDescriptor(Id, FSharpList<PropertySchemas.PropertySpec>.Empty, false, true));
+        // target: the diagram kinds the form shows — a list in brackets; kinds that share a setting get one control.
+        DataFamilyRegistry.declare(new DataFamilyDescriptor(
+            Id,
+            FSharpList<PropertySchemas.PropertySpec>.Cons(
+                new PropertySchemas.PropertySpec("target", PropertySchemas.PropertyValueType.BracketList),
+                FSharpList<PropertySchemas.PropertySpec>.Empty),
+            false,
+            true));
         DataFamilyBuilders.Declare(Id, BuildAsync);
     }
 
@@ -55,24 +69,37 @@ public static class FormFamily
             }
         }
 
-        // The card names the diagram kinds or families it shows (target = heatmap, table); none means all of them.
-        var targets = context.Card.Diagram.Properties.TryGetValue("target", out var named)
-            ? named.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+        // The card names the diagram kinds it shows (target = bar, or pie, donut for kinds adjusted together);
+        // none means every kind the sink holds.
+        var wanted = context.Card.Diagram.Properties.TryGetValue("target", out var named)
+            ? new HashSet<string>(
+                named.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries),
+                StringComparer.OrdinalIgnoreCase)
             : [];
 
         var language = CultureInfo.CurrentUICulture.Name;
-        var fields = new List<FormField>(batch.Count);
+        var fields = new Dictionary<string, FormField>(StringComparer.OrdinalIgnoreCase);
         for (var i = 0; i < batch.Count; i++)
         {
-            if (targets.Length > 0 && !targets.Contains(batch[i].Get("target").AsString(), StringComparer.OrdinalIgnoreCase))
+            var target = batch[i].Get("target").AsString();
+            if (wanted.Count > 0 && !wanted.Contains(target))
             {
                 continue;
             }
 
-            fields.Add(Field(batch[i], language));
+            var row = Field(batch[i], language);
+            if (fields.TryGetValue(row.Property, out var seen))
+            {
+                // Kinds that share a setting get one control: it shows the first saved value and sets them all.
+                fields[row.Property] = seen with { Targets = [.. seen.Targets, target], Value = seen.Value ?? row.Value };
+            }
+            else
+            {
+                fields[row.Property] = row;
+            }
         }
 
-        return Task.FromResult(new FormCardPayload(sinkId, fields));
+        return Task.FromResult(new FormCardPayload(sinkId, [.. fields.Values]));
     }
 
     private static FormField Field(TypedDataRow row, string language)
@@ -97,7 +124,7 @@ public static class FormFamily
         }
 
         return new FormField(
-            target,
+            [target],
             property,
             ViewerPropertyLabels.Label(target, property, language),
             input,

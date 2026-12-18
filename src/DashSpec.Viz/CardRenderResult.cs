@@ -39,7 +39,9 @@ public sealed record CardRenderResult(
     /// <summary>ADR-0119/0120: card-scoped field option domains resolved from the card's own stream/period.</summary>
     FieldOptionsCatalog? LocalFieldOptions = null,
     /// <summary>The family's own payload (dash/language/data-families-by-plugins); read it with <see cref="PayloadOf{T}"/>.</summary>
-    object? Payload = null)
+    object? Payload = null,
+    /// <summary>How many rows the card read. Zero means nothing came back and the card shows its empty state.</summary>
+    int RowsRead = 0)
 {
     /// <summary>The payload as the family's declared type; null when the card belongs to another family or has none.</summary>
     public T? PayloadOf<T>(FamilyKey<T> key)

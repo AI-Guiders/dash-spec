@@ -53,10 +53,10 @@ public sealed class InputDashSpecPlugin : VizDashSpecPluginBase
     public override void RegisterContributors(IDashSpecContributorRegistry registry)
     {
         base.RegisterContributors(registry);
-        registry.AddDiagramKind(Kind(Id, FormFamily.KindId, FormFamily.Id, "target"));
+        registry.AddDiagramKind(Kind(FormFamily.KindId, FormFamily.Id));
         registry.AddVizRenderer(new VizRendererDescriptor(Id, PreviewRendererIdValue, "Preview"));
         registry.RegisterCardVizComponent(PreviewRendererIdValue, typeof(PreviewCardViz));
-        registry.AddDiagramKind(Kind(Id, PreviewFamily.KindId, PreviewFamily.Id, "kind"));
+        registry.AddDiagramKind(Kind(PreviewFamily.KindId, PreviewFamily.Id));
 
         // The viewer's settings screen is a built-in input module, not a component (dash/input/input-module).
         registry.AddControlCenterSection(new ControlCenterSectionDescriptor(
@@ -69,12 +69,8 @@ public sealed class InputDashSpecPlugin : VizDashSpecPluginBase
 
     protected override IVizPlugin CreateBackend() => new FormRenderer();
 
-    private static DiagramKindContributorDescriptor Kind(
-        string pluginId,
-        string kindId,
-        string familyId,
-        params string[] properties) =>
-        new(pluginId, kindId, familyId, SupportsTopLimit: false, BindingProperties: properties);
+    private DiagramKindContributorDescriptor Kind(string kindId, string familyId) =>
+        new(Id, kindId, familyId, SupportsTopLimit: false, BindingProperties: []);
 
     private static UnitKind<string> ModuleKind() => new(
         KindKeyword,

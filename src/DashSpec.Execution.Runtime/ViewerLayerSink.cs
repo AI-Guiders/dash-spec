@@ -27,13 +27,20 @@ public sealed class ViewerLayerSink(ViewerPreferences preferences) : IDataSink
 
     public SinkAccess RequiredAccess => SinkAccess.Viewer;
 
-    /// <summary>One row per setting a provider declared for a target; the value is empty until the viewer sets it.</summary>
+    /// <summary>
+    /// One row per setting of every diagram kind a provider declared something for. A declaration for a family
+    /// (<c>chart</c>) is offered to each of its kinds (<c>bar</c>, <c>line</c>…): a kind is adjusted on its own,
+    /// and a preview shows that kind. The value is empty until the viewer sets it.
+    /// </summary>
     public Task<TypedRowBatch> ReadAsync(CancellationToken cancellationToken = default)
     {
-        var rows = preferences.Declarations
-            .SelectMany(d => d.AppliesTo.Select(target => (target, d)))
-            .OrderBy(x => x.target, StringComparer.Ordinal)
-            .Select(x => Row(x.target, x.d))
+        var rows = DashSpec.Modeling.Parse.Diagram.DiagramKindRegistry.knownKinds()
+            .Select(kind => DashSpec.Modeling.Parse.Diagram.DiagramKindRegistry.tryResolve(kind))
+            .Where(found => found.Item1)
+            .Select(found => found.Item2)
+            .SelectMany(spec => preferences.Declarations
+                .Where(declaration => declaration.AppliesToDiagram(spec.Id, spec.DataFamily))
+                .Select(declaration => Row(spec.Id, declaration)))
             .ToList();
         return Task.FromResult(TypedRowBatch.Create(Schema, rows));
     }

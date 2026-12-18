@@ -214,6 +214,7 @@ public sealed class CardRenderService(
             kind.DataFamily,
             renderPluginId,
             Payload: payload,
+            RowsRead: rows.Count,
             Placement: card.Placement?.Value,
             BoundFilters: card.BoundFilters,
             LocalFilters: card.LocalFilters,

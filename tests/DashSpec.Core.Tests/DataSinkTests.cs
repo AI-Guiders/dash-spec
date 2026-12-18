@@ -121,6 +121,24 @@ public sealed class DataSinkTests
     }
 
     [Fact]
+    public async Task A_setting_declared_for_a_family_is_offered_to_each_of_its_kinds()
+    {
+        var sink = new ViewerLayerSink(new ViewerPreferences(
+            [ViewerPropertyDeclaration.Integer("height", 50, 4000).WithAppliesTo("chart")],
+            new FakeWriter()));
+
+        var rows = await sink.ReadAsync();
+        var targets = Enumerable.Range(0, rows.Count).Select(i => Cell(rows, i, "target")).Distinct().ToList();
+
+        Assert.Contains("bar", targets);
+        Assert.Contains("line", targets);
+        Assert.Contains("donut", targets);
+        Assert.DoesNotContain("chart", targets);
+        Assert.DoesNotContain("table", targets);
+        Assert.All(Enumerable.Range(0, rows.Count), i => Assert.Equal("height", Cell(rows, i, "property")));
+    }
+
+    [Fact]
     public async Task The_host_refuses_a_write_when_the_caller_lacks_the_sink_access()
     {
         var admin = new AdminSink();

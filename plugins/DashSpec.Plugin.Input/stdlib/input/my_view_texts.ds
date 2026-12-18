@@ -4,16 +4,31 @@ namespace DashSpec.Input.MyView.Texts
 
 language = "ru-RU"
 
-| target                | label           |
-| section.chart         | Диаграмма       |
-| section.heatmap       | Тепловая карта  |
-| section.gantt         | Диаграмма Ганта |
-| section.table         | Таблица         |
-| card.chart_settings   | Настройки       |
-| card.chart_preview    | Пример          |
-| card.heatmap_settings | Настройки       |
-| card.heatmap_preview  | Пример          |
-| card.gantt_settings   | Настройки       |
-| card.gantt_preview    | Пример          |
-| card.table_settings   | Настройки       |
-| card.table_preview    | Пример          |
+| target                  | label                   |
+| section.bar             | Столбчатая диаграмма    |
+| section.line            | Линейная диаграмма      |
+| section.pie             | Круговая диаграмма      |
+| section.area            | Диаграмма с областями   |
+| section.scatter         | Точечная диаграмма      |
+| section.histogram       | Гистограмма             |
+| section.heatmap         | Тепловая карта          |
+| section.gantt           | Диаграмма Ганта         |
+| section.table           | Таблица                 |
+| card.bar_settings       | Настройки               |
+| card.bar_preview        | Пример                  |
+| card.line_settings      | Настройки               |
+| card.line_preview       | Пример                  |
+| card.pie_settings       | Настройки               |
+| card.pie_preview        | Пример                  |
+| card.area_settings      | Настройки               |
+| card.area_preview       | Пример                  |
+| card.scatter_settings   | Настройки               |
+| card.scatter_preview    | Пример                  |
+| card.histogram_settings | Настройки               |
+| card.histogram_preview  | Пример                  |
+| card.heatmap_settings   | Настройки               |
+| card.heatmap_preview    | Пример                  |
+| card.gantt_settings     | Настройки               |
+| card.gantt_preview      | Пример                  |
+| card.table_settings     | Настройки               |
+| card.table_preview      | Пример                  |

@@ -32,7 +32,7 @@
     }
     else if (CardKind is not null)
     {
-        @* A preview (dash/input/input-module): the report's own first card of the kind, bare — no tabs,
+        @* A preview (dash/input/input-module): the report's own first card of the kinds, bare — no tabs,
            filters or page picker around it. *@
         if (PreviewCard is { } preview)
         {
@@ -41,6 +41,12 @@
         else if (_located)
         {
             <p class="dash-embedded-nocard">@MissingCardMessage</p>
+        }
+        else
+        {
+            <div class="page-loading">
+                <div class="spinner" aria-hidden="true"></div>
+            </div>
         }
     }
     else
@@ -116,8 +122,8 @@
     [Parameter] public string SourceLabel { get; set; } = "embedded";
 
     /// <summary>
-    /// Optional diagram kind or data family: the report then shows only its first card of that kind, bare —
-    /// a preview of the report inside another page (dash/input/input-module).
+    /// Optional diagram kinds or data families, comma-separated: the report then shows only its first card of
+    /// one of them that has rows, bare — a preview of the report inside another page (dash/input/input-module).
     /// </summary>
     [Parameter] public string? CardKind { get; set; }
 
@@ -125,6 +131,9 @@
     [Parameter] public string? MissingCardMessage { get; set; }
 
     private bool _located;
+
+    private string[] Kinds =>
+        CardKind?.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries) ?? [];
 
     protected override async Task OnParametersSetAsync()
     {
@@ -153,48 +162,81 @@
         await LocateCardKindAsync();
     }
 
-    private CardRenderResult? PreviewCard =>
-        CardKind is null || _page is null
-            ? null
-            : _page.VisibleCards().FirstOrDefault(card => IsOfKind(card.DiagramKind, card.DataFamily));
+    private CardRenderResult? PreviewCard
+    {
+        get
+        {
+            if (Kinds.Length == 0 || _page is null)
+            {
+                return null;
+            }
+
+            // A card that read no rows shows its empty state — a poor example; a card with rows comes first.
+            // A diagram can also sit inside another card, as one of its slots: such a card comes next.
+            var visible = _page.VisibleCards().ToList();
+            return visible.FirstOrDefault(card => DrawsKind(card) && card.RowsRead > 0)
+                ?? visible.FirstOrDefault(HoldsKind)
+                ?? visible.FirstOrDefault(DrawsKind);
+        }
+    }
 
     private bool IsOfKind(string kind, string family) =>
-        CardKind is not null
-        && (kind.Equals(CardKind, StringComparison.OrdinalIgnoreCase)
-            || family.Equals(CardKind, StringComparison.OrdinalIgnoreCase));
+        Kinds.Any(wanted =>
+            wanted.Equals(kind, StringComparison.OrdinalIgnoreCase)
+            || wanted.Equals(family, StringComparison.OrdinalIgnoreCase));
 
-    /// <summary>Opens the tab and the page of the report's first card of the kind when they are not the open ones.</summary>
+    private bool DrawsKind(CardRenderResult card) => IsOfKind(card.DiagramKind, card.DataFamily);
+
+    private bool HoldsKind(CardRenderResult card) =>
+        card.InteriorSlotRenders?.Values.Any(slot => IsOfKind(slot.DiagramKind, slot.DataFamily)) == true;
+
+    /// <summary>
+    /// Opens the tab and the page of the report's first card of the kind that has rows to show. It goes by the
+    /// rendered cards: a diagram brought in by reference from another module knows its kind only once drawn.
+    /// Runs again whenever the page reports a change while no such card is in view.
+    /// </summary>
     private async Task LocateCardKindAsync()
     {
-        if (CardKind is null || _page is null || !_page.Loaded || PreviewCard is not null)
+        if (Kinds.Length == 0 || _page is null || !_page.Loaded)
         {
-            _located = true;
             return;
         }
 
-        var document = _page.Session.Document;
-        foreach (var definition in document.Cards)
+        var results = _page.Cards.Where(card => DrawsKind(card) || HoldsKind(card)).ToList();
+        if (results.Count == 0)
         {
-            if (!IsOfKind(definition.Diagram.Kind, DiagramKindRegistry.Resolve(definition.Diagram.Kind).DataFamily))
-            {
-                continue;
-            }
+            // Nothing of the kind is drawn yet; the report has none at all once every card has been read.
+            _located = _page.Cards.Count > 0 && !_page.Busy && _page.Cards.All(card => !card.Loading);
+            return;
+        }
 
-            var tab = document.Tabs.FirstOrDefault(t => t.CardIds.Contains(definition.Id, StringComparer.OrdinalIgnoreCase));
-            if (tab is not null)
-            {
-                await _page.SelectTab(tab.Id);
-            }
-
-            if (definition.PageId?.Value is { } page)
-            {
-                await _page.SelectPageAsync(page);
-            }
-
-            break;
+        if (results.Any(card => card.Loading))
+        {
+            // The report's cards are still being read.
+            return;
         }
 
         _located = true;
+        var wanted = results.FirstOrDefault(card => DrawsKind(card) && card.RowsRead > 0)
+            ?? results.FirstOrDefault(HoldsKind)
+            ?? results[0];
+        var definition = _page.Session.Document.Cards.FirstOrDefault(c => string.Equals(c.Id, wanted.Id, StringComparison.OrdinalIgnoreCase));
+        if (definition is null)
+        {
+            return;
+        }
+
+        var tabs = _page.Session.Document.Tabs;
+        var tab = tabs.FirstOrDefault(t => t.CardIds.Contains(definition.Id, StringComparer.OrdinalIgnoreCase));
+        if (tab is not null)
+        {
+            await _page.SelectTab(tab.Id);
+        }
+
+        if (definition.PageId?.Value is { } page)
+        {
+            await _page.SelectPageAsync(page);
+        }
     }
 
     private void EnsureIsolatedController()
@@ -215,7 +257,17 @@
     }
 
     private void OnPageStateChanged() =>
-        _ = InvokeAsync(StateHasChanged);
+        _ = InvokeAsync(async () =>
+        {
+            StateHasChanged();
+            // The search runs while the card in view is not a card of the kind itself with rows: a card that
+            // merely holds such a diagram in a slot is the fallback, not the goal.
+            var shown = PreviewCard;
+            if (!_located || shown is null || !DrawsKind(shown) || shown.RowsRead == 0)
+            {
+                await LocateCardKindAsync();
+            }
+        });
 
     public async Task RefreshAsync()
     {

@@ -12,7 +12,7 @@
 }
 else if (Contributors.TryGetPluginComponent(DashSpecPluginComponents.EmbeddedReport, out var report))
 {
-    <div class="ipreview" data-testid="viz-preview-@Context.Card.Id-@preview.Kind">
+    <div class="ipreview" data-testid="viz-preview-@Context.Card.Id-@(string.Join("-", preview.Kinds))">
         <DynamicComponent Type="report" Parameters="Parameters(preview)" />
     </div>
 }
@@ -27,8 +27,8 @@ else
 
     private Dictionary<string, object?> Parameters(PreviewCardPayload preview) => new()
     {
-        ["CardKind"] = preview.Kind,
+        ["CardKind"] = string.Join(", ", preview.Kinds),
         ["MissingCardMessage"] = Context.EffectiveCard.EmptyMessage,
-        ["SourceLabel"] = $"preview:{preview.Kind}",
+        ["SourceLabel"] = $"preview:{string.Join("-", preview.Kinds)}",
     };
 }

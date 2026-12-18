@@ -14,10 +14,45 @@ connect
 end connect
 
 report "My view"
-  section chart
+  section bar
     cards
-      chart_settings
-      chart_preview
+      bar_settings
+      bar_preview
+    end cards
+  end section
+
+  section line
+    cards
+      line_settings
+      line_preview
+    end cards
+  end section
+
+  section pie
+    cards
+      pie_settings
+      pie_preview
+    end cards
+  end section
+
+  section area
+    cards
+      area_settings
+      area_preview
+    end cards
+  end section
+
+  section scatter
+    cards
+      scatter_settings
+      scatter_preview
+    end cards
+  end section
+
+  section histogram
+    cards
+      histogram_settings
+      histogram_preview
     end cards
   end section
 
@@ -42,7 +77,7 @@ report "My view"
     end cards
   end section
 
-  card chart_settings
+  card bar_settings
     layout
       place
         row = 1
@@ -50,15 +85,18 @@ report "My view"
         span = 4
       end place
     end layout
+    chrome
+      slot_expand = off
+    end chrome
     diagram form
-      target = chart
+      target = [bar]
     end form
     data flow
       layer [rows] -> [rows] __diagram__
     end data flow
   end card
 
-  card chart_preview
+  card bar_preview
     layout
       place
         row = 1
@@ -66,12 +104,216 @@ report "My view"
         span = 8
       end place
     end layout
+    chrome
+      title = hidden
+      slot_expand = off
+    end chrome
     when
       | state   | message                                                   |
-      | no data | В отчёте нет диаграммы такого вида — показать нечего.      |
+      | no data | В отчёте нет столбчатой диаграммы — показать нечего.      |
     end when
     diagram preview
-      kind = chart
+      kind = [bar]
+    end preview
+  end card
+
+  card line_settings
+    layout
+      place
+        row = 1
+        col = 1
+        span = 4
+      end place
+    end layout
+    chrome
+      slot_expand = off
+    end chrome
+    diagram form
+      target = [line]
+    end form
+    data flow
+      layer [rows] -> [rows] __diagram__
+    end data flow
+  end card
+
+  card line_preview
+    layout
+      place
+        row = 1
+        col = 5
+        span = 8
+      end place
+    end layout
+    chrome
+      title = hidden
+      slot_expand = off
+    end chrome
+    when
+      | state   | message                                                   |
+      | no data | В отчёте нет линейной диаграммы — показать нечего.        |
+    end when
+    diagram preview
+      kind = [line]
+    end preview
+  end card
+
+  card pie_settings
+    layout
+      place
+        row = 1
+        col = 1
+        span = 4
+      end place
+    end layout
+    chrome
+      slot_expand = off
+    end chrome
+    diagram form
+      target = [pie, donut, doughnut]
+    end form
+    data flow
+      layer [rows] -> [rows] __diagram__
+    end data flow
+  end card
+
+  card pie_preview
+    layout
+      place
+        row = 1
+        col = 5
+        span = 8
+      end place
+    end layout
+    chrome
+      title = hidden
+      slot_expand = off
+    end chrome
+    when
+      | state   | message                                                   |
+      | no data | В отчёте нет круговой диаграммы — показать нечего.         |
+    end when
+    diagram preview
+      kind = [pie, donut, doughnut]
+    end preview
+  end card
+
+  card area_settings
+    layout
+      place
+        row = 1
+        col = 1
+        span = 4
+      end place
+    end layout
+    chrome
+      slot_expand = off
+    end chrome
+    diagram form
+      target = [area]
+    end form
+    data flow
+      layer [rows] -> [rows] __diagram__
+    end data flow
+  end card
+
+  card area_preview
+    layout
+      place
+        row = 1
+        col = 5
+        span = 8
+      end place
+    end layout
+    chrome
+      title = hidden
+      slot_expand = off
+    end chrome
+    when
+      | state   | message                                                   |
+      | no data | В отчёте нет диаграммы с областями — показать нечего.      |
+    end when
+    diagram preview
+      kind = [area]
+    end preview
+  end card
+
+  card scatter_settings
+    layout
+      place
+        row = 1
+        col = 1
+        span = 4
+      end place
+    end layout
+    chrome
+      slot_expand = off
+    end chrome
+    diagram form
+      target = [scatter]
+    end form
+    data flow
+      layer [rows] -> [rows] __diagram__
+    end data flow
+  end card
+
+  card scatter_preview
+    layout
+      place
+        row = 1
+        col = 5
+        span = 8
+      end place
+    end layout
+    chrome
+      title = hidden
+      slot_expand = off
+    end chrome
+    when
+      | state   | message                                                   |
+      | no data | В отчёте нет точечной диаграммы — показать нечего.         |
+    end when
+    diagram preview
+      kind = [scatter]
+    end preview
+  end card
+
+  card histogram_settings
+    layout
+      place
+        row = 1
+        col = 1
+        span = 4
+      end place
+    end layout
+    chrome
+      slot_expand = off
+    end chrome
+    diagram form
+      target = [histogram]
+    end form
+    data flow
+      layer [rows] -> [rows] __diagram__
+    end data flow
+  end card
+
+  card histogram_preview
+    layout
+      place
+        row = 1
+        col = 5
+        span = 8
+      end place
+    end layout
+    chrome
+      title = hidden
+      slot_expand = off
+    end chrome
+    when
+      | state   | message                                                   |
+      | no data | В отчёте нет гистограммы — показать нечего.                |
+    end when
+    diagram preview
+      kind = [histogram]
     end preview
   end card
 
@@ -83,8 +325,11 @@ report "My view"
         span = 4
       end place
     end layout
+    chrome
+      slot_expand = off
+    end chrome
     diagram form
-      target = heatmap
+      target = [heatmap]
     end form
     data flow
       layer [rows] -> [rows] __diagram__
@@ -99,12 +344,16 @@ report "My view"
         span = 8
       end place
     end layout
+    chrome
+      title = hidden
+      slot_expand = off
+    end chrome
     when
       | state   | message                                                   |
       | no data | В отчёте нет тепловой карты — показать нечего.             |
     end when
     diagram preview
-      kind = heatmap
+      kind = [heatmap]
     end preview
   end card
 
@@ -116,8 +365,11 @@ report "My view"
         span = 4
       end place
     end layout
+    chrome
+      slot_expand = off
+    end chrome
     diagram form
-      target = gantt
+      target = [gantt]
     end form
     data flow
       layer [rows] -> [rows] __diagram__
@@ -132,12 +384,16 @@ report "My view"
         span = 8
       end place
     end layout
+    chrome
+      title = hidden
+      slot_expand = off
+    end chrome
     when
       | state   | message                                                   |
       | no data | В отчёте нет диаграммы Ганта — показать нечего.            |
     end when
     diagram preview
-      kind = gantt
+      kind = [gantt]
     end preview
   end card
 
@@ -149,8 +405,11 @@ report "My view"
         span = 4
       end place
     end layout
+    chrome
+      slot_expand = off
+    end chrome
     diagram form
-      target = table
+      target = [table]
     end form
     data flow
       layer [rows] -> [rows] __diagram__
@@ -165,12 +424,16 @@ report "My view"
         span = 8
       end place
     end layout
+    chrome
+      title = hidden
+      slot_expand = off
+    end chrome
     when
       | state   | message                                                   |
       | no data | В отчёте нет таблицы — показать нечего.                    |
     end when
     diagram preview
-      kind = table
+      kind = [table]
     end preview
   end card
 end report
