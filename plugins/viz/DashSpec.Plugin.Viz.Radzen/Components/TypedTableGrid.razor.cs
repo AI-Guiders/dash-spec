@@ -33,7 +33,7 @@ public sealed class TypedTableGridContext
     /// native group descriptors — same machinery as the drag-into-panel gesture.</summary>
     public required bool AllowGrouping { get; init; }
 
-    /// <summary>ADR-0107: the card declares a `row`-sourced click handler → rows are clickable.</summary>
+    /// <summary>presentation/card-click/sourced-clicks: the card declares a `row`-sourced click handler → rows are clickable.</summary>
     public required bool RowClickEnabled { get; init; }
 
     /// <summary>The first column's formatted value rides the same contract as the
@@ -54,9 +54,9 @@ public sealed class TypedTableGridContext
 }
 
 /// <summary>
-/// The table grid — the same chrome it always had (ADR-0115 header menu with
-/// copy-per-column, ADR-0107 row click, LabelFormat cells with the report defaults
-/// carried on the render result, ADR-0079 §3). ADR-0124 changed only the payload:
+/// The table grid — the same chrome it always had (presentation/radzen/table-grid-extras header menu with
+/// copy-per-column, presentation/card-click/sourced-clicks row click, LabelFormat cells with the report defaults
+/// carried on the render result, data/types/dashflow-type-system, Canonical DashSpec types). data/row-types/compiled-by-dsc changed only the payload:
 /// rows arrive as CLR objects (compiled row types), so Radzen's native sort/filter/
 /// grouping run on real properties — no hand-built runs, no LoadData staging.
 /// </summary>
@@ -327,7 +327,7 @@ public sealed partial class TypedTableGrid<TItem> where TItem : notnull
     }
 
     /// <summary>Copy one column's visible values to the clipboard (newline-joined) —
-    /// the same file as the builtin table's copy (ADR-0115 §4). The source is the
+    /// the same file as the builtin table's copy (presentation/radzen/table-grid-extras, radzen-table.copy-per-column). The source is the
     /// grid's current view (filtered + sorted), not the current page.</summary>
     private async Task CopyColumnAsync(int columnIndex)
     {

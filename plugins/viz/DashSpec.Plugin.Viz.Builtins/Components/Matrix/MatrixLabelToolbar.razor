@@ -16,7 +16,7 @@
          data-testid="viz-toolbar-@Context.Card.Id">
         @* Toggle roles (values / axis-x / axis-y / legend): the toolbar owns the
            semantics — state, action wiring, glyph; the stack paints the button
-           (ADR-0112). Absent a stack binding — the native button. The testid is the
+           (presentation/render-stack/stack-choice-and-theme-token). Absent a stack binding — the native button. The testid is the
            automation handle: scope buttons by the group, the toggles keep their
            aria-labels and aria-pressed. *@
         <ChromeGlyphToggle StackButton="stackButton"

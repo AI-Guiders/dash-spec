@@ -3,7 +3,7 @@ using AIGuiders.Platform.Execution.CommandPlane.Commands;
 
 namespace DashSpec.Surface.Blazor.Commands;
 
-/// <summary>Plugin-provided dashboard commands collected at host startup (ADR-0043 W4).</summary>
+/// <summary>Plugin-provided dashboard commands collected at host startup (presentation/commands/filter-command-palette, implementation wave W4).</summary>
 public sealed class DashSpecCommandPluginRegistry
 {
     private readonly List<IPlatformCommand<DashboardFilterContext>> _commands = [];

@@ -1,4 +1,4 @@
-/* [ADR-0111] §2 experiment: the shell from ds — rows read as cells.
+/* [presentation/layout/assembled-slot-plane, slot-plane.shell-is-a-grid-from-host-module] experiment: the shell from ds — rows read as cells.
    Chrome slots fit their content, a `.` dot is a rubber spacer sharing
    the row's free space by weight, the content slot is greedy. */
 .page {
@@ -224,7 +224,7 @@
   color: var(--muted);
 }
 
-/* Control Center (dash/control-center/witdb-settings) — List | Data like Forge/GH settings */
+/* Control Center (host/control-center/witdb-settings) — List | Data like Forge/GH settings */
 .admin {
   display: flex;
   flex-direction: column;

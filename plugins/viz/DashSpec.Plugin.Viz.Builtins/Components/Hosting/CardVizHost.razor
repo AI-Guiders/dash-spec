@@ -47,7 +47,7 @@ else
 
     private CardRenderResult EffectiveCard => Slot is null ? Card : FromSlot(Slot);
 
-    /// <summary>Drill UX hint: what to click to fill this slot (ADR-0107; "switch" = ADR-0113 switch slot).</summary>
+    /// <summary>Drill UX hint: what to click to fill this slot (presentation/card-click/sourced-clicks; "switch" = presentation/card-interior/switch-slot-payloads switch slot).</summary>
     private string AwaitingHint => Slot?.AwaitingSource switch
     {
         "category item" => Loc["Click an axis label to load this table"],

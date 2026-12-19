@@ -49,7 +49,7 @@ else
     /// <summary>day | month | year | time | datetime | weekday.</summary>
     [Parameter] public string Mode { get; set; } = "day";
 
-    /// <summary>The date-domain grain (ADR-0118 enum seam); when supplied by DynamicComponent, maps to Mode.</summary>
+    /// <summary>The date-domain grain (presentation/filter/widget-role-contract enum seam); when supplied by DynamicComponent, maps to Mode.</summary>
     [Parameter] public DateGrain? Grain { get; set; }
 
     private string EffectiveMode => Grain switch

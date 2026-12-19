@@ -6,8 +6,8 @@
 @inject IJSRuntime Js
 
 
-@* The same table grid as before (ADR-0115/0107 chrome: header menu, copy, row click,
-   LabelFormat cells) — ADR-0124 only changed the payload: rows arrive as CLR objects
+@* The same table grid as before (presentation/radzen/table-grid-extras, presentation/card-click/sourced-clicks chrome: header menu, copy, row click,
+   LabelFormat cells) — data/row-types/compiled-by-dsc only changed the payload: rows arrive as CLR objects
    (compiled row types), so Radzen's native machinery works on real properties:
    sorting, filters, and its own grouping (drag the header into the panel). *@
 @* The header stays Radzen's own (title, sort, filter menu icon live there — a custom
@@ -73,7 +73,7 @@
 <RadzenContextMenu @ref="_columnMenu" />
 
 @code {
-    /// <summary>Column header with inline copy-column icon button (ADR-0115 §4):
+    /// <summary>Column header with inline copy-column icon button (presentation/radzen/table-grid-extras, radzen-table.copy-per-column):
     /// stopPropagation prevents triggering column sort when clicking the copy glyph.</summary>
     private RenderFragment HeaderFragment(int index) => __builder =>
     {

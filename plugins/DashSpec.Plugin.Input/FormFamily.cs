@@ -39,7 +39,7 @@ public enum FormShape
 public sealed record FormCardPayload(string SinkId, IReadOnlyList<FormField> Fields, FormShape Shape = FormShape.Table);
 
 /// <summary>
-/// The form family (dash/input/input-module). Its rows come from a data sink: one row is one setting of one
+/// The form family (plugins/input/input-module). Its rows come from a data sink: one row is one setting of one
 /// diagram kind (<c>target</c>, <c>property</c>); the label is the module-texts entry of the setting.
 /// </summary>
 public static class FormFamily

@@ -11,7 +11,7 @@ using Microsoft.Extensions.DependencyInjection;
 namespace DashSpec.Plugin.Studio;
 
 /// <summary>
-/// Vertical slice plugin for DashSpec Studio (<c>id = "studio"</c>, ADR-0133):
+/// Vertical slice plugin for DashSpec Studio (<c>id = "studio"</c>, plugins/studio/host-plugin):
 /// provides the <c>/studio</c> authoring workspace with isolated per-author Draft Overlays,
 /// <c>DashSpec.CodeCenter</c> AST/ConceptGraph inspection, Presence badges, SHA-256 optimistic concurrency,
 /// and atomic publish + Git commit integration.

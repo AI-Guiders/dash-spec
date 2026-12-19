@@ -1,6 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk.Razor">
 
-  <!-- Radzen render stack (ADR-0112): the stack is the visual language of the
+  <!-- Radzen render stack (presentation/render-stack/stack-choice-and-theme-token): the stack is the visual language of the
        surface. It reads the author's theme token and links its own reading of
        it — the host never links stack css. -->
   <PropertyGroup>

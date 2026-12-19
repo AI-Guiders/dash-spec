@@ -1,4 +1,4 @@
-/* Card-head local filter chrome (dash/filter/widget-plugins, ADR-0061). Host owns grid shell; plugin owns widget fit. */
+/* Card-head local filter chrome (presentation/filter/widget-plugins, presentation/layout/board-weights-and-filter-place). Host owns grid shell; plugin owns widget fit. */
 
 /* Date inputs inside the card band match the toolbar grain inputs (same tokens, no raw browser chrome). */
 .card-head-toolbar-filters input[type="date"],

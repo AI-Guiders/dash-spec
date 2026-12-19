@@ -17,7 +17,7 @@
 @code {
     [Parameter, EditorRequired] public FilterWidgetRenderContext Context { get; set; } = default!;
 
-    /// <summary>ADR-0118 parameter surface for the stack-bound range control —
+    /// <summary>presentation/filter/widget-role-contract parameter surface for the stack-bound range control —
     /// identical to RangeDateInput's contract.</summary>
     private Dictionary<string, object?> RangeParameters => new()
     {

@@ -1,4 +1,4 @@
-/* Slot chrome (CardVizHost): spec-driven slot title + drill-awaiting hint (ADR-0107 drill UX). */
+/* Slot chrome (CardVizHost): spec-driven slot title + drill-awaiting hint (presentation/card-click/sourced-clicks drill UX). */
 
 .card-slot-title {
   margin: 0 0 0.4rem;

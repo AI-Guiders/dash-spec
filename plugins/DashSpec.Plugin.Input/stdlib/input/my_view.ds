@@ -1,7 +1,7 @@
-/// «My view» — the viewer's own look of diagrams (dash/presentation/viewer-local-overrides). The Control Center
+/// «My view» — the viewer's own look of diagrams (presentation/viewer/local-overrides). The Control Center
 /// shows this module as its section. One tab per diagram kind the viewer can adjust: on the left the form over
 /// the viewer's saved layer, drawn with the stack's controls and written back to the same sink; on the right the
-/// report's own card of that kind, so the effect of a setting is visible at once (dash/input/input-module).
+/// report's own card of that kind, so the effect of a setting is visible at once (plugins/input/input-module).
 module input my_view
 namespace DashSpec.Input.MyView
 

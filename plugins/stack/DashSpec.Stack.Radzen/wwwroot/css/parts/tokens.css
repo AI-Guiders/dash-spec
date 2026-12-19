@@ -1,4 +1,4 @@
-/* Radzen stack tokens (ADR-0112 §2): the surface's flat token names read from the
+/* Radzen stack tokens (presentation/render-stack/stack-choice-and-theme-token, render-stack.theme-is-token): the surface's flat token names read from the
    stack's own theme scales (--rz-*) — the theme file owns the palette, this file the
    vocabulary. Plugin guests (Filter.Builtins css, Viz.Builtins css) keep speaking the
    flat names and get the stack's reading of them. */

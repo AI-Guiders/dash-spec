@@ -36,7 +36,7 @@
 
     private CardRenderResult Card => Context.Card;
 
-    // Export applicability belongs to the export plugin, not the host (ADR-0077).
+    // Export applicability belongs to the export plugin, not the host (host/host/ui-copy-ssot).
     private bool CanExport =>
         !Card.IsVisibilityPlaceholder &&
         !Card.Loading &&

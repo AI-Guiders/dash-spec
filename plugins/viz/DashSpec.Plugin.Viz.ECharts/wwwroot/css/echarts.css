@@ -1,7 +1,7 @@
 /* ECharts plugin (spike): frozen panes — the frame is a fixed 2×2 grid (corner, X strip,
    Y strip, body). The body pane is the ONLY scroller; the axis strips are overflow:hidden
    and their inner content shifts in sync (JS transforms). Axes never move and nothing
-   ever scrolls under them (dash/matrix/axis-scroll-sticky: the reader always sees both axes). Square cells are
+   ever scrolls under them (presentation/matrix/axis-scroll-sticky: the reader always sees both axes). Square cells are
    geometry: every data track is exactly CellPx wide/tall. */
 .ech-frame {
   display: grid;
@@ -28,7 +28,7 @@
   min-width: 0;
 }
 
-/* Stretch fill (ADR-0073): the height comes from the card boundary through the flex
+/* Stretch fill (language/report/author-navigation-surface): the height comes from the card boundary through the flex
    chain — the root is the flex child of card-viz-stack, the frame flexes inside it
    and the legend below keeps its natural height. visible_rows steps aside. */
 .ech-root:has(.ech-frame--fill) {

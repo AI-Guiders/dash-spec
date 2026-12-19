@@ -12,7 +12,7 @@ namespace DashSpec.Plugin.Input;
 public sealed record PreviewCardPayload(IReadOnlyList<string> Kinds);
 
 /// <summary>
-/// The preview family (dash/input/input-module): a card that shows a real card of the default report — the first
+/// The preview family (plugins/input/input-module): a card that shows a real card of the default report — the first
 /// one of the kinds it names — so the viewer sees what a setting does to the report itself.
 /// </summary>
 public static class PreviewFamily

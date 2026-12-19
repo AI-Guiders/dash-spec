@@ -1,7 +1,7 @@
-// DashSpec ECharts bridge (spike, ADR-0112): render/iterate one heatmap per component
+// DashSpec ECharts bridge (spike, presentation/render-stack/stack-choice-and-theme-token): render/iterate one heatmap per component
 // instance. The .NET side owns the option; this file owns the chart lifecycle, the
 // tooltip formatter (payload tooltips), the value-label formatter and the click→indices
-// mapping (ADR-0107). Keyed by the DotNetObjectReference identity — one chart per ref.
+// mapping (presentation/card-click/sourced-clicks). Keyed by the DotNetObjectReference identity — one chart per ref.
 //
 // Geometry contract: the component ships the host box as an inline snapshot (cells at
 // --ech-cell, cols/rows × side); the bridge mounts into it and never re-fits. The old
@@ -215,7 +215,7 @@
       }
     },
 
-    // Viewer selection (dash/radzen/heatmap-feedback) lives server-side now: the selected cell is baked
+    // Viewer selection (presentation/radzen/heatmap-feedback) lives server-side now: the selected cell is baked
     // into the option (accent fill) on every render — no JS-side repaint roundtrip.
 
     dispose: function (dotnet) {

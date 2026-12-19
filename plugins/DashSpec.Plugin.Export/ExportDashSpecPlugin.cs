@@ -41,7 +41,7 @@ public sealed class ExportDashSpecPlugin : IDashSpecPlugin
             "buttons",
             CardChromeRenderKind.Buttons));
 
-        // Vertical chrome: the plugin ships its own component and copy (ADR-0077).
+        // Vertical chrome: the plugin ships its own component and copy (host/host/ui-copy-ssot).
         registry.RegisterCardChromeComponent(Id, typeof(ExportCardChrome));
 
         registry.AddPhraseTemplate(new PhraseTemplateDescriptor(

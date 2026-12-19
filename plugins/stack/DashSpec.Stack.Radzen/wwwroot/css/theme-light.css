@@ -1,4 +1,4 @@
-/* Radzen stack — the stack's own reading of the `light` theme token (ADR-0112 §2).
+/* Radzen stack — the stack's own reading of the `light` theme token (presentation/render-stack/stack-choice-and-theme-token, render-stack.theme-is-token).
    The marine pair's light side: the same navy + cyan family as theme-dark.css on
    light surfaces — deep navy structure (topbar, headers), cyan accent, sea-tinted
    grays instead of stock neutral. Loaded after default.css: only the variable

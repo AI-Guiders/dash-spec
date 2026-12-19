@@ -1,4 +1,4 @@
-/// Row of the viewer's saved layer as the `viewer_layer` sink holds it (dash/presentation/viewer-local-overrides):
+/// Row of the viewer's saved layer as the `viewer_layer` sink holds it (presentation/viewer/local-overrides):
 /// one row per setting a provider declared — `target` is a diagram kind or family, `property` the setting.
 /// `value` is empty until the viewer sets it; `input`, `min`, `max` and `options` say which control edits it.
 module types my_view_types

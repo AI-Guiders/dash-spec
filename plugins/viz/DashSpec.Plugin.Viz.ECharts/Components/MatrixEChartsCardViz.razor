@@ -10,12 +10,12 @@
 @implements IAsyncDisposable
 @implements IDisposable
 
-@* ECharts heatmap (ADR-0112 spike): square cells by geometry — both canvas dimensions
+@* ECharts heatmap (presentation/render-stack/stack-choice-and-theme-token spike): square cells by geometry — both canvas dimensions
    follow the data (N × cell), so cells stay square at any filter width; no CSS stretch
    to fight. The wrap is the scroll viewport; the axis strips are DOM and sticky
    (dates pin to the top, users pin to the left — the reader always sees both axes,
-   dash/matrix/axis-scroll-sticky parity). ECharts paints the cells only. Payload contracts ride the same
-   ADR-0107 wires as every matrix renderer: cell / category item / X-label clicks,
+   presentation/matrix/axis-scroll-sticky parity). ECharts paints the cells only. Payload contracts ride the same
+   presentation/card-click/sourced-clicks wires as every matrix renderer: cell / category item / X-label clicks,
    bucket intervals, per-cell color normalization. *@
 <div class="ech-root" style="@RootStyle">
     @* One root, two blocks: the heatmap (its own scroll viewport) and the legend
@@ -36,7 +36,7 @@
         }
         else if (Empty)
         {
-            @* ADR-0106 when-table: the author's wording for an empty result. *@
+            @* language/construct/multi-form-constructs when-table: the author's wording for an empty result. *@
             if (!string.IsNullOrWhiteSpace(EmptyMessage))
             {
                 <p class="ech-empty"><RichTextView Text="@EmptyMessage" /></p>
@@ -156,16 +156,16 @@
 
     private MatrixPresentation? Presentation => Context.EffectiveCard.PayloadOf(MatrixFamily.Key)?.Presentation;
 
-    /// <summary>Cell click — the generic drill source (ADR-0107).</summary>
+    /// <summary>Cell click — the generic drill source (presentation/card-click/sourced-clicks).</summary>
     private EventCallback<HeatmapCellContext> OnCellSelected => Context.OnHeatmapCellSelected;
 
-    /// <summary>Y-axis category item click (ADR-0107: "category item").</summary>
+    /// <summary>Y-axis category item click (presentation/card-click/sourced-clicks: "category item").</summary>
     private EventCallback<HeatmapCellContext> OnCategoryItemSelected => Context.OnHeatmapCategoryItemSelected;
 
     /// <summary>Граф (G) получения данных: клик-значения фильтров конвертируются через G⁻¹ в storage-кадр.</summary>
     private DataFlowExecutionPath? FlowPath => Context.FlowPath;
 
-    /// <summary>The viz-state key (ADR-0062): the display toolbar's toggles land here.</summary>
+    /// <summary>The viz-state key (presentation/viz-axis/axis-presentation): the display toolbar's toggles land here.</summary>
     private string VizStateCardId => Context.ResolveVizStateCardId();
 
     /// <summary>The bridge resolves this id with getElementById — an ElementReference
@@ -221,7 +221,7 @@
             ? Math.Min(Math.Max(VisibleRows * 2, 16), Math.Max(Rows, 1))
             : VisibleRows;
 
-    /// <summary>Stretch (ADR-0073 fill): the frame takes the card boundary — the height
+    /// <summary>Stretch (language/report/author-navigation-surface fill): the frame takes the card boundary — the height
     /// comes from the card slot through the flex chain, not from <c>visible_rows</c>;
     /// the bridge computes the cell side from the actual pane size.</summary>
     private string RootStyle => Presentation?.WidthCells is { } cells ? $"width:{cells * CellPx}px;max-width:100%;overflow:auto;" : string.Empty;
@@ -262,7 +262,7 @@
         }
     }
 
-    /// <summary>The frame is the bounded viewport (dash/matrix/axis-scroll-sticky: axes must stay visible) —
+    /// <summary>The frame is the bounded viewport (presentation/matrix/axis-scroll-sticky: axes must stay visible) —
     /// a fixed 2×2 pane: corner + X strip + Y strip + the scrollable body. The axes
     /// never move and nothing ever scrolls under them; only the body pane scrolls and
     /// the strips' inner content shifts in sync. Non-stretch height follows
@@ -299,7 +299,7 @@
     {
         base.OnParametersSet();
 
-        // Selection is viewer feedback (dash/radzen/heatmap-feedback): it survives payload refreshes — a
+        // Selection is viewer feedback (presentation/radzen/heatmap-feedback): it survives payload refreshes — a
         // click often loads the drill slot, which rebuilds this card's result object;
         // the highlight must not blink away with it. It drops only when the selected
         // cell no longer exists in the matrix.
@@ -384,7 +384,7 @@
 
     /// <summary>Display-state changes (toolbar toggles) must repaint: axes/legend are
     /// markup, but value labels are baked into the ECharts option (canvas-parity
-    /// wiring, ADR-0062 — the override lands via ICardVizDisplayState).</summary>
+    /// wiring, presentation/viz-axis/axis-presentation — the override lands via ICardVizDisplayState).</summary>
     protected override void OnInitialized()
     {
         VizDisplayState.Changed += OnVizDisplayStateChanged;

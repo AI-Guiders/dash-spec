@@ -1,4 +1,4 @@
-@* Radzen stack head (ADR-0112): the stack reads the author's theme token and
+@* Radzen stack head (presentation/render-stack/stack-choice-and-theme-token): the stack reads the author's theme token and
    links its own reading of it — the dictionary lives in RadzenColorSchemes. No
    stack has "own css" — the stack IS the visual language. The host passes the
    token, never the link. Unknown token -> the stack default here; the loud
@@ -22,7 +22,7 @@
 <link rel="stylesheet" href="@Assets["_content/DashSpec.Stack.Radzen/css/chrome.css"]" />
 
 @code {
-    /// <summary>Theme token (ADR-0112 §2): the author's intent, not a palette.</summary>
+    /// <summary>Theme token (presentation/render-stack/stack-choice-and-theme-token, render-stack.theme-is-token): the author's intent, not a palette.</summary>
     [Parameter] public string Theme { get; set; } = RadzenColorSchemes.DefaultToken;
 
     private RadzenTheme ThemeReading =>

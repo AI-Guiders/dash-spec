@@ -28,7 +28,7 @@ public sealed class FilterWidgetsBuiltinPlugin : IDashSpecPlugin
             DashSpecPluginComponents.FilterWidget,
             typeof(FilterWidgetHost));
 
-        // ADR-0118 role contracts: selector over values/dates/numbers; day/range carry
+        // presentation/filter/widget-role-contract role contracts: selector over values/dates/numbers; day/range carry
         // the flatpickr skin until the Radzen stack binding replaces them there.
         Register(registry, "combobox", typeof(ComboboxFilterWidget), ["field"], "values", "cascade");
         Register(registry, "select", typeof(SelectFilterWidget), ["field"], "values", "cascade");

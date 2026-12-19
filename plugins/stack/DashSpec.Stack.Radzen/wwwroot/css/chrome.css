@@ -1,4 +1,4 @@
-/* Radzen stack chrome (ADR-0112 §4/§5): the stack mounts its own surface css —
+/* Radzen stack chrome (presentation/render-stack/stack-choice-and-theme-token, render-stack.assets-mounted-by-stack, render-stack.one-owner-per-surface): the stack mounts its own surface css —
    the parts are linked directly via @Assets[...] in RadzenStackHead so each part
    gets its own content-hash fingerprint. */
 
@@ -20,7 +20,7 @@
   overflow: visible;
 }
 
-/* [ADR-0112 §5] Radzen chrome: the nav hugs the left edge and the board takes the
+/* [presentation/render-stack/stack-choice-and-theme-token, render-stack.one-owner-per-surface] Radzen chrome: the nav hugs the left edge and the board takes the
    rest of the window — the centered 1680px shell was the selfmade layout. */
 .shell-content {
   max-width: none;

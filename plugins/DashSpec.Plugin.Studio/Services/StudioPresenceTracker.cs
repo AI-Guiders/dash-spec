@@ -12,7 +12,7 @@ public sealed record StudioPresenceEntry(
     DateTimeOffset UpdatedAtUtc);
 
 /// <summary>
-/// Singleton tracker showing which authors are currently viewing or editing files in <c>/studio</c> (ADR-0133 §3.2).
+/// Singleton tracker showing which authors are currently viewing or editing files in <c>/studio</c> (plugins/studio/host-plugin, Двухконтурная модель на одном сервере).
 /// </summary>
 public sealed class StudioPresenceTracker
 {

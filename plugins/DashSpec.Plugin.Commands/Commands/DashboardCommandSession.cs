@@ -4,7 +4,7 @@ namespace DashSpec.Surface.Blazor.Commands;
 
 /// <summary>
 /// Ephemeral command-mode UI state: draft tail and derived highlight targets.
-/// Isolated from page/data render tree (DASHSPEC-ADR-0043 surface layer).
+/// Isolated from page/data render tree (presentation/commands/filter-command-palette surface layer).
 /// </summary>
 public sealed class DashboardCommandSession(DashboardFilterCommandService commandService) : ICommandTargetHighlighter
 {

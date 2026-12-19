@@ -1,4 +1,4 @@
-/* Input form (dash/input/input-module): the settings of diagram kinds, one per row. */
+/* Input form (plugins/input/input-module): the settings of diagram kinds, one per row. */
 .iform {
   display: grid;
   gap: 0.85rem;
@@ -36,7 +36,7 @@
   color: var(--rz-danger);
 }
 
-/* A preview (dash/input/input-module): a window onto the report — its own frame and head step aside,
+/* A preview (plugins/input/input-module): a window onto the report — its own frame and head step aside,
    the report's card inside keeps its own. */
 .card:has(.ipreview) {
   padding: 0;

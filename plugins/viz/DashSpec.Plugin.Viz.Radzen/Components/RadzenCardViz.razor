@@ -11,16 +11,16 @@
 @inject IJSRuntime Js
 @implements IDisposable
 
-@* Radzen visual layer pilot ([ADR-0111]): every data family through Radzen — 100% native C#,
+@* Radzen visual layer pilot ([presentation/layout/assembled-slot-plane]): every data family through Radzen — 100% native C#,
    no JS interop of our own. One component for the whole family set: charts (line/area/bar/
    pie/donut/scatter) inside RadzenChart, heatmap/tables/gantt as standalone Radzen pieces.
    Emptiness is per family — a heatmap card has no Chart payload, a chart card has no Matrix.
-   The render is a vertical slice (ADR-0077): rviz-* classes live in this plugin's css,
+   The render is a vertical slice (host/host/ui-copy-ssot): rviz-* classes live in this plugin's css,
    the copy rides RadzenVizStrings — the renderer owns the whole render. *@
 
 @if (IsNumberFamily && !IsEmptyForFamily)
 {
-    @* KPI number (ADR-0112: Radzen speaks it natively): a percent rides a RadialGauge
+    @* KPI number (presentation/render-stack/stack-choice-and-theme-token: Radzen speaks it natively): a percent rides a RadialGauge
        with traffic ranges, everything else (counts, dates) is a value tile. The value
        text is the resolver's formatted Number — one formatting path for every stack. *@
     <div class="rviz-kpi @(IsPercentGauge ? "rviz-kpi--gauge" : "rviz-kpi--tile")">
@@ -40,7 +40,7 @@
 }
 else if (IsEmptyForFamily)
 {
-    @* ADR-0106 when-table: the author's wording for an empty result beats the generic
+    @* language/construct/multi-form-constructs when-table: the author's wording for an empty result beats the generic
        string — an empty over-limit top is a good result, not missing data. *@
     @if (!string.IsNullOrWhiteSpace(EmptyMessage))
     {
@@ -246,7 +246,7 @@ else
         @switch (DiagramKind)
         {
             @* Kind heatmap no longer routes here: the stack delegates it to the ECharts
-               guest (KindPlugins, ADR-0112) — this switch only sees kinds the Radzen
+               guest (KindPlugins, presentation/render-stack/stack-choice-and-theme-token) — this switch only sees kinds the Radzen
                stack owns natively. *@
             case "gantt":
             case "gantt_timeline":
@@ -256,7 +256,7 @@ else
                 break;
             case "table":
             case "browse":
-                @* ADR-0124: the conveyor materializes compiled CLR row types — one path, the
+                @* data/row-types/compiled-by-dsc: the conveyor materializes compiled CLR row types — one path, the
                    native grid on real properties (sorting, filters, Radzen's own grouping).
                    The renderer resolves nothing: the payload carries the typed rows + Type. *@
                 {
@@ -404,7 +404,7 @@ else
 
     private string MatrixWrapStyle => MatrixFill ? "height:100%;" : string.Empty;
 
-    /// <summary>ADR-0107 category click: a series point click rides the same contract as the
+    /// <summary>presentation/card-click/sourced-clicks category click: a series point click rides the same contract as the
     /// builtin chartjs renderer — gated on the card declaring effects for its click.</summary>
     private bool CategoryClickEnabled =>
         Context.OnHeatmapCellSelected.HasDelegate &&
@@ -470,7 +470,7 @@ else
             .ToList();
 
 
-    /// <summary>Author intent (ADR-0115 §2): keep the first N columns pinned during
+    /// <summary>Author intent (presentation/radzen/table-grid-extras, radzen-table.frozen-columns-is-spec-key): keep the first N columns pinned during
     /// horizontal scroll — <c>frozen_columns</c> in the presentation block. The self-made
     /// table ignores the key; the Radzen grid honors it per column.</summary>
     private int FrozenColumns => Context.EffectiveCard.PayloadOf(TableFamily.Key)?.Presentation?.FrozenColumns ?? 0;
@@ -507,7 +507,7 @@ else
         },
     };
 
-    /// <summary>ADR-0107 row click: the card declares a `row`-sourced handler → rows are
+    /// <summary>presentation/card-click/sourced-clicks row click: the card declares a `row`-sourced handler → rows are
     /// clickable; the first column's formatted value rides YLabel — the same contract as
     /// the builtin table (value-based, a re-render can't make it stale).</summary>
     private bool RowClickEnabled =>

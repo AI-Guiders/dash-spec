@@ -1,4 +1,4 @@
-/* Radzen stack — the stack's own reading of the `dark` theme token (ADR-0112 §2).
+/* Radzen stack — the stack's own reading of the `dark` theme token (presentation/render-stack/stack-choice-and-theme-token, render-stack.theme-is-token).
    Loaded after the stock dark.css: only the variable scales are overridden, every
    derived component variable (--rz-base-background-color, text colors, shadows…)
    cascades from them. The palette is the BI surface: deep navy, cyan accent —
@@ -106,7 +106,7 @@
   --rz-grid-header-background-color: var(--rz-base-700);
 }
 
-/* ADR-0118: the date widgets' skin belongs to the stack (the plugin ships flatpickr
+/* presentation/filter/widget-role-contract: the date widgets' skin belongs to the stack (the plugin ships flatpickr
    structural css only). The navy repaint: surfaces, text, borders — the accent days
    (today/selected/range) keep Radzen primary so the calendar reads as part of the UI. */
 .flatpickr-calendar {

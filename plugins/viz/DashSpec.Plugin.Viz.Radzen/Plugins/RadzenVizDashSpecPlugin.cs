@@ -10,7 +10,7 @@ using Radzen;
 namespace DashSpec.Plugin.Viz.RadzenUI.Plugins;
 
 /// <summary>
-/// Radzen Blazor viz plugin ([ADR-0111] visual layer pilot): one MIT package, 100% native C#
+/// Radzen Blazor viz plugin ([presentation/layout/assembled-slot-plane] visual layer pilot): one MIT package, 100% native C#
 /// components — charts (30+ types), Gantt, DataGrid, themes. The pilot renders the line chart
 /// family via RadzenChart; the rest of the families follow the same plugin path.
 /// </summary>
@@ -50,7 +50,7 @@ public sealed class RadzenVizDashSpecPlugin : VizDashSpecPluginBase
     {
         base.ConfigureServices(services, configuration);
         services.AddRadzenComponents();
-        // Russian chrome for Radzen's built-in strings (ADR-0115 §3): no ru satellites upstream.
+        // Russian chrome for Radzen's built-in strings (presentation/radzen/table-grid-extras, radzen-table.radzen-strings-localized-by-plugin): no ru satellites upstream.
         services.AddSingleton<ILocalizer, RadzenRuLocalizer>();
     }
 

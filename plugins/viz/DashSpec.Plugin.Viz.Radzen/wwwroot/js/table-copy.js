@@ -1,4 +1,4 @@
-// Table column copy for the Radzen grid (ADR-0115 §4): clipboard API first,
+// Table column copy for the Radzen grid (presentation/radzen/table-grid-extras, radzen-table.copy-per-column): clipboard API first,
 // execCommand fallback. Runs inside the user gesture; returns true on success.
 window.dashSpecRadzenTableCopy = async function (text) {
   try {

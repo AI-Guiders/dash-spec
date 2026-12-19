@@ -3,7 +3,7 @@
 @using global::Radzen.Blazor
 @implements IDisposable
 
-@* ADR-0118: the Radzen stack's selector/dates range control - ONE native RadzenDateRangePicker. *@
+@* presentation/filter/widget-role-contract: the Radzen stack's selector/dates range control - ONE native RadzenDateRangePicker. *@
 
 <RadzenDateRangePicker @bind-Value="@CurrentRange"
                        DateFormat="@Culture.DateTimeFormat.ShortDatePattern"

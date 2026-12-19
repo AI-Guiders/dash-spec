@@ -212,7 +212,7 @@
 
 .filters-grid-layout {
   display: grid;
-  /* [ADR-0111] §7: track counts per viewport class ride as custom properties. */
+  /* [presentation/layout/assembled-slot-plane, slot-plane.viewport-class-variants]: track counts per viewport class ride as custom properties. */
   grid-template-columns: var(--tracks, repeat(12, minmax(0, 1fr)));
   gap: 0.55rem 0.85rem;
   align-items: stretch;
@@ -416,7 +416,7 @@
 }
 
 .card-interior-grid {
-  /* [dash/radzen/heatmap-feedback]: the interior is a flex flow — the declared span rides as flex-grow
+  /* [presentation/radzen/heatmap-feedback]: the interior is a flex flow — the declared span rides as flex-grow
      weight (--fx), the browser lays slots side by side and wraps them when they
      stop fitting. Overlaps are impossible by construction; no viewport classes. */
   display: flex;

@@ -6,7 +6,7 @@ using DashSpec.Execution.Runtime;
 
 namespace DashSpec.Surface.Blazor.Commands;
 
-/// <summary>Host preset table for /select date (DASHSPEC-ADR-0043 §3, ADR-0045 grains).</summary>
+/// <summary>Host preset table for /select date (presentation/commands/filter-command-palette, filter-command.presets-are-host-table; presentation/commands/date-filter-grain-constructors grains).</summary>
 internal static partial class DateFilterPresets
 {
     public static bool TryResolve(

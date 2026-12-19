@@ -13,7 +13,7 @@ public sealed record CommandRunResult(
     string? PendingCardActionId = null,
     string? PendingHostRoute = null);
 
-/// <summary>Invocation payload for dashboard filter commands (DASHSPEC-ADR-0043).</summary>
+/// <summary>Invocation payload for dashboard filter commands (presentation/commands/filter-command-palette).</summary>
 public sealed class DashboardFilterContext : ICommandScopedContext
 {
     public required string ReportId { get; init; }

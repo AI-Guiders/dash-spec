@@ -10,7 +10,7 @@ using Microsoft.FSharp.Core;
 namespace DashSpec.Plugin.Input;
 
 /// <summary>
-/// Input (dash/input/input-module): the report pipeline turned toward writing. The plugin brings everything a
+/// Input (plugins/input/input-module): the report pipeline turned toward writing. The plugin brings everything a
 /// settings screen needs: the module kind <c>input</c>, the data family <c>form</c> that edits a data sink with
 /// the stack's controls, the data family <c>preview</c> that shows the report's own card, and a renderer for
 /// each. The kinds are trusted-only — accepted from built-in modules, never from a report directory or Git —
@@ -58,7 +58,7 @@ public sealed class InputDashSpecPlugin : VizDashSpecPluginBase
         registry.RegisterCardVizComponent(PreviewRendererIdValue, typeof(PreviewCardViz));
         registry.AddDiagramKind(Kind(PreviewFamily.KindId, PreviewFamily.Id));
 
-        // The viewer's settings screen is a built-in input module, not a component (dash/input/input-module).
+        // The viewer's settings screen is a built-in input module, not a component (plugins/input/input-module).
         registry.AddControlCenterSection(new ControlCenterSectionDescriptor(
             Id,
             "my-view",

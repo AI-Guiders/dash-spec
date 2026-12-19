@@ -4,7 +4,7 @@ using DashSpec.Stack.Radzen.Components;
 namespace DashSpec.Stack.Radzen;
 
 /// <summary>
-/// Complete UI controls specification for the Radzen render stack (ADR-0112 / ADR-0118).
+/// Complete UI controls specification for the Radzen render stack (presentation/render-stack/stack-choice-and-theme-token, presentation/filter/widget-role-contract).
 /// </summary>
 public sealed class RadzenStackControlsSpecification : IRenderStackControlsSpecification
 {
@@ -32,7 +32,7 @@ public sealed class RadzenStackControlsSpecification : IRenderStackControlsSpeci
 }
 
 /// <summary>
-/// Radzen render stack (ADR-0112): the visual language of the surface — controls by role, themes
+/// Radzen render stack (presentation/render-stack/stack-choice-and-theme-token): the visual language of the surface — controls by role, themes
 /// and assets. Which families it draws and what it hands to guests is declared by the renderer
 /// plugin of the same name (Viz.Radzen), not here.
 /// </summary>

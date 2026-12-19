@@ -8,7 +8,7 @@ using Microsoft.Extensions.DependencyInjection;
 namespace DashSpec.Plugin.Viz.EChartsUI.Plugins;
 
 /// <summary>
-/// ECharts matrix renderer (ADR-0112 "чистый JS" branch, spike): a guest renderer for the
+/// ECharts matrix renderer (presentation/render-stack/stack-choice-and-theme-token "чистый JS" branch, spike): a guest renderer for the
 /// matrix family — square-cell heatmaps over the matrix payload, Apache ECharts under the
 /// hood. Stacks delegate the <c>heatmap</c> kind here (KindPlugins); the author never
 /// picks a renderer.

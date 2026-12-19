@@ -6,7 +6,7 @@ using AIGuiders.Platform.IntermediateRepresentation.Invocation;
 
 namespace DashSpec.Surface.Blazor.Commands;
 
-/// <summary>DashSpec CCL adapter — catalog path completion + display labels (DASHSPEC-ADR-0043).</summary>
+/// <summary>DashSpec CCL adapter — catalog path completion + display labels (presentation/commands/filter-command-palette).</summary>
 internal static class DashboardFilterSlashCompletion
 {
     public static SlashCompletionResult GetResult(

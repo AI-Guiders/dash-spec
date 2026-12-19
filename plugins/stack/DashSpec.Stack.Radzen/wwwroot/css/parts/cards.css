@@ -1,4 +1,4 @@
-/* [ADR-0111] §7: viewport classes — the plane carries track counts and placements
+/* [presentation/layout/assembled-slot-plane, slot-plane.viewport-class-variants]: viewport classes — the plane carries track counts and placements
    per class as custom properties (--tracks/--card-tracks × wide|mid|narrow,
    --gc/--gr × wide|mid|narrow on each slot); the media queries below are the only
    class switch — no per-style attribute matching. The gap is fluid in CSS. */
@@ -70,7 +70,7 @@
 .card-group-cards {
   display: grid;
   grid-template-columns: var(--tracks, repeat(12, minmax(0, 1fr)));
-  /* [ADR-0111] §7: fluid gap — same as .cards */
+  /* [presentation/layout/assembled-slot-plane, slot-plane.viewport-class-variants]: fluid gap — same as .cards */
   gap: clamp(0.5rem, 1.2vw, 1.5rem);
   grid-auto-flow: dense;
   align-items: stretch;
@@ -87,7 +87,7 @@
 .card-nest-cards {
   display: grid;
   grid-template-columns: var(--tracks, repeat(12, minmax(0, 1fr)));
-  /* [ADR-0111] §7: fluid gap — same as .cards */
+  /* [presentation/layout/assembled-slot-plane, slot-plane.viewport-class-variants]: fluid gap — same as .cards */
   gap: clamp(0.5rem, 1.2vw, 1.5rem);
   grid-auto-flow: dense;
   align-items: stretch;
@@ -282,7 +282,7 @@
   margin-left: 0;
   margin-right: auto;
   overflow: visible;
-  /* [ADR-0111] §7: chrome keeps its declared one-row tracks through mid
+  /* [presentation/layout/assembled-slot-plane, slot-plane.viewport-class-variants]: chrome keeps its declared one-row tracks through mid
      (max-content apply column), stacks at narrow — the vars carry that. */
   grid-template-columns: var(--tracks, repeat(12, minmax(0, 1fr)));
 }

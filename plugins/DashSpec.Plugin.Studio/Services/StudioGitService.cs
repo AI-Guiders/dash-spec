@@ -16,7 +16,7 @@ public sealed record StudioGitOverview(
     IReadOnlyList<StudioGitCommitInfo> RecentCommits);
 
 /// <summary>
-/// Git operations and atomic publish gate for the DashSpec catalog workspace (ADR-0133 §3.3).
+/// Git operations and atomic publish gate for the DashSpec catalog workspace (plugins/studio/host-plugin, studio.publish-atomic-under-lock).
 /// </summary>
 public sealed class StudioGitService
 {

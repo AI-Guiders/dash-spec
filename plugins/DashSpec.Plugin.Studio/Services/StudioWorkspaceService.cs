@@ -58,7 +58,7 @@ public sealed record StudioPublishOutcome(
 /// Manages the published catalog unit index (<see cref="DashSpecWorkspaceIndex"/>),
 /// per-author isolated <see cref="DocumentSnapshot"/> Draft Overlays (<see cref="DashSpecDocumentGraph"/>),
 /// <see cref="DashSpecLanguageBackend"/> LRC operations, typed <see cref="WiringGraph"/> / <see cref="FlowGraph"/> projections,
-/// and atomic publish with SHA-256 optimistic concurrency (ADR-0133).
+/// and atomic publish with SHA-256 optimistic concurrency (plugins/studio/host-plugin).
 /// </summary>
 public sealed class StudioWorkspaceService(
     IViewerRuntimeContext runtimeContext,
