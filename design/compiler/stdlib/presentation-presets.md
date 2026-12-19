@@ -14,7 +14,9 @@ implementation: >-
   `table_detail` лежат в `src/DashSpec.Execution.Core/stdlib/presentation/` и повторены в
   `plugins/DashSpec.Plugin.Viz.Radzen/stdlib/presentation/`; рядом 13 пресетов диаграмм того же
   `namespace DashSpec.Std` (`bar_vertical_360`, `kpi_compact`, …), решением не описанных. Тестов на
-  пресеты, каскад свойств и извлечение ключей из AST нет. Отступление от буквы правила о строковых
+  пресеты, каскад свойств и извлечение ключей из AST нет; словарь ключей (неизвестное свойство —
+  ошибка разбора, объявленное плагином — разбирается) проверяют
+  `tests/DashSpec.Core.Tests/PresentationVocabularyTests.cs`. Отступление от буквы правила о строковых
   списках — плагин `EChartsVizDashSpecPlugin` объявляет свои ключи списком в C# через контракт
   `IDashSpecPlugin.PresentationProperties` (см. «Изменено по коду» в теле).
 language: ru-RU

@@ -8,10 +8,20 @@ description: >-
   страницы.
 status: accepted
 implementation: >-
-  Реализовано (исходный статус был Proposed). В коде есть компонент DashSpecEmbeddedReport
-  (src/DashSpec.Surface.Blazor/Components/Dashboard/DashSpecEmbeddedReport.razor, регистрируется в
-  SurfaceCompositionServices). EmbeddedSpecSource.FromStdlib не найден — HostAdminSection.razor
-  передаёт SpecText="@TelemetryStore.SelfMonitoringSpecText".
+  Реализовано. Компонент `DashSpecEmbeddedReport`
+  (src/DashSpec.Surface.Blazor/Components/Dashboard/DashSpecEmbeddedReport.razor) регистрируется
+  как плагинный компонент `DashSpecPluginComponents.EmbeddedReport`
+  (src/DashSpec.Surface.Blazor/Composition/SurfaceCompositionServices.cs). Параметры: `SpecText` +
+  `SpecFullPath` (текст модуля и путь для import / runtime), `CatalogEntryId`, `SourceLabel`,
+  `CardKind` + `MissingCardMessage` (превью одной карточки, plugins/input/input-module).
+  `EmbeddedSpecSource.FromStdlib` и `ShowCatalogSelector` в коде нет. Отчёт самодиагностики
+  передаётся текстом из HostAdminSection.razor (`SpecText="@TelemetryStore.SelfMonitoringSpecText"`):
+  `HostTelemetryStore` читает встроенный ресурс `stdlib/monitoring/self_monitoring.ds` через
+  `IReportCompiler.ReadEmbeddedUnit`. Изоляция — новый DI-скоп компонента, из которого берётся
+  `DashboardPageController` со своей сессией; запись выбора каталога (`RecordCatalogUsage`)
+  выполняется только при непустом `ActiveCatalogEntryId`. Используется в Control Center
+  (`/admin/monitoring`) и в плагинах Admin и Input (`PreviewCardViz`); на `/studio` (плагин Studio)
+  компонент не используется.
 language: ru-RU
 tags: [dashspec, adr, host, surface-blazor]
 
@@ -28,8 +38,9 @@ boundaries:
     а не от URL страницы.
   when: >-
     Применяется к встраиванию `.ds`-отчёта в любую страницу хоста — Control Center
-    (`/admin/monitoring` и `/admin/logs`), `/studio` (предпросмотр и профилировщик запросов),
-    пользовательские или плагинные маршруты.
+    (`/admin/monitoring` — раздел «Monitoring & Logs»; отдельного `/admin/logs` нет), `/studio`,
+    пользовательские или плагинные маршруты (сейчас компонент используют раздел `monitoring`
+    Control Center и плагины Admin и Input; на `/studio` он не используется).
   where:
     include:
       - src/DashSpec.Surface.Blazor/Components/Dashboard/DashSpecEmbeddedReport.razor
@@ -41,8 +52,9 @@ decision:
   what: >-
     В `DashSpec.Surface.Blazor` выделяется самодостаточный компонент `<DashSpecEmbeddedReport />`:
     он создаёт изолированные экземпляры `DashboardSession` и `DashboardPageController` (не
-    перезаписывая глобальный `CatalogUsage` зрителя на `/`) и рендерит переданный `.ds`-модуль — из
-    файла или встроенного ресурса `stdlib/reports/*.ds`.
+    перезаписывая глобальный `CatalogUsage` зрителя на `/`) и рендерит переданный `.ds`-модуль —
+    текстом (`SpecText` + `SpecFullPath`, в том числе встроенный ресурс stdlib, прочитанный через
+    `IReportCompiler.ReadEmbeddedUnit`) или запись каталога (`CatalogEntryId`).
   trade_off: ""
 
 alternatives: []
@@ -81,11 +93,18 @@ code_correspondence:
 
 ## Встраиваемый компонент `<DashSpecEmbeddedReport />`
 
+Сейчас (src/DashSpec.Host/Components/ControlCenter/HostAdminSection.razor):
+
 ```razor
-<DashSpecEmbeddedReport SpecSource="@EmbeddedSpecSource.FromStdlib("reports/self_monitoring.ds")"
-                        ShowCatalogSelector="false" />
+<DashSpecEmbeddedReport SpecText="@TelemetryStore.SelfMonitoringSpecText"
+                        SpecFullPath="@TelemetryStore.SelfMonitoringSpecPath"
+                        SourceLabel="self-monitoring-witdb" />
 ```
 
+Параметры: `SpecText`, `SpecFullPath`, `SourceLabel`, `CatalogEntryId`, `CardKind`,
+`MissingCardMessage`; параметров `SpecSource` / `ShowCatalogSelector` в коде нет.
+
 Полноценные интерактивные `.ds`-отчёты (фильтры, графики, матрицы, дрилл, таблицы с копированием
-столбцов) размещаются внутри Control Center (`/admin/monitoring` и `/admin/logs`), внутри `/studio`
-и на любых пользовательских или плагинных маршрутах.
+столбцов) размещаются внутри Control Center (`/admin/monitoring` — раздел «Monitoring & Logs»),
+внутри `/studio` и на любых пользовательских или плагинных маршрутах; сейчас компонент используют
+раздел `monitoring` и плагины Admin и Input (`PreviewCardViz`), на `/studio` он не используется.

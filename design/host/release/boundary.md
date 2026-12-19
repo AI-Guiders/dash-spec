@@ -7,17 +7,18 @@ description: >-
   `git archive` тега, а не из рабочего каталога, и по умолчанию создаётся черновиком.
 status: accepted
 implementation: >-
-  Проверено: манифест `architecture/release-manifest.json` (приложения DashSpec.Host и DashSpec.Cli,
+  Внедрено: манифест `architecture/release-manifest.json` (приложения DashSpec.Host и DashSpec.Cli,
   артефакт DashSpec.Abstractions, `nuget.status = deferred`, `forbiddenInArtifacts`, `leakGate`),
-  скрипты `release.ps1` (`git archive`, черновик по умолчанию, `-PublishRelease`) и
-  `verify-release-content.ps1`, `VersionPrefix` в `Directory.Build.props`. Расхождения с текстом
-  решения: массив `knownLimits` в манифесте пуст, хотя решение перечисляет два известных ограничения;
-  страница `Admin.razor` теперь лежит в плагине
-  (`plugins/DashSpec.Plugin.Admin/Components/Pages`), а не в хосте, при этом её имя всё ещё
-  встречается в списках страниц тестов `SurfacePageOwnershipTests` и
-  `ControlCenterSectionRegistryTests` — актуален ли пункт долга, не проверял; ссылок на соседние
-  репозитории по абсолютным путям в `*.csproj` и `*.props` не найдено — платформа подключена пакетами
-  `AIGuiders.Platform.*` с версиями. Тестов на манифест и скрипты релиза в `tests` не нашёл.
+  скрипты `release.ps1` (`git archive HEAD`, черновик по умолчанию, `-Execute`, `-PublishRelease`;
+  параметр `-PushPackages` сохранён, но бросает ошибку), `verify-release-content.ps1`,
+  `VersionPrefix` в `Directory.Build.props` (0.5.1); своя линия контракта — `<Version>0.2.0</Version>`
+  в src/DashSpec.Abstractions/DashSpec.Abstractions.csproj. Оба ограничения из раздела «Известные
+  ограничения» сняты, поэтому `knownLimits` в манифесте пуст: соседние репозитории подключены
+  пакетами `AIGuiders.Platform.*` с версиями (ссылок по абсолютным путям в `*.csproj` и `*.props`
+  нет); страница `Admin.razor` перенесена в плагин
+  (plugins/DashSpec.Plugin.Admin/Components/Pages/Admin.razor, host/control-center/plugin-owned-sections),
+  её путь в тестах встречается только в `ControlCenterSectionRegistryTests`. Не внедрено: тестов на
+  манифест и скрипты релиза в `tests` нет.
 language: ru-RU
 tags: [dashspec, adr, release]
 
@@ -129,6 +130,8 @@ related:
     kind: complements
   - target: host/host/shell-composed-view
     kind: complements
+  - target: host/control-center/plugin-owned-sections
+    kind: complements
 
 code_correspondence:
   anchors:
@@ -166,7 +169,12 @@ code_correspondence:
   федерации не объявлена машинно-читаемо — связь живёт относительными путями в project-файлах.
   Лечится расширением машинно-читаемого манифеста состава федерации (каталог `docs/adoption/`
   репозитория платформы), из которого выводятся и project-файлы, и CI.
+  Сейчас — соседние репозитории подключены пакетами `AIGuiders.Platform.*` с версиями; ссылок по
+  абсолютным путям в `*.csproj` и `*.props` нет, ограничения в коде нет.
 - **Известный долг:** `src/DashSpec.Host/Components/Pages/Admin.razor` (`/admin`,
   `/admin/{SectionId}`) — страница в хосте. Хост должен быть тонким корнем композиции
   (host/host/shell-composed-view); админка — продуктовая поверхность, ей место в плагине. Пока не
   перенесена, она числится в явном списке ядерных страниц теста, то есть долг виден, а не спрятан.
+  Сейчас — страница перенесена в плагин
+  (`plugins/DashSpec.Plugin.Admin/Components/Pages/Admin.razor`,
+  host/control-center/plugin-owned-sections); долг снят, `knownLimits` в манифесте пуст.

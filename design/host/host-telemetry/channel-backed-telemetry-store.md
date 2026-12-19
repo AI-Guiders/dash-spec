@@ -7,18 +7,23 @@ description: >-
   отдельную базу `host-telemetry.witdb` и читаются встроенным отчётом самодиагностики.
 status: accepted
 implementation: >-
-  Реализовано в основном (исходный статус был Proposed). В коде есть хранилище HostTelemetryStore
-  (src/DashSpec.Host/Services/Telemetry/HostTelemetryStore.cs): BackgroundService с каналом
-  Channel<object> (bounded 4096, DropOldest), пакетный писатель RunBatchWriterAsync, сэмплер метрик
-  раз в 15 секунд, обёртка TelemetryRecordingConnector и HostTelemetryLoggerProvider; встроенный
-  отчёт — src/DashSpec.Execution.Core/stdlib/monitoring/self_monitoring.ds (в решении —
-  stdlib/reports/); тест Embedded_self_monitoring_report_compiles_and_builds_slot_plane
-  (tests/DashSpec.Execution.Compilation.Tests/DashSpecAssembledDiagnosticsTests.cs) собирает его
-  (12 карточек). Расхождения: класса HostTelemetryWriterService и флага SkipTelemetry нет — запросы
-  коннектора witdb пропускаются по id коннектора (RecordQuery); в схеме query_telemetry нет колонок
-  CatalogEntryId, ReportId, CardId, FlowId, CacheHit (есть SqlPreview), в host_metrics нет CpuPercent и
-  ActiveCircuits; удаления записей по окну хранения в HostTelemetryStore.cs не найдено, а max_rows =
-  50000 в runtime TOML — лимит строк провайдера witdb (так его описывает сообщение коннектора).
+  Реализовано в основном. Хранилище — `HostTelemetryStore : BackgroundService`
+  (src/DashSpec.Host/Services/Telemetry/HostTelemetryStore.cs): `Channel<object>` (bounded 4096,
+  DropOldest, один читатель), писатель `RunBatchWriterAsync` (пачка до 128 записей, без таймера),
+  сэмплер метрик раз в 15 секунд; в том же файле обёртка `TelemetryRecordingConnector` (виды
+  `card_query`, `field_options`) и `HostTelemetryLoggerProvider`. Отчёт самодиагностики — встроенный
+  ресурс `src/DashSpec.Execution.Core/stdlib/monitoring/self_monitoring.ds` (одна доска, 12
+  карточек), его собирает тест `Embedded_self_monitoring_report_compiles_and_builds_slot_plane`
+  (tests/DashSpec.Execution.Compilation.Tests/DashSpecAssembledDiagnosticsTests.cs). Отличия от
+  текста решения (см. «Изменено по коду» в разделе «Схема таблиц»): писатель — сам класс
+  `HostTelemetryStore`, а не `HostTelemetryWriterService`; пачка пишется на одном соединении без
+  явной транзакции; флага `SkipTelemetry` нет — запросы коннектора `witdb` пропускаются по id
+  (`RecordQuery`), логи — по префиксам категорий `DashSpec.Host.Services.Telemetry` и
+  `OutWit.Database` (`RecordLog`); `ISpecLoadTraceSink` в коде нет; сэмплер не снимает CPU. Не
+  внедрено: автоматическая ротация — удаления записей по окну хранения в HostTelemetryStore.cs
+  нет (`max_rows = 50000` — этот ключ код сам пишет в создаваемый им `host-telemetry.runtime.toml`;
+  это лимит строк результата провайдера witdb для отчёта, не лимит таблицы); в схеме нет колонок CatalogEntryId, ReportId, CardId, FlowId, CacheHit
+  (есть ConnectorId, SqlPreview), в host_metrics нет CpuPercent и ActiveCircuits.
 language: ru-RU
 tags: [dashspec, adr, host, host-telemetry]
 
@@ -46,15 +51,17 @@ boundaries:
 decision:
   what: >-
     Телеметрия и логи: отдельный файл БД `host-telemetry.witdb` рядом с `host-settings.witdb`;
-    единый асинхронный писатель (`HostTelemetryWriterService : BackgroundService`) поверх
-    `Channel<TelemetryEvent>` (`BoundedChannelFullMode.DropOldest`) — все продюсеры (обёртка
-    коннектора, `ISpecLoadTraceSink`, `ILoggerProvider`, сэмплер памяти/CPU) не ходят в БД напрямую,
-    а за наносекунды кладут запись через `Channel.Writer.TryWrite(...)`; единственный фоновый
-    consumer-поток вычитывает пачки (batch до 100 записей или раз в 500 мс) и записывает их в
-    `host-telemetry.witdb` в одной транзакции — писатель строго один, поэтому конфликты транзакций
-    (`write-write conflict`) исключены по построению. Защита от рекурсии (`SkipTelemetry`): запросы
-    самого коннектора `witdb` к `host-telemetry.witdb` и логи категории `DashSpec.Telemetry.*`
-    помечаются флагом, чтобы просмотр дашборда мониторинга не порождал записи о самом себе.
+    единый асинхронный писатель — сам `HostTelemetryStore : BackgroundService` — поверх
+    `Channel<object>` (`BoundedChannelFullMode.DropOldest`) — все продюсеры (обёртка
+    коннектора `TelemetryRecordingConnector`, `ILoggerProvider` `HostTelemetryLoggerProvider`,
+    сэмплер метрик процесса) не ходят в БД напрямую, а за наносекунды кладут запись через
+    `Channel.Writer.TryWrite(...)`; единственный фоновый consumer-поток (`RunBatchWriterAsync`)
+    вычитывает пачки (до 128 записей, таймера нет) и пишет их в `host-telemetry.witdb` на одном
+    соединении (`WitDbSharedConnections.Execute`) — писатель строго один, поэтому конфликты
+    транзакций (`write-write conflict`) исключены по построению. Защита от рекурсии: запросы
+    коннектора с id `witdb` не записываются (`RecordQuery`), логи категорий
+    `DashSpec.Host.Services.Telemetry*` и `OutWit.Database*` — тоже (`RecordLog`), чтобы просмотр
+    дашборда мониторинга не порождал записи о самом себе.
     Автоматическая ротация: фоновый писатель раз в час удаляет записи старше настраиваемого окна
     хранения (по умолчанию 7 дней или `max_rows = 100_000` на таблицу).
   trade_off: ""
@@ -65,7 +72,8 @@ invariants:
   - id: self-monitoring.single-background-writer
     rule: >-
       Все продюсеры телеметрии и логов только кладут запись в неблокирующий `Channel`; в БД пишет
-      единственный фоновый consumer-поток пачками в одной транзакции.
+      единственный фоновый consumer-поток пачками (до 128 записей) на одном соединении
+      (`WitDbSharedConnections.Execute`), без явной транзакции.
     enforcement: manual
   - id: self-monitoring.separate-telemetry-db
     rule: >-
@@ -74,8 +82,9 @@ invariants:
     enforcement: manual
   - id: self-monitoring.no-self-recording
     rule: >-
-      Запросы коннектора `witdb` к `host-telemetry.witdb` и логи категории `DashSpec.Telemetry.*` не
-      порождают новых записей о самих себе.
+      Запросы коннектора с id `witdb` и логи категорий `DashSpec.Host.Services.Telemetry*` /
+      `OutWit.Database*` не порождают записей телеметрии (`HostTelemetryStore.RecordQuery`,
+      `RecordLog`).
     enforcement: manual
   - id: self-monitoring.retention-policy
     rule: >-
@@ -119,6 +128,18 @@ code_correspondence:
       invariants: [self-monitoring.no-self-recording]
     - anchor:
         family: code
+        file: src/DashSpec.Host/Services/Telemetry/HostTelemetryStore.cs
+        member: HostTelemetryStore.RecordLog
+      role: enforces
+      invariants: [self-monitoring.no-self-recording]
+    - anchor:
+        family: code
+        file: src/DashSpec.Host/Services/Telemetry/HostTelemetryStore.cs
+        member: HostTelemetryStore.FlushBatchToWitDb
+      role: enforces
+      invariants: [self-monitoring.separate-telemetry-db]
+    - anchor:
+        family: code
         file: tests/DashSpec.Execution.Compilation.Tests/DashSpecAssembledDiagnosticsTests.cs
         member: Embedded_self_monitoring_report_compiles_and_builds_slot_plane
       role: enforces
@@ -127,36 +148,46 @@ code_correspondence:
 
 ## Схема таблиц `host-telemetry.witdb`
 
-1. **`query_telemetry`** — статистика каждого запроса карточки / фильтра / загрузки спецификации:
-    - `Id` (`INTEGER PRIMARY KEY`), `TimestampUtc` (`TEXT`), `CatalogEntryId` (`TEXT`), `ReportId`
-      (`TEXT`), `CardId` (`TEXT`), `FlowId` (`TEXT`), `ConnectorId` (`TEXT`), `Kind` (`TEXT`:
-      `card_query | field_options | spec_compile`), `DurationMs` (`INTEGER`), `RowCount`
-      (`INTEGER`), `CacheHit` (`INTEGER`), `Status` (`TEXT`: `ok | error | timeout`),
-      `ErrorMessage` (`TEXT`).
+По коду (`HostTelemetryStore.InitializeDatabase`):
+
+1. **`query_telemetry`** — статистика каждого запроса карточки / фильтров:
+    - `TimestampUtc` (`DATETIME`), `ConnectorId` (`TEXT`), `Kind` (`TEXT`: `card_query |
+      field_options`), `DurationMs` (`INTEGER`), `RowCount` (`INTEGER`), `Status` (`TEXT`: `OK |
+      ERROR`), `SqlPreview` (`TEXT`), `ErrorMessage` (`TEXT`).
 2. **`host_metrics`** — периодический срез ресурсов процесса `DashSpec.Host` (каждые 15 секунд):
-    - `TimestampUtc` (`TEXT`), `WorkingSetMb` (`REAL`), `ManagedHeapMb` (`REAL`), `GcGen0`
-      (`INTEGER`), `GcGen1` (`INTEGER`), `GcGen2` (`INTEGER`), `CpuPercent` (`REAL`),
-      `ActiveCircuits` (`INTEGER`), `ThreadPoolThreads` (`INTEGER`).
-3. **`host_logs`** — структурированный журнал событий хоста (`Information`, `Warning`, `Error`,
-    `Critical`):
-    - `Id` (`INTEGER PRIMARY KEY`), `TimestampUtc` (`TEXT`), `Level` (`TEXT`), `Category` (`TEXT`),
-      `Message` (`TEXT`), `ExceptionText` (`TEXT`).
+    - `TimestampUtc` (`DATETIME`), `WorkingSetMb` (`REAL`), `ManagedHeapMb` (`REAL`), `GcGen0`
+      (`INTEGER`), `GcGen1` (`INTEGER`), `GcGen2` (`INTEGER`), `ThreadPoolThreads` (`INTEGER`).
+3. **`host_logs`** — структурированный журнал событий хоста (уровни .NET `LogLevel`, от
+   `Information`):
+    - `TimestampUtc` (`DATETIME`), `Level` (`TEXT`), `Category` (`TEXT`), `Message` (`TEXT`),
+      `ExceptionText` (`TEXT`).
 
-## Встроенный `.ds`-отчёт `stdlib/reports/self_monitoring.ds`
+**Изменено по коду (отдельного решения нет).** Было: писатель — `HostTelemetryWriterService :
+BackgroundService` поверх `Channel<TelemetryEvent>`, пачка до 100 записей или раз в 500 мс, в одной
+транзакции; защита от рекурсии — флаг `SkipTelemetry`, логи категории `DashSpec.Telemetry.*`; в
+`query_telemetry` колонки `Id`, `CatalogEntryId`, `ReportId`, `CardId`, `FlowId`, `CacheHit` и вид
+`spec_compile`, в `host_metrics` — `CpuPercent`, `ActiveCircuits`. Стало: писатель — сам класс
+`HostTelemetryStore : BackgroundService` (src/DashSpec.Host/Services/Telemetry/HostTelemetryStore.cs)
+поверх `Channel<object>` с записями `QueryTelemetryEntry` / `HostMetricSample` / `HostLogEntry`;
+`RunBatchWriterAsync` вычитывает пачку до 128 записей без таймера и пишет её на одном соединении
+через `WitDbSharedConnections.Execute` (connectors/DashSpec.Connector.WitDb/WitDbConnector.cs) —
+явной транзакции нет; `RecordQuery` пропускает записи коннектора с id `witdb`, `RecordLog` —
+категории с префиксами `DashSpec.Host.Services.Telemetry` и `OutWit.Database`; колонки таблиц — как
+выше; последние 500 записей каждого вида дублируются в памяти (`MaxInMemoryItems`). Автоматическая
+ротация из решения в коде не внедрена.
 
-Отчёт пишется на стандартном языке DashSpec (`namespace DashSpec.Std.Monitoring`) и включает три
-вкладки (`tab`):
+## Встроенный `.ds`-отчёт `stdlib/monitoring/self_monitoring.ds`
 
-1. **Обзор и ресурсы (`overview`):**
-    - KPI-карточки: `Working Set (MB)`, `Managed Heap (MB)`, `Active Sessions`, `Avg Query (ms)`,
-      `Cache Hit (%)`, `Errors (24h)`.
-    - Линейные графики (`line`, `grid_lines = both`): динамика памяти/GC и времени ответа запросов
-      по времени.
-2. **Статистика запросов (`queries`):**
-    - Топ самых долгих карточек и потоков (`bar`) с кликом в компактную дрилл-таблицу
-      (`use table_compact`) конкретных запусков.
-    - Статистика популярности отчётов каталога (из `catalog_usage`).
-3. **Журнал событий (`logs`):**
-    - Детальная таблица (`use table_detail`) по `host_logs` с фильтрами по `Level` (`Error`,
-      `Warning`, `Information`), `Category`, дате/времени и кнопкой быстрого копирования
-      столбца/ошибки.
+Отчёт пишется на стандартном языке DashSpec (`module section self_monitoring`, `namespace
+DashSpec.Std.Monitoring.Report`; типы, потоки и диаграммы импортируются из
+`DashSpec.Std.Monitoring.*`) и собирается в одну доску из 12 карточек:
+
+1. Шесть KPI: `kpi_working_set`, `kpi_managed_heap`, `kpi_thread_pool`, `kpi_total_queries`,
+   `kpi_avg_latency`, `kpi_failed_queries`.
+2. Четыре графика: `working_set_chart`, `managed_heap_chart`, `query_latency_chart`,
+   `log_levels_chart`.
+3. Две таблицы: `recent_queries` (по `query_telemetry`) и `recent_logs` (по `host_logs`).
+
+Фильтры тулбара: `connector_id`, `query_kind`, `query_status`, `log_level`, `log_category`; отдельно
+объявлен параметр `rows_top` (вид `top`, по умолчанию 100). В решении отчёт описан иначе — три
+вкладки (`overview`, `queries`, `logs`) в `stdlib/reports/`.

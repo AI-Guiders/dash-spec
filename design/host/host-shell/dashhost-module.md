@@ -4,26 +4,30 @@ schema_version: 2
 title: "`.dashhost` — оболочка Host с контентом продукта"
 description: >-
   Хром Host (catalog, язык и TZ, заголовок и подписи, topbar, внешние ссылки, видимые
-  поверхности) описывается одним файлом-модулем `.dashhost`; ops-настройки и секреты остаются в
-  TOML и WitDB.
+  поверхности) описывается одним модулем `host` (в решении — файл `.dashhost`, сейчас `module host
+  <id>` в `.ds`); ops-настройки и секреты остаются в TOML и WitDB.
 status: accepted
 implementation: >-
   Статус на дату решения (2026-09-25) в исходнике: разбор `@host` и его блоков; `!include
   "*.dashlayout"` с обязательным `scope host`; `[host] dashhost` только в ops TOML; порядок слотов
   topbar через HostTopbarLayoutResolver; жёсткий отказ от `[dashboard] catalog_path`,
   `[presentation]`, runtime `[[links]]`; демо `demo.dashhost` + `layouts/host-topbar.dashlayout`;
-  Setup.exe через build-dashspec-setup.ps1. На момент переезда: модуль хоста — `module host <id>`
-  (samples/ai-landscape/ai-host.ds), разбирается ParseHostFile в HostDocument
-  (src/DashSpec.Modeling.Parse/Document/UnitProjector.fs); жёсткий отказ реализован в
-  HostBootstrapTomlGuard (catalog_path, presentation, [[links]] в bootstrap- и runtime TOML);
-  `scope host` есть (LayoutScope.Host; samples/demo/layouts/host-topbar.ds). Расхождения: адрес
-  модуля берётся не только из `[host] dashhost` — код читает env DASHSPEC_HOST и ищет модуль
-  автоматически (HostBootstrapService.TryAutoDiscoverHostSpec), хотя решение запрещает env и
-  автопоиск; блок `host` модуля стал местом настроек, а `configuration` / `presentation`
-  обслуживают только неперенесённые модули (HostBootstrapService.ApplyHostShell); `[dashboard]
-  catalog_path` в TOML отвергается, каталог берётся из модуля хоста. Не найдены: HostModuleParser,
-  HostTypes, TopbarNav, HostTopbarLayoutResolver, demo.dashhost, build-dashspec-setup.ps1;
-  HostShellBootstrap — класс в src/DashSpec.Host/Services/HostBootstrapService.cs.
+  Setup.exe через build-dashspec-setup.ps1. В коде сейчас: модуль хоста — `module host <id>` в
+  `.ds` (samples/ai-landscape/ai-host.ds), разбирается в `HostDocument`
+  (src/DashSpec.Modeling.Parse/Document/UnitProjector.fs): свойства в теле, блоки `configuration` /
+  `presentation` (для неперенесённых модулей), `host` (место настроек —
+  presentation/render-stack/stack-choice-and-theme-token), `links`, `surfaces`; каталог — `catalog =
+  <id>` или `import catalogs from <Namespace>`; раскладка оболочки — `import layouts from
+  <Namespace>` (борда `scope host`). `HostBootstrapTomlGuard` отвергает в bootstrap TOML
+  `[dashboard] catalog_path`, `[presentation]` (ключи display_timezone, color_scheme,
+  large_field_filter_layout) и `[[links]]`, в runtime TOML — `[[links]]`. `[host] dashhost`
+  принимает путь к файлу или ссылку на модуль (`HostPathResolver.ResolveHostModulePath`). Класс
+  `HostShellBootstrap` —
+  src/DashSpec.Host/Configuration/HostShellBootstrap.cs. Адрес модуля берётся не только из `[host]
+  dashhost`: код читает env DASHSPEC_HOST и ищет модуль автоматически
+  (`HostBootstrapService.LoadBootstrapWithHost`) — см. «Изменено по коду» в разделе
+  «Минимальный ops TOML». Не найдены: HostModuleParser, HostTypes, TopbarNav,
+  HostTopbarLayoutResolver, demo.dashhost, build-dashspec-setup.ps1.
 language: ru-RU
 tags: [dashspec, adr, host-shell]
 
@@ -49,6 +53,7 @@ boundaries:
       - src/DashSpec.Modeling.Parse/Document/UnitProjector.fs
       - src/DashSpec.Host/Services/HostBootstrapService.cs
       - src/DashSpec.Host/Configuration/HostBootstrapTomlGuard.cs
+      - src/DashSpec.Host/Configuration/HostPathResolver.cs
       - src/DashSpec.Execution.Compilation/HostOpsResolution.cs
       - src/DashSpec.Host/Services/Presentation/HostExternalLinksProvider.cs
       - src/DashSpec.Modeling.Parse/Layout/LayoutModuleScopeValidator.fs
@@ -56,15 +61,18 @@ boundaries:
 
 decision:
   what: >-
-    Новый файл `.dashhost` — GDL block module, как `@catalog` / `@layout`, с блоками `catalog`,
-    `configuration`, `presentation`, `!include layout` (board `scope host` для topbar / command
-    bar), `links`, `surfaces`; секреты и connection strings в нём не пишутся. В `.dashlayout`
-    добавляется `scope host`: токены — зарезервированные id chrome Host, не card/filter ref отчёта.
+    Модуль `host` — GDL block module в `.ds` (`module host <id>`; в решении — файл `.dashhost`), с
+    блоками `catalog`, `configuration`, `presentation`, `!include layout` (board `scope host` для
+    topbar / command bar), `links`, `surfaces`; сейчас настройки живут в свойствах тела и блоке
+    `host` (presentation/render-stack/stack-choice-and-theme-token), раскладка подключается через
+    `import layouts`; секреты и connection strings в модуле не пишутся. В модуле раскладки
+    объявляется `scope host`: токены — зарезервированные id chrome Host, не card/filter ref отчёта.
     Bootstrap-указатель — `[host] dashhost` в `dash-spec.toml` / `dash-spec.local.toml` (рядом
-    `[host] database_path`), без env и без автопоиска; из `.dashhost` Host получает catalog,
+    `[host] database_path`); если ключ не задан — переменная окружения `DASHSPEC_HOST`, затем
+    автопоиск модуля `host` (см. «Изменено по коду»); из модуля `host` Host получает catalog,
     presentation, links, layout. `[dashboard] catalog_path`, `[presentation]`, runtime `[[links]]`
-    удалены (parse error); catalog только из `.dashhost`. Порядок наложения (низ → высокий): 1.
-    `.dashhost` (git / catalog_git) — SSOT контента продукта; 2. `dash-spec.toml` /
+    удалены (parse error); catalog только из модуля `host`. Порядок наложения (низ → высокий): 1.
+    модуль `host` (git / catalog_git) — SSOT контента продукта; 2. `dash-spec.toml` /
     `dash-spec.local.toml` — только ops: `[host] database_path`, `[access]`, `[catalog_git]`;
     3. WitDB `host_settings` — живое переопределение ops; 4. WitDB Control Center — живое
     переопределение ops (api_key, theme/TZ для оператора). `[presentation]` и `[[links]]` в
@@ -76,17 +84,19 @@ alternatives: []
 invariants:
   - id: dashhost.catalog-from-module-only
     rule: >-
-      Путь к каталогу Host берёт из `.dashhost`; `[dashboard] catalog_path`, `[presentation]` и
+      Путь к каталогу Host берёт из модуля `host`; `[dashboard] catalog_path`, `[presentation]` и
       runtime `[[links]]` в TOML — ошибка загрузки.
     enforcement: manual
-  - id: dashhost.resolved-by-host-key-only
+  - id: dashhost.host-key-then-env-then-autodiscovery
     rule: >-
-      `.dashhost` разрешается только через `[host] dashhost` в `dash-spec.toml` /
-      `dash-spec.local.toml` — без env и без автопоиска.
+      Адрес модуля `host` разрешается по порядку: `[host] dashhost` в `dash-spec.toml` /
+      `dash-spec.local.toml` (путь к файлу или ссылка на модуль) → переменная окружения
+      `DASHSPEC_HOST` → автопоиск модуля `host` в каталогах `<content root>/dashspec`, content root,
+      `samples/ai-landscape`, `samples/demo`; ничего не найдено — ошибка старта.
     enforcement: manual
   - id: dashhost.secrets-stay-outside-module
     rule: >-
-      Секреты и connection strings в `.dashhost` не пишутся: api_key, catalog_git, database_path,
+      Секреты и connection strings в модуле `host` не пишутся: api_key, catalog_git, database_path,
       connection_string остаются в ops TOML или WitDB.
     enforcement: manual
   - id: dashhost.merge-order
@@ -100,7 +110,7 @@ invariants:
     enforcement: manual
   - id: dashhost.one-shell-per-deploy
     rule: >-
-      На один deploy — один `.dashhost`; отдельные host shells для записей каталога не вводятся.
+      На один deploy — один модуль `host`; отдельные host shells для записей каталога не вводятся.
     enforcement: manual
 
 supersedes: []
@@ -116,6 +126,10 @@ related:
   - target: host/control-center/witdb-settings
     kind: complements
   - target: host/git-catalog/source
+    kind: complements
+  - target: presentation/render-stack/stack-choice-and-theme-token
+    kind: complements
+  - target: language/syntax/single-unit-file-type
     kind: complements
 
 code_correspondence:
@@ -135,9 +149,15 @@ code_correspondence:
     - anchor:
         family: code
         file: src/DashSpec.Host/Services/HostBootstrapService.cs
-        member: HostBootstrapService.TryAutoDiscoverHostSpec
-      role: subject
-      invariants: [dashhost.resolved-by-host-key-only]
+        member: HostBootstrapService.LoadBootstrapWithHost
+      role: enforces
+      invariants: [dashhost.host-key-then-env-then-autodiscovery]
+    - anchor:
+        family: code
+        file: src/DashSpec.Host/Configuration/HostPathResolver.cs
+        member: HostPathResolver.ResolveHostModulePath
+      role: enforces
+      invariants: [dashhost.host-key-then-env-then-autodiscovery]
     - anchor:
         family: code
         file: src/DashSpec.Host/Services/HostBootstrapService.cs
@@ -173,6 +193,9 @@ code_correspondence:
 ---
 
 ## Файл `.dashhost`
+
+Примеры ниже — в синтаксисе на момент решения; действующая форма — см.
+`language/syntax/single-unit-file-type`.
 
 ```text
 @host demo
@@ -216,6 +239,13 @@ end host
 | `links` | внешние URL (из `[[links]]` runtime TOML) |
 | `surfaces` | какие host routes показывать (help, settings, dev/spec) |
 
+Сейчас — `module host <id>` в `.ds` (пример — `samples/ai-landscape/ai-host.ds`): свойства прямо в
+теле модуля или в блоке `host` — место настроек
+(presentation/render-stack/stack-choice-and-theme-token); блоки `configuration` / `presentation`
+обслуживают неперенесённые модули (`HostBootstrapService.ApplyHostShell`); каталог — `catalog =
+<id>` или `import catalogs from <Namespace>` (по индексу модулей); раскладка подключается через
+`import layouts from <Namespace>`.
+
 ## `scope host` в `.dashlayout`
 
 ```text
@@ -228,6 +258,11 @@ scope host
 [ help settings ]
 ```
 
+Сейчас — модуль раскладки `.ds` с `scope host` (пример —
+`samples/ai-landscape/layouts/host-topbar.ds`: `[ brand [] catalog nav external_links help settings
+]`); `report_picker` и `dashboard` — устаревшие псевдонимы слотов `catalog` и `nav`
+(`ShellBoardSlotResolver`).
+
 ## Минимальный ops TOML
 
 ```toml
@@ -235,6 +270,23 @@ scope host
 dashhost = "dashspec/demo.dashhost"
 database_path = ""   # WitDB, обычно в dash-spec.local.toml
 ```
+
+**Изменено по коду (отдельного решения нет).** Было: модуль разрешается только через `[host]
+dashhost` — без env и без автопоиска; `[presentation]` в TOML — ошибка загрузки. Стало: если `[host]
+dashhost` не задан (после наложения `dash-spec.toml`, `dash-spec.dev.toml`, `dash-spec.local.toml`),
+`HostBootstrapService.LoadBootstrapWithHost` (src/DashSpec.Host/Services/HostBootstrapService.cs)
+читает переменную окружения `DASHSPEC_HOST`, затем вызывает `TryAutoDiscoverHostSpec` — поиск модуля
+`host` через `IReportCompiler.TryDiscoverHostSpecPath` в `<content root>/dashspec`, content root,
+`samples/ai-landscape`, `samples/demo` (по `HostId` из файла проекта `*.dsproj`, иначе первый модуль
+вида `host`; в среде E2E и при `DASHSPEC_SKIP_LOCAL_CONFIG=1` каталоги `samples/*` проверяются
+первыми, файлы `.local.*` пропускаются); без результата — ошибка старта
+«[host] dashhost is required…». Значение `[host] dashhost` — путь к файлу или ссылка на модуль
+(`HostPathResolver.ResolveHostModulePath`, src/DashSpec.Host/Configuration/HostPathResolver.cs).
+`HostBootstrapTomlGuard.RejectLegacyToml` отвергает `[presentation]` только по ключам
+`display_timezone`, `color_scheme`, `large_field_filter_layout`; остальные ключи раздела (например,
+`language`) guard не проверяет. Конвенция «host.ds рядом с хостом» в
+`presentation/render-stack/stack-choice-and-theme-token` названа будущей; отдельного решения о порядке
+разрешения адреса модуля в корпусе нет.
 
 ## Что остаётся в ops TOML / WitDB
 

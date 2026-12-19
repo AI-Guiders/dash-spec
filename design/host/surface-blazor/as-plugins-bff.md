@@ -9,16 +9,19 @@ description: >-
 status: accepted
 implementation: >-
   With this decision only the document landed; the implementation is filed under
-  `host/surface-blazor/separation-and-contract-testing`. Observed at migration: `IReportSession`
-  and `IDashboardSession` are in `src/DashSpec.Viz/Platform`, hosted by `DashboardSessionService`
-  (Blazor surface) and `HeadlessReportSession`; `IViewerPluginHost` is in
-  `src/DashSpec.Abstractions/Viewer`. `ISurfaceHost`, a `Surface.Bff` package, `Surface.Studio`
-  and `Surface.Partner` are not in code (Studio later landed as a host plugin page —
-  `plugins/studio/host-plugin`); interactions are dispatched in-process through
-  `IDashSpecActionHandler` (`DashSpecActionDispatcher`), no HTTP interaction endpoint. Phased
-  delivery as recorded: S0 — document + package boundaries + analyzers (done); S1 — session façade
-  extracted from `DashSpec.Host` (in code); S2 — minimal BFF API (filters + refresh + one
-  dashboard); S3 — OpenAPI + auth parity, optional `Surface.Partner` sample.
+  `host/surface-blazor/separation-and-contract-testing`. In code: `IReportSession` and
+  `IDashboardSession : IReportSession` are in `src/DashSpec.Viz/Platform`, hosted by
+  `DashboardSessionService` (Blazor surface) and `HeadlessReportSession` (contract test
+  `HeadlessReportSessionContractTests`); `IViewerPluginHost` is in `src/DashSpec.Abstractions/Viewer`;
+  the surface registers itself through `ViewerSurfaceServiceCollectionExtensions`. Not
+  implemented: `ISurfaceHost`, a `DashSpec.Surface.Bff` package and any BFF HTTP API,
+  `Surface.Partner`; interactions are dispatched in-process through `IDashSpecActionHandler`
+  (`DashSpecActionDispatcher`) — there is no HTTP interaction endpoint. Studio landed not as a
+  desktop surface but as a host plugin page (`plugins/DashSpec.Plugin.Studio`,
+  `plugins/studio/host-plugin`). Phases: S0 — document + package boundaries (in code — the layer
+  tests `LayerDependencyTests`); S1 — session façade extracted from `DashSpec.Host` (in code);
+  S2 — minimal BFF API (filters + refresh + one dashboard) and S3 — OpenAPI + auth parity,
+  optional `Surface.Partner` sample — not in code.
 language: en-US
 tags: [dashspec, adr, surface-blazor]
 
@@ -130,6 +133,8 @@ related:
     kind: complements
   - target: quality/analyzers/data-acquisition-boundary
     kind: constrains
+  - target: plugins/studio/host-plugin
+    kind: complements
 
 code_correspondence:
   anchors:
@@ -193,6 +198,9 @@ DashSpec.Platform (Execution + Modeling + Abstractions)
 | **Surface.Bff** | ASP.NET (minimal API) or reverse-proxy + same session in-process | SPA (Angular, React, Vue), mobile shell |
 | **Surface.Studio** | Desktop host (WPF/WebView2 per `host/surface-blazor/platform-surfaces-viewer-split`) | Authoring + preview |
 | **Surface.Partner** | Partner-owned BFF calling platform packages | Vendor-style shells, partner portals, iframe embed |
+
+Now: in code only `Surface.Blazor` exists; Studio is a host plugin page (`plugins/studio/host-plugin`),
+not a desktop surface; `Surface.Bff` and `Surface.Partner` are not implemented.
 
 ## BFF contract (wire, not Blazor)
 

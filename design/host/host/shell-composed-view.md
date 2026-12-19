@@ -7,15 +7,23 @@ description: >-
   а Host Shell только проецирует результат и ничего не додумывает по эвристикам.
 status: accepted
 implementation: >-
-  Уточнение исходного статуса: контракт composer нормативен, рефакторинг Host инкрементальный.
-  На момент переезда типа `ComposedDashboardView` в коде нет — он упомянут только в
-  docs/ARCHITECTURE_RU.md; компонента `NavigationBandView` тоже нет. Из решения внедрены только
-  guards на эвристики count > 1: `HostShellLayerAnalyzer` и правила `ARCH-0074-TABS-COUNT`,
+  Контракт composer нормативен, рефакторинг Host инкрементальный. Внедрено: guard на эвристики
+  count > 1 — `HostShellLayerAnalyzer` и правила `ARCH-0074-TABS-COUNT`,
   `ARCH-0074-PAGES-COUNT`, `ARCH-0074-ACTIVE-PAGES-COUNT` в architecture/host-source-guards.json
-  с allowlist на три существующих места (Home.razor и DashboardPageController.cs). Сами эвристики
-  на месте: `DashboardPageController.ResetActivePageForTab` и
-  `ToolbarFilterVisibility.ResolveVisibleFilters`. Текущее состояние этих эвристик и план их
-  замены описаны в presentation/layout/assembled-slot-plane.
+  (проверяет `HostSourceGuardTests`); в allowlist живо одно совпадение — Home.razor
+  (`Document.Tabs.Count > 1`), записи для DashboardPageController.cs уже ни с чем не совпадают.
+  Начальный маршрут записывается при сборке плоскости — `SlotPlane.InitialRoute`
+  (`SlotPlaneBuilder.PlanInitialRoute`, presentation/layout/assembled-slot-plane, фаза P1);
+  контроллер его читает (`InitializeDashboardStateAsync`), но запасные варианты «первая вкладка /
+  первая страница» в Host остались: `ResetActivePageForTab` (вкладки, кроме начальной),
+  `ApplyLocationQueryAsync`, `InitializeDashboardStateAsync`. Эвристики на месте: видимость полос —
+  `DisplayResolution.ShouldShowTabBar` / `ShouldShowPagePicker` (src/DashSpec.Execution.Runtime;
+  вне поля действия guard), список toolbar-фильтров — `ToolbarFilterVisibility.ResolveVisibleFilters`
+  (src/DashSpec.Execution.Runtime), вызывается из `DashboardPageController.VisibleToolbarFilterNames`.
+  Не внедрено: типы `ComposedDashboardView` и `NavigationBand` / `NavigationBandView` с `ShowMode`
+  (в коде их нет; `ComposedDashboardView` упомянут только в docs/ARCHITECTURE_RU.md); composer
+  как отдельный слой; портал нескольких report. План замены эвристик —
+  presentation/layout/assembled-slot-plane.
 language: ru-RU
 tags: [dashspec, adr, host]
 
@@ -43,6 +51,8 @@ boundaries:
       - src/DashSpec.Analyzers/HostShellLayerAnalyzer.cs
       - src/DashSpec.Surface.Blazor/Services/Presentation/DashboardPageController.cs
       - src/DashSpec.Surface.Blazor/Components/Pages/Home.razor
+      - src/DashSpec.Execution.Runtime/ToolbarFilterVisibility.cs
+      - src/DashSpec.Execution.Runtime/SlotPlaneBuilder.cs
       - tests/DashSpec.Architecture.Tests/HostSourceGuardTests.cs
     exclude: []
 
@@ -137,13 +147,22 @@ code_correspondence:
       invariants: [shell-view.initial-route-is-explicit]
     - anchor:
         family: code
-        file: src/DashSpec.Surface.Blazor/Services/Presentation/DashboardPageController.cs
+        file: src/DashSpec.Execution.Runtime/SlotPlaneBuilder.cs
+        member: SlotPlaneBuilder.PlanInitialRoute
+      role: enforces
+      invariants: [shell-view.initial-route-is-explicit]
+    - anchor:
+        family: code
+        file: src/DashSpec.Execution.Runtime/ToolbarFilterVisibility.cs
         member: ToolbarFilterVisibility.ResolveVisibleFilters
       role: exception
       invariants: [shell-view.toolbar-from-composed-chrome]
 ---
 
 ## Реактивное поведение Host и соседних сервисов
+
+Примеры ниже — в синтаксисе на момент решения; действующая форма — см.
+`language/syntax/single-unit-file-type`.
 
 | Поведение | Пример | Противоречие shell-модели |
 |-----------|--------|---------------------------|
@@ -171,6 +190,10 @@ view**, не от сырого `DashboardDocument` с неявными прав�
 ## `ComposedDashboardView` (нормативный минимум)
 
 Логическая структура (имена типов — implementation detail):
+
+Сейчас в коде типа `ComposedDashboardView` нет; записанный начальный маршрут и срезы досок и
+тулбаров несёт `SlotPlane` (`InitialRoute`, presentation/layout/assembled-slot-plane), полос
+навигации с `ShowMode` пока нет.
 
 ```text
 ComposedDashboardView

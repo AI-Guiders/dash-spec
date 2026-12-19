@@ -8,14 +8,19 @@ description: >-
   not own DSL semantics.
 status: accepted
 implementation: >-
-  On record at conversion: `DashSpec.Presentation` (shared Razor library) is extracted from
-  Host; `IReportPreviewSession` (`DashSpec.Abstractions/Session`) and `ReportPreviewSession`
-  (`DashSpec.Execution.Core/Session`) exist, and session contract tests live in
-  `tests/DashSpec.Platform.Session.Tests`. No test comparing payload hashes between Host and
-  Studio Preview was found by name. `IReportSession` lives in `DashSpec.Viz/Platform`, not in
-  `DashSpec.Abstractions` as the target package map lists; `DashSpec.Connectors.*` and
-  `DashSpec.Catalog.*` projects are absent from `src/` (connectors ship as plugins), and
-  `DashSpec.Core` has been dissolved.
+  In code: `DashSpec.Presentation` (shared Razor library) is extracted from Host;
+  `IReportPreviewSession` (`src/DashSpec.Abstractions/Session`) and `ReportPreviewSession`
+  (`src/DashSpec.Execution.Core/Session`) exist, session contract tests live in
+  `tests/DashSpec.Platform.Session.Tests`; no test compares payload hashes between Host and
+  Studio Preview. `IReportSession` lives in `src/DashSpec.Viz/Platform`, not in
+  `DashSpec.Abstractions` as the target package map lists; `DashSpec.Connectors.*`,
+  `DashSpec.Catalog.*`, `DashSpec.Core` and `DashSpec.Platform.*` projects do not exist in `src/`
+  (connectors ship as plugins; the platform layers are Modeling.Parse, Execution.Compilation,
+  Execution.Runtime). Next to the web Host there is the CLI `dsc` (`src/DashSpec.Cli`, with a
+  `validate` command). Studio is not a desktop app: it is the host plugin
+  `plugins/DashSpec.Plugin.Studio` (page `/studio`; references Presentation and Surface.Blazor,
+  not `DashSpec.Host`), see `plugins/studio/host-plugin`. Not in code: the headless API / BFF
+  surface.
 language: en-US
 tags: [dashspec, adr, host]
 
@@ -62,8 +67,9 @@ decision:
     Presentation package — shared UI components extracted from Host for Studio parity.
     Surfaces are deployable apps that host a platform session and do not own DSL semantics:
     `DashSpec.Host` (web) is the consumption viewer — browser deploy with filters, drill and
-    the slash palette; DashSpec Studio (desktop) is the authoring viewer — spec tree, layout
-    board, Data Lab, Script Pad, Report Preview; a Surface.Bff / partner surface (future)
+    the slash palette; DashSpec Studio is the authoring viewer — spec tree, layout
+    board, Data Lab, Script Pad, Report Preview (in code it is a host plugin page,
+    `plugins/studio/host-plugin`, not a desktop app); a Surface.Bff / partner surface (future)
     serves SPA, partner portal and iframe over the same session. One `.dashspec`, many
     projections. Host slimming: Host keeps rendering of the resolved report, consumption
     command surfaces that mutate the session only, catalog runtime with API key / access gate,
@@ -127,6 +133,8 @@ related:
     kind: complements
   - target: presentation/commands/filter-command-palette
     kind: complements
+  - target: plugins/studio/host-plugin
+    kind: complements
 
 code_correspondence:
   anchors:
@@ -177,6 +185,9 @@ code_correspondence:
    (viewer)             (authoring viewer)
 ```
 
+Now: Studio is a host plugin page (`plugins/DashSpec.Plugin.Studio`, `plugins/studio/host-plugin`),
+not a WPF app; Embed and Headless API are not in code.
+
 ## Planet vs platform (federation alignment)
 
 Per [GUIDERS-ADR-0053](https://github.com/AI-Guiders/guiders-platform/blob/main/docs/adr/GUIDERS-ADR-0053-planet-responsibilities.md):
@@ -220,6 +231,10 @@ dash-spec-studio (planet repo)   WPF app, Data Lab, Script Pad, .deck
 
 Studio references **platform NuGet** + **Presentation**; does not reference `DashSpec.Host`
 web project.
+
+Now: `DashSpec.Core`, `DashSpec.Connectors.*` and `DashSpec.Catalog.*` do not exist in `src/`
+(connectors ship as plugins); `IReportSession` is declared in `DashSpec.Viz/Platform`, not in
+`DashSpec.Abstractions`.
 
 ## Solo vs team value prop
 

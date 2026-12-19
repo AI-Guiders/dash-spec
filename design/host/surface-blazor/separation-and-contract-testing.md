@@ -15,14 +15,15 @@ implementation: >-
   `IReportCompiler` — в отдельном проекте `DashSpec.Compiler.Contract`; `ReportBootstrapResult` —
   в `src/DashSpec.Execution.Runtime/Platform/`. Старые имена не удалены:
   `IDashboardSpecLoader : IReportSpecBootstrap` и `DashboardSessionService` в Surface.Blazor,
-  `DashboardSpecLoader` в `src/DashSpec.Host/Services/Loading/`; `IDashboardSession` использует
-  плагин команд. Типа `LoadedDashboard` в коде нет. `DashSpec.Host` остаётся отдельным проектом
+  `DashboardSpecLoader` в `src/DashSpec.Host/Services/Loading/`; типа `LoadedDashboard` нет.
+  `DashSpec.Host` остаётся отдельным проектом
   рядом с Surface.Blazor, а не только алиасом деплоя. Проектов с именем `DashSpec.Platform.*`
   нет — слои платформы носят имена Modeling.Parse, Execution.Compilation, Execution.Runtime,
   точка входа DI — `ReportPlatformServiceCollectionExtensions.AddDashSpecReportPlatform`.
-  Правила «Platform → no AspNetCore» как анализатора в `src/DashSpec.Analyzers` нет; его держат
-  архитектурные тесты `Execution_Compilation_must_not_reference_AspNetCore` и
-  `Execution_Runtime_must_not_reference_AspNetCore`, ссылку на `DashSpec.Presentation` они не
+  Правило «платформа без AspNetCore / Host» держат архитектурные тесты `LayerDependencyTests`
+  (`Execution_Compilation_must_not_reference_AspNetCore`,
+  `Execution_Runtime_must_not_reference_AspNetCore`, `Execution_Runtime_must_not_reference_Host`);
+  анализатора в `src/DashSpec.Analyzers` нет, ссылку на `DashSpec.Presentation` эти тесты не
   проверяют; `DashSpec.Abstractions` по-прежнему ссылается на `Microsoft.AspNetCore.App`.
   L3 есть: `tests/DashSpec.Platform.Session.Tests` (`HeadlessReportSessionContractTests`,
   `ReportSessionBootstrapTests`); L4 `DashSpec.Surface.Blazor.Tests` не найден (был
@@ -74,13 +75,14 @@ decision:
   what: >-
     Платформа (компиляция и сессия) полностью отделяется от Surface.Blazor; платформа проверяется
     контрактными тестами, которые не ссылаются ни на одну сборку поверхности. Три слоя.
-    `DashSpec.Platform.*`: Modeling.Parse (F#) — `DashSpecCompiler`, индекс импорта, диагностика;
+    Слой платформы (проектов с именем `DashSpec.Platform.*` в коде нет): Modeling.Parse (F#) —
+    `DashSpecCompiler`, индекс импорта, диагностика;
     Execution.Compilation — сборка библиотеки, resolve; Execution.Runtime — `ReportSession`
     (реализация), bootstrap спеки, refresh; Abstractions — `IReportSession`, `IReportCompiler`,
     wire-DTO; in-proc only, без ASP.NET. `DashSpec.Surface.Blazor` — ASP.NET host, SignalR
     circuit, DI glue, catalog/git-операции; ссылается на Platform, Presentation RCL и Viz-плагины.
     `DashSpec.Surface.Bff` (позже, опционально) — HTTP/OpenAPI над тем же `IReportSession`.
-    Правила: проекты `DashSpec.Platform.*` не ссылаются на `Microsoft.AspNetCore.*`,
+    Правила: проекты платформы не ссылаются на `Microsoft.AspNetCore.*`,
     `DashSpec.Presentation`, `DashSpec.Host`; `DashSpec.Surface.Blazor` не вызывает
     `DashSpecParser.Parse` напрямую — только `IReportCompiler` / API загрузки сессии платформы.
     Контрактная поверхность переезжает в Abstractions с переименованием (`IDashboardSession` →
@@ -110,7 +112,7 @@ invariants:
     rule: >-
       Проекты платформы не ссылаются на `Microsoft.AspNetCore.*`, `DashSpec.Presentation` и
       `DashSpec.Host`.
-    enforcement: static-analysis
+    enforcement: test
   - id: surface-separation.surface-uses-compiler-port
     rule: >-
       `DashSpec.Surface.Blazor` не вызывает `DashSpecParser.Parse` напрямую — только
@@ -212,6 +214,12 @@ code_correspondence:
       invariants: [surface-separation.platform-no-aspnet-no-host]
     - anchor:
         family: code
+        file: tests/DashSpec.Architecture.Tests/LayerDependencyTests.cs
+        member: Execution_Compilation_must_not_reference_AspNetCore
+      role: enforces
+      invariants: [surface-separation.platform-no-aspnet-no-host]
+    - anchor:
+        family: code
         file: tests/DashSpec.Platform.Session.Tests/HeadlessReportSessionContractTests.cs
         member: IReportSession_headless_load_filter_and_render_with_fake_renderer
       role: enforces
@@ -245,6 +253,12 @@ code_correspondence:
 ```
 
 ## 2. Контрактная поверхность (Abstractions)
+
+Сейчас (по коду): проектов `DashSpec.Platform.*` нет — слои платформы называются
+`DashSpec.Modeling.Parse`, `DashSpec.Execution.Compilation`, `DashSpec.Execution.Runtime`;
+`IReportSession` и `IDashboardSession` объявлены в `src/DashSpec.Viz/Platform/`, `CardRenderResult` — в
+`src/DashSpec.Viz/`; `IReportCompiler` — в `src/DashSpec.Compiler.Contract`,
+`ReportBootstrapResult` — в `src/DashSpec.Execution.Runtime/Platform/`.
 
 Переезд с переименованием (поэтапно; старые имена deprecated):
 
@@ -299,3 +313,7 @@ code_correspondence:
 
 Порядок относительно `language/document/import-namespaces`: B4 может идти параллельно с B2;
 миграция продуктов (B5) — после B2.
+
+Сейчас — правило B0 («Platform → no AspNetCore») держат архитектурные тесты `LayerDependencyTests`
+(анализатора нет); B2 — `ReportSession` и `IReportSpecBootstrap` живут в `Execution.Runtime`, класс
+`ReportSpecBootstrap` — в `Execution.Compilation`.

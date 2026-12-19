@@ -10,15 +10,19 @@ status: accepted
 implementation: >-
   Implemented. `DashboardLocalizer` wraps `IStringLocalizer<HostStrings>` (`T(key)`,
   `T(key, args…)`); `HostStrings.resx` and `HostStrings.ru.resx` are in
-  `src/DashSpec.Surface.Blazor/Resources`; the guard `ARCH-0077-CYRILLIC-INLINE` is in
-  `architecture/host-source-guards.json`, the baseline in `architecture/host-ui-cyrillic-baseline.json`,
-  and `HostUiCopyBaselineTests` checks the three baseline conditions. At bootstrap
-  `RequestCultureProviders` is cleared and `CultureInfo.DefaultThreadCurrentUICulture` is set.
-  Observed at conversion: `StageConnectorPlugins` and `IVizCardToolbarLocalizer` are not in the
-  code any more; the Export plugin now ships `ExportStrings` resources, while the text says the
-  staged plugins ship no localized copy; the repository rule file still names
-  `DashboardLocalizer.cs` (`_en` + `_ruMap`) as the place to add strings, while the code reads the
-  `HostStrings` resources.
+  `src/DashSpec.Surface.Blazor/Resources`. The guard `ARCH-0077-CYRILLIC-INLINE`
+  (architecture/host-source-guards.json; scope `src/DashSpec.Surface.Blazor/Components`,
+  `src/DashSpec.Host/Components`, `plugins/DashSpec.Plugin.Admin/Components`) is run by
+  `HostSourceGuardTests`; the baseline `architecture/host-ui-cyrillic-baseline.json` (8 files) is
+  checked by `HostUiCopyBaselineTests` (three conditions, plus an entry whose file has no Cyrillic
+  left). At bootstrap `RequestCultureProviders` is cleared and
+  `CultureInfo.DefaultThreadCurrentUICulture` is set
+  (`src/DashSpec.Host/Configuration/DashSpecHostApplicationBuilderExtensions.cs`). Plugins that
+  ship copy carry their own resources: `ExportStrings` (Export), `FilterStrings` (Filter.Builtins),
+  `VizStrings` (Viz.Builtins), `EChartsVizStrings` (ECharts), `RadzenVizStrings` (Radzen);
+  `IVizCardToolbarLocalizer` is gone. Outside this decision: the repository rule file
+  `.cursor/rules/host-ui-copy-governance.mdc` still names `DashboardLocalizer.cs` (`_en` + `_ruMap`)
+  as the place to add strings, while strings are added to the `HostStrings` resources.
 language: en-US
 tags: [dashspec, adr, host]
 
@@ -37,7 +41,8 @@ boundaries:
     Applies to user-facing copy in the Razor components of the Host shell and to the UI copy a
     plugin carries with it. Plugin metadata (`DisplayName`, action descriptions such as
     `"Export card data as CSV"`) is not localized: it stays English by convention in all plugins,
-    and visible captions (e.g. `Export CSV`) come from the host resx. Not a goal: banning English
+    and visible captions (e.g. `Export CSV`) come from the plugin's own resources (`ExportStrings`).
+    Not a goal: banning English
     literals in razor — English keys in `T("...")` are fine. Long-form docs (e.g. `Help.razor`)
     are legacy debt tracked in the baseline until migrated to markdown + localizer or resource
     files.
@@ -50,6 +55,7 @@ boundaries:
       - architecture/host-source-guards.json
       - architecture/host-ui-cyrillic-baseline.json
       - tests/DashSpec.Architecture.Tests/HostUiCopyBaselineTests.cs
+      - tests/DashSpec.Architecture.Tests/HostSourceGuardTests.cs
     exclude: []
 
 decision:
@@ -137,6 +143,12 @@ code_correspondence:
       invariants: [ui-copy.host-language-authoritative]
     - anchor:
         family: code
+        file: tests/DashSpec.Architecture.Tests/HostSourceGuardTests.cs
+        member: HostSourceGuardTests
+      role: enforces
+      invariants: [ui-copy.no-inline-cyrillic]
+    - anchor:
+        family: code
         file: tests/DashSpec.Architecture.Tests/HostUiCopyBaselineTests.cs
         member: HostUiCopyBaselineTests
       role: enforces
@@ -158,7 +170,9 @@ code_correspondence:
 
 1. **Source guard** `ARCH-0077-CYRILLIC-INLINE` in `architecture/host-source-guards.json`.
    Cyrillic in scoped `.razor` files is forbidden **unless** the file is on the scope allowlist
-   (legacy files only). **New** components cannot add inline Cyrillic at all.
+   (legacy files only). **New** components cannot add inline Cyrillic at all. Scope today:
+   `src/DashSpec.Surface.Blazor/Components`, `src/DashSpec.Host/Components`,
+   `plugins/DashSpec.Plugin.Admin/Components` (run by `HostSourceGuardTests`).
 2. **Baseline** `architecture/host-ui-cyrillic-baseline.json`. Per-file count of lines containing
    Cyrillic. Build fails if:
    - a file has Cyrillic but is **not** in the baseline (new inline copy);

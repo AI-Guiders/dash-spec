@@ -7,16 +7,21 @@ description: >-
   renderer of a card is a viz plugin resolved by a registry and carried in the render result.
 status: accepted
 implementation: >-
-  Implemented; locations have moved since. `IDashboardSpecLoader` is declared in
-  `src/DashSpec.Surface.Blazor/Services/Loading/`, `ICardRenderer` and `IDashboardSession` in
-  `src/DashSpec.Viz/Platform/`, `IVizPlugin` in `src/DashSpec.Abstractions/Viz/`; interfaces are
-  registered in the `Configuration/` extension methods of the Host and of the Blazor surface, not
-  directly in `Program.cs`. Observed differences from the text: `LoadedDashboard` and `VizPluginIds`
-  are not found in the tree; `IDashboardSpecLoader` now extends the report bootstrap interface; the
-  built-in ids `chartjs`, `css-grid`, `table-html`, `scalar-html` are not found (renderers are
-  contributed as plugins on `VizDashSpecPluginBase`); `CardVisualization` with its `switch` by
-  plugin id is gone — `DashboardCardView` reads `CardRenderResult.RenderPluginId`; `[[viz.load]]`
-  from TOML is not found.
+  Implemented; locations and names have moved since. `IDashboardSpecLoader` (now extends
+  `IReportSpecBootstrap`) is declared in `src/DashSpec.Surface.Blazor/Services/Loading/` and
+  implemented by `DashboardSpecLoader` (`src/DashSpec.Host/Services/Loading/`); `ICardRenderer`
+  and `IDashboardSession : IReportSession` in `src/DashSpec.Viz/Platform/`; `IVizPlugin` (`Id`,
+  `Families`) in `src/DashSpec.Abstractions/Viz/`. Interfaces are registered by interface in the
+  `Configuration/` extension methods of the Host and of the Blazor surface
+  (`HostViewerServiceCollectionExtensions`, `BlazorViewerSessionServiceCollectionExtensions`), not
+  in `Program.cs`. Not in code: `LoadedDashboard` (the load result is `ReportBootstrapResult`,
+  `src/DashSpec.Execution.Runtime/Platform/`), `VizPluginIds`, the built-in ids `chartjs`,
+  `css-grid`, `table-html`, `scalar-html`, the `CardVisualization` component and `[[viz.load]]`.
+  Renderers are contributed by plugins on `VizDashSpecPluginBase` (`viz_radzen`, `viz_echarts`); the
+  card component that dispatches by renderer id is `CardVizHost` (plugin `viz_host`,
+  plugins/viz/DashSpec.Plugin.Viz.Builtins). `Home.razor.cs` is 72 lines (59 non-empty) of URL ↔ controller glue;
+  it holds no filter state (see Changed by the code in the body). Not implemented: loading
+  `[[viz.load]]` from TOML.
 language: en-US
 tags: [dashspec, adr, host]
 
@@ -45,20 +50,24 @@ boundaries:
       - src/DashSpec.Surface.Blazor/Components/Dashboard/DashboardCardView.razor
       - src/DashSpec.Host/Configuration/**
       - src/DashSpec.Surface.Blazor/Configuration/**
+      - plugins/viz/DashSpec.Plugin.Viz.Builtins/Components/Hosting/CardVizHost.razor
     exclude: []
 
 decision:
   what: >-
     Dependency inversion (Host ports): `IDashboardSpecLoader` (`DashboardSpecLoader`), `ICardRenderer`
-    (`CardRenderService`), `IDashboardSession` (`DashboardSessionService`); `LoadedDashboard` moved
-    to `Services/Models/`; registration in `Program.cs` is by interface. Page controller (SRP):
-    `DashboardPageController` (`Services/Presentation/`) owns filter UI state, debounce, tab
-    placement and card refresh; `Home.razor` + `Home.razor.cs` are a thin shell (~20 lines
-    code-behind). Viz plugins: `IVizPlugin` + `VizPluginIds` in `DashSpec.Abstractions`;
-    `VizPluginRegistry` resolves `render` from the preset or falls back by `DataFamily`; built-ins
-    `chartjs`, `css-grid`, `table-html`, `scalar-html` are in-process, without DLL;
-    `CardRenderResult.RenderPluginId` is passed to `CardVisualization`, which `switch`es by plugin
-    id. `CardRenderSkeletonFactory` removes the duplicated loading/error placeholders.
+    (`CardRenderService`), `IDashboardSession` (`DashboardSessionService`); the load result is
+    `ReportBootstrapResult` (`src/DashSpec.Execution.Runtime/Platform/`); registration is by
+    interface in the `Configuration/` extension methods of the Host and of the Blazor surface. Page
+    controller (SRP): `DashboardPageController`
+    (`src/DashSpec.Surface.Blazor/Services/Presentation/`) owns filter UI state, debounce, tab
+    placement and card refresh. Viz plugins: `IVizPlugin` (`Id`, `Families`) in `DashSpec.Abstractions`;
+    `VizPluginRegistry.Resolve(family)` maps a data family to the renderer that declared it
+    (`presentation/render-stack/renderer-resolution`); renderers ship in-process as plugins, without
+    DLL; `CardRenderResult.RenderPluginId` is passed to `CardVizHost`, which mounts the renderer's
+    component by that id. `Home.razor` + `Home.razor.cs` are a thin shell whose code-behind only
+    syncs the page URL with the controller. `CardRenderSkeletonFactory` removes the duplicated
+    loading/error placeholders.
   trade_off: >-
     Each Host capability is reached through an interface, so a new rendering backend is a plugin type
     plus a DI registration rather than one component; in return integration tests can mock
@@ -75,12 +84,13 @@ invariants:
   - id: host-ports.page-state-in-controller
     rule: >-
       Filter UI state, debounce, tab placement and card refresh live in `DashboardPageController`;
-      `Home.razor` + code-behind stay a thin shell (~20 lines code-behind).
+      `Home.razor` + code-behind stay a thin shell: the code-behind only syncs the page URL with the
+      controller and holds no filter UI state or refresh logic.
     enforcement: manual
   - id: host-ports.renderer-by-plugin-id
     rule: >-
       The renderer of a card is chosen by the plugin id carried in `CardRenderResult.RenderPluginId`;
-      the card visualization dispatches on it.
+      the card diagram host (`CardVizHost`) dispatches on it.
     enforcement: manual
   - id: host-ports.new-backend-is-viz-plugin
     rule: >-
@@ -94,6 +104,8 @@ depends_on: []
 related:
   - target: plugins/viz/render-plugins
     kind: extends
+  - target: presentation/render-stack/renderer-resolution
+    kind: constrains
   - target: host/host/presentation-layering
     kind: extends
 
@@ -163,4 +175,18 @@ code_correspondence:
         member: CardRenderResult.RenderPluginId
       role: enforces
       invariants: [host-ports.renderer-by-plugin-id]
+    - anchor:
+        family: code
+        file: plugins/viz/DashSpec.Plugin.Viz.Builtins/Components/Hosting/CardVizHost.razor
+        member: CardVizHost
+      role: enforces
+      invariants: [host-ports.renderer-by-plugin-id]
 ---
+
+**Changed by the code (no separate decision).** Was: `Home.razor` + `Home.razor.cs` are a thin page
+shell with ~20 lines of code-behind. Now: the code-behind
+(`src/DashSpec.Surface.Blazor/Components/Pages/Home.razor.cs`, 72 lines) also syncs the report / tab /
+page URL query and handles browser back/forward (`Home.OnInitializedAsync`, `Home.OnLocationChanged`,
+`DashboardPageController.ApplyLocationQueryAsync`); it still holds no filter UI state or refresh logic
+— those stay in `DashboardPageController`. The same change is recorded in
+`host/host/presentation-layering`.
