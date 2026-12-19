@@ -8,10 +8,10 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 
 namespace DashSpec.Surface.Blazor.Composition;
 
-/// <summary>UI-binding registries and the session dispatcher, built from the kernel's component maps (ADR-0117).</summary>
+/// <summary>UI-binding registries and the session dispatcher, built from the kernel's component maps (plugins/composition/dsc-cli-composition-root).</summary>
 public static class SurfaceCompositionServices
 {
-    /// <summary>Auto-discovers and registers vertical UI plugins (`DashSpec.Plugin.*`) from loaded assemblies (ADR-0117 / ADR-0077).</summary>
+    /// <summary>Auto-discovers and registers vertical UI plugins (`DashSpec.Plugin.*`) from loaded assemblies (plugins/composition/dsc-cli-composition-root / host/host/ui-copy-ssot).</summary>
     public static void RegisterBuiltInPlugins(
         DashSpecContributorRegistry registry,
         IServiceCollection services,
@@ -56,7 +56,7 @@ public static class SurfaceCompositionServices
         }
 
         // The surface supplies the component that shows a Control Center section which is a built-in module
-        // (dash/input/input-module): the page is the module itself.
+        // (plugins/input/input-module): the page is the module itself.
         registry.RegisterPluginComponent(DashSpecPluginComponents.EmbeddedReport, typeof(DashSpecEmbeddedReport));
     }
 

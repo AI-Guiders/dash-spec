@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Convert filter toolbar show-flow lines to placement flow (ADR-0096)."""
+"""Convert filter toolbar show-flow lines to placement flow (presentation/placement/flow)."""
 
 from __future__ import annotations
 

@@ -7,7 +7,7 @@ using Microsoft.Extensions.Options;
 
 namespace DashSpec.Surface.Blazor.Configuration;
 
-/// <summary>Blazor viewer HTTP foundation (ADR-0099 B3). Planet Host maps endpoints after this.</summary>
+/// <summary>Blazor viewer HTTP foundation (host/surface-blazor/separation-and-contract-testing, phase B3). Planet Host maps endpoints after this.</summary>
 public static class BlazorViewerWebApplicationExtensions
 {
     public static WebApplication UseDashSpecBlazorViewerFoundation(this WebApplication app)

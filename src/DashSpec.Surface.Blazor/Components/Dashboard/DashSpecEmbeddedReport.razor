@@ -32,7 +32,7 @@
     }
     else if (CardKind is not null)
     {
-        @* A preview (dash/input/input-module): the report's own first card of the kinds, bare — no tabs,
+        @* A preview (plugins/input/input-module): the report's own first card of the kinds, bare — no tabs,
            filters or page picker around it. *@
         if (PreviewCard is { } preview)
         {
@@ -123,7 +123,7 @@
 
     /// <summary>
     /// Optional diagram kinds or data families, comma-separated: the report then shows only its first card of
-    /// one of them that has rows, bare — a preview of the report inside another page (dash/input/input-module).
+    /// one of them that has rows, bare — a preview of the report inside another page (plugins/input/input-module).
     /// </summary>
     [Parameter] public string? CardKind { get; set; }
 

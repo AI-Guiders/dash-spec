@@ -16,7 +16,7 @@
 @inject DashSpecContributorRegistry Contributors
 @implements IDisposable
 
-@* One shell chrome cell's content ([ADR-0111] §2 experiment): rendered inside the cell
+@* One shell chrome cell's content (presentation/layout/assembled-slot-plane, shell from host module): rendered inside the cell
    the layout builds (nav.topbar-nav); spacers and cell sizing live in the layout. *@
 
 @if (Slot.SlotId == ViewerShellSlotIds.Brand)
@@ -25,7 +25,7 @@
 }
 else if (Slot.SlotId == ViewerShellSlotIds.Catalog && Coordinator.HasCatalog)
 {
-    // ADR-0112 §5: when the active stack provides a left sidebar menu, the topbar
+    // presentation/render-stack/stack-choice-and-theme-token, render-stack.one-owner-per-surface: when the active stack provides a left sidebar menu, the topbar
     // catalog combobox steps aside so it does not duplicate the sidebar.
     if (!StackControls.UsesSidebarNavigation)
     {
@@ -68,7 +68,7 @@ else if (Slot.SlotId == ViewerShellSlotIds.Help && ShowsSurface("help"))
 else if (Slot.SlotId == ViewerShellSlotIds.Settings && ShowsSurface("settings"))
 {
     @* The per-user theme picker rides the settings cell: the admin sets the host
-       default, every viewer picks their own (ADR-0112 §2 viewer layer). *@
+       default, every viewer picks their own (presentation/render-stack/stack-choice-and-theme-token, render-stack.theme-is-token — viewer layer). *@
     <ThemePicker />
     <a href="/admin" class="rz-link">@Loc.T("Settings")</a>
 }

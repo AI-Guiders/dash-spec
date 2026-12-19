@@ -5,7 +5,7 @@ using DashSpec.Host.Security;
 
 namespace DashSpec.Host.Configuration;
 
-/// <summary>Cold-start planet context shared across Host DI (ADR-0099 B3.4).</summary>
+/// <summary>Cold-start planet context shared across Host DI (viewer-migration-checklist, step B3.4).</summary>
 public sealed class DashSpecHostStartup
 {
     public required DashSpecTomlRoot Bootstrap { get; init; }

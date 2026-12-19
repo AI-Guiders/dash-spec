@@ -117,7 +117,7 @@
              @ref="_fullscreenPanel"
              @onclick:stopPropagation="true"
              @onkeydown="OnFullscreenKeyDown">
-            @* The maximized card IS the card (ADR-0111 P1): one unified .card-head
+            @* The maximized card IS the card (presentation/layout/assembled-slot-plane, phase P1): one unified .card-head
                carries the title, toolbar chrome, and close button; only the frame grows. *@
             <CascadingValue Value="this">
                 <header class="card-head card-fullscreen-head">
@@ -187,16 +187,16 @@
     [Parameter] public int FieldOptionsRevision { get; set; }
     [Parameter] public bool AutoApply { get; set; }
     [Parameter] public string? ActiveViewId { get; set; }
-    /// <summary>[ADR-0111] P1: the assembled interior slice from the plane's CardInteriors.</summary>
+    /// <summary>Phase P1 (presentation/layout/assembled-slot-plane): the assembled interior slice from the plane's CardInteriors.</summary>
     [Parameter] public IReadOnlyList<DashSpec.Modeling.Parse.Layout.Slot>? InteriorSlotPlan { get; set; }
-    /// <summary>[ADR-0111] P1: the assembled local filter chrome slice from the plane's CardFilterChrome.</summary>
+    /// <summary>Phase P1 (presentation/layout/assembled-slot-plane): the assembled local filter chrome slice from the plane's CardFilterChrome.</summary>
     [Parameter] public IReadOnlyList<DashSpec.Modeling.Parse.Layout.Slot>? FilterChromeSlotPlan { get; set; }
     [Parameter] public EventCallback<string> OnApplyCard { get; set; }
     [Parameter] public EventCallback<string> OnScheduleCardApply { get; set; }
     [Parameter] public EventCallback<(string CardId, string FilterName)> OnCardDayChanged { get; set; }
     [Parameter] public EventCallback<(string CardId, string FilterName, HashSet<string> Values)> OnCardFieldChanged { get; set; }
     [Parameter] public EventCallback<(CardRenderResult Card, HeatmapCellContext Context)> OnCellClickNavigate { get; set; }
-    /// <summary>Drill UX (ADR-0107): the drill slot's ✕ — the page drops the cell overlay
+    /// <summary>Drill UX (presentation/card-click/sourced-clicks): the drill slot's ✕ — the page drops the cell overlay
     /// and refreshes the interior slots.</summary>
     [Parameter] public EventCallback<CardRenderResult> OnDrillClear { get; set; }
     [Parameter] public EventCallback<CardActionRequest> OnCardAction { get; set; }
@@ -308,7 +308,7 @@
         </div>
     };
 
-    /// <summary>The interior slot plan — the SSOT render (ADR-0111 P1). The inline
+    /// <summary>The interior slot plan — the SSOT render (presentation/layout/assembled-slot-plane, phase P1). The inline
     /// card and the fullscreen panel render the same grid; only the frame differs.
     /// Explicit row breaks keep authored board rows separate inside the flex-wrap
     /// interior flow.</summary>
@@ -644,7 +644,7 @@
     /// <summary>The drill slot's ✕ — the page clears the overlay and refreshes interiors.</summary>
     internal Task CloseCellDrillAsync() => OnDrillClear.InvokeAsync(Card);
 
-    /// <summary>Viz-originated card actions (ADR-0062): the slot's table grouping button and
+    /// <summary>Viz-originated card actions (presentation/viz-axis/axis-presentation): the slot's table grouping button and
     /// other in-viz requests ride the page action pipeline.</summary>
     internal Task HandleCardActionAsync(CardActionRequest request) => OnCardAction.InvokeAsync(request);
 
@@ -655,7 +655,7 @@
             _selection = context;
         }
 
-        // ADR-0107: legacy generic behaviour, or the sourced handler for this click's source
+        // presentation/card-click/sourced-clicks: legacy generic behaviour, or the sourced handler for this click's source
         // (an `on click` table card keeps its cell effects in the "cell"-sourced handler).
         if (OnCellClickNavigate.HasDelegate &&
             ((Card.ClickBehaviour is not null && Interactions.HasNavigationEffects(Card.ClickBehaviour)) ||
@@ -671,7 +671,7 @@
         }
     }
 
-    /// <summary>Category-item (axis label) click — ADR-0107: the sourced handler must exist.</summary>
+    /// <summary>Category-item (axis label) click — presentation/card-click/sourced-clicks: the sourced handler must exist.</summary>
     internal async Task HandleHeatmapCategoryItemSelectedAsync(HeatmapCellContext context)
     {
         if (OnCellClickNavigate.HasDelegate &&
@@ -696,7 +696,7 @@
     };
 
     /// <summary>
-    /// [ADR-0111] P1: the interior slice comes from the assembled plane — passed down
+    /// Phase P1 (presentation/layout/assembled-slot-plane): the interior slice comes from the assembled plane — passed down
     /// as a parameter; no per-render planning.
     /// </summary>
     private IReadOnlyList<DashSpec.Modeling.Parse.Layout.Slot> InteriorSlots =>
@@ -709,7 +709,7 @@
 
     /// <summary>stretch_mode = fill diagram slot: the card is the frame — the authored px
     /// height fixes the slot, the content fills it and scrolls inside; siblings stretch
-    /// to the same frame instead of dictating heights to each other (dash/radzen/heatmap-feedback flex row).</summary>
+    /// to the same frame instead of dictating heights to each other (presentation/radzen/heatmap-feedback flex row).</summary>
     private bool IsFillDiagramSlot(DashSpec.Modeling.Parse.Layout.Slot slot)
     {
         if (slot.Node.Kind == DashSpec.Modeling.Core.WiringNodeKind.Filter)
@@ -734,7 +734,7 @@
             : string.Empty;
 
     /// <summary>The fill height rides the grid container too: sibling slots cap to it
-    /// (ADR-0073 — the card is the frame; a drill table paginates/scrolls inside its
+    /// (language/report/author-navigation-surface — the card is the frame; a drill table paginates/scrolls inside its
     /// slot instead of growing the card).</summary>
     private string InteriorGridFillStyle() =>
         InteriorSlots.Any(IsFillDiagramSlot)

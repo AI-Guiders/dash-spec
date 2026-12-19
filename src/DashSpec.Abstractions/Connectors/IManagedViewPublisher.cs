@@ -1,13 +1,13 @@
 namespace DashSpec.Abstractions.Connectors;
 
-/// <summary>One managed view to publish (ADR-0125): the deterministic
+/// <summary>One managed view to publish (data/views/managed-views): the deterministic
 /// content-addressed name and the dialect DDL. The Acquisition-side contract
 /// carries text, not the Compilation record — Abstractions must not depend on
 /// the compiler.</summary>
 public sealed record ManagedViewDdl(string ViewName, string Ddl);
 
 /// <summary>
-/// The managed-view publisher (ADR-0125 §2) — the write face of the acquisition
+/// The managed-view publisher (data/views/managed-views, managed-views.ddl-by-publish-not-host) — the write face of the acquisition
 /// layer, not a connector: a connector's contract is «bring report rows» (read);
 /// the publisher's is «my connection owns the DDL rights» (write). Separate
 /// capability by design: a read-only deployment ships connectors and never a

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Convert { } dashspec in test raw strings to end <kind> (ADR-0036)."""
+"""Convert { } dashspec in test raw strings to end <kind> (language/block-grammar/end-blocks-page-toolbar)."""
 from __future__ import annotations
 
 import re

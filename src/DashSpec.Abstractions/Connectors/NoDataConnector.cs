@@ -4,7 +4,7 @@ using DashSpec.Abstractions.Query;
 namespace DashSpec.Abstractions.Connectors;
 
 /// <summary>
-/// The connector of a module that declares no <c>runtime</c> (dash/input/input-module): every card of such a
+/// The connector of a module that declares no <c>runtime</c> (plugins/input/input-module): every card of such a
 /// module reads a data sink, so a query reaching this connector is a mistake and says so.
 /// </summary>
 public sealed class NoDataConnector : IDataSourceConnector

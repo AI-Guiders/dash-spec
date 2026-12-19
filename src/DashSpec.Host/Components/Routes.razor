@@ -1,6 +1,6 @@
 @inject DashSpec.Composition.Plugins.DashSpecContributorRegistry Contributors
 
-@* ADR-0086 surfaces-as-plugins: the routable assembly set is the core viewer surface plus every
+@* Surfaces as plugins (host/surface-blazor/as-plugins-bff): the routable assembly set is the core viewer surface plus every
    loaded plugin's assembly — the same set the server hands to the Blazor endpoint builder
    (DashSpecHostWebApplicationExtensions). A plugin that ships an @page owns a first-class route;
    the host never names a plugin type. Keep this list sourced from the registry, not from a literal:

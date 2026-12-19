@@ -5,7 +5,7 @@ namespace DashSpec.Publishing.SqlServer;
 
 /// <summary>
 /// The write face of the SqlServer acquisition plugin — the managed-view
-/// publisher (ADR-0125 §2), not a data connector: it carries no query contract
+/// publisher (data/views/managed-views, managed-views.ddl-by-publish-not-host), not a data connector: it carries no query contract
 /// and no rows, only DDL rights. CREATE OR ALTER each managed view, refresh
 /// this project's leases (the reference counting that makes prune safe), and
 /// drop dashspec_ objects with no other-project lease and no current revision.

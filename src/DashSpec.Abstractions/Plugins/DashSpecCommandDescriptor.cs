@@ -1,6 +1,6 @@
 namespace DashSpec.Abstractions.Plugins;
 
-/// <summary>Slash command descriptor for plugin catalog merge (DASHSPEC-ADR-0043 W4).</summary>
+/// <summary>Slash command descriptor for plugin catalog merge (presentation/commands/filter-command-palette, wave W4).</summary>
 public sealed record DashSpecCommandDescriptor(
     string PluginId,
     string CommandId,

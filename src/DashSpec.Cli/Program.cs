@@ -12,7 +12,7 @@ using DashSpecParser = DashSpec.Execution.Parsing.DashSpecParser;
 namespace DashSpec.Cli;
 
 /// <summary>
-/// dsc — CLI composition root (DASHSPEC-ADR-0117 steps 3–4). The web Host kept `validate`
+/// dsc — CLI composition root (plugins/composition/dsc-cli-composition-root, decision 3). The web Host kept `validate`
 /// as a redirect; dsc owns spec validation from here. Vocabulary parity with the Host is
 /// mandatory: the same plugin kernel (<see cref="DashSpecPluginComposition"/>) fed from the
 /// same <c>dash-spec.toml</c> policy — a spec with extension blocks from external plugins
@@ -160,9 +160,9 @@ public static class Program
         return TypedRowsCompiler.GenerateTypesUnit(fullPath, moduleId, namespaceName);
     }
 
-    /// <summary>dsc build types &lt;dir&gt; — ADR-0124: compile the corpus's row types into
+    /// <summary>dsc build types &lt;dir&gt; — data/row-types/compiled-by-dsc: compile the corpus's row types into
     /// TypedRows.dll next to the catalog (Roslyn, no runtime generation).
-    /// dsc build views &lt;dir&gt; — ADR-0125: emit managed views from `module flow … view`
+    /// dsc build views &lt;dir&gt; — data/views/managed-views: emit managed views from `module flow … view`
     /// chains; --print (default) reviews the DDL, --connection applies it (the publishing
     /// account owns the DDL rights, the host stays a read-only client).</summary>
     private static int Build(string[] rest)
@@ -309,7 +309,7 @@ public static class Program
             return 1;
         }
 
-        // publish = the connector's write face (ADR-0085: SQL lives in acquisition);
+        // publish = the connector's write face (quality/analyzers/data-acquisition-boundary: SQL lives in acquisition);
         // the CLI resolves the publisher by dialect until ConnectorRegistry grows a
         // capability lookup — same shape Studio will ride
         IManagedViewPublisher publisher = dialect.Equals("tsql", StringComparison.OrdinalIgnoreCase)
@@ -338,7 +338,7 @@ public static class Program
     /// parsed .ds itself (ManagedViews SSOT).</summary>
     private static string WriteSqlFiles(IReadOnlyList<DashSpec.Execution.Compilation.Views.ManagedView> views, string corpusDir, string dialect, string? layout)
     {
-        // the project marker (*.dsproj, ADR-0101) owns the layout: DDL lives under
+        // the project marker (*.dsproj, language/syntax/single-unit-file-type) owns the layout: DDL lives under
         // <project>/sql/views — created when missing, same one-path rule as types
         var config = TypedRowsCompiler.EnsureProjectConfig(corpusDir, new List<string>());
         var sqlDir = Path.Combine(config.ProjectRoot, "sql", "views");
@@ -411,7 +411,7 @@ public static class Program
 
         try
         {
-            // Same bootstrap defaults as the web root (ADR-0111 §2 / ADR-0117 decision 3):
+            // Same bootstrap defaults as the web root (presentation/layout/assembled-slot-plane, grid drawn with empty cells / plugins/composition/dsc-cli-composition-root, decision 3):
             // the embedded host.ds grid serves documents that draw no grid of their own.
             DashSpecParser.EnsureModuleParsersRegistered();
             DashSpec.Composition.Shell.DashSpecDefaultShell.RegisterGridDefault();
@@ -443,9 +443,9 @@ public static class Program
     }
 
     /// <summary>
-    /// Content-first classification (ADR-0117 step 3): the module root declares the unit —
+    /// Content-first classification (plugins/composition/dsc-cli-composition-root, dsc entry): the module root declares the unit —
     /// `module host`, `module catalog`, everything else validates as spec. Legacy extension
-    /// dispatch is retired together with the legacy formats (ADR-0101).
+    /// dispatch is retired together with the legacy formats (language/syntax/single-unit-file-type).
     /// </summary>
     private static UnitKind Classify(string path)
     {
@@ -480,7 +480,7 @@ public static class Program
         DashSpecValidator.ValidateSpec(fullPath, specDirectory, parseOptions);
     }
 
-    /// <summary>Vocabulary parity with the web root (ADR-0117 decision 3): the same plugin
+    /// <summary>Vocabulary parity with the web root (plugins/composition/dsc-cli-composition-root, decision 3): the same plugin
     /// kernel, the same dash-spec.toml policy — spec and catalog entries alike.</summary>
     private static DashSpec.Compiler.Contract.DashSpecParseOptions BuildParseOptions(string? tomlPath)
     {

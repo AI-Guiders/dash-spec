@@ -15,7 +15,7 @@ public interface IReportPreviewSession
 
     /// <summary>
     /// Stable fingerprint of rendered payloads for Host vs Studio parity tests
-    /// (<see href="design/DASHSPEC-ADR-0047-platform-surfaces-viewer-split.md">ADR-0047</see>).
+    /// (<see href="design/host/surface-blazor/platform-surfaces-viewer-split.md">host/surface-blazor/platform-surfaces-viewer-split</see>).
     /// </summary>
     Task<string> GetPayloadFingerprintAsync(CancellationToken cancellationToken = default);
 }

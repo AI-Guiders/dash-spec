@@ -2,7 +2,7 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace DashSpec.Surface.Blazor.Configuration;
 
-/// <summary>Blazor viewer shell (ADR-0099 B3). Planet Host calls this + host-specific services.</summary>
+/// <summary>Blazor viewer shell (host/surface-blazor/separation-and-contract-testing, phase B3). Planet Host calls this + host-specific services.</summary>
 public static class BlazorViewerServiceCollectionExtensions
 {
     public static IServiceCollection AddDashSpecBlazorViewerShell(this IServiceCollection services)

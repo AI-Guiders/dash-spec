@@ -3,7 +3,7 @@
 @using DashSpec.Viz
 @inject IRenderStackControlsSpecification StackControls
 
-@* Tab chrome belongs to the stack (ADR-0112 §5): the active render stack provides its
+@* Tab chrome belongs to the stack (presentation/render-stack/stack-choice-and-theme-token, render-stack.one-owner-per-surface): the active render stack provides its
    TabBarComponent implementing StackTabBarContext. *@
 
 @if (Tabs is { Count: > 0 })

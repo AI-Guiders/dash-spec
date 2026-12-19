@@ -15,7 +15,7 @@ using DashSpec.Compiler.Contract;
 
 namespace DashSpec.Host.Configuration;
 
-/// <summary>Host adapters for platform report bootstrap (ADR-0099 B3 wiring).</summary>
+/// <summary>Host adapters for platform report bootstrap (host/surface-blazor/separation-and-contract-testing, phase B3).</summary>
 public static class HostViewerServiceCollectionExtensions
 {
     public static IServiceCollection AddDashSpecHostViewerPlatform(this IServiceCollection services)
@@ -38,7 +38,7 @@ public static class HostViewerServiceCollectionExtensions
         TimeZoneInfo displayTimeZone) =>
         services.AddDashSpecBlazorViewerSession(uiCulture, displayTimeZone);
 
-    /// <summary>Host → Surface viewer port adapters (ADR-0099 B3).</summary>
+    /// <summary>Host → Surface viewer port adapters (host/surface-blazor/separation-and-contract-testing, phase B3).</summary>
     public static IServiceCollection AddDashSpecHostViewerPorts(this IServiceCollection services)
     {
         services.AddSingleton<HostPresentationSignals>();

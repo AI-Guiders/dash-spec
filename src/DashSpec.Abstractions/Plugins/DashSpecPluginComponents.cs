@@ -2,7 +2,7 @@ namespace DashSpec.Abstractions.Plugins;
 
 /// <summary>
 /// Well-known host parts a plugin can supply a component for. The host renders whatever
-/// component is registered here, so it never names plugin types (ADR-0077: plugins are vertical).
+/// component is registered here, so it never names plugin types (host/host/ui-copy-ssot: plugins are vertical).
 /// Not to be confused with layout slots (<c>LayoutSlotDescriptor</c>) — those are grid places.
 /// </summary>
 public static class DashSpecPluginComponents
@@ -20,6 +20,6 @@ public static class DashSpecPluginComponents
     public const string HostStudioLink = "host.studio_link";
 
     /// <summary>A report-shaped module shown inside another page — a Control Center section that is a built-in
-    /// module (dash/input/input-module); supplied by the surface.</summary>
+    /// module (plugins/input/input-module); supplied by the surface.</summary>
     public const string EmbeddedReport = "page.embedded_report";
 }

@@ -1,7 +1,7 @@
 namespace DashSpec.Abstractions.Viz;
 
 /// <summary>
-/// Matrix click sources (ADR-0107): the source vocabulary shared by every matrix renderer
+/// Matrix click sources (presentation/card-click/sourced-clicks): the source vocabulary shared by every matrix renderer
 /// (builtin canvas heatmap, Radzen square heatmap). The parse-time registry
 /// (KnownClickSources) is fed from these words — renderers must not invent private
 /// vocabularies for the same payloads.

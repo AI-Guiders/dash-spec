@@ -83,7 +83,7 @@ public sealed class DashSpecActionDispatcher
 
         if (card.PayloadOf(TableFamily.Key)?.Table is { Fields.Count: > 0 } table)
         {
-            // Present-layer formatting (ADR-0079 §3): display strings are built here from the
+            // Present-layer formatting (data/types/dashflow-type-system, Canonical DashSpec types): display strings are built here from the
             // typed cells; TypedRows/ColumnKinds ride parallel for typed exports (xlsx).
             var defaults = card.FormatDefaults;
             var columns = table.Fields.Select(field => field.Header).ToList();

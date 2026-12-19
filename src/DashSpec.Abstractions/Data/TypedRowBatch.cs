@@ -1,6 +1,6 @@
 namespace DashSpec.Abstractions.Data;
 
-/// <summary><c>rows R</c> wire snapshot (ADR-0087).</summary>
+/// <summary><c>rows R</c> wire snapshot (data/row-types/batch-analyzers).</summary>
 public sealed class TypedRowBatch
 {
     public static TypedRowBatch Empty { get; } = new(
@@ -17,7 +17,7 @@ public sealed class TypedRowBatch
 
     public IReadOnlyList<TypedDataRow> Rows { get; }
 
-    /// <summary>Grouping organization (dash/filter/filters-as-flow-nodes runtime locality — a payload→payload
+    /// <summary>Grouping organization (presentation/filter/filters-as-flow-nodes runtime locality — a payload→payload
     /// transform like to_zone): rows stay rows, the batch additionally carries contiguous
     /// group runs over <see cref="GroupFieldName"/>. Null = the flat view.</summary>
     public IReadOnlyList<RowGroupRun>? Groups { get; private set; }

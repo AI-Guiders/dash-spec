@@ -89,7 +89,7 @@
     <Copy SourceFiles="@(_CommandsPluginFiles)" DestinationFolder="$(OutputPath)plugins\" SkipUnchangedFiles="true" />
     <Copy SourceFiles="@(_GraphRenderPluginFiles)" DestinationFolder="$(OutputPath)plugins\" SkipUnchangedFiles="true" />
     <Copy SourceFiles="@(_StudioPluginFiles)" DestinationFolder="$(OutputPath)plugins\" SkipUnchangedFiles="true" />
-    <!-- Plugins are vertical slices: copy their satellite assemblies (ADR-0077). -->
+    <!-- Plugins are vertical slices: copy their satellite assemblies (host/host/ui-copy-ssot). -->
     <MakeDir Directories="$(OutputPath)plugins\ru" />
     <MakeDir Directories="$(OutputPath)connectors\ru" />
     <Copy SourceFiles="$(_ExportOutDir)ru\DashSpec.Plugin.Export.resources.dll" DestinationFolder="$(OutputPath)plugins\ru\" SkipUnchangedFiles="true" Condition="Exists('$(_ExportOutDir)ru\DashSpec.Plugin.Export.resources.dll')" />

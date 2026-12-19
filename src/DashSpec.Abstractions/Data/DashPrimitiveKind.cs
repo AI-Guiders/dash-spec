@@ -1,6 +1,6 @@
 namespace DashSpec.Abstractions.Data;
 
-/// <summary>Closed primitive set at the row wire boundary (ADR-0079 §3).</summary>
+/// <summary>Closed primitive set at the row wire boundary (data/types/dashflow-type-system, Canonical DashSpec types).</summary>
 public enum DashPrimitiveKind
 {
     Bool = 1,

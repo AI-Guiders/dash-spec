@@ -4,7 +4,7 @@ using Microsoft.Extensions.Localization;
 namespace DashSpec.Surface.Blazor.Services.Localization;
 
 /// <summary>
-/// UI copy SSOT (ADR-0077): resx-backed localizer over <see cref="HostStrings"/>.
+/// UI copy SSOT (host/host/ui-copy-ssot): resx-backed localizer over <see cref="HostStrings"/>.
 /// Culture comes from <see cref="System.Globalization.CultureInfo.CurrentUICulture"/>,
 /// set by RequestLocalization middleware and <c>CultureInfo.DefaultThreadCurrentUICulture</c> (Blazor Server circuits).
 /// </summary>

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Move module [rows] links from card data flow to report-level data flow (ADR-0094)."""
+"""Move module [rows] links from card data flow to report-level data flow (data/dataflow/report-page-data-flow)."""
 
 from __future__ import annotations
 

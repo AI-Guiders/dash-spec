@@ -1,6 +1,6 @@
 namespace DashSpec.Abstractions.Data;
 
-/// <summary>One primitive cell on the typed row wire (ADR-0087).</summary>
+/// <summary>One primitive cell on the typed row wire (data/row-types/batch-analyzers).</summary>
 public readonly struct DashValue : IEquatable<DashValue>
 {
     private readonly bool _isNull;
@@ -70,7 +70,7 @@ public readonly struct DashValue : IEquatable<DashValue>
         _dateTimeUtc = DateTime.SpecifyKind(dateTimeUtc, DateTimeKind.Utc);
     }
 
-    /// <summary>Гражданское (настенное) время вместе с офсетом от UTC — ADR-0079: офсет живёт на значении.</summary>
+    /// <summary>Гражданское (настенное) время вместе с офсетом от UTC — data/types/dashflow-type-system: офсет живёт на значении.</summary>
     private DashValue(DateTime civil, int utcOffsetMinutes)
     {
         Kind = DashPrimitiveKind.DateTime;
@@ -98,10 +98,10 @@ public readonly struct DashValue : IEquatable<DashValue>
 
     public static DashValue FromDateTimeUtc(DateTime value) => new(value);
 
-    /// <summary>Гражданское время после dashflow <c>to_zone</c>: офсет от UTC едет вместе со значением (ADR-0079).</summary>
+    /// <summary>Гражданское время после dashflow <c>to_zone</c>: офсет от UTC едет вместе со значением (data/types/dashflow-type-system).</summary>
     public static DashValue FromDateTimeWithUtcOffset(DateTime civil, int utcOffsetMinutes) => new(civil, utcOffsetMinutes);
 
-    /// <summary>Офсет значения от UTC в минутах: 0 — UTC-кадр, иначе гражданский кадр (ADR-0079).</summary>
+    /// <summary>Офсет значения от UTC в минутах: 0 — UTC-кадр, иначе гражданский кадр (data/types/dashflow-type-system).</summary>
     public int UtcOffsetMinutes =>
         Kind == DashPrimitiveKind.DateTime && !_isNull ? _dateTimeUtcOffsetMinutes : 0;
 

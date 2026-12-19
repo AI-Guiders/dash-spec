@@ -10,7 +10,7 @@
     <IsPackable>true</IsPackable>
     <PackageId>DashSpec.Abstractions</PackageId>
     <Title>DashSpec SDK — plugin contracts</Title>
-    <Description>Stable interfaces for DashSpec connectors, dataflow transforms, semantic types, and host extensions. See docs/sdk and DASHSPEC-ADR-0082.</Description>
+    <Description>Stable interfaces for DashSpec connectors, dataflow transforms, semantic types, and host extensions. See docs/sdk and plugins/abstractions/sdk.</Description>
     <PackageReadmeFile>README.md</PackageReadmeFile>
     <PackageProjectUrl>https://github.com/AI-Guiders/dash-spec</PackageProjectUrl>
     <RepositoryUrl>https://github.com/AI-Guiders/dash-spec</RepositoryUrl>

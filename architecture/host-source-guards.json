@@ -1,6 +1,6 @@
 {
   "$schema": "./host-source-guards.schema.json",
-  "comment": "ADR-0076: regex guards on viewer UI sources (Surface.Blazor, Host-owned sections, and Admin plugin); shrink allowlist as composer/view lands.",
+  "comment": "quality/architecture-tests/build-guards: regex guards on viewer UI sources (Surface.Blazor, Host-owned sections, and Admin plugin); shrink allowlist as composer/view lands.",
   "scopes": [
     {
       "id": "report-nav-heuristic",
@@ -13,17 +13,17 @@
         {
           "id": "ARCH-0074-TABS-COUNT",
           "pattern": "Document\\.Tabs\\.Count\\s*>\\s*1",
-          "message": "Do not hide report tab bar via Tabs.Count; use composed NavigationBand.Show (ADR-0074)."
+          "message": "Do not hide report tab bar via Tabs.Count; use composed NavigationBand.Show (host/host/shell-composed-view)."
         },
         {
           "id": "ARCH-0074-PAGES-COUNT",
           "pattern": "Pages\\.Count\\s*>\\s*1",
-          "message": "Do not hide page nav via Pages.Count; use composed NavigationBand.Show (ADR-0074)."
+          "message": "Do not hide page nav via Pages.Count; use composed NavigationBand.Show (host/host/shell-composed-view)."
         },
         {
           "id": "ARCH-0074-ACTIVE-PAGES-COUNT",
           "pattern": "ActiveTabPages\\(\\)\\.Count\\s*>\\s*1",
-          "message": "HasPages must come from composed view, not ActiveTabPages().Count (ADR-0074)."
+          "message": "HasPages must come from composed view, not ActiveTabPages().Count (host/host/shell-composed-view)."
         }
       ],
       "allowlist": [
@@ -79,7 +79,7 @@
         {
           "id": "ARCH-0077-CYRILLIC-INLINE",
           "pattern": "[\\u0400-\\u04FF]",
-          "message": "Inline Cyrillic in viewer UI razor is forbidden for new files; legacy files are frozen by host-ui-cyrillic-baseline.json (ADR-0077). Use DashboardLocalizer.T(\"English key\") or escalate to operator."
+          "message": "Inline Cyrillic in viewer UI razor is forbidden for new files; legacy files are frozen by host-ui-cyrillic-baseline.json (host/host/ui-copy-ssot). Use DashboardLocalizer.T(\"English key\") or escalate to operator."
         }
       ],
       "allowlist": [

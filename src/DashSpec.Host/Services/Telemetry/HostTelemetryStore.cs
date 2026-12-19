@@ -37,7 +37,7 @@ public sealed record HostLogEntry(
     string? ExceptionText);
 
 /// <summary>
-/// ADR-0137: Non-blocking telemetry &amp; log store backed by <c>host-telemetry.witdb</c>.
+/// host/host-telemetry/embedded-report-host-and-witdb-self-monitoring: Non-blocking telemetry &amp; log store backed by <c>host-telemetry.witdb</c>.
 /// Single background consumer writes batches sequentially so no write-write conflict ever occurs.
 /// </summary>
 public sealed class HostTelemetryStore : BackgroundService

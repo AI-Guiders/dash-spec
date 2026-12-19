@@ -3,10 +3,10 @@ using DashSpec.Composition.Plugins;
 
 if (args is ["validate", ..])
 {
-    // validate moved to dsc (DASHSPEC-ADR-0117 steps 3–4): the CLI is the second
+    // validate moved to dsc (plugins/composition/dsc-cli-composition-root, decision 3): the CLI is the second
     // composition root with full plugin-vocabulary parity; the web Host no longer
     // carries a builtins-only validator that saw a different language than the runtime.
-    Console.Error.WriteLine("validate moved to dsc (DASHSPEC-ADR-0117). Run: dsc validate <path> [--toml <dash-spec.toml>]");
+    Console.Error.WriteLine("validate moved to dsc (plugins/composition/dsc-cli-composition-root). Run: dsc validate <path> [--toml <dash-spec.toml>]");
     Environment.ExitCode = 2;
     return;
 }

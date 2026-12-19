@@ -133,7 +133,7 @@ public sealed class DashboardPageController : IDisposable
         new(StringComparer.OrdinalIgnoreCase);
 
     /// <summary>Effective toolbar grid: a scope module's own grid drawing wins over the
-    /// document grid ([ADR-0111] §2 recursion) — the section plans variants and renders
+    /// document grid (presentation/layout/assembled-slot-plane, grid drawn with empty cells) — the section plans variants and renders
     /// tracks against this count.</summary>
     public LayoutDefinition ToolbarLayout { get; private set; } = new(12);
 
@@ -452,7 +452,7 @@ public sealed class DashboardPageController : IDisposable
             return;
         }
 
-        // ADR-0107: the source-specific handler first (from context.ClickSource),
+        // presentation/card-click/sourced-clicks: the source-specific handler first (from context.ClickSource),
         // then the generic `on click` fallback.
         var clickEffects = ResolveClickEffects(card, context.ClickSource);
 
@@ -604,7 +604,7 @@ public sealed class DashboardPageController : IDisposable
     public Task ApplyCardClickNavigationAsync((CardRenderResult Card, HeatmapCellContext Context) args) =>
         ApplyCardClickNavigationAsync(args.Card, args.Context);
 
-    /// <summary>Drill UX (ADR-0107): the ✕ on a loaded drill slot — drop the card's cell
+    /// <summary>Drill UX (presentation/card-click/sourced-clicks): the ✕ on a loaded drill slot — drop the card's cell
     /// overlay and re-render the interior slots; the drill target returns to its
     /// awaiting-click hint.</summary>
     public Task ClearCardCellDrillAsync(CardRenderResult card) =>
@@ -775,7 +775,7 @@ public sealed class DashboardPageController : IDisposable
             .ToList();
     }
 
-    /// <summary>[ADR-0111] P1: the toolbar slice projected through the session-visible
+    /// <summary>Phase P1 (presentation/layout/assembled-slot-plane): the toolbar slice projected through the session-visible
     /// filter set — placements come from the plane (defaults recorded at assembly); the
     /// section places these as given, no planner call on render. The (0,0,1) fallback
     /// mirrors the old per-render planner for a filter absent from the slice.</summary>
@@ -867,7 +867,7 @@ public sealed class DashboardPageController : IDisposable
         VisibleCards().FirstOrDefault(card =>
             string.Equals(card.Id, cardId, StringComparison.OrdinalIgnoreCase));
 
-    /// <summary>The assembled interior slice for a card ([ADR-0111] P1); render reads it, no planning.</summary>
+    /// <summary>The assembled interior slice for a card (presentation/layout/assembled-slot-plane, phase P1); render reads it, no planning.</summary>
     public IReadOnlyList<DashSpec.Modeling.Parse.Layout.Slot>? InteriorSlotsFor(string cardId) =>
         _session.SlotPlane?.CardInteriors.TryGetValue(cardId, out var slots) == true ? slots : null;
 
@@ -875,7 +875,7 @@ public sealed class DashboardPageController : IDisposable
     public IReadOnlyList<DashSpec.Modeling.Parse.Layout.Slot>? ViewerInteriorSlotsFor(string cardId) =>
         _session.ViewerInteriorFor(cardId);
 
-    /// <summary>The assembled local filter chrome slice for a card ([ADR-0111] P1); render reads it, no planning.</summary>
+    /// <summary>The assembled local filter chrome slice for a card (presentation/layout/assembled-slot-plane, phase P1); render reads it, no planning.</summary>
     public IReadOnlyList<DashSpec.Modeling.Parse.Layout.Slot>? FilterChromeSlotsFor(string cardId) =>
         _session.SlotPlane?.CardFilterChrome.TryGetValue(cardId, out var slots) == true ? slots : null;
 
@@ -890,7 +890,7 @@ public sealed class DashboardPageController : IDisposable
         return TabLayoutCompactor.ResolveCardRef(context, token);
     }
 
-    /// <summary>The active route's board: the page board overrides the tab board ([ADR-0111]).</summary>
+    /// <summary>The active route's board: the page board overrides the tab board (presentation/layout/assembled-slot-plane).</summary>
     LayoutBoardDefinition? ActiveRouteBoard()
     {
         if (string.IsNullOrWhiteSpace(ActiveTabId))
@@ -921,7 +921,7 @@ public sealed class DashboardPageController : IDisposable
 
     public IReadOnlyList<DashSpec.Modeling.Parse.Layout.Slot> HostTabBoardSlots()
     {
-        // [ADR-0111] P1: the render reads the assembled plane — no per-render planning.
+        // Phase P1 (presentation/layout/assembled-slot-plane): the render reads the assembled plane — no per-render planning.
         // The board slice for the active route is precomputed at the bootstrap;
         // the visibility overlay (FindVisibleCard) stays session-side.
         var plane = _session.SlotPlane;
@@ -933,7 +933,7 @@ public sealed class DashboardPageController : IDisposable
         return plane.Boards.TryGetValue(PlaneRoute(ActiveTabId, ActivePageId), out var slots) ? slots : [];
     }
 
-    /// <summary>Route of the active board slice ([ADR-0111]): pages own boards and filter cards.</summary>
+    /// <summary>Route of the active board slice (presentation/layout/assembled-slot-plane): pages own boards and filter cards.</summary>
     static DashSpec.Modeling.Parse.Layout.BoardRoute PlaneRoute(string? tabId, string? pageId = null) =>
         new()
         {
@@ -1326,7 +1326,7 @@ public sealed class DashboardPageController : IDisposable
 
     private async Task InitializeDashboardStateAsync()
     {
-        // [ADR-0111] P1: the initial route is the recorded default from the plane.
+        // Phase P1 (presentation/layout/assembled-slot-plane): the initial route is the recorded default from the plane.
         ActiveTabId = _session.SlotPlane?.InitialRoute.TabId
             ?? _session.Document.Tabs.FirstOrDefault()?.Id;
         ActivePhaseId = "browse";
@@ -1446,7 +1446,7 @@ public sealed class DashboardPageController : IDisposable
 
     private void RecomputeToolbarPlacements()
     {
-        // [ADR-0111] P1: the toolbar slice is precomputed — the fallback row was recorded
+        // Phase P1 (presentation/layout/assembled-slot-plane): the toolbar slice is precomputed — the fallback row was recorded
         // at assembly (RecordedDefault), not recomputed here. The visibility overlay
         // (which filters are rendered) stays session-side until the Bound flag (P2).
         ToolbarPlacements = new Dictionary<string, PlacementVariants>(StringComparer.OrdinalIgnoreCase);
@@ -1548,7 +1548,7 @@ public sealed class DashboardPageController : IDisposable
     private void RecomputeTabPlacements()
     {
         SyncDisplayContext();
-        // [ADR-0111] P1: the plane carries the board slice — no per-render planning.
+        // Phase P1 (presentation/layout/assembled-slot-plane): the plane carries the board slice — no per-render planning.
         TabPlacements = new Dictionary<string, PlacementDefinition>(StringComparer.OrdinalIgnoreCase);
         if (_session.SlotPlane is not { } plane)
         {
@@ -1566,7 +1566,7 @@ public sealed class DashboardPageController : IDisposable
 
     private void ResetActivePageForTab()
     {
-        // [ADR-0111] P1: the recorded initial page for the initial tab; other tabs keep
+        // Phase P1 (presentation/layout/assembled-slot-plane): the recorded initial page for the initial tab; other tabs keep
         // the first-page default until the nav bands carry per-tab routes (P2).
         var recorded = _session.SlotPlane?.InitialRoute;
         ActivePageId = recorded is not null

@@ -6,7 +6,7 @@ using DashSpec.Viz;
 
 namespace DashSpec.Surface.Blazor.Services.Presentation;
 
-/// <summary>Host wiring for <see cref="DisplayResolution"/> (ADR-0057 P1).</summary>
+/// <summary>Host wiring for <see cref="DisplayResolution"/> (compiler/resolution/registry).</summary>
 internal static class DisplayResolutionHost
 {
     public static ResolutionContext CreateContext(

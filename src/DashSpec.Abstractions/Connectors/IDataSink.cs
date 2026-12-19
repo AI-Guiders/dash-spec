@@ -2,7 +2,7 @@ using DashSpec.Abstractions.Data;
 
 namespace DashSpec.Abstractions.Connectors;
 
-/// <summary>Access a caller needs to write into a sink (dash/input/input-module).</summary>
+/// <summary>Access a caller needs to write into a sink (plugins/input/input-module).</summary>
 public enum SinkAccess
 {
     Viewer = 0,

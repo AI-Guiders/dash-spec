@@ -132,7 +132,7 @@ public sealed class DashboardRefreshCoordinator : IDisposable
     public Task RefreshSingleCardAsync(string cardId, CancellationToken cancellationToken = default) =>
         RefreshCardsAsync([cardId], cancellationToken);
 
-    /// <summary>ADR-0066 CardInteriorSlots — drill table only; no Card.Loading / Busy.</summary>
+    /// <summary>CardInteriorSlots (presentation/card-interior/multi-slot) — drill table only; no Card.Loading / Busy.</summary>
     public Task RefreshCardInteriorSlotsAsync(string cardId, CancellationToken cancellationToken = default) =>
         RefreshInteriorSlotsAsync(cardId, cancellationToken);
 

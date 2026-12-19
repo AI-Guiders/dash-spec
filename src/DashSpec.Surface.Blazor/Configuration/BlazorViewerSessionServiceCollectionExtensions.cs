@@ -15,7 +15,7 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 
 namespace DashSpec.Surface.Blazor.Configuration;
 
-/// <summary>Viewer session + UI services (ADR-0099 B3.3). Host registers platform adapters separately.</summary>
+/// <summary>Viewer session + UI services (viewer-migration-checklist, step B3.3). Host registers platform adapters separately.</summary>
 public static class BlazorViewerSessionServiceCollectionExtensions
 {
     public static IServiceCollection AddDashSpecBlazorViewerSession(

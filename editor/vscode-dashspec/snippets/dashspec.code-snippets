@@ -24,7 +24,7 @@
       "    end report",
       "end tab"
     ],
-    "description": "DashSpec tab module unit: module tab <id>, namespace, imports (ADR-0101)"
+    "description": "DashSpec tab module unit: module tab <id>, namespace, imports (language/syntax/single-unit-file-type)"
   },
   "Card with data and view": {
     "prefix": "dscard",

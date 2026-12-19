@@ -41,7 +41,7 @@ else if (Owner is not null)
                     <div class="card-slot-actions">
                         @if (DrillLoaded)
                         {
-                            @* Drill UX (ADR-0107): the ✕ dismisses the loaded drill table — the
+                            @* Drill UX (presentation/card-click/sourced-clicks): the ✕ dismisses the loaded drill table — the
                                slot returns to its awaiting-click hint; without it a drill could
                                only be replaced by another click, never closed. *@
                             <DynamicComponent Type="StackControls.ButtonComponent"
@@ -128,7 +128,7 @@ else if (Owner is not null)
         SlotPayload is { DataFamily: DataFamilyIds.Matrix } ||
         (!HasSlotPayload && Owner?.Card.PayloadOf(MatrixFamily.Key)?.Matrix is not null);
 
-    /// <summary>This slot shows a loaded cell-drill table (ADR-0107) — it gets the ✕.
+    /// <summary>This slot shows a loaded cell-drill table (presentation/card-click/sourced-clicks) — it gets the ✕.
     /// A table payload plus an active cell overlay on the card; awaiting-click and
     /// non-drill tables keep their hint/no chrome.</summary>
     private bool DrillLoaded =>

@@ -1,6 +1,6 @@
 <Project>
 
-  <!-- [ADR-0113]: central pins start with the PBT infrastructure (FsCheck 3.6.0).
+  <!-- (quality/block-grammar/property-based-testing): central pins start with the PBT infrastructure (FsCheck 3.6.0).
        Projects adopt ManagePackageVersionsCentrally one at a time; versioned
        references elsewhere keep building until they migrate. -->
   <PropertyGroup>

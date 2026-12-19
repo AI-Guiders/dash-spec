@@ -32,7 +32,7 @@ using OutWit.Database.EntityFramework.Extensions;
 
 namespace DashSpec.Host.Configuration;
 
-/// <summary>DashSpec host deploy entry: bootstrap, DB, git, connectors, viewer wiring (ADR-0099 B3.4).</summary>
+/// <summary>DashSpec host deploy entry: bootstrap, DB, git, connectors, viewer wiring (viewer-migration-checklist, step B3.4).</summary>
 public static class DashSpecHostApplicationBuilderExtensions
 {
     public static async Task<DashSpecHostStartup> AddDashSpecHostAsync(
@@ -76,7 +76,7 @@ public static class DashSpecHostApplicationBuilderExtensions
         builder.Configuration.AddInMemoryCollection(tomlLoader.FlattenCatalogGit(bootstrap));
         builder.Configuration.AddInMemoryCollection(tomlLoader.Flatten(dashSpecToml));
 
-        // Render stacks (ADR-0112): controls, themes and assets; the color_scheme
+        // Render stacks (presentation/render-stack/stack-choice-and-theme-token): controls, themes and assets; the color_scheme
         // token flows to the stack as-is — each stack reads it its own way.
         builder.Services.AddRadzenRenderStack();
 
@@ -110,7 +110,7 @@ public static class DashSpecHostApplicationBuilderExtensions
         {
             using var bootstrapLogFactory = LoggerFactory.Create(logging => logging.AddConsole());
             bootstrapLogFactory.CreateLogger("DashSpec.HostBootstrap").LogWarning(
-                "color_scheme '{Scheme}' is not in the '{Stack}' stack theme dictionary ({Words}) — rendering '{Default}' instead (ADR-0112 §2).",
+                "color_scheme '{Scheme}' is not in the '{Stack}' stack theme dictionary ({Words}) — rendering '{Default}' instead (presentation/render-stack/stack-choice-and-theme-token, render-stack.theme-registry-missing-impl-warns).",
                 bootstrap.Presentation.ColorScheme.Trim(),
                 activeStack.Name,
                 string.Join(", ", activeStack.Themes.Select(t => t.Token)),
@@ -133,7 +133,7 @@ public static class DashSpecHostApplicationBuilderExtensions
         DashSpec.Execution.Compilation.SqlDialectResolver.Resolve(
             DashSpec.Modeling.Parse.Document.SqlDialect.TSql);
 
-        // UI copy SSOT is resx (ADR-0077): IStringLocalizer reads CurrentUICulture.
+        // UI copy SSOT is resx (host/host/ui-copy-ssot): IStringLocalizer reads CurrentUICulture.
         // RequestLocalization middleware covers HTTP; Blazor Server circuits render on pool threads,
         // so the process-wide default UI culture must match the host language too.
         CultureInfo.DefaultThreadCurrentUICulture = uiCulture;
@@ -151,7 +151,7 @@ public static class DashSpecHostApplicationBuilderExtensions
             options.SupportedUICultures = supported;
             options.DefaultRequestCulture = new RequestCulture(uiCulture);
 
-            // Host language is the SSOT (ADR-0090: applied on host restart).
+            // Host language is the SSOT (presentation/localization/report-culture-defaults: applied on host restart).
             // Default providers would let the browser's Accept-Language override it.
             options.RequestCultureProviders.Clear();
         });

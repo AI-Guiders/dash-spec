@@ -4,11 +4,11 @@ Shared Blazor Razor Class Library for **DashSpec.Host** (web viewer) and **DashS
 
 ## Status
 
-Phase **II3** scaffold ([DASHSPEC-ADR-0047](../design/DASHSPEC-ADR-0047-platform-surfaces-viewer-split.md) §6, [DASHSPEC-ADR-0051](../design/DASHSPEC-ADR-0051-language-affinity-modeling-execution.md) §4b).
+Phase **II3** scaffold ([host/surface-blazor/platform-surfaces-viewer-split](../../design/host/surface-blazor/platform-surfaces-viewer-split.md) — Package map, [compiler/modeling-execution/language-affinity](../../design/compiler/modeling-execution/language-affinity.md) — infrastructure before applications).
 
 | Milestone | Scope |
 |-----------|-------|
-| **Now** | RCL shell + `RichTextView` (Creole-subset, [ADR-0005](../../design/DASHSPEC-ADR-0005-rich-text-creole-subset.md)) |
+| **Now** | RCL shell + `RichTextView` (Creole-subset, [language/rich-text/creole-subset](../../design/language/rich-text/creole-subset.md)) |
 | **Next** | Extract chart/card/filter components from Host |
 | **Gate** | Studio v0 references this package — not `DashSpec.Host` |
 

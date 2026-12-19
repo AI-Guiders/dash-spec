@@ -11,7 +11,7 @@ public sealed class HostReportConnectorResolver(
 {
     public IDataSourceConnector Resolve(string runtimeConfigPath, string? connectorId)
     {
-        // A module without a runtime has no data provider: its cards read data sinks (dash/input/input-module).
+        // A module without a runtime has no data provider: its cards read data sinks (plugins/input/input-module).
         if (string.IsNullOrWhiteSpace(runtimeConfigPath))
         {
             return NoDataConnector.Instance;

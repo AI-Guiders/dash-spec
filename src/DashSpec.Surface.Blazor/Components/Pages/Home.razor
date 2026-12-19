@@ -51,7 +51,7 @@ else
     <div class="dash-home-flow @(HasSidebarChrome ? "dash-home-flow-sidebar" : null)">
         @if (HasSidebarChrome)
         {
-            @* Sidebar navigation chrome (ADR-0112 §5): when the active stack binds a sidebar
+            @* Sidebar navigation chrome (presentation/render-stack/stack-choice-and-theme-token, render-stack.one-owner-per-surface): when the active stack binds a sidebar
                component, the left menu carries every report and the active report's sections. *@
             <DashboardSidebar Entries="Page.CatalogEntries"
                               Groups="Page.CatalogGroups"

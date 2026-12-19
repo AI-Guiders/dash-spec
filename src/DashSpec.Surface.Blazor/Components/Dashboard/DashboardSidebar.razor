@@ -8,7 +8,7 @@
 @inject DashboardLocalizer Loc
 @inject IRenderStackControlsSpecification StackControls
 
-@* ADR-0073 / ADR-0112 navigation surface: the active render stack provides its
+@* Navigation surface (language/report/author-navigation-surface / presentation/render-stack/stack-choice-and-theme-token): the active render stack provides its
    SidebarComponent implementing StackSidebarContext. *@
 
 <DynamicComponent Type="StackControls.SidebarComponent"
@@ -46,7 +46,7 @@
 
     [Parameter] public string? SidebarLabel { get; set; }
 
-    /// <summary>UI copy SSOT (ADR-0077): labels come from the localizer, parameters override.</summary>
+    /// <summary>UI copy SSOT (host/host/ui-copy-ssot): labels come from the localizer, parameters override.</summary>
     private string SidebarText => SidebarLabel ?? Loc.T("Navigation");
 
     [Parameter] public IReadOnlyList<TabDefinition> Tabs { get; set; } = [];

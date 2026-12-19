@@ -1,5 +1,5 @@
 {
-  "comment": "ADR-0077: lines containing Cyrillic per viewer UI .razor (repo-relative paths). Count may only shrink when migrating to DashboardLocalizer; growing requires operator sign-off and baseline update in the same PR.",
+  "comment": "host/host/ui-copy-ssot: lines containing Cyrillic per viewer UI .razor (repo-relative paths). Count may only shrink when migrating to DashboardLocalizer; growing requires operator sign-off and baseline update in the same PR.",
   "scanRoots": [
     "src/DashSpec.Surface.Blazor/Components/Dashboard",
     "src/DashSpec.Surface.Blazor/Components/Pages",

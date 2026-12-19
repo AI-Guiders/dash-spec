@@ -95,7 +95,7 @@ public sealed class CardRenderService(
 
     /// <summary>Граф (G) получения данных карточки, если у неё есть flow-вход; иначе null.</summary>
 
-    /// <summary>ADR-0124: the wire row type name — present only when the slot's data source
+    /// <summary>data/row-types/compiled-by-dsc: the wire row type name — present only when the slot's data source
     /// is a flow (RowsType rides the source).</summary>
     private static string? RowsTypeNameOf(CardDefinition card) =>
         string.IsNullOrWhiteSpace(card.DataSource.RowsType)
@@ -181,7 +181,7 @@ public sealed class CardRenderService(
 
         CardRenderResult AttachSlots(CardRenderResult result)
         {
-            // Present-layer formatting (ADR-0079 §3): the report defaults ride the render
+            // Present-layer formatting (data/types/dashflow-type-system, Canonical DashSpec types): the report defaults ride the render
             // result — components format outside the payload-building async flow.
             result = result with
             {
@@ -366,7 +366,7 @@ public sealed class CardRenderService(
                 continue;
             }
 
-            // ADR-0113 switch slot: the overlay's TargetPayload picks the active payload; before
+            // Switch slot (presentation/card-interior/switch-slot-payloads): the overlay's TargetPayload picks the active payload; before
             // the first click a drill switch slot renders its awaiting hint (no query executes).
             var effectiveSlot = slot;
             var switchSlotAwaiting = false;
@@ -419,7 +419,7 @@ public sealed class CardRenderService(
             var errorContext = slotCard;
             try
             {
-                // ADR-0107: a targeted overlay applies only to its slot; untargeted = legacy all slots.
+                // presentation/card-click/sourced-clicks: a targeted overlay applies only to its slot; untargeted = legacy all slots.
                 var drillOverlay = cellDrill.Get(card.Id);
                 var slotOverlay =
                     drillOverlay is not null &&

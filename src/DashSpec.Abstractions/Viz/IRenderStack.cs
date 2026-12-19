@@ -1,7 +1,7 @@
 namespace DashSpec.Abstractions.Viz;
 
 /// <summary>
-/// Render stack (ADR-0112): the visual language of the surface — controls by role, themes and
+/// Render stack (presentation/render-stack/stack-choice-and-theme-token): the visual language of the surface — controls by role, themes and
 /// assets. It does not route renderers: the host renderer is the plugin whose id equals the stack
 /// name, and that renderer declares its own families and delegations (<see cref="IVizPlugin"/>).
 /// The author never picks a renderer; the stack is chosen once (host module
@@ -12,7 +12,7 @@ public interface IRenderStack
     /// <summary>Stack name as used in <c>render =</c> (e.g. <c>radzen</c>); also the id of its host renderer.</summary>
     string Name { get; }
 
-    /// <summary>Themes this stack can render (ADR-0112 §2).</summary>
+    /// <summary>Themes this stack can render (presentation/render-stack/stack-choice-and-theme-token, render-stack.theme-is-token).</summary>
     IReadOnlyList<ViewerTheme> Themes => [];
 
     /// <summary>Default theme token for this stack.</summary>
@@ -24,12 +24,12 @@ public interface IRenderStack
     /// <summary>Scripts component type mounting this stack's JS assets.</summary>
     Type? ScriptsComponent => null;
 
-    /// <summary>Complete specification of UI chrome and filter controls owned by this render stack (ADR-0112 / ADR-0118).</summary>
+    /// <summary>Complete specification of UI chrome and filter controls owned by this render stack (presentation/render-stack/stack-choice-and-theme-token / presentation/filter/widget-role-contract).</summary>
     IRenderStackControlsSpecification Controls { get; }
 }
 
 /// <summary>
-/// Specification pattern (ADR-0112 / ADR-0118): declares the concrete UI component types
+/// Specification pattern (presentation/render-stack/stack-choice-and-theme-token / presentation/filter/widget-role-contract): declares the concrete UI component types
 /// for every chrome and filter control role in a render stack. Every component type is
 /// non-null — each stack owns its complete set of controls.
 /// </summary>
@@ -69,12 +69,12 @@ public interface IRenderStackControlsSpecification
     Type FilterRangeInputComponent { get; }
 }
 
-/// <summary>A theme the active stack can render (ADR-0112 §2): the token is the
+/// <summary>A theme the active stack can render (presentation/render-stack/stack-choice-and-theme-token, render-stack.theme-is-token): the token is the
 /// author's/viewer's word, the label is for pickers. The dictionary itself lives in
 /// the stack; the host copies it here for surface chrome (the per-user picker).</summary>
 public sealed record ViewerTheme(string Token, string Label);
 
-/// <summary>Host-level render stack selection (ADR-0112 §6): filled from host bootstrap.</summary>
+/// <summary>Host-level render stack selection (presentation/render-stack/stack-choice-and-theme-token, host block): filled from host bootstrap.</summary>
 public interface IRenderStackSettings
 {
     /// <summary>Viewer-layer cookie name for per-user theme override.</summary>

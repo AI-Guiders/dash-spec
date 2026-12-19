@@ -76,9 +76,9 @@ public sealed class HostBootstrapService(
     public CatalogBootstrap LoadCatalog(DashSpecTomlRoot bootstrap, string contentRoot)
     {
         var catalogPath = pathResolver.ResolveCatalogPath(contentRoot, bootstrap.Dashboard.CatalogPath);
-        // ADR-0124: compiled row types ride next to the catalog (dsc build types). Absent
+        // data/row-types/compiled-by-dsc: compiled row types ride next to the catalog (dsc build types). Absent
         // assembly = the wire mode; present = the renderer gets honest CLR TItems.
-        // ADR-0124: the compiled row types ride next to the catalog — one convention,
+        // data/row-types/compiled-by-dsc: the compiled row types ride next to the catalog — one convention,
         // no upward searching.
         var catalogDir = Path.GetDirectoryName(catalogPath) ?? contentRoot;
         DashSpec.Execution.Compilation.TypedRowsCompiler.LoadDirectory(catalogDir);
@@ -130,7 +130,7 @@ public sealed class HostBootstrapService(
             dashhostCatalog,
             tomlCatalog);
 
-        // ADR-0112 §6: the `host` block is the settings home; the legacy configuration/
+        // Host block (presentation/render-stack/stack-choice-and-theme-token): the `host` block is the settings home; the legacy configuration/
         // presentation blocks keep serving un-migrated host modules — host block wins per key.
         string? Pick(string key, IReadOnlyDictionary<string, string> legacy)
         {

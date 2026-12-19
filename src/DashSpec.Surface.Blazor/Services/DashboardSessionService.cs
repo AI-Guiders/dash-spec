@@ -35,7 +35,7 @@ public sealed class DashboardSessionService(
     private string? _currentSpecReference;
     private FieldOptionsCatalog _fieldOptions = FieldOptionsCatalog.Empty;
 
-    /// <summary>Assembled slot plane ([ADR-0111]): the render reads it and places.</summary>
+    /// <summary>Assembled slot plane (presentation/layout/assembled-slot-plane): the render reads it and places.</summary>
     public SlotPlane? SlotPlane { get; private set; }
 
     public SpecLibrary? SpecLibrary => _specLibrary;

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Migrate legacy dashboard/tab .dashspec snippets in C# test raw strings to ADR-0024 blocks."""
+"""Migrate legacy dashboard/tab .dashspec snippets in C# test raw strings to language/document/authoring-layers blocks."""
 
 from __future__ import annotations
 

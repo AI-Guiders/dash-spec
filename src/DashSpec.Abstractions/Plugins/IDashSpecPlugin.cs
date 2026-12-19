@@ -14,7 +14,7 @@ public interface IDashSpecPlugin
 
     /// <summary>Presentation properties this plugin understands (e.g. <c>lane_height</c>):
     /// the plugin-declared vocabulary for <c>presentation</c>/<c>chrome</c> blocks — the
-    /// same "plugins feed the parser" channel as click sources (ADR-0107) and extension
+    /// same "plugins feed the parser" channel as click sources (presentation/card-click/sourced-clicks) and extension
     /// keywords. Unknown-to-everyone properties stay loud parse errors.</summary>
     IEnumerable<string> PresentationProperties => [];
 

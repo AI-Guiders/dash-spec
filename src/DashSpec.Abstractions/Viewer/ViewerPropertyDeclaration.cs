@@ -4,7 +4,7 @@ namespace DashSpec.Abstractions.Viewer;
 
 /// <summary>
 /// A presentation property a provider (core or viz plugin) lets the viewer override
-/// (dash/presentation/viewer-local-overrides). The provider owns the name, the value
+/// (presentation/viewer/local-overrides). The provider owns the name, the value
 /// type, the accepted values and the diagrams it applies to; the authored cascade owns the
 /// default and module texts own the label (key = <c>&lt;diagram&gt;.&lt;property&gt;</c>).
 /// </summary>

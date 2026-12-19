@@ -45,7 +45,7 @@ public sealed class HostTomlSection
     /// <summary>Reference to the active <c>module host</c> unit in a <c>.ds</c> document.</summary>
     public string Dashhost { get; set; } = string.Empty;
 
-    /// <summary>WitDB path for Control Center settings (dash/control-center/witdb-settings). Default: %ProgramData%\DashSpec\host-settings.witdb</summary>
+    /// <summary>WitDB path for Control Center settings (host/control-center/witdb-settings). Default: %ProgramData%\DashSpec\host-settings.witdb</summary>
     public string DatabasePath { get; set; } = string.Empty;
 
     /// <summary>Windows service name for deployment (optional; default <c>DashSpecHost</c>).</summary>
@@ -67,7 +67,7 @@ public sealed class PresentationTomlSection
     public string LargeFieldFilterLayout { get; set; } = string.Empty;
 
     /// <summary>
-    /// Render stack (ADR-0112): the visual language of the surface — <c>radzen</c>.
+    /// Render stack (presentation/render-stack/stack-choice-and-theme-token): the visual language of the surface — <c>radzen</c>.
     /// The stack routes families internally and may delegate a kind to a guest renderer.
     /// Empty = radzen.
     /// </summary>
@@ -104,7 +104,7 @@ public sealed class CatalogGitTomlSection
 
     public string Password { get; set; } = string.Empty;
 
-    /// <summary>HMAC secret for POST /v1/admin/catalog/sync (dash/git-catalog/push-sync).</summary>
+    /// <summary>HMAC secret for POST /v1/admin/catalog/sync (host/git-catalog/push-sync).</summary>
     public string SyncWebhookSecret { get; set; } = string.Empty;
 
     /// <summary>Lab only: accept unsigned sync POSTs when secret is set.</summary>

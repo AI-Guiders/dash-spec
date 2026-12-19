@@ -1,4 +1,4 @@
-// Viewer layer (dash/presentation/viewer-local-overrides): one cookie per card, written from the
+// Viewer layer (presentation/viewer/local-overrides): one cookie per card, written from the
 // circuit. The server reads the cookies from the request, so a reload renders the saved view at once.
 (function () {
   'use strict';

@@ -1,6 +1,6 @@
 namespace DashSpec.Abstractions.Plugins;
 
-/// <summary>Per-card viz display overrides (axis/value labels); diagram-agnostic session state (ADR-0062).</summary>
+/// <summary>Per-card viz display overrides (axis/value labels); diagram-agnostic session state (presentation/viz-axis/axis-presentation).</summary>
 public interface ICardVizDisplayState
 {
     event Action<string>? Changed;

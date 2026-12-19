@@ -25,7 +25,7 @@ else if (Slot.Node.Kind == WiringNodeKind.Card)
 }
 else if (Slot.Node.Kind == WiringNodeKind.Nest && Slot.Inner?.Value is { } nestContainer)
 {
-    @* [ADR-0111] Recursive slot container: a Nest slot renders its Inner SlotContainer
+    @* Recursive slot container (presentation/layout/assembled-slot-plane): a Nest slot renders its Inner SlotContainer
        by recursively invoking HostTabBoardSlot on each child slot. *@
     <PlacementSlot Placement="Slot.Placement"
                    CssClass="card-nest">

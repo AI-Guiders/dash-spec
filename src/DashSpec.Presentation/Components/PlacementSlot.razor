@@ -6,7 +6,7 @@
 </div>
 
 @code {
-    /// <summary>Placement per viewport class ([ADR-0111] §7) — the variants ride to the
+    /// <summary>Placement per viewport class (presentation/layout/assembled-slot-plane, viewport-class variants) — the variants ride to the
     /// DOM as custom properties; the stacks' CSS resolves them per media query.</summary>
     [Parameter, EditorRequired] public PlacementVariants Placement { get; set; } = default!;
     [Parameter] public string CssClass { get; set; } = string.Empty;

@@ -43,7 +43,7 @@
                                     CssClass="@FilterCellClass(filter)">
                     @if (ToolbarLabeledCells)
                     {
-                        @* The section owns the label row ([dash/filter/widget-plugins]): one place for the
+                        @* The section owns the label row ([presentation/filter/widget-plugins]): one place for the
                            label typography and alignment; the widget renders control-only
                            and keeps its own aria-labels. Top's scope hint rides the row. *@
                         <span class="filter-label-row">
@@ -104,7 +104,7 @@
     private bool ShowDashboardFilters =>
         FilterNames.Count > 0 || (AutoApply && Busy);
 
-    /// <summary>[ADR-0111] P1: the toolbar slice is precomputed at assembly — the section
+    /// <summary>Phase P1 (presentation/layout/assembled-slot-plane): the toolbar slice is precomputed at assembly — the section
     /// places what it is given (the controller projects the plane slice through the
     /// session-visible filter set); no planner call on render.</summary>
     [Parameter] public IReadOnlyList<Slot> ToolbarSlots { get; set; } = [];

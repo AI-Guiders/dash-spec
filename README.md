@@ -2,7 +2,7 @@
 
 Декларативные operational dashboards: **текстовые спеки `.ds` в git** → **DashSpec Platform** (engine) → **surfaces** (Web Host, Studio, …).
 
-Проект AI Guiders — product-neutral DSL и BI platform; **без привязки к конкретной БД** в Core. **DashSpec.Host** — web **viewer**, не весь продукт ([ADR-0047](design/DASHSPEC-ADR-0047-platform-surfaces-viewer-split.md)).
+Проект AI Guiders — product-neutral DSL и BI platform; **без привязки к конкретной БД** в Core. **DashSpec.Host** — web **viewer**, не весь продукт ([host/surface-blazor/platform-surfaces-viewer-split](design/host/surface-blazor/platform-surfaces-viewer-split.md)).
 
 > **Early preview (0.x):** DSL и API Core могут меняться между минорными версиями.
 > Ломающие правки — через ADR в `design/`; стабильный контракт — с public **1.0**.
@@ -35,9 +35,9 @@ sqlcmd -S localhost -d DashSpecDemo -E -i samples/demo/sql/bootstrap-demo-soak.s
 
 ### Bootstrap
 
-1. Host `dash-spec.toml` — `[host] dashhost` → **host-модуль `.ds`** (`module host`: chrome, `catalog`, `surfaces` — [ADR-0054](design/DASHSPEC-ADR-0054-dashhost-module.md))
-2. Catalog-модуль `.ds` — whitelist отчётов (`entry … dashspec "*.ds"`); `default` entry → первый экран ([ADR-0023](design/DASHSPEC-ADR-0023-dashcatalog.md))
-3. Dashboard/section `.ds` — типизированные модули ([ADR-0101](design/DASHSPEC-ADR-0101-single-unit-file-type.md)) с блоками `runtime { manifest = "…" }`, `configuration { }`, `report { }`
+1. Host `dash-spec.toml` — `[host] dashhost` → **host-модуль `.ds`** (`module host`: chrome, `catalog`, `surfaces` — [host/host-shell/dashhost-module](design/host/host-shell/dashhost-module.md))
+2. Catalog-модуль `.ds` — whitelist отчётов (`entry … dashspec "*.ds"`); `default` entry → первый экран ([host/catalog/dashcatalog](design/host/catalog/dashcatalog.md))
+3. Dashboard/section `.ds` — типизированные модули ([language/syntax/single-unit-file-type](design/language/syntax/single-unit-file-type.md)) с блоками `runtime { manifest = "…" }`, `configuration { }`, `report { }`
 4. TOML из `runtime.manifest` — providers (deployment manifest, не DSL); viz/on-click плагины — `[plugins]` в host TOML (bundles)
 
 `samples/demo/demo.toml`:
@@ -84,7 +84,7 @@ Reference sample: [`samples/demo/`](samples/demo/) — вымышленная с
 | Blazor Server host, hot reload spec-файлов | PostgreSQL / другие коннекторы (только plugin model) |
 | SqlServer connector plugin | `place` на фильтрах (toolbar — только board/ref) |
 | Line, area, bar, stacked bar, donut, table, heatmap, box, histogram, scatter, treemap, windrose, gauge, KPI, sparkline + gantt (viz-плагины) | Полный language reference на EN (RU: docs/AUTHORING_GUIDE + HOWTO + DIAGRAM_KINDS_ROADMAP) |
-| Типизированные модули `.ds` ([ADR-0101](design/DASHSPEC-ADR-0101-single-unit-file-type.md)), namespaces/imports, flows, layout boards | CI badge, packaged NuGet |
+| Типизированные модули `.ds` ([language/syntax/single-unit-file-type](design/language/syntax/single-unit-file-type.md)), namespaces/imports, flows, layout boards | CI badge, packaged NuGet |
 
 ## Структура
 
@@ -117,21 +117,21 @@ Grammar в редакторе **может отставать** от парсе�
 
 > Синтаксис сверен с живыми спеками `samples/demo/` (2026-11). Источник правды — парсер (`DashSpec.Host validate` / validate on save в editor-плагине); этот раздел и `docs/` могут отставать.
 
-### Модульная модель (ADR-0101)
+### Модульная модель (language/syntax/single-unit-file-type)
 
 Один тип файла — **`.ds`**; вид модуля задаёт корень `module <вид> <id>`. Блоки закрываются `end`. Между модулями — `namespace` и `import … from …`; проект — `.dsproj`.
 
 | Вид | Корень | Содержимое |
 |-----|--------|------------|
-| host | `module host <id>` | chrome: `catalog "*.ds"`, `host { language, color_scheme, render, … }`, `surfaces` ([ADR-0054](design/DASHSPEC-ADR-0054-dashhost-module.md)) |
-| catalog | `module catalog <id>` | whitelist отчётов: `default`, `entry … dashspec "*.ds"` ([ADR-0023](design/DASHSPEC-ADR-0023-dashcatalog.md)) |
+| host | `module host <id>` | chrome: `catalog "*.ds"`, `host { language, color_scheme, render, … }`, `surfaces` ([host/host-shell/dashhost-module](design/host/host-shell/dashhost-module.md)) |
+| catalog | `module catalog <id>` | whitelist отчётов: `default`, `entry … dashspec "*.ds"` ([host/catalog/dashcatalog](design/host/catalog/dashcatalog.md)) |
 | dashboard | `module dashboard <id>` | `runtime` / `configuration` / `connect` / `report` |
-| section | `module section <id>` | вкладка: cards, локальные фильтры ([ADR-0073](design/DASHSPEC-ADR-0073-author-navigation-surface.md)) |
+| section | `module section <id>` | вкладка: cards, локальные фильтры ([language/report/author-navigation-surface](design/language/report/author-navigation-surface.md)) |
 | flow | `module flow <id>` | dataflow-граф: `source`, `transformer`, рёбра |
 | diagram | `module diagram <id>` | вид, оси, `scale_y`, series, `render` |
 | types | `module types <id>` | строки потоков: `type FixtureRow { optional date … }` |
 | palette | `module palette <id>` | `const`-цвета, `default` / `Other` |
-| layout | `module layout <id>` | bracket board `[ … ]`, `scope tab` / `scope host` ([ADR-0020](design/DASHSPEC-ADR-0020-card-ref-and-layout-board.md), [ADR-0021](design/DASHSPEC-ADR-0021-dashlayout-include.md)) |
+| layout | `module layout <id>` | bracket board `[ … ]`, `scope tab` / `scope host` ([presentation/layout/card-ref-and-layout-board](design/presentation/layout/card-ref-and-layout-board.md), [presentation/layout/dashlayout-include](design/presentation/layout/dashlayout-include.md)) |
 | tooltip | `module tooltip <id>` | тултипы |
 | project | `module project <id>` (`.dsproj`) | `namespace`, `global import` |
 
@@ -205,7 +205,7 @@ end report
 
 - фильтры также объявляются компактной **таблицей** (`| id | bind | column | label | widget | range |` … `end filters`)
 - `default -7d..today` — диапазон **в spec**; см. [FILTERS_RU.md](docs/FILTERS_RU.md)
-- `bind` на card — фильтры карточки; Core строит `WHERE` / `TOP` ([ADR-0009](design/DASHSPEC-ADR-0009-bind-only-filters.md))
+- `bind` на card — фильтры карточки; Core строит `WHERE` / `TOP` ([language/card/bind-only-filters](design/language/card/bind-only-filters.md))
 
 ### Section (вкладка в отдельном файле)
 
@@ -326,26 +326,26 @@ scope host
 [ brand [] catalog nav external_links help settings ]
 ```
 
-`scope tab` — та же bracket-модель для раскладки карточек/фильтров вкладки; карточки и фильтры могут нести `ref`-токен для board ([ADR-0022](design/DASHSPEC-ADR-0022-toolbar-ref-and-layout-board.md)).
+`scope tab` — та же bracket-модель для раскладки карточек/фильтров вкладки; карточки и фильтры могут нести `ref`-токен для board ([presentation/layout/toolbar-ref-and-layout-board](design/presentation/layout/toolbar-ref-and-layout-board.md)).
 
 ## Design
 
 Ключевые ADR:
 
-- [ADR-0001](design/DASHSPEC-ADR-0001-connectors-as-plugins.md) — connectors as plugins
-- [ADR-0011](design/DASHSPEC-ADR-0011-tab-modules.md) — `@tab` modules
-- [ADR-0017](design/DASHSPEC-ADR-0017-file-includes-and-stdlib.md) — file includes
-- [ADR-0020](design/DASHSPEC-ADR-0020-card-ref-and-layout-board.md) — card `ref`, tab layout board
-- [ADR-0021](design/DASHSPEC-ADR-0021-dashlayout-include.md) — `.dashlayout`
-- [ADR-0022](design/DASHSPEC-ADR-0022-toolbar-ref-and-layout-board.md) — toolbar board
-- [ADR-0026](design/DASHSPEC-ADR-0026-layout-module-scope.md) — mandatory `scope` in `.dashlayout`
-- [ADR-0027](design/DASHSPEC-ADR-0027-single-declaration-and-layout-ids.md) — single declaration; layout tokens = filter/card id (proposed)
-- [ADR-0029](design/DASHSPEC-ADR-0029-inspect-tooltip-presentation-split.md) — tooltip entity = content; inspect/show = how (accepted)
-- [ADR-0043](design/DASHSPEC-ADR-0043-filter-command-palette.md) — `/select` filter commands via CommandPlane (accepted)
-- [ADR-0023](design/DASHSPEC-ADR-0023-dashcatalog.md) — `.dashcatalog`
-- [ADR-0024](design/DASHSPEC-ADR-0024-document-authoring-layers.md) — document blocks (`runtime`, `configuration`, `wiring`, `body`)
-- [ADR-0073](design/DASHSPEC-ADR-0073-author-navigation-surface.md) — sections / author navigation
-- [ADR-0101](design/DASHSPEC-ADR-0101-single-unit-file-type.md) — единый тип файла `.ds` (module-модель)
+- [data/connectors/as-plugins](design/data/connectors/as-plugins.md) — connectors as plugins
+- [language/document/tab-modules](design/language/document/tab-modules.md) — `@tab` modules
+- [language/document/file-includes-and-stdlib](design/language/document/file-includes-and-stdlib.md) — file includes
+- [presentation/layout/card-ref-and-layout-board](design/presentation/layout/card-ref-and-layout-board.md) — card `ref`, tab layout board
+- [presentation/layout/dashlayout-include](design/presentation/layout/dashlayout-include.md) — `.dashlayout`
+- [presentation/layout/toolbar-ref-and-layout-board](design/presentation/layout/toolbar-ref-and-layout-board.md) — toolbar board
+- [presentation/layout/module-scope](design/presentation/layout/module-scope.md) — mandatory `scope` in `.dashlayout`
+- [presentation/layout/single-declaration-and-layout-ids](design/presentation/layout/single-declaration-and-layout-ids.md) — single declaration; layout tokens = filter/card id (proposed)
+- [presentation/tooltip/inspect-tooltip-presentation-split](design/presentation/tooltip/inspect-tooltip-presentation-split.md) — tooltip entity = content; inspect/show = how (accepted)
+- [presentation/commands/filter-command-palette](design/presentation/commands/filter-command-palette.md) — `/select` filter commands via CommandPlane (accepted)
+- [host/catalog/dashcatalog](design/host/catalog/dashcatalog.md) — `.dashcatalog`
+- [language/document/authoring-layers](design/language/document/authoring-layers.md) — document blocks (`runtime`, `configuration`, `wiring`, `body`)
+- [language/report/author-navigation-surface](design/language/report/author-navigation-surface.md) — sections / author navigation
+- [language/syntax/single-unit-file-type](design/language/syntax/single-unit-file-type.md) — единый тип файла `.ds` (module-модель)
 
 Полный список — каталог [`design/`](design/).
 
@@ -364,7 +364,7 @@ dotnet msbuild src/DashSpec.Host/DashSpec.Host.csproj -p:Configuration=Release -
 # or: dotnet test tests/DashSpec.GdlEmit.Tests --filter DashCatalogEmitDrift
 ```
 
-See [ADR-0052](design/DASHSPEC-ADR-0052-catalog-emit-drift-gate.md).
+See [plugins/command-catalog/emit-drift-gate](design/plugins/command-catalog/emit-drift-gate.md).
 
 ## Лицензия
 

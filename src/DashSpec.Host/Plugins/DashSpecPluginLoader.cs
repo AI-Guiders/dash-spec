@@ -14,7 +14,7 @@ using Microsoft.Extensions.Logging;
 namespace DashSpec.Host.Plugins;
 
 /// <summary>
-/// Web-host plugin orchestration over the composition kernel (ADR-0117 step 2): the Host
+/// Web-host plugin orchestration over the composition kernel (plugins/composition/dsc-cli-composition-root, decision 2): the Host
 /// keeps what it owns — the typed TOML root mapping, the diagnostics builtin and the
 /// content-root-relative plugins directory — plus the surface UI binding the kernel must
 /// not own. Vocabulary (builtins, bundles, external loads) lives in
@@ -64,7 +64,7 @@ public static class DashSpecPluginLoader
             logger,
             betweenBuiltinsAndExternals: (svc, registry) =>
             {
-                // Surface UI binding (ADR-0117): razor catalogs and session services —
+                // Surface UI binding (plugins/composition/dsc-cli-composition-root): razor catalogs and session services —
                 // after kernel builtins, before external loads, matching the pre-split order.
                 _ = typeof(AdminPlugin).Assembly;
                 _ = typeof(DashSpec.Plugin.Input.InputDashSpecPlugin).Assembly;

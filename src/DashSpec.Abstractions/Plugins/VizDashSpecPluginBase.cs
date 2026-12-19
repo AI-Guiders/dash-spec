@@ -5,7 +5,7 @@ using Microsoft.Extensions.DependencyInjection;
 namespace DashSpec.Abstractions.Plugins;
 
 /// <summary>
-/// Viz plugin contract base (ADR-0117): kernel ABI without a UI stack — registers the
+/// Viz plugin contract base (plugins/composition/dsc-cli-composition-root): kernel ABI without a UI stack — registers the
 /// renderer descriptor, card viz component and optional toolbar. Card chrome (the diagram
 /// host inside a card) is surface-owned, never a plugin concern: plugins are vertical.
 /// </summary>

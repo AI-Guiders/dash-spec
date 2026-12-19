@@ -8,7 +8,7 @@ using DashSpec.Modeling.Parse.Layout;
 namespace DashSpec.Host.Configuration;
 
 /// <summary>
-/// Planet-content Host shell from the host module (ADR-0054 / [ADR-0111] §2). The shell grid
+/// Planet-content Host shell from the host module (host/host-shell/dashhost-module / presentation/layout/assembled-slot-plane, shell from host module). The shell grid
 /// comes from this module's scope-host board; the embedded <c>host.ds</c> default board serves
 /// when the module carries none — one resolver (<see cref="ShellBoardSlotResolver"/>) places both.
 /// </summary>
@@ -24,7 +24,7 @@ public sealed class HostShellBootstrap
     public string CatalogLabel => GetPresentation("catalog_label") ?? "Отчёт";
 
     /// <summary>
-    /// Shell grid slots ([ADR-0111] §2): the scope-host board from this module, or the embedded
+    /// Shell grid slots (presentation/layout/assembled-slot-plane, shell from host module): the scope-host board from this module, or the embedded
     /// <c>host.ds</c> default — the host renders the shell grid from these slots, content first.
     /// </summary>
     public IReadOnlyList<ViewerShellSlot> ShellSlots =>
@@ -34,7 +34,7 @@ public sealed class HostShellBootstrap
         Document.Surfaces.Count == 0
         || Document.Surfaces.Contains(surface, StringComparer.OrdinalIgnoreCase);
 
-    /// <summary>Menu policy (the host module's `menu` block, ADR-0073 nav surface).</summary>
+    /// <summary>Menu policy (the host module's `menu` block, language/report/author-navigation-surface).</summary>
     public ViewerMenuPolicy Menu => new(
         Sections: (GetPresentation("menu_sections") ?? string.Empty).Trim().ToLowerInvariant() switch
         {
@@ -55,7 +55,7 @@ public sealed class HostShellBootstrap
 
     private string? GetPresentation(string key)
     {
-        // ADR-0112 §6: the `host` block is the settings home — it wins over the legacy blocks.
+        // Host block (presentation/render-stack/stack-choice-and-theme-token): the `host` block is the settings home — it wins over the legacy blocks.
         if (Document.Host.TryGetValue(key, out var fromHost) && !string.IsNullOrWhiteSpace(fromHost))
         {
             return fromHost.Trim();

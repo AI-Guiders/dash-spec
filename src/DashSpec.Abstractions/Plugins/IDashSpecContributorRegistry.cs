@@ -12,7 +12,7 @@ public interface IDashSpecContributorRegistry
 
     void AddVizRenderer(VizRendererDescriptor descriptor);
 
-    /// <summary>Declares a click source a plugin's diagram family renders (ADR-0107).</summary>
+    /// <summary>Declares a click source a plugin's diagram family renders (presentation/card-click/sourced-clicks).</summary>
     void AddClickSource(ClickSourceContributorDescriptor descriptor);
 
     void AddPhraseTemplate(PhraseTemplateDescriptor descriptor);
@@ -34,7 +34,7 @@ public interface IDashSpecContributorRegistry
 
     /// <summary>
     /// Registers a plugin-owned card chrome component, rendered in the card head toolbar for every card.
-    /// The component decides whether it applies and owns its own copy (ADR-0077).
+    /// The component decides whether it applies and owns its own copy (host/host/ui-copy-ssot).
     /// </summary>
     void RegisterCardChromeComponent(string pluginId, Type componentType);
 
@@ -78,7 +78,7 @@ public sealed record RuleCheckerContributorDescriptor(
 
 public sealed record VizCardToolbarDescriptor(string RendererId, Type ComponentType);
 
-/// <summary>Filter widget role contract (ADR-0118): the role + candidate domain
+/// <summary>Filter widget role contract (presentation/filter/widget-role-contract): the role + candidate domain
 /// declare WHAT the widget provides (selector over values/dates/numbers); the skin
 /// mode declares who paints it — cascade (stack paints via cascade/variables) or own
 /// (the widget ships structural css only... legacy `own` widgets still carry skin css,
@@ -121,7 +121,7 @@ public sealed record InteractionHandlerDescriptor(
     string HandlerId,
     string DisplayName);
 
-/// <summary>Click source rendered by a plugin's diagram family (ADR-0107): the `on &lt;source&gt; click` vocabulary.</summary>
+/// <summary>Click source rendered by a plugin's diagram family (presentation/card-click/sourced-clicks): the `on &lt;source&gt; click` vocabulary.</summary>
 public sealed record ClickSourceContributorDescriptor(
     string PluginId,
     string SourceId);
@@ -138,7 +138,7 @@ public sealed record VizRendererDescriptor(
 
 /// <summary>
 /// A page of the Control Center: a plugin's component, or a built-in report-shaped module
-/// (dash/input/input-module) that the surface shows with the embedded report.
+/// (plugins/input/input-module) that the surface shows with the embedded report.
 /// </summary>
 public sealed record ControlCenterSectionDescriptor(
     string PluginId,

@@ -1,6 +1,6 @@
 namespace DashSpec.Abstractions.Viewer;
 
-/// <summary>Shell slot ids ([ADR-0111] §2): chrome slots + the content slot, from the host module board.</summary>
+/// <summary>Shell slot ids (presentation/layout/assembled-slot-plane, shell from host module): chrome slots + the content slot, from the host module board.</summary>
 public static class ViewerShellSlotIds
 {
     public const string Brand = "brand";
@@ -19,12 +19,12 @@ public static class ViewerShellSlotIds
 }
 
 /// <summary>
-/// One shell grid slot ([ADR-0111] §2): the host renders the shell grid from the host module's
+/// One shell grid slot (presentation/layout/assembled-slot-plane, shell from host module): the host renders the shell grid from the host module's
 /// scope-host layout board — slot id plus grid placement (row/col/span), as recorded in ds.
 /// </summary>
 public sealed record ViewerShellSlot(string SlotId, int Row, int Col, int Span);
 
-/// <summary>How the menu nests an entry's sections (the `menu` block of the host module, ADR-0073).</summary>
+/// <summary>How the menu nests an entry's sections (the `menu` block of the host module, language/report/author-navigation-surface).</summary>
 public enum ViewerMenuSectionsMode
 {
     /// <summary>Nested sections under every entry (the default).</summary>
@@ -39,12 +39,12 @@ public enum ViewerMenuSectionsMode
 }
 
 /// <summary>Menu policy from the host module's `menu` block — explicit author intent,
-/// no host-side heuristics (ADR-0074 §2).</summary>
+/// no host-side heuristics (host/host/shell-composed-view, ComposedDashboardView).</summary>
 public sealed record ViewerMenuPolicy(
     ViewerMenuSectionsMode Sections = ViewerMenuSectionsMode.All,
     bool CollapseDuplicateSection = false);
 
-/// <summary>Host shell chrome from the host module (ADR-0054 / [ADR-0111] §2).</summary>
+/// <summary>Host shell chrome from the host module (host/host-shell/dashhost-module / presentation/layout/assembled-slot-plane, shell from host module).</summary>
 public interface IViewerShellChrome
 {
     string ProductTitle { get; }

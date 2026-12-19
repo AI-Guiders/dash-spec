@@ -17,7 +17,7 @@ public static class CardVisibilityEvaluator
         string? activePhaseId) =>
         Evaluate(card, selectedFields, activePhaseId, fieldDomainCounts: null);
 
-    /// <summary>dash/filter/filters-as-flow-nodes: <c>when &lt;filter&gt;.no_data</c> fires on an empty option
+    /// <summary>presentation/filter/filters-as-flow-nodes: <c>when &lt;filter&gt;.no_data</c> fires on an empty option
     /// domain (distinct over the param node's input stream returned nothing) —
     /// the author's message becomes the placeholder; without a message the card
     /// stays visible with its honest empty state.</summary>

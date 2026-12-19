@@ -6,7 +6,7 @@ globs:
 alwaysApply: false
 ---
 
-# Host UI copy (ADR-0077)
+# Host UI copy (host/host/ui-copy-ssot)
 
 You **cannot** invent, shorten, merge, or “polish” user-facing text in Blazor or CSS `content:` without the operator.
 

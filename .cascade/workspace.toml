@@ -7,70 +7,70 @@ id_regex = '(?:^|/)design/(?<id>DASHSPEC-ADR-\d{4})-'
 
 [workspace.adr.map]
 "src/DashSpec.Host/Plugins/" = [
-  "design/DASHSPEC-ADR-0033-plugin-families-and-microkernel-host.md",
-  "design/DASHSPEC-ADR-0032-extension-blocks-and-plugins.md",
+  "design/plugins/plugin-kernel/families-and-microkernel-host.md",
+  "design/language/extension-block/plugins.md",
   "docs/PLUGINS.md",
 ]
 "src/DashSpec.Host/Configuration/" = [
-  "design/DASHSPEC-ADR-0019-runtime-directive.md",
-  "design/DASHSPEC-ADR-0033-plugin-families-and-microkernel-host.md",
+  "design/language/document/runtime-directive.md",
+  "design/plugins/plugin-kernel/families-and-microkernel-host.md",
 ]
 "src/DashSpec.Host/Endpoints/" = [
-  "design/DASHSPEC-ADR-0033-plugin-families-and-microkernel-host.md",
-  "design/DASHSPEC-ADR-0019-runtime-directive.md",
+  "design/plugins/plugin-kernel/families-and-microkernel-host.md",
+  "design/language/document/runtime-directive.md",
 ]
 "src/DashSpec.Host/" = [
-  "design/DASHSPEC-ADR-0033-plugin-families-and-microkernel-host.md",
-  "design/DASHSPEC-ADR-0019-runtime-directive.md",
+  "design/plugins/plugin-kernel/families-and-microkernel-host.md",
+  "design/language/document/runtime-directive.md",
   "README.md",
 ]
 "src/DashSpec.Core/" = [
-  "design/DASHSPEC-ADR-0003-diagram-kinds-registry.md",
-  "design/DASHSPEC-ADR-0002-layout-and-presentation.md",
-  "design/DASHSPEC-ADR-0078-dashflow-data-plane.md",
-  "design/DASHSPEC-ADR-0079-dashflow-type-system.md",
-  "design/DASHSPEC-ADR-0080-dataflow-transform-plugins.md",
+  "design/language/diagram/kinds-registry.md",
+  "design/presentation/layout/grid-and-presentation.md",
+  "design/data/dataflow/data-plane.md",
+  "design/data/types/dashflow-type-system.md",
+  "design/data/transform/plugins.md",
   "docs/AUTHORING_GUIDE_RU.md",
 ]
 "src/DashSpec.Data/" = [
-  "design/DASHSPEC-ADR-0006-sql-datasource-and-sqldialect.md",
-  "design/DASHSPEC-ADR-0001-connectors-as-plugins.md",
+  "design/data/sql-dialect/datasource-and-dialect.md",
+  "design/data/connectors/as-plugins.md",
 ]
 "src/DashSpec.LanguageServer/" = [
-  "design/DASHSPEC-ADR-0010-spec-ergonomics.md",
+  "design/language/toolbar/spec-ergonomics.md",
   "docs/AUTHORING_GUIDE_RU.md",
 ]
 "src/DashSpec.Abstractions/" = [
-  "design/DASHSPEC-ADR-0001-connectors-as-plugins.md",
-  "design/DASHSPEC-ADR-0033-plugin-families-and-microkernel-host.md",
-  "design/DASHSPEC-ADR-0079-dashflow-type-system.md",
-  "design/DASHSPEC-ADR-0087-typed-row-batch-analyzers.md",
+  "design/data/connectors/as-plugins.md",
+  "design/plugins/plugin-kernel/families-and-microkernel-host.md",
+  "design/data/types/dashflow-type-system.md",
+  "design/data/row-types/batch-analyzers.md",
 ]
 "src/DashSpec.Execution.Runtime/" = [
-  "design/DASHSPEC-ADR-0078-dashflow-data-plane.md",
-  "design/DASHSPEC-ADR-0079-dashflow-type-system.md",
-  "design/DASHSPEC-ADR-0087-typed-row-batch-analyzers.md",
+  "design/data/dataflow/data-plane.md",
+  "design/data/types/dashflow-type-system.md",
+  "design/data/row-types/batch-analyzers.md",
 ]
 "connectors/" = [
-  "design/DASHSPEC-ADR-0006-sql-datasource-and-sqldialect.md",
-  "design/DASHSPEC-ADR-0085-data-acquisition-architecture-analyzers.md",
+  "design/data/sql-dialect/datasource-and-dialect.md",
+  "design/quality/analyzers/data-acquisition-boundary.md",
 ]
 "plugins/viz/" = [
-  "design/DASHSPEC-ADR-0008-viz-render-plugins.md",
-  "design/DASHSPEC-ADR-0059-vertical-viz-plugins.md",
-  "design/DASHSPEC-ADR-0062-viz-axis-presentation.md",
+  "design/plugins/viz/render-plugins.md",
+  "design/plugins/viz/vertical-viz-plugins.md",
+  "design/presentation/viz-axis/axis-presentation.md",
 ]
 "src/" = [
-  "design/DASHSPEC-ADR-0001-connectors-as-plugins.md",
+  "design/data/connectors/as-plugins.md",
   "docs/AUTHORING_GUIDE_RU.md",
   "README.md",
 ]
 "docs/" = ["docs/AUTHORING_GUIDE_RU.md", "docs/DIAGRAM_KINDS_ROADMAP_RU.md"]
-"design/" = ["design/DASHSPEC-ADR-0001-connectors-as-plugins.md"]
+"design/" = ["design/data/connectors/as-plugins.md"]
 "*" = [
   "README.md",
   "docs/AUTHORING_GUIDE_RU.md",
-  "design/DASHSPEC-ADR-0003-diagram-kinds-registry.md",
+  "design/language/diagram/kinds-registry.md",
 ]
 
 [workspace.features]
@@ -79,79 +79,79 @@ id = "dashspec.host.plugins"
 title = "Host microkernel + plugins"
 paths = ["src/DashSpec.Host/Plugins/", "src/DashSpec.Host/Endpoints/"]
 docs = [
-  "design/DASHSPEC-ADR-0033-plugin-families-and-microkernel-host.md",
+  "design/plugins/plugin-kernel/families-and-microkernel-host.md",
   "docs/PLUGINS.md",
 ]
 tags = ["dashspec", "plugins"]
 
 [[workspace.correspondence.code_anchors]]
-doc = "design/DASHSPEC-ADR-0033-plugin-families-and-microkernel-host.md"
+doc = "design/plugins/plugin-kernel/families-and-microkernel-host.md"
 file = "src/DashSpec.Host/Plugins/ConnectorPluginLoader.cs"
 bracket = "F:src/DashSpec.Host/Plugins/ConnectorPluginLoader.cs"
 kind = "documents"
 
 [[workspace.correspondence.code_anchors]]
-doc = "design/DASHSPEC-ADR-0033-plugin-families-and-microkernel-host.md"
+doc = "design/plugins/plugin-kernel/families-and-microkernel-host.md"
 file = "src/DashSpec.Host/Endpoints/PluginEndpointMapper.cs"
 bracket = "F:src/DashSpec.Host/Endpoints/PluginEndpointMapper.cs"
 kind = "documents"
 
 [[workspace.correspondence.code_anchors]]
-doc = "design/DASHSPEC-ADR-0019-runtime-directive.md"
+doc = "design/language/document/runtime-directive.md"
 file = "src/DashSpec.Host/Configuration/DashSpecBootstrap.cs"
 bracket = "F:src/DashSpec.Host/Configuration/DashSpecBootstrap.cs"
 kind = "documents"
 
 [[workspace.correspondence.code_anchors]]
-doc = "design/DASHSPEC-ADR-0019-runtime-directive.md"
+doc = "design/language/document/runtime-directive.md"
 file = "src/DashSpec.Host/Configuration/DashSpecTomlLoader.cs"
 bracket = "F:src/DashSpec.Host/Configuration/DashSpecTomlLoader.cs"
 kind = "documents"
 
 [[workspace.correspondence.code_anchors]]
-doc = "design/DASHSPEC-ADR-0003-diagram-kinds-registry.md"
+doc = "design/language/diagram/kinds-registry.md"
 file = "src/DashSpec.Host/Program.cs"
 bracket = "F:src/DashSpec.Host/Program.cs"
 kind = "documents"
 
 [[workspace.correspondence.code_anchors]]
-doc = "design/DASHSPEC-ADR-0014-chart-series-colors.md"
+doc = "design/presentation/charts/series-colors.md"
 file = "src/DashSpec.Core/Runtime/ChartColorResolver.cs"
 bracket = "F:src/DashSpec.Core/Runtime/ChartColorResolver.cs"
 kind = "implements"
 
 [[workspace.correspondence.code_anchors]]
-doc = "design/DASHSPEC-ADR-0015-dev-spec-resolve-dashboard-palette.md"
+doc = "design/host/dev-spec/resolve-and-dashboard-palette.md"
 file = "src/DashSpec.Core/Runtime/CategoryChartPayloadBuilder.cs"
 bracket = "F:src/DashSpec.Core/Runtime/CategoryChartPayloadBuilder.cs"
 kind = "documents"
 
 [[workspace.correspondence.code_anchors]]
-doc = "design/DASHSPEC-ADR-0014-chart-series-colors.md"
+doc = "design/presentation/charts/series-colors.md"
 file = "src/DashSpec.Core/Resolution/SpecResolveExporter.cs"
 bracket = "F:src/DashSpec.Core/Resolution/SpecResolveExporter.cs"
 kind = "documents"
 
 [[workspace.correspondence.code_anchors]]
-doc = "design/DASHSPEC-ADR-0017-file-includes-and-stdlib.md"
+doc = "design/language/document/file-includes-and-stdlib.md"
 file = "src/DashSpec.Core/Parsing/SpecIncludeResolver.cs"
 bracket = "F:src/DashSpec.Core/Parsing/SpecIncludeResolver.cs"
 kind = "documents"
 
 [[workspace.correspondence.code_anchors]]
-doc = "design/DASHSPEC-ADR-0014-chart-series-colors.md"
+doc = "design/presentation/charts/series-colors.md"
 file = "src/DashSpec.Core/Parsing/PaletteModuleParser.cs"
 bracket = "F:src/DashSpec.Core/Parsing/PaletteModuleParser.cs"
 kind = "documents"
 
 [[workspace.correspondence.code_anchors]]
-doc = "design/DASHSPEC-ADR-0015-dev-spec-resolve-dashboard-palette.md"
+doc = "design/host/dev-spec/resolve-and-dashboard-palette.md"
 file = "src/DashSpec.Core/Runtime/CategoryChartPayloadBuilder.cs"
 bracket = "F:src/DashSpec.Core/Runtime/CategoryChartPayloadBuilder.cs"
 kind = "documents"
 
 [[workspace.correspondence.code_anchors]]
-doc = "design/DASHSPEC-ADR-0022-presentation-layout-and-cards.md"
+doc = "design/presentation/layout/toolbar-ref-and-layout-board.md"
 file = "src/DashSpec.Host/Components/Layout/MainLayout.razor"
 bracket = "F:src/DashSpec.Host/Components/Layout/MainLayout.razor"
 kind = "documents"
@@ -160,5 +160,11 @@ kind = "documents"
 doc = "design/dash/control-center/witdb-settings.md"
 file = "src/DashSpec.Host/Services/Settings/HostSettingsOverlay.cs"
 bracket = "F:src/DashSpec.Host/Services/Settings/HostSettingsOverlay.cs"
+kind = "implements"
+
+cs"
+kind = "implements"
+
+s"
 kind = "implements"
 
