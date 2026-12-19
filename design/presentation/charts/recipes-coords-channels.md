@@ -6,7 +6,7 @@ description: >-
     Узкая модель для роста standalone-видов: kind остаётся рецептом (фиксированный набор
     coords + channels + chrome) поверх registry, с переиспользованием payload builder'ов, а не
     свободной композицией слоёв.
-status: accepted
+status: superseded
 implementation: >-
   Рамка внедрялась поверх Chart.js-стека: первый polar-рецепт `windrose` / `wind_rose` рисовался
   типом `polarArea`. 2026-12-17 (коммит fd8685f9) Chart.js и его рендереры удалены вместе с
@@ -103,7 +103,8 @@ invariants:
     enforcement: manual
 
 supersedes: []
-superseded_by: []
+superseded_by:
+  - presentation/render-stack/renderer-resolution
 depends_on: []
 related:
   - target: language/diagram/kinds-registry

@@ -6,7 +6,7 @@ description: >-
   Every `@`-root file is a compilation unit with an export surface, a project defines which files
   exist, and an entry module is linked from the symbols it uses instead of eagerly expanding glob
   includes.
-status: accepted
+status: superseded
 implementation: >-
   Phase 1 was in code and Phase 2 (project membership) was specified when the decision was
   accepted. Migration plan of the source: Phase 0 — documentation and a lint warning on glob
@@ -125,7 +125,8 @@ invariants:
     enforcement: manual
 
 supersedes: []
-superseded_by: []
+superseded_by:
+  - language/document/import-namespaces
 depends_on: []
 related:
   - target: language/document/file-includes-and-stdlib

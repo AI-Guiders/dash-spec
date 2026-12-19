@@ -5,7 +5,7 @@ title: "Diagram library presets and viz render plugins"
 description: >-
   Карточка может сослаться на полный пресет диаграммы из `@diagramlibrary` (kind + bindings +
   render + presentation + transform), а рендер задаётся viz-плагином, а не inline-кодом в спеке.
-status: accepted
+status: superseded
 implementation: >-
   Часть о пресетах реализована: `SpecLibraryLoader` читает `[diagram.<id>]`, `CardDiagramResolver`
   разрешает пресет и накладывает поля карточки, есть тесты (см. code_correspondence). Часть о
@@ -91,7 +91,8 @@ invariants:
     enforcement: manual
 
 supersedes: []
-superseded_by: []
+superseded_by:
+  - presentation/render-stack/renderer-resolution
 depends_on: []
 related:
   - target: data/connectors/as-plugins

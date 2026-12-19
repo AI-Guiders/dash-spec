@@ -121,7 +121,7 @@ depends_on:
   - target: language/document/module-kinds-by-plugins
 related:
   - target: plugins/input/input-module
-    kind: enables
+    kind: complements
   - target: plugins/viz/vertical-viz-plugins
     kind: extends
   - target: presentation/render-stack/stack-choice-and-theme-token

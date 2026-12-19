@@ -6,9 +6,9 @@ description: >-
   Любой `.ds`-отчёт встраивается в произвольную страницу хоста изолированным компонентом, а
   телеметрия и логи самого Host пишутся одним фоновым писателем в отдельную базу и читаются
   встроенным отчётом самодиагностики через коннектор `witdb`.
-status: draft
+status: accepted
 implementation: >-
-  Целевая архитектура: компонент <DashSpecEmbeddedReport /> с изолированным DashboardSession /
+  Реализовано в основном (исходный статус был Proposed). Целевая архитектура: компонент <DashSpecEmbeddedReport /> с изолированным DashboardSession /
   DashboardPageController для встраивания любого .ds-отчёта в любую страницу хоста (/admin/monitoring,
   /studio, модальные панели); коннектор DashSpec.Connector.WitDb (id = witdb); асинхронный
   неблокирующий сборщик телеметрии и логов через Channel<T> в host-telemetry.witdb (query_telemetry,

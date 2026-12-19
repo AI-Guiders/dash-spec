@@ -5,7 +5,7 @@ title: "File includes and stdlib (PlantUML-style)"
 description: >-
   Один DSL — несколько корней файлов: фрагменты подключаются директивой `!include`, а stdlib
   продукта — угловыми скобками, как в PlantUML.
-status: accepted
+status: superseded
 implementation: >-
   Решение было реализовано, затем его механизм удалён 2026-10-15 в пользу `namespace` / `import`
   (`language/document/import-namespaces`): в дереве нет `SpecIncludeResolver`, `IncludeExpander` и
@@ -74,7 +74,9 @@ alternatives: []
 invariants: []
 
 supersedes: []
-superseded_by: []
+superseded_by:
+  - language/document/import-namespaces
+  - language/syntax/single-unit-file-type
 depends_on: []
 related:
   - target: presentation/card/transform-diagramlibrary

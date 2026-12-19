@@ -6,7 +6,7 @@ description: >-
   The generated command catalog is checked against its source by an MSBuild target that re-emits
   it and fails on a byte mismatch, so hand edits and stale commits cannot drift from the emit
   output.
-status: accepted
+status: deprecated
 implementation: >-
   Historical decision. At the time of migration neither
   src/DashSpec.Host/Catalog/dash.catalog.gdl nor src/DashSpec.Host/Generated/DashCatalog.g.cs

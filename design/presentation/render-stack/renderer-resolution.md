@@ -118,7 +118,9 @@ invariants:
       рендерера и библиотеки Chart.js.
     enforcement: test
 
-supersedes: []
+supersedes:
+  - plugins/viz/render-plugins
+  - presentation/charts/recipes-coords-channels
 superseded_by: []
 depends_on:
   - target: language/diagram/data-families-by-plugins
@@ -126,7 +128,7 @@ related:
   - target: presentation/render-stack/stack-choice-and-theme-token
     kind: extends
   - target: plugins/input/input-module
-    kind: enables
+    kind: complements
 
 code_correspondence:
   anchors:

@@ -158,7 +158,9 @@ invariants:
       A diagram `import` does not imply data nodes; producer ids need a `flows` import.
     enforcement: manual
 
-supersedes: []
+supersedes:
+  - language/document/modules-using-import
+  - language/document/file-includes-and-stdlib
 superseded_by: []
 depends_on: []
 related:

@@ -115,7 +115,8 @@ invariants:
       under the source roots, and `kind` filters the import, not a filename convention.
     enforcement: manual
 
-supersedes: []
+supersedes:
+  - language/document/file-includes-and-stdlib
 superseded_by: []
 depends_on: []
 related:
