@@ -8,16 +8,24 @@ description: >-
   language.
 status: accepted
 implementation: >-
-  Normative for dashflow; implementation is phased in the source (T0 — F# `DashType` DU and port typing on
-  `FlowGraph`; T1 — SQL schema inference to proposed types, lock file or explicit `output`; T2 — diagram
-  field compatibility vs `rows R`; T3 — Designer schema preview from Modeling); which phases have landed was
-  not checked. In the tree: `DashType`, `RowFieldDef`, `RowTypeDef` in `TypeSystem.fs`, `TypeCatalog`,
-  `TypeProjector` (type blocks; tests also cover a table form and a property form), `RowTypeSchemaBridge`,
-  `TypedRowsCompiler`. Observed differences: the stdlib calendar aggregates are not found as
-  `<stdlib>/time.dashtype` (no `.dashtype` file in the tree); `to_zone` is a builtin transform id
-  (`BuiltinScalarTransformIds.ToZone`). Source note (2026-10-24): the tabular present contract is complete —
-  `TablePayload` carries `DashValue` cells + `TableField`, display strings are made by the present layer via
-  `LabelFormat.FormatObject`, XLSX export writes numbers from wire cells.
+  In the tree: `DashType`, `RowFieldDef`, `RowTypeDef` and `DashPrimitive` in TypeSystem.fs;
+  `TypeCatalog`, `TypeProjector` (type blocks; tests also cover a table form and a property form),
+  `RowTypeSchemaBridge`, `TypedRowsCompiler`. Primitives are the eight cases of `DashPrimitive`
+  (`bool`, `int`, `decimal`, `string`, `duration`, `date`, `time`, `datetime`); the stdlib calendar
+  aggregates of this text (`UtcOffset`, `Week`, `Month`, `Year`) and `<stdlib>/time.dashtype` are
+  not found — no `.dashtype` file exists in the tree. The UTC offset rides the `datetime` wire
+  value only (`DashDisplayDateTime.UtcOffsetMinutes`, src/DashSpec.Abstractions/Data). `to_zone` is a builtin transform id
+  (`BuiltinScalarTransformIds.ToZone`; parameters `zone = UTC±…` or `offset_minutes`). Edge
+  compatibility is a nominal check by row type name (`FlowGraph.typeCheck`, DFLOW003); there is no
+  structural assignability proof. Bound columns are validated against the row type by
+  `RowTypeAnalyzer.Validate` (src/DashSpec.Execution.Runtime/RowTypeAnalyzer.cs);
+  `TypeCatalog.tryResolveFieldPath` has no callers. Source note (2026-10-24): the tabular present
+  contract is complete — `TablePayload` carries `DashValue` cells + `TableField`, display strings
+  are made by the present layer via `LabelFormat.FormatObject`, XLSX export writes numbers from
+  wire cells. Not implemented: SQL column → type inference and the lock file, the
+  `map <column> → <Field>` line in a source body, type plugins (data/types/plugins); the Designer
+  schema preview was not checked. Changed by the code — see the paragraph "Changed by the code
+  (no separate decision)" under "Time in DashSpec".
 language: en-US
 tags: [dashspec, adr, data]
 
@@ -60,8 +68,9 @@ decision:
     may propose, the shipping spec declares or locks. The type system describes values, not object identity:
     primitives, nominal nested aggregates (`type … end type`), fixed `array <primitive> <count>`,
     `optional` on a field line, `rows R` as a value snapshot stream. Canonical DashSpec types are the SSOT —
-    not SQL, not .NET; time is one stdlib family (`Date`, `Time`, `DateTime` with `UtcOffset`, no `instant`
-    primitive); SQL and .NET are mapping layers. Surface syntax is normative: `type … end type` blocks only.
+    not SQL, not .NET; time is one family of primitives (`date`, `time`, `datetime`; the UTC offset rides
+    the `datetime` wire value, no `instant` primitive); SQL and .NET are mapping layers. Surface syntax is
+    normative: `type … end type` blocks only.
   trade_off: ""
 
 alternatives:
@@ -270,6 +279,13 @@ No `local_date`, `local_datetime`, or `instant` in the type language.
 
 **Forbidden as data-plane types:** `string` masquerading as time on ports (display formatting belongs in
 **present** only).
+
+**Changed by the code (no separate decision).** Was: time is one stdlib family — `Date`, `Time`,
+`DateTime` with `UtcOffset` on the value, declared in `<stdlib>/time.dashtype`. Now: `date`, `time` and
+`datetime` are primitives of `DashPrimitive` (src/DashSpec.Modeling.Core/TypeSystem.fs); the UTC offset
+rides the `datetime` wire value only (`DashDisplayDateTime.UtcOffsetMinutes`,
+src/DashSpec.Abstractions/Data/DashDisplayDateTime.cs); no `.dashtype` file and no `UtcOffset` aggregate
+exist in the tree.
 
 ### Aggregates (nested value types — not SQL `GROUP BY`)
 

@@ -8,14 +8,17 @@ description: >-
   новых понятий в языке.
 status: draft
 implementation: >-
-  Запланировано: sqlite-коннектор (динамическая загрузка, providers), dsc ingest — build-шаг в
-  landing-файл, диалект sqlite в эмиттере views. Проверено на момент переезда: в connectors/ лежат
-  только SqlServer, Postgres и WitDb; команды ingest и ключа --dialect sqlite в dsc
-  (src/DashSpec.Cli/Program.cs — есть build types и build views) не найдены. План исходника: 1)
-  SQLite-коннектор — read-only провайдер (query + provider infer), регистрация в динамической
-  загрузке; 2) dsc ingest: csv/xlsx → таблицы landing-файла, атомарная подмена файла, --dialect для
-  типов колонок; 3) диалект sqlite в эмиттере ManagedViews (flat VIEW only); 4) демо на csv +
-  xlsx-источниках end-to-end.
+  Запланировано, в коде ничего нет. Проверено на момент переезда: в connectors/ лежат только
+  SqlServer, Postgres и WitDb; команды `ingest` в dsc нет (есть `validate`, `build types|bundle|views`,
+  `generate types`, `doc` — src/DashSpec.Cli/Program.cs); `SqlDialectParser.parse` значение `sqlite`
+  отвергает, бэкенда sqlite нет (папка Dialects), `ManagedViewsEmitter` умеет DDL только tsql и
+  postgres; грамматика при этом ожидает `sqlite` среди значений `sqldialect`
+  (src/DashSpec.Modeling.Parse/Syntax/GrammarGraphTransitions.fs). План исходника: 1) SQLite-коннектор
+  — read-only провайдер (query + provider infer), регистрация в динамической загрузке; 2) dsc
+  ingest: csv/xlsx → таблицы landing-файла, атомарная подмена файла, --dialect для типов колонок;
+  3) диалект sqlite в эмиттере ManagedViews (flat VIEW only); 4) демо на csv + xlsx-источниках
+  end-to-end. Существующее для сравнения: `datasource xlsx file …` читается через SQL Server
+  OPENROWSET и требует `sqldialect = tsql` (data/sql-dialect/datasource-and-dialect).
 language: ru-RU
 tags: [dashspec, adr, connectors, sqlite]
 
@@ -47,7 +50,7 @@ decision:
   what: >-
     Новая команда `dsc ingest <файл…> --into <report>.sqlite`: csv/xlsx/json конвертируются в
     таблицы SQLite-файла силами самого приложения. Landing-файл — build-артефакт, а не источник:
-    лежит в проекте рядом со спекой, как `DashSpec.TypedRows.dll`
+    лежит в проекте рядом со спекой, как сборки `DashSpec.TypedRows.<unit_id>.dll`
     (`data/row-types/compiled-by-dsc`) и `views/*.sql` (`data/views/managed-views`). Источник `.ds`
     объявляет `from table <name>` / provider `sqlite` — компилятор не различает, чем является
     таблица: файлом, сервером или landing-зоной. Запись — только на сборке, один писатель на

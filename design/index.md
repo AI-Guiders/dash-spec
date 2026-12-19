@@ -36,14 +36,14 @@ language: ru-RU
 | [data/row-types/batch-analyzers](data/row-types/batch-analyzers.md) | Typed row batch (`rows R`): wire model and analyzer rules | accepted |
 | [data/row-types/compiled-by-dsc](data/row-types/compiled-by-dsc.md) | Row types компилируются в CLR-типы (dsc build types, Roslyn) — доменный объект доезжает до рендера | accepted |
 | [data/row-types/modular-typed-rows-in-wiring-graph](data/row-types/modular-typed-rows-in-wiring-graph.md) | Модульные сборки TypedRows и хранение соответствия типов строкам и сборкам прямо в WiringGraph | accepted |
-| [data/sql-dialect/datasource-and-dialect](data/sql-dialect/datasource-and-dialect.md) | `@sqldialect` и семантика SQL-источников | accepted |
+| [data/sql-dialect/datasource-and-dialect](data/sql-dialect/datasource-and-dialect.md) | `sqldialect` и семантика SQL-источников | accepted |
 | [data/transform/db-transforms-full-coverage](data/transform/db-transforms-full-coverage.md) | Composite sources — join/union как конструкторы источников, window как линейный db-шаг | accepted |
 | [data/transform/fill-dates](data/transform/fill-dates.md) | Transform `fill_dates` — явная достройка пропущенных дат периода | accepted |
 | [data/transform/fill-dates-database](data/transform/fill-dates-database.md) | Transform `fill_dates` на стороне БД — отложено | draft |
 | [data/transform/group-by-branch](data/transform/group-by-branch.md) | Группировка — ветка графа в отдельный порт карточки (database-transform) | accepted |
 | [data/transform/plugins](data/transform/plugins.md) | Dataflow transforms as plugins | accepted |
 | [data/transform/port-type-inference](data/transform/port-type-inference.md) | Transform port type inference — компилятор выводит типы портов трансформеров из входных рёбер и алгебры шагов | accepted |
-| [data/transform/runtime-grouping](data/transform/runtime-grouping.md) | Группировка и порядок — runtime-трансформеры payload→payload; сводка остаётся database group_by | draft |
+| [data/transform/runtime-grouping](data/transform/runtime-grouping.md) | Группировка и порядок — runtime-шаги потока; сводка — отдельный database-шаг | accepted |
 | [data/types/dashflow-type-system](data/types/dashflow-type-system.md) | Dashflow type system — strict static, value-only | accepted |
 | [data/types/plugins](data/types/plugins.md) | Semantic types as plugins | accepted |
 | [data/views/managed-views](data/views/managed-views.md) | DashSpec-managed views — публикация создаёт view в БД из флоу-графа (dsc build views) | accepted |

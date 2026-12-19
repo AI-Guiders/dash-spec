@@ -8,11 +8,21 @@ description: >-
 status: accepted
 implementation: >-
   Реализовано: `TypedRowsCompiler` (Roslyn `CSharpCompilation`) в
-  `src/DashSpec.Execution.Compilation/TypedRows/`, команда `dsc build types` в CLI, загрузка сборки
-  хостом, `CompiledRowTypes`, `TypedTableGrid<TRow>`; есть тест (см. code_correspondence).
-  Расхождение с текстом: сборка называется `DashSpec.TypedRows.<unit_id>.dll` — по одной на
-  types-юнит, а не общая `TypedRows.dll` рядом с каталогом. Имя типа строки в примере оригинала
-  заменено нейтральным.
+  src/DashSpec.Execution.Compilation/TypedRows/, команда `dsc build types <corpus-dir> [--out
+  <dir>]` (src/DashSpec.Cli/Program.cs → `TypedRowsCompiler.CompileUnits`), загрузка сборок хостом
+  (`HostBootstrapService.LoadCatalog` → `TypedRowsCompiler.LoadDirectory`), `CompiledRowTypes`,
+  `ChartDataBuilder.BuildTable`, `TypedTableGrid<TRow>`. Сборки — по одной на модуль,
+  `DashSpec.TypedRows.<unit_id>.dll` (data/row-types/modular-typed-rows-in-wiring-graph). Типы,
+  которых нет в реестре, компилирует в памяти `TypedRowsCompiler.EnsureDocumentRowTypesCompiled`
+  (вызывается из PrecompiledReportBundle при сборке отчёта). Тест
+  `Compiles_and_creates_typed_rows_from_the_wire`
+  (tests/DashSpec.Core.Tests/TypedRowsCompilerTests.cs) покрывает компиляцию и создание
+  типизированной строки через `RowTypeRegistry.Create`; вызов `BuildTable` с именем типа
+  (`TablePayload.TypedItems`, `RowType`) тестом не покрыт. Во всех полях скомпилированного типа
+  свойства nullable независимо от `optional`. Не внедрена выгрузка сборки при обновлении:
+  `AssemblyLoadContext` создаётся с `isCollectible: false`, повторная загрузка того же пути в
+  `CompiledRowTypes.LoadCore` пропускается. Отличие по проводу — абзац «Изменено по коду
+  (отдельного решения нет)» в теле.
 language: ru-RU
 tags: [dashspec, adr, row-types]
 
@@ -34,8 +44,9 @@ boundaries:
     рантайм и не передеплой хоста: хост грузит готовую сборку рядом с каталогом.
   when: >-
     Применяется к типам строк, объявленным в корпусе (types-юниты `.ds`), и к рендеру таблиц,
-    которому нужен настоящий `TItem`. `DashValue[]` остаётся внутренним проводом конвейера
-    (runtime-трансформеры, фильтры) — за payload-границей таблицы его нет.
+    которому нужен настоящий `TItem`. `DashValue[]` остаётся проводом конвейера
+    (runtime-трансформеры, фильтры) и едет в payload таблицы рядом с типизированными строками
+    (`TablePayload.Rows`); рендер таблицы читает `TypedItems` и `RowType`.
   where:
     include:
       - src/DashSpec.Execution.Compilation/TypedRows/**
@@ -65,7 +76,8 @@ decision:
     находит сборку рядом, грузит рантаймом (AssemblyLoadContext, unload при обновлении) и связывает
     с каталогом по имени. Материализация в конвейере: `BuildTable` (конвейер, не рендер) строит
     CLR-строки через реестр по `RowsType` — payload несёт типизированные строки (реальный `TItem[]`)
-    + `Type` для generic-инстанцирования. Рендер тупой: `MakeGenericType(payload.RowType)` +
+    + `Type` для generic-инстанцирования; рядом в payload остаётся `DashValue[]` (`TablePayload.Rows`).
+    Рендер тупой: `MakeGenericType(payload.RowType)` +
     `DynamicComponent`, ноль резолва типов и ноль фабрик на стороне рендера. Тип не найден → громкая
     ошибка: сборка типов — шаг пайплайна публикации, отдельного wire-пути нет.
   trade_off: >-
@@ -113,9 +125,11 @@ invariants:
       `BuildTable` (конвейер, не рендер) строит CLR-строки через реестр по `RowsType`; рендер
       получает типизированные строки + `Type` и не резолвит типы; тип не найден → громкая ошибка.
     enforcement: test
-  - id: row-types.wire-array-stays-internal
+  - id: row-types.wire-array-rides-with-typed-rows
     rule: >-
-      `DashValue[]` остаётся внутренним проводом конвейера; за payload-границей таблицы его нет.
+      `DashValue[]` остаётся проводом конвейера (runtime-трансформеры, фильтры) и едет в payload
+      таблицы рядом с типизированными строками (`TablePayload.Rows`, `TypedItems`, `RowType`); рендер
+      таблицы читает `TypedItems` и `RowType`.
     enforcement: manual
 
 supersedes: []
@@ -156,7 +170,7 @@ code_correspondence:
       role: enforces
       invariants:
         - row-types.materialized-in-pipeline
-        - row-types.wire-array-stays-internal
+        - row-types.wire-array-rides-with-typed-rows
     - anchor:
         family: code
         file: src/DashSpec.Cli/Program.cs
@@ -184,3 +198,11 @@ code_correspondence:
         - row-types.compiled-at-publish-not-runtime
         - row-types.materialized-in-pipeline
 ---
+
+## Провод таблицы
+
+**Изменено по коду (отдельного решения нет).** Было: `DashValue[]` остаётся внутренним проводом
+конвейера, за payload-границей таблицы его нет. Стало: `DashValue[]` остаётся проводом конвейера
+(runtime-трансформеры, фильтры) и едет в payload таблицы рядом с типизированными строками
+(`TablePayload.Rows`, `TypedItems`, `RowType` — `ChartDataBuilder.BuildTable`); рендер таблицы читает
+`TypedItems` и `RowType` (`RadzenCardViz.razor` передаёт их в `TypedTableGrid`).

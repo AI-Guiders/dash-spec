@@ -1,21 +1,27 @@
 ---
 type: ADR
 schema_version: 2
-title: "`@sqldialect` и семантика SQL-источников"
+title: "`sqldialect` и семантика SQL-источников"
 description: >-
   `datasource view` — основной путь, `datasource sql` — аварийный выход для ad-hoc запросов;
-  диалект задаётся необязательной директивой `@sqldialect` (по умолчанию `tsql`), а текст SQL
-  проверяется на read-only при разборе и повторно при компиляции.
+  диалект задаётся необязательным ключом `sqldialect` блока `configuration` (по умолчанию `tsql`),
+  а текст SQL проверяется на read-only при разборе и повторно при компиляции.
 status: accepted
 implementation: >-
-  Значения диалекта разбирает `SqlDialectParser.parse`: `tsql` / `mssql` / `sqlserver`,
-  `postgres` / `postgresql` / `pg`, `generic`; прочее — ошибка разбора. Умолчание `TSql`
-  подставляют `DashboardParser.readSqlDialect` и `QueryCompiler`. Фрагменты диалекта (конец
-  дня, лимит таблицы) вынесены в бэкенды `ISqlDialectBackend` (`TSqlDialectBackend`,
-  `PostgresDialectBackend`, `GenericDialectBackend`). DU `SqlDialect` в коде — TSql / Postgres /
-  Generic, при этом грамматика ожидает для `sqldialect` значение `sqlite`, которое парсер не
-  принимает, а бэкенда sqlite в папке `Dialects` нет. `default_dialect` в manifest коннектора
-  не проверялся.
+  Реализовано. Значения диалекта разбирает `SqlDialectParser.parse`: `tsql` / `mssql` /
+  `sqlserver`, `postgres` / `postgresql` / `pg`, `generic`; прочее — ошибка разбора. Умолчание
+  `TSql` подставляют `DashboardParser.readSqlDialect` и `QueryCompiler`. Диалект читается из блока
+  `configuration` модуля (`sqldialect = …`), плоской директивы `@sqldialect` в языке нет (тест
+  `ReadSqlDialect_parses_file_directive`, tests/DashSpec.Core.Tests/DirectiveParserTests.cs).
+  Фрагменты диалекта (конец дня, лимит таблицы) вынесены в бэкенды `ISqlDialectBackend`
+  (`TSqlDialectBackend`, `PostgresDialectBackend`, `GenericDialectBackend`,
+  src/DashSpec.Execution.Compilation/Dialects). DU `SqlDialect` в коде — TSql / Postgres / Generic;
+  `GrammarGraphTransitions.fs` ожидает для `sqldialect` значение `sqlite`, которое парсер не
+  принимает, бэкенда sqlite нет. Проверка read-only: `view` и текст `query` — при разборе, текст
+  `file` — только при компиляции (тесты `Compile_sql_datasource_rejects_non_readonly`,
+  `Compile_sql_datasource_allows_keyword_inside_string_literal`,
+  tests/DashSpec.Core.Tests/SqlDataSourceParserTests.cs). `default_dialect` в manifest коннектора
+  не найден.
 language: ru-RU
 tags: [dashspec, adr, data]
 

@@ -8,16 +8,21 @@ description: >-
 status: accepted
 implementation: >-
   Implemented. RowTypeSchema, RowFieldSchema, DashValue, TypedDataRow, TypedRowBatch and
-  DashPrimitiveKind live in src/DashSpec.Abstractions/Data; IDataSourceConnector.QueryAsync returns
-  TypedRowBatch; CompiledQuery.RowSchema and RowTypeCatalog.FromDocument exist; SqlRowMaterializer
-  (src/DashSpec.Abstractions/Data/Acquisition) maps ADO readers to TypedRowBatch; DataSourceParser
-  requires `rows <RowType>` on every datasource. The rules are implemented by TypedRowWireAnalyzer
-  (src/DashSpec.Analyzers, DSPEC031–034) next to UntypedRowBagAnalyzer (DSPEC030). No test that
-  runs these analyzers was found under tests/, so analyzer-backed rules are recorded as
-  static-analysis. Phasing of the source: B0 — this decision, the rules and the TypedRowBatch
-  model; B1 — migrate Execution / Core / Host and remove RowBatch; B2 — Modeling as SSOT (`type …
-  end type`, `datasource … rows R`, RowTypeCatalog / CompiledQuery.RowSchema, no inference
-  fallback). At migration the B2 pieces are present and SqlInferredRow is not found.
+  DashPrimitiveKind (Bool, Int, Decimal, String, Duration, Date, Time, DateTime) live in
+  src/DashSpec.Abstractions/Data; IDataSourceConnector.QueryAsync returns Task<TypedRowBatch>;
+  CompiledQuery.RowSchema and RowTypeCatalog.FromDocument (over document.ResolvedRowTypeSchemas)
+  exist; SqlRowMaterializer (src/DashSpec.Abstractions/Data/Acquisition, ReadRow / ReadAll) maps
+  ADO readers to TypedRowBatch; DataSourceParser requires `infer` and then `rows <RowType>` on
+  every datasource (view, sql, xlsx). The rules are checked by TypedRowWireAnalyzer
+  (src/DashSpec.Analyzers, DSPEC031–034) next to UntypedRowBagAnalyzer (DSPEC030); the layers
+  come from DashSpecLayerPaths (src/DashSpec.Analyzers/DashSpecLayerPaths.cs). RowBatch, DataRow
+  and SqlInferredRow are not found under src, connectors, plugins or publishing, so DSPEC032–034
+  only guard against their return. No test that runs these analyzers was found under tests/, so
+  analyzer-backed rules are recorded as static-analysis. Phasing of the source: B0 — this
+  decision, the rules and the TypedRowBatch model; B1 — migrate Execution / Core / Host and
+  remove RowBatch; B2 — Modeling as SSOT (`type … end type`, `datasource … rows R`, RowTypeCatalog
+  / CompiledQuery.RowSchema, no inference fallback). At migration the B2 pieces are present and
+  SqlInferredRow is not found.
 language: en-US
 tags: [dashspec, adr, row-types]
 
@@ -56,12 +61,14 @@ decision:
   what: >-
     The normative wire of the data plane is `TypedRowBatch`: `Schema` plus a list of `TypedDataRow`
     with ordinal-backed getters; a cell is a `DashValue` — a closed-set primitive, no `object` on
-    the wire. The `RowTypeSchema` of every batch comes from Modeling (`type` … `end type` /
-    `.dashtype` includes); there is no `SqlInferredRow` or reader inference in connectors or
-    Execution. `RowBatch`, `DataRow`, `object?[]` row buffers and `GetValueOrDefault(string)` on
-    rows are forbidden in the data plane. Reading a `DbDataReader`, mapping to `DashValue` and
-    constructing a `TypedRowBatch` is allowed only in acquisition materialization (`connectors/**`,
-    `Abstractions/Data/Acquisition/**`). `IDataSourceConnector.QueryAsync` returns a
+    the wire. The `RowTypeSchema` of every batch comes from Modeling (`type` … `end type`
+    blocks in `module types <id>` units of `.ds` files); there is no `SqlInferredRow` or reader
+    inference in connectors or Execution. `RowBatch`, `DataRow`, `object?[]` row buffers and
+    `GetValueOrDefault(string)` on rows are forbidden in the data plane. Reading a `DbDataReader`,
+    mapping to `DashValue` and constructing a `TypedRowBatch` is allowed only in acquisition
+    materialization (`connectors/**`, `publishing/**` — the DDL write face of
+    data/views/managed-views — and `Abstractions/Data/Acquisition/**`).
+    `IDataSourceConnector.QueryAsync` returns a
     `TypedRowBatch` materialized with `CompiledQuery.RowSchema`. The Roslyn rules extend the
     acquisition analyzers with DSPEC031–034 at severity Error.
   trade_off: ""

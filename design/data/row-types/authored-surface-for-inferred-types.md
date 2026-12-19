@@ -7,20 +7,29 @@ description: >-
   становятся авторскими: система типов не различает сгенерированное и рукописное.
 status: accepted
 implementation: >-
-  Реализован: DashSpecAstPrinter (synthesizeTypesUnit, mergeTypeIntoUnit, print, roundTripHolds),
-  dsc generate types <dir> поверх AST в памяти (обновление типов по их фактическому месту жизни в
-  проекте, дефолт для новых — types/<name>.ds), переиспользование синтезированных
-  composite-двойников в TypeInference.fs и types/ai_landscape.types.ds. Проверено на момент
-  переезда: DashSpecAstPrinter — src/DashSpec.Modeling.Parse/Syntax/DashSpecAstPrinter.fs
-  (в исходнике размещение было открытым — Modeling.Parse или CodeCenter); точка входа —
-  `dsc generate types <corpus-dir> [--namespace <ns>]` (src/DashSpec.Cli/Program.cs) →
-  TypedRowsCompiler.GenerateTypesUnit
-  (src/DashSpec.Execution.Compilation/TypedRows/TypedRowsCompiler.cs); baseNameForEffect — в
-  TypeInference.fs; тест «AST printer synthesizes, merges member changes in place, and
-  round-trips» — tests/DashSpec.Modeling.Parse.Tests/TypeInferenceTests.fs; файл
-  samples/ai-landscape/types/ai_landscape.types.ds есть. План исходника: 1) принтер types-юнитов с
-  round-trip тестами; 2) синтезатор + CLI со structural merge; 3) демонстрация на корпусе
-  ai-landscape end-to-end — пункты 1–2 в коде есть, пункт 3 не проверялся.
+  Реализовано: `DashSpecAstPrinter` (`synthesizeTypesUnit`, `mergeTypeIntoUnit`, `print`) в
+  src/DashSpec.Modeling.Parse/Syntax/DashSpecAstPrinter.fs; команда
+  `dsc generate types <corpus-dir> [--namespace <ns>]` (ключ `--module <id>` разбирается, но
+  в usage не показан; id по умолчанию `inferred_types`) — src/DashSpec.Cli/Program.cs →
+  `TypedRowsCompiler.GenerateTypesUnit`
+  (src/DashSpec.Execution.Compilation/TypedRows/TypedRowsCompiler.cs): существующий тип
+  обновляется в том types-юните, где он объявлен (поиск по имени), новый идёт в
+  `types/<name>.ds` относительно корня проекта (`*.dsproj`), пространство имён по умолчанию —
+  `<root_namespace>.Types`; закон round-trip при записи проверяет
+  `TypedRowsCompiler.FlushTypesUnitAst`. `baseNameForEffect` — в модуле `TypeInference`
+  (src/DashSpec.Modeling.Parse/DataFlow/TypeInference.fs). Тесты: «AST printer synthesizes,
+  merges member changes in place, and round-trips»
+  (tests/DashSpec.Modeling.Parse.Tests/TypeInferenceTests.fs) и
+  `GenerateTypesUnit_updates_existing_type_in_place_regardless_of_file_location`
+  (tests/DashSpec.Execution.Compilation.Tests/ManagedViewsEmitterTests.cs). Файл
+  samples/ai-landscape/types/ai_landscape.types.ds есть; что он получен командой, по дереву не
+  проверить, сквозной прогон на корпусе тестом не закрыт. Не внедрено: шаг 1 матчинга (графовая
+  привязка «узел ↔ блок») отдельным механизмом не найден; шаг 2 (структурный двойник) выполняется
+  при выводе типов — в `applyStep` и `resolveCompositeSources` модуля `TypeInference` через
+  `TypeCatalog.rowTypesStructurallyEqual`; шаг 3 — поиск по имени в `GenerateTypesUnit`;
+  `DashSpecAstPrinter.roundTripHolds` определён, но вызовов в src и tests нет. Отличия от
+  исходной формулировки — абзац «Изменено по коду (отдельного решения нет)» в разделе
+  «Регенерация».
 language: ru-RU
 tags: [dashspec, adr, row-types, type-inference, ast]
 
@@ -53,9 +62,8 @@ boundaries:
       - src/DashSpec.Execution.Compilation/TypedRows/TypedRowsCompiler.cs
       - src/DashSpec.Cli/Program.cs
       - src/DashSpec.Modeling.Parse/DataFlow/TypeInference.fs
-      - src/DashSpec.CodeCenter/DashSpecSerializeRules.fs
-      - src/DashSpec.CodeCenter/DashSpecConceptOntology.fs
-      - src/DashSpec.Modeling.Parse/Formatting/DashSpecBlockFormatter.fs
+      - tests/DashSpec.Modeling.Parse.Tests/TypeInferenceTests.fs
+      - tests/DashSpec.Execution.Compilation.Tests/ManagedViewsEmitterTests.cs
     exclude: []
 
 decision:
@@ -205,3 +213,11 @@ RowTypeDef (IR)  →  синтез AST-узлов types-юнита  →  AstPrin
 | 1. Графовая привязка | порт цепочки (`output rows: DomainStatRow`) или карточка, читающая этот узел flow, уже ссылается на тип — связка «узел ↔ блок» известна из AST | точечный CRUD членов блока на месте: поля добавляются/удаляются, авторское имя и комментарии сохраняются |
 | 2. Структурный двойник | структура кандидата совпала 1-в-1 с существующим блоком — автор переименовал тип, поля ещё не менялись | авторский блок переиспользуется (дельта полей = 0, дубликат не рождается) |
 | 3. Выведенное имя | автор тип не переименовывал, но поменял поля во flow | блок `type ModelByDomainRow` находится по имени и патчится на членах |
+
+**Изменено по коду (отдельного решения нет).** Было: матчинг в три шага — графовая привязка «узел ↔
+блок» (шаг 1), структурный двойник (шаг 2), поиск по выведенному имени (шаг 3). Стало: шаг 1 отдельным
+механизмом в коде не найден; шаг 2 выполняется при выводе типов — структурно равный рукописный или уже
+синтезированный тип переиспользуется вместо нового имени (`TypeInference.applyStep`,
+`TypeInference.resolveCompositeSources`, `TypeCatalog.rowTypesStructurallyEqual`); шаг 3 — поиск по
+имени в `TypedRowsCompiler.GenerateTypesUnit`: существующий тип обновляется в том types-юните, где он
+объявлен, новый идёт в `types/<name>.ds`.

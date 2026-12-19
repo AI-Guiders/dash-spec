@@ -9,10 +9,15 @@ description: >-
 status: accepted
 implementation: >-
   Status qualifier of the original: accepted as a concept, the loader phased. Nothing of the
-  contract is in the code at conversion: `ITypePlugin`, `IValueType` and `TypeManifest` are absent
-  from `src`, `tests` and `plugins`; the only mention is the plugin kind table in
-  `docs/sdk/README.md`. `import types from <assembly>` exists, but it imports the compiled row
-  types of a module, not plugin value types.
+  contract is in the code: `ITypePlugin`, `IValueType` and `TypeManifest` are absent from
+  `src`, `tests` and `plugins`; the only mention is the plugin kind table in
+  `docs/sdk/README.md`. The loading mechanism itself exists (`[[plugins.load]]` in the runtime
+  TOML, `DashSpecTomlLoader`), but no plugin kind for types is registered. `import types from
+  <namespace>` exists and imports the row types declared in `module types` units of that
+  namespace (`ImportKind.Types`, src/DashSpec.Modeling.Core/ImportKind.fs) — plain
+  `type … end type` aggregates, not plugin value types. The standard-library primitives are
+  ordinary primitives of `DashPrimitive` (data/types/dashflow-type-system), not builtin type
+  plugins.
 language: en-US
 tags: [dashspec, adr, types]
 

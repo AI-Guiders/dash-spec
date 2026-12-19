@@ -8,15 +8,20 @@ description: >-
   живёт в спеке, а не в рукописных view.
 status: accepted
 implementation: >-
-  Реализовано: эмиттер плоских view и iTVF для filter-параметров, `dsc build views` с `--prune`,
-  `--connection`, `--dialect`, `--layout`, `--project-uid` (режим печати в коде — запуск без
-  `--connection`, флага `--print` нет), таблица ссылок `dashspec_view_leases` у издателя SQL
-  Server. Имя view в коде — `dashspec_<flow>_<chain>_<sha12>`: без `<ns_slug>`, как во втором
-  пункте решения, и не `_sha8`, как в его первом абзаце; норму имени считает F#-модуль
-  `ManagedViews`, `ManagedViewsEmitter` добавляет только DDL диалекта. Выборку выполняет
-  `TypedRowsCompiler.LoadCorpusViews`; тип `DashflowViewManifest` и файл `dashspec.views.json` в
-  коде не найдены. Apply-режим CLI поддерживает только tsql. Статус каскада view-on-view (вопрос 4)
-  и вывода индексов в коде не проверялся.
+  Реализовано: эмиттер плоских view и iTVF для filter-параметров (`ManagedViews.emit` — F#-модуль
+  src/DashSpec.Modeling.Parse/DataFlow/ManagedViews.fs; DDL диалекта добавляет
+  `ManagedViewsEmitter.Emit`, src/DashSpec.Execution.Compilation/Views/ManagedViewsEmitter.cs),
+  чтение готовой view карточкой (`DocumentFlowMaterializer.materializeManaged`), `dsc build views`
+  с `--prune`, `--connection`, `--dialect`, `--layout`, `--project-uid` (режим печати — запуск без
+  `--connection`, флага `--print` нет; DDL пишется в `sql/views/` проекта), таблица ссылок
+  `dashspec_view_leases` у издателя SQL Server (`SqlServerViewPublisher.Apply`, `PruneOrphans`).
+  Имя view — `dashspec_<flow>_<chain>_<sha12>`; тип `DashflowViewManifest` и файл
+  `dashspec.views.json` в коде не найдены. Применение к БД (`--connection`) поддерживает только
+  tsql; DDL в эмиттере есть для tsql и postgres. `project_uid` — ключ CLI (умолчание `dsc-cli`), в
+  `.dsproj` не хранится. Не найдены: проверка смешения коннекторов в одной цепочке (диалект — один
+  параметр команды на весь корпус), единая команда `dsc build` без вида, каскад view-on-view,
+  вывод индексов, DDL для SQLite, тесты издателя. Отличие по хешу имени — абзац «Изменено по коду
+  (отдельного решения нет)» в разделе «Имя view».
 language: ru-RU
 tags: [dashspec, adr, views]
 
@@ -60,13 +65,13 @@ boundaries:
 decision:
   what: >-
     Flow с маркером `view` эмитится в БД как view: `CREATE OR ALTER VIEW dashspec_<…> AS <select>`
-    в диалекте коннектора источника, где окончание имени — хеш канонического AST порождаемого
-    запроса; reader читает готовую view по этому детерминированному имени вместо сборки запроса
-    по графу на рантайме (`dsc build views`, позже объединённый `dsc build`). Явный оп-ин, а не
-    вывод движка: немаркированные flow в БД не пишутся, а `dashspec_`-префикс — только у
-    эмитированного, что и решает границу «нашее / чужое». Полная защита от коллизий при
-    параллельной работе: физическое имя view адресуется по содержимому
-    (`dashspec_<flow>_<chain>_<ast_sha12>`) — разные запросы дают разные физические имена и не
+    в диалекте коннектора источника, где окончание имени — `ManagedViews.sha12`: 12 знаков SHA-256
+    текста порождаемого SELECT, нормализованного по пробелам; reader читает готовую view по этому
+    детерминированному имени вместо сборки запроса по графу на рантайме (`dsc build views`, позже
+    объединённый `dsc build`). Явный оп-ин, а не вывод движка: немаркированные flow в БД не
+    пишутся, а `dashspec_`-префикс — только у эмитированного, что и решает границу «нашее /
+    чужое». Полная защита от коллизий при параллельной работе: физическое имя view адресуется по
+    содержимому (`dashspec_<flow>_<chain>_<sha12>`) — разные запросы дают разные физические имена и не
     могут затереть view друг друга, одинаковые запросы дают безопасный общий артефакт с
     байт-в-байт одним телом. Ссылки учитываются в `dashspec_view_leases (view_name, project_uid,
     updated_at_utc)` по `project_uid` проекта: публикация обновляет только строки своего
@@ -229,6 +234,12 @@ SQL `VIEW` (в отличие от таблицы) не хранит данны�
 поэтому в одной БД физические вьюхи адресуются по содержимому (Content-Addressed): человеческие
 имена (`project_id`, `namespace`, `flow`) у двух проектов DashSpec Studio, созданных с дефолтными
 именами и подключённых к одной БД, совпадут, а имена view — нет.
+
+**Изменено по коду (отдельного решения нет).** Было: окончание имени — хеш канонического AST порождаемого
+запроса (`<ast_sha8>` / `<ast_sha12>`). Стало: `ManagedViews.sha12`
+(src/DashSpec.Modeling.Parse/DataFlow/ManagedViews.fs) считает 12 знаков SHA-256 от текста порождаемого
+`SELECT`, нормализованного по пробельным символам; канонического AST в формуле нет, `<ns_slug>` в имя не
+входит — `dashspec_<flow>_<chain>_<sha12>`.
 
 ## Граница плоской `VIEW` и параметризованной `iTVF`
 

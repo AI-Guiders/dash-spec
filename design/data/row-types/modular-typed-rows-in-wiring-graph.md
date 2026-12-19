@@ -8,13 +8,21 @@ description: >-
   сборкой на модуль.
 status: accepted
 implementation: >-
-  Реализовано: `RowTypeOrigin` на `RowTypeDef` (TypeSystem.fs), узлы `WiringNodeKind.RowType`,
-  рёбра `WiringEdgeKind.TypeBind` и словарь `WiringGraph.RowTypes`, `TypedRowsCompiler.CompileUnits`
-  и `EnsureDocumentRowTypesCompiled`, мультисборочный реестр `CompiledRowTypes` (`LoadedAssemblies`,
-  `Origins`, `TryGetOrigin`); есть тест на хранение координат в графе и на разделение сборок по
-  модулям. Расхождение с текстом: `LoadDirectory` — метод `TypedRowsCompiler`, а не
-  `CompiledRowTypes`; парсер модуля типов — `TypeProjector.parseTypesModule`, а не
-  `TypeModuleParser`.
+  Реализовано: `RowTypeOrigin` (src/DashSpec.Modeling.Core/TypeSystem.fs) доступна для
+  `RowTypeDef` как расширение `Origin` (не поле записи: `RowTypeDef.withOrigin` / `originOf`);
+  присваивается при парсинге `module types <id>` (`TypeProjector.projectTypesFromAst`) и при
+  выводе типов в `module flow <id>` (`DataFlowProjector.parseModule`). Узлы `WiringNodeKind.RowType`,
+  рёбра `WiringEdgeKind.TypeBind` и словарь `WiringGraph.RowTypes`
+  (src/DashSpec.Modeling.Core/WiringGraph.fs) строит `DocumentWiringGraphBuilder`. Компиляция —
+  `TypedRowsCompiler.CompileUnits` и `EnsureDocumentRowTypesCompiled`; реестр — `CompiledRowTypes`
+  (`LoadedAssemblies`, `Origins`, `TryGetOrigin`). Тест —
+  `WiringGraph_stores_modular_RowTypeOrigin_and_CompileUnits_splits_assemblies_by_unit`
+  (tests/DashSpec.Execution.Compilation.Tests/ReportCompilerCompileTests.cs). Отличия от текста
+  решения: `LoadDirectory` — метод `TypedRowsCompiler`, а не `CompiledRowTypes`;
+  `EnsureDocumentRowTypesCompiled` берёт координату из `document.WiringGraph.RowTypes` с запасом
+  `def.Origin`, компилирует только типы, которых нет в реестре, и называет in-memory сборку
+  `DashSpec.TypedRows.<UnitId>.<guid>`; в CLR не компилируются типы с полями из квалифицированных
+  имён (`r.name`) — они отфильтровываются в обоих методах компиляции.
 language: ru-RU
 tags: [dashspec, adr, row-types]
 
