@@ -58,3 +58,7 @@ language = "en-US"
 | detail.position.right | Right |
 | detail.position.top | Top |
 | detail.position.bottom | Bottom |
+| chart.frame_width | Frame width (cells, 0 = fit) |
+| chart.frame_height | Frame height (cells, 0 = fit) |
+| heatmap.frame_width | Frame width (cells, 0 = fit) |
+| heatmap.frame_height | Frame height (cells, 0 = fit) |

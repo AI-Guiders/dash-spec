@@ -59,3 +59,7 @@ language = "ru-RU"
 | detail.position.right | Справа |
 | detail.position.top | Сверху |
 | detail.position.bottom | Снизу |
+| chart.frame_width | Ширина рамки (клеток, 0 — по размеру) |
+| chart.frame_height | Высота рамки (клеток, 0 — по размеру) |
+| heatmap.frame_width | Ширина рамки (клеток, 0 — по размеру) |
+| heatmap.frame_height | Высота рамки (клеток, 0 — по размеру) |

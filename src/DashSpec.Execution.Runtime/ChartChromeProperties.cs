@@ -16,7 +16,7 @@ public static class ChartChromeProperties
             "scale_value", "scale_measure", "scale_x", "scale_y", "value_scale", "y_format",
             "y_max", "value_axis_max", "color_mode", "default", "colors",
             "width", "size", "column_size", "density", "column_filters", "frozen_columns", "grouping", "page_size", "align",
-            "grid_lines", "markers", "color_scale", "cell_size",
+            "grid_lines", "markers", "color_scale", "cell_size", "frame_width", "frame_height",
         })
         {
             if (!merged.ContainsKey(legacyKey) &&

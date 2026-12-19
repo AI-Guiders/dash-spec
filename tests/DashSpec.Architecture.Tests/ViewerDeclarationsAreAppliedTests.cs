@@ -62,7 +62,7 @@ public sealed class ViewerDeclarationsAreAppliedTests
         Assert.Equal(
             new[]
             {
-                "align", "cell_size", "color_scale", "column_filters", "column_size", "density", "frozen_columns", "grid_lines", "grouping",
+                "align", "cell_size", "color_scale", "column_filters", "column_size", "density", "frame_height", "frame_width", "frozen_columns", "grid_lines", "grouping",
                 "height", "legend", "markers", "max_height", "orientation", "page_size", "stacked", "visible_rows",
             },
             offered.Keys.Order(StringComparer.Ordinal).ToArray());

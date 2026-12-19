@@ -29,7 +29,8 @@ public sealed record MatrixPresentation(
         string? XAxisPlacement = null,
         string? YAxisPlacement = null,
         string? Align = null,
-        int CellPx = 32) : IVizAxisPresentationSpec
+        int CellPx = 32,
+        VizFrame? Frame = null) : IVizAxisPresentationSpec
 {
     public static MatrixPresentation FromCard(CardDefinition card, SpecLibrary? library = null)
     {
@@ -82,7 +83,8 @@ public sealed record MatrixPresentation(
             ParsePlacement(ResolveKnob(stretchProps, diagram.Properties, "x_axis_placement"), "x_axis_placement", "top", "bottom"),
             ParsePlacement(ResolveKnob(stretchProps, diagram.Properties, "y_axis_placement"), "y_axis_placement", "left", "right"),
             ParsePlacement(ResolveKnob(stretchProps, diagram.Properties, "align"), "align", "left", "center"),
-            ResolveCellPx(ResolveKnob(stretchProps, diagram.Properties, "cell_size")));
+            ResolveCellPx(ResolveKnob(stretchProps, diagram.Properties, "cell_size")),
+            VizFrame.From(ResolveKnob(stretchProps, diagram.Properties, "frame_width"), ResolveKnob(stretchProps, diagram.Properties, "frame_height")));
     }
 
     private static int ResolveCellPx(string? raw) =>

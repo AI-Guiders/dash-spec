@@ -59,7 +59,9 @@ module PropertySchemas =
           spec "markers" Scalar
           spec "orientation" Scalar
           spec "color_scale" Scalar
-          spec "cell_size" Scalar ]
+          spec "cell_size" Scalar
+          spec "frame_width" Scalar
+          spec "frame_height" Scalar ]
 
     let private extraPresentationProperties = HashSet<string>(StringComparer.OrdinalIgnoreCase)
 

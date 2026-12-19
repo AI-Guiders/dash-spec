@@ -11,6 +11,11 @@ public static class ChartHeightStyle
         var baseHeight = presentation?.HeightPx ?? 280;
         var chart = payload?.Chart;
 
+        if (presentation?.Frame is { } frame)
+        {
+            return VizFrame.Style(frame, cellPx: 20);
+        }
+
         // stretch_mode = fill (WPF Stretch vocabulary): the chart takes the slot height;
         // the resolved px height rides as the floor (up_only) / cap (down_only).
         if (presentation is { StretchMode: VizStretchMode.Fill })
