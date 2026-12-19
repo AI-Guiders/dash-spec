@@ -8,16 +8,21 @@ description: >-
   compile pipeline stays as the middle-end.
 status: accepted
 implementation: >-
-  Implemented: module header (`namespace`, `import`), kind-filtered import resolution through a
-  per-compile `UnitIndex`, project file `*.dsproj`, resolved units in the document model, and
-  `connect { use flow <symbol> }` in `connect`; the module header and import parsing are closed by
-  tests in `tests/DashSpec.Modeling.Parse.Tests/ModuleHeaderParserTests.fs`. `!include`, glob
-  includes and `.dashinclude` bundles are removed (2026-10-15). Deviations found at migration: the
-  import phase is `DocumentCompilePipeline.resolveImports` (the text names the step
-  `ResolveImports`); there is no `export` / visibility control (follow-up); the product stdlib
-  namespace is `DashSpec.Std`, while the text shows `Std.Charts` as an example; the `.dashspec` →
-  `.dspec` rename is not done — units are `*.ds` files with a `module <kind> <id>` header
-  (`language/syntax/single-unit-file-type`).
+  Implemented. Module header (`namespace`, `import`, `from <Namespace> import { … }`), kind-filtered
+  import resolution through a per-compile `UnitIndex`, project file `*.dsproj` (a `module project <id>`
+  unit with `root_namespace`, `host`, `source_roots`, `files`, `exclude`), resolved units in the document
+  model, and `connect { use flow <symbol> }`. Forms parsed by `ModuleHeaderParser.parse`:
+  `import <kind> from <Namespace> [= alias] [as alias]`, whole-module alias
+  `import <alias> = <Namespace>`, and namespace-first
+  `from [alias =] <Namespace> import { kind [= alias] … }` (braces, `… end import` or one line) — the
+  form the samples use. Tests: tests/DashSpec.Modeling.Parse.Tests/ModuleHeaderParserTests.fs.
+  `!include`, glob includes and `.dashinclude` bundles are removed. The import phase is
+  `DocumentCompilePipeline.resolveImports` → `ModuleImportResolver.resolve`. There is no `export` /
+  visibility control (follow-up). The product stdlib namespace is `DashSpec.Std` (the text shows
+  `Std.Charts` as an example). Units are `*.ds` files with a `module <kind> <id>` header — the
+  `@dashboard` / `@tab` roots and the `.dashspec` → `.dspec` rename are gone
+  (`language/syntax/single-unit-file-type`); `catalog` and `host` are unit kinds since then
+  (`host/host-shell/dashhost-module`, `host/catalog/dashcatalog`).
 language: en-US
 tags: [dashspec, adr, document]
 
@@ -37,11 +42,12 @@ boundaries:
   when: >-
     Applies to cross-unit linking — the module header (`namespace`, `import`) and the symbols a
     unit pulls from other namespaces; report body blocks (`report`, `card`, `data flow`, …) are
-    unchanged, only cross-unit linking changes. Entry is a `@dashboard` / `@tab` module
-    (`.dashspec` today; `.dspec` rename is optional follow-up). Not in v1: `runtime` / secrets in
-    DSL (`language/document/runtime-directive`); `.dashcatalog` / `.dashhost` as language modules;
-    wildcard `import diagrams from Demo.*`; replacing `card.<id>.<slot>` with namespace paths on
-    the RHS of data flow.
+    unchanged, only cross-unit linking changes. Entry is a `module dashboard <id>` /
+    `module section <id>` unit (`*.ds`, `language/syntax/single-unit-file-type`). Not in v1:
+    `runtime` / secrets in DSL (`language/document/runtime-directive`); wildcard
+    `import diagrams from Demo.*`; replacing `card.<id>.<slot>` with namespace paths on the RHS of
+    data flow. (`.dashcatalog` / `.dashhost` as language modules was a non-goal then; `catalog` and
+    `host` are unit kinds now — `host/host-shell/dashhost-module`, `host/catalog/dashcatalog`.)
   where:
     include:
       - src/DashSpec.Modeling.Parse/Document/ModuleHeaderParser.fs
@@ -66,11 +72,14 @@ decision:
     another namespace; `use` stays inside `connect`, diagram, extensions and transforms for binds
     (`use palette demo_apps`, `use heatmap_tall`). No `using` directive, no `using var`; `import`
     before the module skeleton is an import directive, `import` inside `card` / `report` is an
-    error. Module header, immediately after `@tab` / `@dashboard` id and before `runtime` (strict
-    order): `namespace` — optional, once; if omitted, lint warns (path-derived namespace
+    error. Module header, immediately after the `module <kind> <id>` line and before `runtime`
+    (strict order): `namespace` — optional, once; if omitted, lint warns (path-derived namespace
     deprecated); `import` — zero or more consecutive lines after `namespace`; then the skeleton of
     `language/document/authoring-layers` only. `import <kind> from <namespace> [as <alias>]` reads
-    what → from where → optional short name (declarative / SQL-like, not C# `using Alias = …`):
+    what → from where → optional short name (declarative / SQL-like, not C# `using Alias = …`);
+    also accepted are the alias in front (`<alias> = ` before the kind), the whole-module alias
+    `import <alias> = <namespace>`, and the namespace-first form
+    `from <namespace> import { <kind> [= <alias>] … }`:
     `<kind>` is the unit family to import and enables mixed units in one file (a consumer imports
     only `diagrams`, not layouts/types of the same namespace); `<namespace>` is a dotted logical
     name or the stdlib root; `as <alias>` is an optional qualifier for references — if omitted,
@@ -81,12 +90,12 @@ decision:
     diagram `import` does not imply data nodes — producer ids need a `flows` import. `!include`,
     glob includes and file-level `.dashinclude` bundles are removed once the import resolver ships
     (no long-term dual link model); migration is a codemod to `namespace` + `import`, stdlib paths
-    become `import … from Std.…`. Before `compileScopeFlows` the pipeline runs `ResolveImports`
+    become `import … from Std.…`. Before `compileScopeFlows` the pipeline runs `resolveImports`
     (expanding `import` into diagram/layout/flow registries — the output `IncludeExpander` used to
     produce), then the unchanged `DocumentCompilePipeline`; phases are registered in
     `language/document/document-compile-pipeline`, parsers do not link ad hoc. Project root:
-    marker file `*.dsproj` (`language/syntax/single-unit-file-type`) with `root_namespace`,
-    `source_roots`, `files`, `exclude`, shared by LSP and compiler. Resolution index: `UnitIndex`
+    file `*.dsproj` — a `module project <id>` unit (`language/syntax/single-unit-file-type`) with
+    `root_namespace`, `host`, `source_roots`, `files`, `exclude`, shared by LSP and compiler. Resolution index: `UnitIndex`
     is built once per compile — roots from the project file (declared `files` minus `exclude` when
     membership is explicit, otherwise `source_roots`; without a project file, the spec directory;
     the product stdlib root is always added), one header read per `*.ds` (declared `namespace`
@@ -99,8 +108,8 @@ decision:
     boards). `connect { use flow <symbol> }` binds an imported flow into the module shell and
     joins the `use <kind> <symbol>` family (`use provider <id>`, `use palette <id>`, `use <preset>`);
     it requires `as <alias>` or a full namespace name — no implicit single-flow binding; legacy
-    `connect { flow "path" }` is removed together with `!include`. Open: rename `.dashspec` →
-    `.dspec` when `dspec build` exists.
+    `connect { flow "path" }` is removed together with `!include`. The `.dashspec` → `.dspec` rename
+    is superseded by `*.ds` units (`language/syntax/single-unit-file-type`).
   trade_off: ""
 
 alternatives:
@@ -127,8 +136,9 @@ invariants:
     enforcement: test
   - id: import-namespace.kind-filtered-import-with-alias
     rule: >-
-      `import <kind> from <namespace> [as alias]` pulls only units of that kind; an alias qualifies
-      references.
+      `import <kind> from <namespace> [as alias]` (also `<alias> = ` in front of the kind, and the
+      namespace-first `from <namespace> import { <kind> [= alias] … }`) pulls only units of that
+      kind; an alias qualifies references.
     enforcement: test
   - id: import-namespace.import-header-only
     rule: >-
@@ -179,6 +189,12 @@ related:
   - target: presentation/layout/dashlayout-include
     kind: complements
   - target: presentation/layout/toolbar-ref-and-layout-board
+    kind: complements
+  - target: host/host-shell/dashhost-module
+    kind: complements
+  - target: host/catalog/dashcatalog
+    kind: complements
+  - target: language/document/module-kinds-by-plugins
     kind: complements
 
 code_correspondence:
@@ -288,7 +304,8 @@ code_correspondence:
 | **Middle** | `DocumentCompilePipeline`: `compileScopeFlows` → document phases |
 | **Back** | `DashboardDocument`, `WiringGraph`, diagnostics, optional emitted bundle |
 
-Entry: `@dashboard` / `@tab` module (`.dashspec` today; `.dspec` rename is optional follow-up).
+Entry: a `module dashboard <id>` / `module section <id>` unit in `*.ds`
+(`language/syntax/single-unit-file-type`).
 
 ## `import` vs `use`
 
@@ -299,7 +316,23 @@ Entry: `@dashboard` / `@tab` module (`.dashspec` today; `.dspec` rename is optio
 
 ## Module header
 
-Immediately after `@tab` / `@dashboard` id and before `runtime` (strict order):
+Immediately after `@tab` / `@dashboard` id and before `runtime` (strict order). The example uses the
+roots of decision time; today the unit starts with `module dashboard <id>` / `module section <id>`, and
+the samples write the namespace-first form (samples/demo/demo-soak.ds):
+
+```text
+module dashboard demo_soak
+    namespace Demo.Soak
+    from Demo import {
+        tooltips
+        diagrams
+        types
+        flows = demo_report_flow
+        palettes
+        runtimes
+        defaults
+    }
+```
 
 ```text
 @tab stakeholder
@@ -324,6 +357,11 @@ Reads **what → from where → optional short name** (declarative / SQL-like, n
 import <kind> from <namespace> [as <alias>]
 ```
 
+Also accepted (`ModuleHeaderParser.parse`): the alias in front — `import <alias> = <kind> from <namespace>`;
+the whole-module alias — `import stk = Demo.Stakeholder` (all kinds of the namespace); and the
+namespace-first form — `from [alias =] <namespace> import { <kind> [= <alias>] … }` in braces, as
+`… end import`, or on one line.
+
 | Part | Meaning |
 |------|---------|
 | `<kind>` | Unit family to import (registry below). Enables **mixed units in one file**: consumer imports only `diagrams`, not layouts/types in the same namespace. |
@@ -335,6 +373,9 @@ import <kind> from <namespace> [as <alias>]
 ```text
 import presentations from Std.Charts as pres
 ```
+
+Now: the stdlib namespace is `DashSpec.Std` — `from DashSpec.Std import presentations`
+(samples/demo/demo-soak.ds).
 
 ### Kind registry (`<kind>`)
 
@@ -349,6 +390,11 @@ Extensible registry (like `FlowGraphKindRegistry`). v1:
 | `types` | `@types` / `type` | row type ids |
 | `flows` | `@flow` | flow module + **inner** `source`/`transformer` node ids for data-flow LHS |
 | `palettes` | `@palette` | palette ids |
+
+Now: a unit is a `module <kind> <id>` file; the kinds are the `ImportKind` cases — `registry`, `defaults`,
+`texts`, `runtime`, `diagram`, `layout`, `presentation`, `tooltip`, `types`, `flow`, `palette`,
+`transform`, `section`, `dashboard`, `catalog`, `hotkeys`, `template`, `documentation` — plus kinds
+declared by plugins (`language/document/module-kinds-by-plugins`).
 
 ## Referencing
 
@@ -379,6 +425,9 @@ import types from Demo.Stakeholder.Shared as t
 ```
 
 Only the requested kind enters that consumer's symbol table.
+
+Now: one file is one unit (`language/syntax/single-unit-file-type`); the kinds live in different files of
+one namespace, and the consumer still imports only the kinds it needs.
 
 ## Migration
 
