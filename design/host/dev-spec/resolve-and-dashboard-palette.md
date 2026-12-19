@@ -9,10 +9,14 @@ status: accepted
 implementation: >-
   Реализовано в Host и Surface.Blazor; endpoints, инспектор и watcher регистрируются только в
   Development. Палитра уровня dashboard, её учёт в экспорте и цветах серий закрыты тестами (см.
-  code_correspondence). По тексту решения в демо `palette demo_apps` задана в `demo-soak.dashspec`,
-  а `color_palette` убран из библиотеки пресетов диаграмм — при переезде не проверялось. Два
-  follow-up в дереве отсутствуют: endpoint `GET /dev/stdlib` и команда CLI `dash-spec resolve` (в
-  `dsc` есть только `validate` и `build`).
+  code_correspondence). Палитра задаётся тремя способами: `palette <id>` или `palette = "<id>"` в теле
+  отчёта, `use palette <id>` в `connect` для импортированного модуля палитры (тест
+  `Parse_imported_palette_bound_with_connect_use`; в демо — `samples/demo/demo-soak.ds`); `color_palette`
+  в stdlib-пресетах и сэмплах не встречается. `/dev/resolve` читает файл отчёта entry каталога по
+  умолчанию и не подмешивает tab-модули, на которые файл ссылается (абзац «Изменено по коду» в теле).
+  Watcher следит за родительским каталогом каталога рекурсивно: `.ds`, `.toml`, `.sql` и прежние
+  расширения модулей. Два follow-up в дереве отсутствуют: endpoint `GET /dev/stdlib` и команда CLI
+  `dash-spec resolve` (в `dsc` есть только `validate` и `build`).
 language: ru-RU
 tags: [dashspec, adr, dev-spec]
 
@@ -46,18 +50,20 @@ boundaries:
 
 decision:
   what: >-
-    Четыре составные части. (1) Палитра уровня dashboard: в блоке dashboard задаётся
-    `palette <id>` — базовый `[palette.*]` для всех chart-карточек; `diagram.color_palette` и
-    `presentation` её переопределяют; цвета серий вычисляет `ChartColorResolver` со стабильным
-    хэшем по имени (решение `presentation/charts/series-colors`). (2) Dev resolve API (Host,
-    Development only): `GET /dev/resolve` отдаёт JSON `ResolvedSpecExport` — все карточки после
-    merge; `GET /dev/resolve/card/{id}` — одну карточку. Источник — файл на диске
-    (`dash-spec.local.toml` → `spec_path`), не состояние сессии; экспорт строит
-    `SpecResolveExporter.Export(document, library)`. (3) Инспектор спецификации: страница
-    `/dev/spec` — accordion карточек с diagram / presentation / transform / effective palette;
-    навигация «Dashboard | Spec» в topbar (только Development). (4) Автоперезагрузка:
-    `DevSpecFileWatcherService` следит за каталогом root `.dashspec` (`.dashspec`, `.toml`) и через
-    `DevSpecReloadNotifier` перезагружает сессию dashboard без рестарта Host — правка TOML → save
+    Четыре составные части. (1) Палитра уровня dashboard: в отчёте задаётся `palette <id>` (или
+    `palette = "<id>"`, либо `use palette <id>` в `connect` для импортированного модуля палитры) —
+    базовая палитра (модуль `module palette <id>`) для всех chart-карточек; `diagram.color_palette` и
+    `presentation` её переопределяют; цвета серий вычисляет `ChartColorResolver` со стабильным хэшем
+    по имени (решение `presentation/charts/series-colors`). (2) Dev resolve API (Host, Development
+    only): `GET /dev/resolve` отдаёт JSON `ResolvedSpecExport` — карточки настроенного файла после
+    merge с библиотекой пресетов; `GET /dev/resolve/card/{id}` — одну карточку. Источник — файл отчёта
+    entry каталога по умолчанию на диске, не состояние сессии; экспорт строит
+    `SpecResolveExporter.Export(document, library)`. (3) Инспектор спецификации: страница `/dev/spec` —
+    таблица карточек со сворачиваемыми строками параметров: diagram / presentation / transform /
+    effective palette; ссылки «Dashboard» и «Spec» — в слотах `nav` и `spec_dev` оболочки, «Spec» —
+    только Development. (4) Автоперезагрузка: `DevSpecFileWatcherService` следит за родительским
+    каталогом каталога (рекурсивно: `.ds`, `.toml`, `.sql` и прежние расширения модулей) и через
+    `DevSpecReloadNotifier` перезагружает сессию dashboard без рестарта Host — правка файла → save
     обновляет и dashboard, и `/dev/spec`.
   trade_off: ""
 
@@ -71,12 +77,14 @@ invariants:
     enforcement: manual
   - id: dev-spec.resolve-source-is-file-on-disk
     rule: >-
-      Resolve читает файл на диске (`dash-spec.local.toml` → `spec_path`), а не состояние сессии.
+      Resolve читает с диска файл отчёта entry каталога по умолчанию
+      (`DashSpecHostContext.DefaultSpecRelativePath`), а не состояние сессии.
     enforcement: manual
   - id: dev-spec.export-merged-cards
     rule: >-
-      `GET /dev/resolve` отдаёт `ResolvedSpecExport` — все карточки после merge, с эффективной
-      палитрой.
+      `GET /dev/resolve` отдаёт `ResolvedSpecExport` — карточки настроенного файла после merge с
+      библиотекой пресетов, с эффективной палитрой; tab-модули, на которые файл ссылается, не
+      подмешиваются.
     enforcement: test
   - id: dev-spec.dashboard-palette-is-base-layer
     rule: >-
@@ -85,8 +93,8 @@ invariants:
     enforcement: test
   - id: dev-spec.watcher-reloads-without-host-restart
     rule: >-
-      Изменение `.dashspec` / `.toml` в каталоге корневой спецификации перезагружает сессию
-      dashboard без рестарта Host.
+      Изменение `.ds` / `.toml` в родительском каталоге каталога перезагружает сессию dashboard без
+      рестарта Host.
     enforcement: manual
 
 supersedes: []
@@ -97,6 +105,10 @@ related:
     kind: complements
   - target: language/document/tab-modules
     kind: complements
+  - target: host/catalog/dashcatalog
+    kind: complements
+  - target: language/syntax/single-unit-file-type
+    kind: complements
 
 code_correspondence:
   anchors:
@@ -106,6 +118,12 @@ code_correspondence:
         member: DevSpecResolveService.ResolveConfiguredSpec
       role: enforces
       invariants: [dev-spec.resolve-source-is-file-on-disk]
+    - anchor:
+        family: code
+        file: src/DashSpec.Host/Services/Dev/DevSpecResolveService.cs
+        member: DevSpecResolveService.ResolveFile
+      role: enforces
+      invariants: [dev-spec.export-merged-cards]
     - anchor:
         family: code
         file: src/DashSpec.Execution.Core/Resolution/SpecResolveExporter.cs
@@ -170,6 +188,8 @@ code_correspondence:
 
 ## Палитра уровня dashboard
 
+Примеры ниже — в синтаксисе на момент решения; действующая форма — см. `language/syntax/single-unit-file-type`.
+
 ```text
 dashboard "Demo — Dev Soak" {
   palette demo_apps
@@ -179,7 +199,7 @@ dashboard "Demo — Dev Soak" {
 
 | Слой | Сила |
 |------|------|
-| `dashboard.palette` | базовый `[palette.*]` для всех chart-карточек |
+| `palette` отчёта (`palette <id>`, `palette = "<id>"`, `use palette <id>` в `connect`) | базовая палитра — модуль `module palette <id>` — для всех chart-карточек |
 | `diagram.color_palette` | override |
 | `presentation` | override |
 
@@ -187,15 +207,23 @@ dashboard "Demo — Dev Soak" {
 
 ## Dev resolve API (Host, Development only)
 
+**Изменено по коду (отдельного решения нет).** Было: `GET /dev/resolve` отдаёт все карточки после merge.
+Стало: `DevSpecResolveService.ResolveFile` собирает документ настроенного файла с
+`MergeReferencedTabModules = false` — карточки tab-модулей, на которые файл ссылается, в экспорт не
+попадают; merge идёт только с библиотекой пресетов (`SpecResolveExporter.Export` →
+`SpecResolver.Resolve`).
+
 | Endpoint | Ответ |
 |----------|--------|
-| `GET /dev/resolve` | JSON `ResolvedSpecExport` — все карточки после merge |
+| `GET /dev/resolve` | JSON `ResolvedSpecExport` — карточки настроенного файла после merge с библиотекой пресетов |
 | `GET /dev/resolve/card/{id}` | одна карточка |
 
-Источник — **файл на диске** (`dash-spec.local.toml` → `spec_path`), не session state.
+Источник — **файл на диске** (отчёт entry каталога по умолчанию; сейчас —
+`DashSpecHostContext.DefaultSpecRelativePath`), не session state.
 Core: `SpecResolveExporter.Export(document, library)`.
 
 ## Инспектор спецификации
 
-- страница `/dev/spec` — accordion карточек: diagram / presentation / transform / effective palette;
-- навигация **Dashboard | Spec** в topbar (только Development).
+- страница `/dev/spec` — таблица карточек со сворачиваемыми строками параметров: diagram / presentation /
+  transform / effective palette;
+- ссылки **Dashboard | Spec** — в слотах `nav` и `spec_dev` оболочки; «Spec» — только Development.

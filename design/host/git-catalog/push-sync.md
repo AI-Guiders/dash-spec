@@ -7,11 +7,10 @@ description: >-
   страховкой на случай, когда webhook не дошёл.
 status: accepted
 implementation: >-
-  Реализовано встроенным плагином DashSpec.Plugin.Git; тестов на webhook в репозитории нет.
-  На момент переезда код расходится с решением в трёх местах: чужой push отвечает 200
-  `{"status": "skipped"}`, а не 204; в ответе нет поля `commit`; неподписанный запрос
-  принимается, когда секрет не задан и доступ по ключу не обязателен — проверки окружения
-  Production в коде нет.
+  Реализовано встроенным плагином DashSpec.Plugin.Git; тестов на webhook в репозитории нет. Контракт
+  endpoint по коду описан в абзаце «Изменено по коду» в теле. Заголовок `X-Forge-Event` код не
+  проверяет. Код не ограничивает интервал опроса: значение по умолчанию `pull_interval_minutes` — 15,
+  минимум — 1.
 language: ru-RU
 tags: [dashspec, adr, git-catalog]
 
@@ -45,12 +44,14 @@ decision:
   what: >-
     Push webhook — основной способ синхронизации: `POST /v1/admin/catalog/sync` вызывает тот же
     sync с перезагрузкой UI. Опрос остаётся страховкой с редким интервалом (рекомендация
-    360–1440 минут, не 15). Endpoint проверяет подпись или API key, может отбросить чужой push
-    по `repo` / `ref` / `branch` против `[catalog_git]`, запускает существующий sync под lock
-    (один sync за раз) и при изменении байтов каталога заменяет состояние каталога и уведомляет
-    перезагрузку. Ответ — 200 `{status, changed, commit}` или 202, если sync уже идёт;
-    повторный POST на тот же tip даёт `changed: false` без лишней перезагрузки. Тело push не
-    разбирается: всегда полный sync ветки из `[catalog_git]`. Подпись —
+    360–1440 минут, не 15). Endpoint проверяет подпись HMAC, заголовок `X-Api-Key` или явный
+    `sync_allow_unsigned`; без секрета и без обязательного ключа доступа неподписанный запрос
+    принимается. Чужой push отбрасывается по `repo` / `ref` / `branch` против `[catalog_git]`.
+    Дальше запускается существующий sync под lock (один sync за раз), и при изменении байтов каталога
+    или его пути заменяется состояние каталога и уведомляется перезагрузка. Ответ — 200
+    `{status, changed, catalogPath}` или 202 `{status: busy}`, если sync уже идёт; повторный POST
+    без изменения байтов каталога даёт `changed: false` без лишней перезагрузки. Изменённые файлы push
+    не разбираются: всегда полный sync ветки из `[catalog_git]`. Подпись —
     `HMAC-SHA256(secret, rawBody)` шестнадцатеричными цифрами в
     `X-Forge-Signature: sha256=<hex>`, сравнение constant-time.
   trade_off: >-
@@ -87,13 +88,15 @@ invariants:
     enforcement: manual
   - id: git-catalog.sync-idempotent-per-tip
     rule: >-
-      Повторный запрос на тот же tip каталога даёт `changed: false` и не вызывает перезагрузку.
+      Повторный запрос, не меняющий байты файла каталога и его путь, даёт `changed: false` и не
+      вызывает перезагрузку.
     enforcement: manual
   - id: git-catalog.webhook-fail-closed
     rule: >-
-      Webhook не анонимный: запрос проверяется по подписи HMAC или API key. При пустом секрете в
-      Production неподписанные запросы не принимаются, кроме явного
-      `[catalog_git] sync_allow_unsigned = true`.
+      Запрос к webhook проходит одну из проверок: подпись HMAC (при заданном секрете; подпись без
+      заданного секрета отклоняется), заголовок `X-Api-Key` с ключом доступа Host или с секретом
+      webhook'а, явный `[catalog_git] sync_allow_unsigned = true`; без секрета и без обязательного
+      ключа доступа неподписанный запрос тоже принимается — проверки окружения Production в коде нет.
     enforcement: manual
   - id: git-catalog.repo-from-settings-only
     rule: >-
@@ -162,8 +165,14 @@ X-Forge-Event: push          # или catalog.sync (alias)
 X-Forge-Signature: sha256=<hex>   # если секрет задан
 ```
 
+Сейчас: заголовок `X-Forge-Event` код не проверяет — `CatalogSyncWebhookAuth.EventHeader` только
+объявлен.
+
 Альтернатива auth (пилот): заголовок `X-Api-Key` = ingest/admin-подобный ключ Host (`[access]`
 или отдельный `[catalog_sync] api_key`), если Forge не шлёт HMAC.
+
+Сейчас: `[catalog_sync] api_key` в коде нет — заголовок `X-Api-Key` принимается с ключом доступа Host
+или с самим секретом webhook'а (`CatalogSyncWebhookAuth.TryAuthorize`).
 
 Порядок обработки:
 
@@ -172,6 +181,17 @@ X-Forge-Signature: sha256=<hex>   # если секрет задан
 3. Вызвать существующий sync (clone/fetch/reset) под lock (один sync за раз).
 4. Если байты каталога изменились — заменить состояние каталога и уведомить перезагрузку.
 5. Ответ: 200 `{ "status": "ok", "changed": true|false, "commit": "…" }` или 202, если sync уже идёт.
+
+**Изменено по коду (отдельного решения нет).** Было: webhook не анонимный — при пустом секрете в
+Production неподписанные запросы не принимаются, кроме явного `[catalog_git] sync_allow_unsigned = true`;
+ответ — 200 `{status, changed, commit}`; чужой push — ответ без sync (в исходнике решения — 204).
+Стало (`plugins/DashSpec.Plugin.Git/Endpoints/GitCatalogSyncEndpoint.cs`,
+`plugins/DashSpec.Plugin.Git/Security/CatalogSyncWebhookAuth.cs`): проверка не пройдена — 401
+`{status: "error", error}`; `catalog_git` выключен — 503 `{status: "disabled"}`; чужой push — 200
+`{status: "skipped", reason}`; sync — 200 `{status, changed, catalogPath}` либо 202
+`{status: "busy"}`, поля `commit` в ответе нет; неподписанный запрос без заголовков авторизации
+принимается при `sync_allow_unsigned = true` и также когда секрет не задан и доступ по ключу не
+обязателен (`CatalogSyncWebhookAuth.TryAuthorize`) — проверки окружения Production в коде нет.
 
 ## Payload (совместим с Forge push)
 
@@ -198,6 +218,8 @@ X-Forge-Signature: sha256=<hex>   # если секрет задан
 
 ## Конфиг Host
 
+Примеры ниже — в синтаксисе на момент решения; действующая форма — см. `language/syntax/single-unit-file-type`.
+
 ```toml
 [catalog_git]
 enabled = true
@@ -208,6 +230,11 @@ pull_interval_minutes = 720          # safety net; 15 — только lab
 sync_webhook_secret = "<shared>"
 # sync_repo_slug = "acme-license-usage"   # optional filter vs payload.repo
 ```
+
+Сейчас файл каталога — `.ds`; если файл по `path` не найден и путь не кончается на `.dashcatalog`,
+расширение `.dashcatalog` добавляется (`GitCatalogSynchronizer.SyncRepository`). Ключи секции те же
+плюс `cache_directory`; значение по умолчанию `pull_interval_minutes` — 15, код не ограничивает
+интервал снизу, кроме минимума в 1 минуту.
 
 ## Security
 
