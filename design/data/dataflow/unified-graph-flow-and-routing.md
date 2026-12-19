@@ -7,14 +7,24 @@ description: >-
   over a graph whose edges are flow, route or event by port type; legacy notations parse only.
 status: accepted
 implementation: >-
-  Phase P1 is implemented and test-covered: card `flow` accepts links only, link endpoints are
-  parsed by `FlowLinkParser`, slot `ports` blocks are projected by `FlowPortsParser`, and the
-  wiring graph is built by `DocumentWiringGraphBuilder` with edge kinds `Flow`, `Route`, `Event`
-  and `TypeBind`. Legacy `input … from` is still parsed by `CardFlowInputParser`, as the decision
-  allows. Phase P4 did not happen: the module IR is still `FlowGraph` / `FlowGraphKindRegistry`,
-  there is no `Graph` subgraph rename. The P2 deliverable "Graph IR export" was not found in the
-  tree; the P3 deliverables (report/page chrome, host, derive, events) belong to
-  `data/dataflow/report-scope-routing-and-events` and were not verified against that decision.
+  Phase P1 is in the tree: card `data flow` accepts link lines only
+  (`CardInteriorFlowParser.tryAddQualifiedBlock`, `QualifiedFlowBlockParser` —
+  src/DashSpec.Modeling.Parse/Card/CardInteriorFlowParser.fs,
+  src/DashSpec.Modeling.Parse/DataFlow/QualifiedFlowBlockParser.fs; `bind` and `slot` are rejected
+  inside a flow block by `FlowLinkBlockParser`), link endpoints are read by `FlowLinkParser`, `ports`
+  blocks are projected by `FlowPortsParser.projectPortsFromAst`, card links are classified by
+  `CardInteriorFlowResolver.classifyLink`, and the document graph is built by
+  `DocumentWiringGraphBuilder.build` with edge kinds `Flow`, `Route`, `Event` and `TypeBind`
+  (src/DashSpec.Modeling.Core/WiringGraph.fs). Legacy `input … from` is removed from cards by
+  `language/document/one-language`: `CardParser.fs` has no handling for it, and
+  `CardFlowInputParser.parse` is called only from the reference scan
+  (src/DashSpec.Modeling.Parse/Document/ReferenceScanSkip.fs). The graph IR lives on
+  `DashboardDocument.WiringGraph` (phase `BuildWiringGraph` of `DocumentCompilePipeline`); a Studio
+  export was not found. Phase P4 did not happen: the module IR is still `FlowGraph` /
+  `FlowGraphKindRegistry`, there is no `Graph` subgraph rename. The P3 scope (report/page chrome,
+  host, derive, events) is implemented as described in
+  `data/dataflow/report-scope-routing-and-events`. The inline card filters list is removed
+  (`CardParser.fs`: "inline filters list removed; use flow: filter -> [toolbar] chrome.card.<id>").
 language: en-US
 tags: [dashspec, adr, dataflow]
 
@@ -28,9 +38,11 @@ boundaries:
     DashSpec had multiple wiring notations (`input from`, `bind`, `data for bind`, dashflow links).
     That is split brain for authors and Studio.
   when: >-
-    Applies wherever connections are declared: module (`@flow` / `connect { flow … }`), card
-    (`card … flow … end flow`), report / page (`flow`). It is not a second notation: no `bind`
-    lists for wiring and no `input … from` in new specs — legacy parse only. Not in scope:
+    Applies wherever connections are declared: module (the flow unit `module flow <id>` in `.ds`,
+    selected by `connect` / `use flow <alias>`), card, report / page (qualified `{kind} flow`
+    blocks). It is not a second notation: no `bind` lists for wiring and no `input … from` in
+    new specs — the `input … from` form is removed from cards (`language/document/one-language`).
+    Not in scope:
     multiple equivalent wire notations in new authoring; route edges that run SQL or row
     transforms.
   where:
@@ -49,7 +61,9 @@ boundaries:
 decision:
   what: >-
     Graph (IR): nodes (source, transformer, filter, slot, chrome, …); edges
-    `producer [out] -> [in] consumer`; `edgeKind`: flow | route | event, inferred from port types.
+    `producer [out] -> [in] consumer`; `edgeKind`: flow | route | event, inferred from the producer,
+    consumer and ports, plus `TypeBind` for row type → node
+    (`data/row-types/modular-typed-rows-in-wiring-graph`).
     Flow edges move `TypedRowBatch`; route edges attach filter identity to a slot query, chrome, or
     wire — not rowsets. One authoring syntax for all wiring: only link lines
     `producer [outPort] -> [inPort] consumer` wherever connections are declared. Definitions
@@ -57,13 +71,15 @@ decision:
     authoring target — a `ports` block declares `in` ports, and link endpoints must match the
     declared `in` ports when a `ports` block is present. Legacy migrates to links: `input heatmap
     from node.rows` → `node [rows] -> [rows] heatmap`; `bind heatmap f1, f2` → `f1 -> [f1] heatmap`,
-    `f2 -> [f2] heatmap`; `filters { f1 }` on card (chrome) stays unchanged until report route
-    links land; `on click set X from y` becomes an event edge (later) or keeps the `on click`
-    block. Studio: one matrix / canvas with the same edge shape, filter views by `edgeKind`.
-    Phasing: P1 (current) — card `flow` = links only, flow/route inference, legacy `input` parse;
-    P2 — `slot` + `ports`, Graph IR export; P3 — report/page chrome, host, derive, events
-    (`data/dataflow/report-scope-routing-and-events`); P4 — rename module IR `FlowGraph` →
-    `Graph` subgraph.
+    `f2 -> [f2] heatmap`; card filter chrome is written as `placement flow` (`f1 -> card.<id>`) or
+    `show flow` (`f1 -> [toolbar] chrome.card.<id>`) — `presentation/placement/flow`,
+    `data/dataflow/report-scope-routing-and-events`; `on click set X from y` is lowered to an event
+    edge of the wiring graph or keeps the `on click` block. Studio: one matrix / canvas with the same
+    edge shape, filter views by `edgeKind`. Phasing as planned: P1 — card `flow` = links only,
+    flow/route inference, legacy `input` parse (landed; the `input` form is since removed by
+    `language/document/one-language`); P2 — `slot` + `ports`, Graph IR export; P3 — report/page
+    chrome, host, derive, events (`data/dataflow/report-scope-routing-and-events`); P4 — rename
+    module IR `FlowGraph` → `Graph` subgraph.
   trade_off: ""
 
 alternatives:
@@ -81,8 +97,10 @@ invariants:
     enforcement: manual
   - id: unified-graph.edge-kind-from-port-types
     rule: >-
-      Every edge has a kind — flow, route or event — inferred from port types; flow edges move
-      `TypedRowBatch`, route edges attach filter identity to a slot query, chrome or wire.
+      Every edge has a kind — `Flow`, `Route` or `Event` (plus `TypeBind` for row type → node) —
+      inferred from the producer, consumer and ports (`DocumentWiringGraphBuilder.classifyScopeLink`,
+      `CardInteriorFlowResolver.classifyLink`); flow edges move `TypedRowBatch`, route edges attach
+      filter identity to a slot query, chrome or wire.
     enforcement: manual
   - id: unified-graph.link-endpoints-match-declared-ports
     rule: >-
@@ -98,7 +116,8 @@ invariants:
     enforcement: manual
   - id: unified-graph.legacy-notations-parse-only
     rule: >-
-      Legacy `input … from` and `bind` are parsed for old specs only; new authoring uses links.
+      `input … from` is removed from cards (`language/document/one-language`); `bind` is rejected
+      inside a flow block (`FlowLinkBlockParser`); wiring in specs is link lines only.
     enforcement: manual
 
 supersedes: []
@@ -114,6 +133,10 @@ related:
   - target: language/card/bind-only-filters
     kind: complements
   - target: data/dataflow/report-scope-routing-and-events
+    kind: complements
+  - target: language/document/one-language
+    kind: complements
+  - target: data/row-types/modular-typed-rows-in-wiring-graph
     kind: complements
 
 code_correspondence:
@@ -152,7 +175,7 @@ code_correspondence:
         family: code
         file: src/DashSpec.Modeling.Parse/Card/CardFlowInputParser.fs
         member: CardFlowInputParser.parse
-      role: exception
+      role: subject
       invariants:
         - unified-graph.legacy-notations-parse-only
         - unified-graph.links-only-for-wiring
@@ -196,7 +219,15 @@ or wire — not rowsets.
 | Card | `card … flow … end flow` | `presentation/card-interior/flow` |
 | Report / page | `report` / `page` `flow` | `data/dataflow/report-scope-routing-and-events` |
 
+Now: the module graph is the flow unit `module flow <id>` in `.ds`, selected by `import flows … as
+<alias>` and `connect` / `use flow <alias>`; report, page and card use the qualified blocks `data
+flow`, `placement flow`, `show flow`, `wire flow`, `action flow` (`language/syntax/single-unit-file-type`,
+`data/dataflow/qualified-flow-graph-kinds`).
+
 ## Slot ports (authoring target)
+
+The example below uses the syntax at decision time; the current form — see
+`data/types/dashflow-type-system` and `data/transform/port-type-inference`.
 
 ```text
 slot heatmap

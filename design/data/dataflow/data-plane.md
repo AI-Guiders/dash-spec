@@ -8,22 +8,24 @@ description: >-
   instead of carrying per-card SQL.
 status: accepted
 implementation: >-
-  Accepted as concept and IR; parser and runtime were phased. Plan of the source: P0 terminology,
-  FlowGraph contract, file kinds, split from .dashtransform; P2 to_zone builtin; P3a .dashflow
-  parse and connect { flow … }; P3b card input compiled to a source datasource with a per-card
-  provider; P3c transformer steps on TypedRowBatch; P3b bind in
-  DocumentFlowBinder.MaterializeFlowCards; P4 Data Flow Designer and matrix authoring. In the tree
-  at migration: FlowGraph (src/DashSpec.Modeling.Core/DataFlowGraph.fs); DataFlowProjector,
-  FlowLinkParser, FlowPortsParser, DataFlowProviderBridge (src/DashSpec.Modeling.Parse/DataFlow);
-  runtime DataFlowBatchExecutor, DataFlowCardDataPipeline, DataFlowExecutionPath, FlowCardExecution,
-  ToZoneBatchTransform (src/DashSpec.Execution.Runtime); BuiltinScalarTransforms
-  (src/DashSpec.Modeling.Core). Differences from the text: the Dashflow* names were renamed to
-  DataFlow* (no DashflowModuleParser or DashflowBatchExecutor); FlowRunSnapshot is not found;
-  DocumentFlowBinder.MaterializeFlowCards is commented as legacy runtime materialization for
-  documents parsed without DocumentFlowMaterializer; a card wires its input with a `data flow { … }`
-  block — the `input … from node.port` form of the sketch is not found (inline `input` is removed
-  by language/document/one-language); one example in the body closes the graph with
-  `end @flow <id>` although the text requires `end flow`.
+  In the tree: `FlowGraph` and `FlowGraph.typeCheck` (src/DashSpec.Modeling.Core/DataFlowGraph.fs);
+  projection of the flow unit `module flow <id>` in `.ds` — `DataFlowProjector.parseModule`,
+  `FlowLinkParser`, `FlowPortsParser`, `DataFlowProviderBridge`, `TypeInference`
+  (src/DashSpec.Modeling.Parse/DataFlow); the unit is connected to a report by
+  `import flows from <Namespace> as <alias>` and `connect` / `use flow <alias>`
+  (src/DashSpec.Modeling.Parse/Document/DataFlowDocumentResolver.fs); runtime `DataFlowBatchExecutor`,
+  `DataFlowCardDataPipeline`, `DataFlowExecutionPath`, `DataFlowPathResolver`, `DocumentFlowBinder`,
+  `FlowCardExecution`, `ToZoneBatchTransform` (src/DashSpec.Execution.Runtime); transform
+  declarations are stdlib units src/DashSpec.Modeling.Parse/stdlib/transforms/{database,runtime}/*.ds
+  registered through `TransformDeclarations` (src/DashSpec.Modeling.Core/TransformDeclarations.fs);
+  `BuiltinScalarTransforms` (src/DashSpec.Modeling.Core). Tests:
+  tests/DashSpec.Modeling.Parse.Tests/DataFlowModuleParserTests.fs,
+  tests/DashSpec.Core.Tests/DataFlowBatchExecutorTests.cs. Sample: samples/demo/flows/demo-report.ds.
+  Not in the tree: `@flow` / `@source` roots, files `.dashflow` / `.dashsource`, `!include`,
+  `FlowRunSnapshot`, the step ids `apply_filters`, `project`, `rename`, `limit`, `join`; Studio
+  matrix authoring was not checked. `DocumentFlowBinder.MaterializeFlowCards` is kept as legacy
+  materialization for documents parsed without `DocumentFlowMaterializer`. The body keeps the file
+  kinds and examples of the decision time; the current form is marked with "Now:" lines.
 language: en-US
 tags: [dashspec, adr, dataflow]
 
@@ -51,14 +53,16 @@ boundaries:
     SQL views as primary ETL; a general-purpose ETL language (Airflow/dbt) in the spec; parser
     changes in the same change as the decision; dynamic typing or reference types in the flow graph
     (`data/types/dashflow-type-system`); a compat layer that auto-compiles a card `datasource` into
-    anonymous `FlowGraph` nodes. Pre-dashflow specs may still parse `datasource { … }` on a diagram;
-    that path does not populate `FlowGraph` and is not synthesized into anonymous sources —
-    migration is to author a named `source` in `.dashflow` and wire the card.
+    anonymous `FlowGraph` nodes. A `datasource view|sql|xlsx` declared on a card still parses
+    (`language/data-source/sql-datasource-carriers`); that path does not populate `FlowGraph` and is
+    not synthesized into anonymous sources — migration is to author a named `source` in the flow
+    unit (`module flow <id>`) and wire the card with `data flow`.
   where:
     include:
       - src/DashSpec.Modeling.Core/DataFlowGraph.fs
       - src/DashSpec.Modeling.Core/FlowGraphKind.fs
       - src/DashSpec.Modeling.Core/BuiltinScalarTransforms.fs
+      - src/DashSpec.Modeling.Core/TransformDeclarations.fs
       - src/DashSpec.Modeling.Parse/DataFlow/**
       - src/DashSpec.Execution.Runtime/DataFlowBatchExecutor.cs
       - src/DashSpec.Execution.Runtime/DataFlowCardDataPipeline.cs
@@ -78,14 +82,17 @@ decision:
     external data (`from view` / `from sql`) that declares typed outputs
     (`data/types/dashflow-type-system`) and an optional param surface with filter types; authoring
     keyword `source <id>`. A transformer has N inputs → M outputs and declarative steps (including
-    time/TZ/grain). A card declares its input from `node.port` and then only diagram / present — no
-    SQL carrier on the card. The modeling SSOT is one `FlowGraph` per module (or shared included
-    flow); declarative `.dashflow` text and the Studio matrix compile to the same `FlowGraph`.
+    time/TZ/grain). A card declares its input from `node.port` in a `data flow` block and then only
+    diagram / present; a `datasource view|sql|xlsx` declared directly on the card is compiled outside
+    `FlowGraph` (`language/data-source/sql-datasource-carriers`). The modeling SSOT is one
+    `FlowGraph` per flow unit (`module flow <id>` in `.ds`); the unit's text and the Studio matrix
+    compile to the same `FlowGraph`.
     Transform steps are plugins (`data/transform/plugins`): builtins ship with Host, heavy logic is
     a product dll with `transform use <id>`. Rule: stable, heavy logic → view in DB;
     report-specific reshape or prototype → transformer in dashflow; a transformer that outlives two
-    reports or is expensive migrates to a view. `.dashtransform` remains presentation / series
-    chrome and is not a data transformer. Data reuse and cache keys become `(flowNodeId,
+    reports or is expensive migrates to a view. Series chrome (`transform series` on a diagram; at
+    decision time `.dashtransform`) is not a data transformer. Data reuse and cache keys become
+    `(flowNodeId,
     outputPort, filter snapshot)` instead of per-card query compile.
   trade_off: ""
 
@@ -104,24 +111,31 @@ alternatives:
 invariants:
   - id: data-plane.plane-ownership
     rule: >-
-      A source node owns `from view` / `from sql`, the param surface with filter types and typed
-      outputs; it does not own `diagram` or filter values. A transformer owns steps on rowsets, not
-      SQL connection strings. The present plane owns `diagram`, `presentation`, viz plugins and
-      human labels, not ad-hoc SQL per card.
+      A source node owns its origin (`from view` / `from sql` / `from xlsx`, a data sink, or a
+      composite join / union origin — `data/transform/db-transforms-full-coverage`), the param
+      surface with filter types and typed outputs; it does not own `diagram` or filter values. A
+      transformer owns steps on rowsets, not SQL connection strings. The present plane owns
+      `diagram`, `presentation`, viz plugins and human labels, not ad-hoc SQL per card.
     enforcement: manual
   - id: data-plane.single-flow-graph-ir
     rule: >-
-      Execution resolves a single `FlowGraph` per module; declarative text and the Studio matrix
-      compile to the same IR.
+      Execution resolves a single `FlowGraph` per flow unit (`module flow <id>`); declarative text
+      and the Studio matrix compile to the same IR.
     enforcement: manual
-  - id: data-plane.card-has-no-sql-carrier
+  - id: data-plane.card-input-or-datasource
     rule: >-
-      A card declares its input from `node.port` and carries no SQL carrier.
+      A card declares its input from `node.port` in a `data flow` block, or its slot declares a
+      `datasource view|sql|xlsx` that is compiled outside `FlowGraph`
+      (`language/data-source/sql-datasource-carriers`); on a slot that has a `datasource` the flow
+      input is not applied (`DocumentFlowBinder.MaterializeCard`).
     enforcement: manual
   - id: data-plane.provider-declaration-required
     rule: >-
-      A source declares `use provider <id>` from the manifest `[providers.<id>]`; omission is a
-      parse error, and `infer` is reserved (not a manifest id).
+      A leaf source takes its provider from `use provider <id>` or `use provider infer` on the
+      source, or from the flow-level default (`provider = …` property, `defaults` block or
+      `use provider` in the flow scope); a leaf source with none of them is a parse error
+      (`DataFlowProjector`). `infer` binds the manifest default provider (`default_provider_id`),
+      not a named manifest entry.
     enforcement: manual
   - id: data-plane.edge-port-brackets
     rule: >-
@@ -131,13 +145,18 @@ invariants:
     enforcement: manual
   - id: data-plane.file-root-and-closing
     rule: >-
-      A flow file starts with `@flow <id>` and its body closes with `end flow` via the shared
-      `BlockSyntax` — not `end @flow`, not EOF.
-    enforcement: manual
+      A flow unit is a `.ds` file with the root `module flow <id>` (optionally `module flow <id>
+      view`) and closes with the labeled `end flow` (the id is optional) —
+      `language/syntax/single-unit-file-type`, `language/block-grammar/labeled-end-closers`; the
+      `@flow` root and the `.dashflow` extension are removed.
+    enforcement: test
   - id: data-plane.transform-steps-are-plugins
     rule: >-
-      Transform steps are plugins; builtins ship with Host, and dashflow has no diagram labels —
-      only named ports and wires.
+      Transform steps are declared plugins (`data/transform/plugins`): the vocabulary is declared by
+      stdlib units `src/DashSpec.Modeling.Parse/stdlib/transforms/**.ds` (not hardcoded in F#),
+      database steps compile into the slot SQL and runtime steps run in `DataFlowBatchExecutor`
+      (`data/transform/db-transforms-full-coverage`); the flow has no diagram labels — only named
+      ports and wires.
     enforcement: manual
   - id: data-plane.stable-logic-migrates-to-view
     rule: >-
@@ -157,8 +176,9 @@ invariants:
     enforcement: manual
   - id: data-plane.dashtransform-is-not-a-data-transformer
     rule: >-
-      `.dashtransform` remains presentation / series chrome; data steps use `transformer` inside
-      `.dashflow` only.
+      Series chrome — the `transform series` block on a diagram (at decision time
+      `.dashtransform`) — is not a data transformer; data steps are `transformer` blocks inside the
+      flow unit (`module flow <id>`) only.
     enforcement: manual
 
 supersedes: []
@@ -191,6 +211,14 @@ related:
     kind: complements
   - target: data/dataflow/flow-composition-subprocess
     kind: complements
+  - target: language/syntax/single-unit-file-type
+    kind: extends
+  - target: language/document/one-language
+    kind: complements
+  - target: data/transform/port-type-inference
+    kind: extends
+  - target: data/transform/db-transforms-full-coverage
+    kind: extends
 
 code_correspondence:
   anchors:
@@ -247,13 +275,31 @@ code_correspondence:
         file: src/DashSpec.Execution.Runtime/FlowCardExecution.cs
         member: FlowCardExecution
       role: enforces
-      invariants: [data-plane.card-has-no-sql-carrier]
+      invariants: [data-plane.card-input-or-datasource]
+    - anchor:
+        family: code
+        file: src/DashSpec.Execution.Runtime/DocumentFlowBinder.cs
+        member: DocumentFlowBinder.MaterializeCard
+      role: enforces
+      invariants: [data-plane.card-input-or-datasource]
     - anchor:
         family: code
         file: src/DashSpec.Execution.Runtime/DocumentFlowBinder.cs
         member: DocumentFlowBinder.MaterializeFlowCards
-      role: exception
+      role: subject
       invariants: [data-plane.no-anonymous-source-synthesis]
+    - anchor:
+        family: code
+        file: src/DashSpec.Modeling.Core/TransformDeclarations.fs
+        member: TransformDeclarations.register
+      role: enforces
+      invariants: [data-plane.transform-steps-are-plugins]
+    - anchor:
+        family: code
+        file: tests/DashSpec.Modeling.Parse.Tests/DataFlowModuleParserTests.fs
+        member: "rejects dataflow and bare flow roots"
+      role: enforces
+      invariants: [data-plane.file-root-and-closing]
 ---
 
 ## Planes
@@ -300,6 +346,13 @@ outputs). Both compile to the same `FlowGraph`.
 | `.dashflow` | `@flow <id>` … `end flow` | sources, transformers, **links**; nested **`flow <child> … end flow`** subprocesses (`data/dataflow/flow-composition-subprocess`) |
 | (inline) | `!include` / `connect { flow "path.dashflow" }` | same IR; no second file-root grammar in tab |
 
+Now: every compilation unit is a `.ds` file (`language/syntax/single-unit-file-type`): the flow
+unit is `module flow <id>` … `end flow`, nested `flow <id> … end flow` subprocesses stay, `!include`
+is removed (`language/document/one-language`), and a report connects the unit by
+`import flows from <Namespace> as <alias>` plus `connect` / `use flow <alias>` / `end connect`
+(`src/DashSpec.Modeling.Parse/Document/DataFlowDocumentResolver.fs`); there is no standalone source
+unit in the tree (`src/DashSpec.Modeling.Core/ImportKind.fs`).
+
 **File root:** `@flow <id>` (same family as `@diagram`,
 `language/document/file-includes-and-stdlib`); graph body closes with **`end flow`** via shared
 `BlockSyntax` (`language/block-grammar/labeled-end-closers`) — not `end @flow`, not EOF.
@@ -316,6 +369,15 @@ the sole port on the node. **Not supported:** inline `input … from node.port`,
 `output: rows R` outside `ports`, or trailing port names after the consumer node. Scalar inputs
 wire from report filters / bind (later). SQL `from view demo.v_daily` stays Accessor, outside the
 graph.
+
+Now: a transformer may omit `ports` — it gets the default ports `rows` / `rows` and inferred types
+(`data/transform/port-type-inference`); a source may declare its row type and origin in the header
+(`source <id>: <RowType> = View(…)`) and the provider once per flow (`provider = …` or `defaults`
+block — samples/demo/flows/demo-report.ds); origin kinds also include `xlsx` and data sinks, plus
+join / union composites (`data/transform/db-transforms-full-coverage`).
+
+The examples below use the syntax at decision time; the current form — see
+`language/syntax/single-unit-file-type` and `data/dataflow/qualified-flow-graph-kinds`.
 
 ```text
 @flow stakeholder_peak
@@ -410,6 +472,12 @@ Transform steps are **plugins** (`data/transform/plugins`): builtins (`to_zone`,
 | `sort` / `limit` | Top-N rowsets | deferred |
 | `join` | Multi-input | deferred (IR allows N inputs) |
 
+Now: the ids declared in the tree are `order`, `summarize` (database) and `fill_dates`, `group`,
+`iana_to_timeshift`, `reduce`, `round`, `sort`, `timeshift_to_iana`, `to_zone` (runtime) —
+src/DashSpec.Modeling.Parse/stdlib/transforms/; `apply_filters`, `project`, `rename`, `limit` and
+`join` are not declared. The table above is the plan at decision time
+(`data/transform/db-transforms-full-coverage`, `data/transform/runtime-grouping`).
+
 ## Card inputs (sketch grammar)
 
 ```text
@@ -440,7 +508,8 @@ card peak_table as "Top users" {
 
 Duplicate `from view` on the same view in one module **or** a second card needs the same localized
 stream → extract a **shared `source` / `transformer`** in `.dashflow` (see
-`samples/demo/flows/demo-report.dashflow`), not per-card SQL.
+`samples/demo/flows/demo-report.dashflow`; now — `samples/demo/flows/demo-report.ds`, the flow unit
+`module flow demo_report`), not per-card SQL.
 
 ## Future surfaces (same runtime as text authoring)
 
@@ -449,6 +518,10 @@ stream → extract a **shared `source` / `transformer`** in `.dashflow` (see
 - **Data Flow Designer** (n8n-like): palette, **typed in/out ports**, drag-wire — **mutates the
   same `FlowGraph` IR** as `.dashflow`; per-node preview invokes the **same graph executor**
   (subgraph / single node), not a mock pipeline.
+
+Now: `FlowRunSnapshot` is not in the tree; the document graph that exists is
+`DashboardDocument.WiringGraph` built by `DocumentWiringGraphBuilder.build`
+(`data/dataflow/unified-graph-flow-and-routing`).
 
 Implementation stack: the platform **DataFlow** model (transport, DataBus, **Transform** plugins,
 port batches) — `data/dataflow/cockpit-separation`. Not a separate Studio engine; not MCP.

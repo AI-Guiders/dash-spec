@@ -8,14 +8,25 @@ description: >-
   language and not a default flow per entity.
 status: accepted
 implementation: >-
-  Status qualifier of the original: accepted as concept and IR contract, the parser phased. In the
-  code: `FlowNodeKind.Composite` with `FlowNode.InnerFlowId` in `DataFlowGraph.fs`; a nested
-  `flow <id> … end flow` parses into a composite node with parent links (parser test), and the
-  projector raises the errors "no … port … on nested flow" and "ambiguous … port". The flow unit
-  in the code is `module flow <id>`; the root examples with `@flow` are kept as in the original,
-  and whether that form still parses was not checked. The flattened representation and the
-  Designer extract / collapse (phase C3) were not found in the code; a reference through
-  `!include` was not checked.
+  In the tree: a nested `flow <id> … end flow` inside the flow unit `module flow <id>` parses into
+  `DataFlowNestedFlowDef` (Id, ExternalInputs, ExternalOutputs, Sources, Transformers, Links,
+  NestedFlows, InnerGraph, Diagnostics) and a
+  `FlowNodeKind.Composite` node with `FlowNode.InnerFlowId`
+  (src/DashSpec.Modeling.Core/DataFlowGraph.fs, src/DashSpec.Modeling.Parse/DataFlow/DataFlowTypes.fs);
+  the boundary is derived by `DataFlowProjector.deriveSubprocessBoundary`
+  (src/DashSpec.Modeling.Parse/DataFlow/DataFlowProjector.fs):
+  inputs — unfed input ports of entry transformers, outputs — output ports of exit sources and
+  transformers; a port name shared on the boundary becomes `node.port`; an unknown port gives "no
+  input port '…' on nested flow '…'", a shared short name — "ambiguous … port …; use [node.port]";
+  a nested flow without boundary ports is an error. Tests:
+  tests/DashSpec.Modeling.Parse.Tests/DataFlowModuleParserTests.fs (`parse nested flow as composite
+  node with parent links`, `parent short port is ambiguous when two boundary nodes share inner port
+  name`, `parent qualified port targets one boundary when inner names collide`). The module closes
+  with `end flow` or `end flow <id>` (both forms are in the tree). Not in the tree: the flattened
+  representation, the Studio extract / collapse (phase C3), a reference to a nested flow from
+  another unit (`!include` is removed by `language/document/one-language`;
+  `DataFlowProjector.projectScope` reads nested flows only inside their own unit). The root
+  examples with `@flow` below are kept as in the original.
 language: en-US
 tags: [dashspec, adr, dataflow]
 
@@ -35,9 +46,10 @@ boundaries:
     `source -> example -> 4`. Before this decision there was one `@flow` per file and no way to
     reference another flow as a node in the same graph.
   when: >-
-    Applies to subprocesses that live only as named `flow <id> … end flow` blocks — nested, in an
-    included file, or produced by a Studio extract — inside the module graph; report and card
-    participate through ports and `input`, not through an extra default subprocess layer. Not
+    Applies to subprocesses that live only as named `flow <id> … end flow` blocks — nested in the
+    flow unit; an included file and a Studio extract are not implemented — inside the module graph;
+    report and card participate through ports and `data flow`, not through an extra default
+    subprocess layer. Not
     covered: a new keyword `subflow` / `end subflow`; a separate runtime engine per nested flow;
     automatic nesting of the card `datasource` into inner flows (the legacy compile-to-anonymous-source
     stays until migrated).
@@ -53,8 +65,9 @@ boundaries:
 decision:
   what: >-
     A subprocess is a named fragment with boundary ports, authored only as `flow <id> … end flow`:
-    nested in the same file (or inline in a tab module body), in a separate file pulled in by
-    `!include`, or produced by a Studio extract. "Subflow", "subprocess" and "composite flow"
+    nested in the same flow unit (or inline in a tab module body), in a separate unit (the
+    `!include` form of the original is removed by `language/document/one-language`; no replacement is
+    implemented), or produced by a Studio extract. "Subflow", "subprocess" and "composite flow"
     name the role; there is no `subflow` keyword and no alias surface. In the parent link list a
     flow id used where a node id is expected denotes a composite reference, not a new runtime
     node kind: outer edges attach to the boundary input / boundary output of the fragment, and
@@ -65,7 +78,7 @@ decision:
     transformer; outputs: every output port of an exit node), with distinct link names
     (`alpha.alpha1` when a name is not unique on the boundary). There is one module graph: the
     module owns the graph, the report is a scope for filters, pages and toolbar, the card is a
-    consumer through ports and `input`; there is no per-entity default flow. The resolved graph
+    consumer through ports and `data flow`; there is no per-entity default flow. The resolved graph
     is still one `FlowGraph` with two equivalent representations — collapsed (composite node plus
     stored inner graph) and flattened (qualified inner ids, rewired edges, the same executor) —
     and compilation must not duplicate SQL sources when flattening.
@@ -165,6 +178,9 @@ code_correspondence:
 
 ## Three places, one IR
 
+The examples below use the syntax at decision time; the current form — see
+`language/syntax/single-unit-file-type` and `data/dataflow/data-plane`.
+
 **1. File root** (existing form,
 [language/document/file-includes-and-stdlib](../../language/document/file-includes-and-stdlib.md)):
 
@@ -213,6 +229,12 @@ graph.)
 
 The parent graph references **`calendar`** as a composite node.
 
+Now: `!include` is removed from the language (`language/document/one-language`); a flow unit is
+imported with `import flows from <Namespace> [as alias]` and selected by `connect` / `use flow
+<alias>`, and a nested flow is recognized only inside its own unit
+(`DataFlowProjector.projectScope`) — referencing it as a composite from another unit is not
+implemented.
+
 ## Parent graph: subprocess as one node
 
 In the **parent** link list, a **flow id** used where a node id is expected denotes a **composite**
@@ -245,6 +267,11 @@ That is the source of truth; report and card do **not** each require a hidden ne
 | **Module** | Owns the graph (`@flow` / `connect { flow … }`, nested **`flow <id>`** only when the author names a subprocess). |
 | **Report** | **Scope** for filters, pages, toolbar — wiring is **nodes and edges in the module graph** (e.g. `apply_filters`), not an automatic implicit `flow report`. |
 | **Card** | **Consumer**: `input from node.port` points at a port on the **same** resolved graph; diagram stays present-only. |
+
+Now: the module owns the graph as the flow unit `module flow <id>` in `.ds`; `@flow` and
+`connect { flow … }` are replaced by `import flows … as <alias>` and `connect` / `use flow <alias>`
+(`language/syntax/single-unit-file-type`, `language/document/import-namespaces`); a card is wired
+by `data flow` links — `input … from` is removed (`data/dataflow/report-page-data-flow`).
 
 Optional: authors may **name** a subprocess when it helps (`flow report_filters { … } end flow`)
 — that is explicit composition, not a runtime default container per entity.

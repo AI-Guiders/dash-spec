@@ -8,14 +8,28 @@ description: >-
   classified by ports into route and event, and legacy blocks are lowered into them.
 status: accepted
 implementation: >-
-  Steps P3a–P3d of the original are in code: `report` / `page` / `card` `flow` blocks are parsed
-  (`ReportScopeFlowParser`) and lowered (`ReportScopeFlowApplicator` — toolbar routes, card
-  chrome, host routes; `DocumentWiringGraphBuilder.lowerPageDerive` and `lowerCardClicks`);
-  `DashboardDocument.WiringGraph` is built by `DocumentWiringGraphBuilder.build`. Edge kinds are
-  `WiringEdgeKind.Route` and `WiringEdgeKind.Event` (`src/DashSpec.Modeling.Core/WiringGraph.fs`).
-  Test: `tests/DashSpec.Modeling.Parse.Tests/ReportScopeWiringGraphTests.fs`. Studio export and
-  runtime binders reading the Graph IR were follow-ups in the original; their state was not
-  checked.
+  In the tree: qualified `{kind} flow` blocks at report and page scope are parsed by
+  `ReportScopeFlowParser.tryAddQualifiedBlock`
+  (src/DashSpec.Modeling.Parse/Document/ReportScopeFlowParser.fs), at card scope by
+  `CardInteriorFlowParser.tryAddQualifiedBlock`
+  (src/DashSpec.Modeling.Parse/Card/CardInteriorFlowParser.fs); `DocumentCompilePipeline.ScopeFlows`
+  (src/DashSpec.Modeling.Parse/Document/DocumentCompilePipeline.fs) applies them in the order
+  data → placement → route. Chrome and host routes are applied by `ReportScopeFlowApplicator.apply`
+  (src/DashSpec.Modeling.Parse/Document/ReportScopeFlowApplicator.fs: targets `chrome.dashboard`,
+  `chrome.page.<id>`, `chrome.card.<id>` with `[toolbar]`, `[panel]` deprecated, `[card.<filterId>]`;
+  a host route `hostCard.filter -> host chrome card <consumerId>` sets `FilterHostCardId` /
+  `HostedFilters`); filter placement by `ReportScopePlacementApplicator.apply`
+  (`presentation/placement/flow`). `DashboardDocument.WiringGraph` is built by
+  `DocumentWiringGraphBuilder.build`
+  (src/DashSpec.Modeling.Parse/Document/DocumentWiringGraphBuilder.fs), which also lowers the legacy
+  fields (`lowerDashboardToolbar`, `lowerPageToolbar`, `lowerPageDerive`, `lowerCardFilterPanel`,
+  `lowerCardHost`, `lowerCardClicks`) and the module flow; edge kinds `Flow`, `Route`, `Event`,
+  `TypeBind` (src/DashSpec.Modeling.Core/WiringGraph.fs); scope strings `report`, `page:<id>`,
+  `card:<id>`, `module` (and `tab:<id>` for the layout nodes of tab modules). Test:
+  tests/DashSpec.Modeling.Parse.Tests/ReportScopeWiringGraphTests.fs.
+  `action flow` links reach the wiring graph (`addScopeFlowLinks`, `classifyScopeLink`), but
+  `ReportScopeFlowApplicator.applyRouteLink` applies no runtime field for them. Not checked: Studio
+  export and runtime binders reading the Graph IR.
 language: en-US
 tags: [dashspec, adr, dataflow]
 
@@ -32,8 +46,10 @@ boundaries:
   when: >-
     Applies to report-level wiring: dashboard toolbar, card filter chrome, browse → detail,
     derived filters, drill / navigation. Link lines use the grammar of
-    `data/dataflow/unified-graph-flow-and-routing`; there is no `route … end route` container —
-    only `flow … end flow` (the name is historical; edges are classified by ports). Not covered:
+    `data/dataflow/unified-graph-flow-and-routing`; there is no `route … end route` container and
+    no bare `flow` — only the qualified blocks `data flow`, `placement flow`, `show flow`, `wire
+    flow`, `action flow` (`data/dataflow/qualified-flow-graph-kinds`, `presentation/placement/flow`).
+    Edges are classified by endpoints and ports. Not covered:
     a second wire syntax at report scope; route edges that execute SQL or transform row batches;
     replacing `toolbar chrome` presentation properties with links; product-specific report ids
     in this decision (`samples/demo` names in examples only).
@@ -49,26 +65,31 @@ boundaries:
 
 decision:
   what: >-
-    Same wire shape, wider scope. Containers (`report … flow`, `page` / `tab` `flow`,
-    `card … flow`) merge into one document Graph at compile time. Node kinds at report scope:
+    Same wire shape, wider scope. Qualified blocks (`data flow`, `placement flow`, `show flow`,
+    `wire flow`, `action flow`) on `report`, `page` and `card` merge into one document Graph at
+    compile time. Node kinds at report scope:
     `filter` (definition block, participates as endpoint), `chrome` (toolbar or card filter
     panel: `dashboard`, `card <id>`, optional `host <id>`), `card` (layout target; host browse
     cards export filter values), `slot` (diagram slot on a card, for cross-card references in a
-    later lint), `phase` / `page` (navigation targets for drill). Edges are classified by ports
-    into `route` and `event`; row-moving flow edges at report scope are rare — report `flow` is
+    later lint), `phase` / `page` (navigation targets for drill). Edges are classified by endpoints
+    and ports into `route` and `event` (plus `flow` for rows and `TypeBind` for row types);
+    row-moving flow edges at report scope are rare — report-level links are
     mostly route and event. Port names on chrome: `[toolbar]` on `chrome.dashboard`,
     `chrome.page.*` or `chrome.card.*`; optional `[card.<filterId>]` on `chrome.card.*`;
-    `[panel]` on card chrome is a deprecated alias of `[toolbar]`. Definitions stay blocks, not
+    `[panel]` on card chrome is a deprecated alias of `[toolbar]`. Filter placement is written
+    in `placement flow` with the anchors `report` / `page.<id>` / `card.<id>`
+    (`presentation/placement/flow`). Definitions stay blocks, not
     link lines: `filter …`, `toolbar chrome …`, `derive …` (until migrated to links), `on click`
     effect bodies (until migrated to event edges), `diagram`, `views`, `layout`, `limits`, `when`.
-    Compile / runtime: the parser accepts an optional `flow` on `report`, `page` / `tab` and
-    `card`; a lowering pass materializes legacy blocks into route / event edges when links are
-    absent (backward compatible); Studio renders one graph filtered by `edgeKind` and scope
-    (`report:`, `page:`, `card:`); execution semantics stay unchanged until binders read the
-    Graph IR instead of parallel lists (phased). `DashboardDocument.WiringGraph` is populated on
-    parse; explicit scope links may set `FilterHostCardId` when targeting `host.chrome.card.<id>`.
-    The exact host port syntax is resolved at implementation; the IR stores host card id, filter
-    id and consumer card id.
+    Compile / runtime: the parser accepts the qualified blocks on `report`, `page` and `card`;
+    link-derived routes are merged into the same runtime fields as the legacy blocks
+    (`DashboardFilters`, page `ToolbarBoard`, `LocalFilters`, `FilterHostCardId` / `HostedFilters`),
+    and `DocumentWiringGraphBuilder.build` lowers those fields into route / event edges
+    unconditionally, alongside the explicit links; Studio renders one graph filtered by `edgeKind`
+    and scope (`report`, `page:<id>`, `card:<id>`); execution semantics stay unchanged until binders
+    read the Graph IR instead of the runtime fields (phased). `DashboardDocument.WiringGraph` is
+    populated on parse; explicit host routes set `FilterHostCardId` when targeting
+    `host chrome card.<id>`. The IR stores host card id, filter id and consumer card id.
   trade_off: >-
     Explicit link lines and legacy blocks coexist: until the binders read the Graph IR, execution
     semantics do not change, and legacy blocks (`toolbar`, `filters { }`, `filters host`,
@@ -80,23 +101,26 @@ alternatives: []
 invariants:
   - id: report-routing.wiring-graph-populated-on-parse
     rule: >-
-      Parsing fills `DashboardDocument.WiringGraph`: the containers `report`, `page` / `tab` and
-      `card` `flow` merge into one document graph.
+      Parsing fills `DashboardDocument.WiringGraph`: the qualified `{kind} flow` blocks of `report`,
+      `page` and `card` merge into one document graph.
     enforcement: test
   - id: report-routing.single-wire-syntax
     rule: >-
-      Report scope uses the same link-line grammar as cards; there is no second wire syntax and
-      no `route … end route` container — only `flow … end flow`.
+      Report scope uses the same link-line grammar as cards; there is no second wire syntax, no
+      `route … end route` container and no bare `flow` — only the qualified blocks
+      (`data/dataflow/qualified-flow-graph-kinds`).
     enforcement: manual
   - id: report-routing.edges-classified-by-ports
     rule: >-
       Report-level edges are classified by producer, consumer and ports into `route` and `event`.
     enforcement: manual
-  - id: report-routing.legacy-lowered-when-links-absent
+  - id: report-routing.legacy-blocks-lowered
     rule: >-
-      A lowering pass materializes legacy blocks (`toolbar`, `filters { }`, `filters host`,
-      `derive`, `on click` set / focus / goto) into route / event edges when explicit links are
-      absent — backward compatible.
+      Legacy blocks (`toolbar`, card filter panel, `filters host`, `derive`, `on click` set /
+      focus / goto) are lowered into route / event edges of `DashboardDocument.WiringGraph` by
+      `DocumentWiringGraphBuilder.build` — unconditionally, next to the explicit links;
+      link-derived routes land in the same runtime fields (`DashboardFilters`, page `ToolbarBoard`,
+      `LocalFilters`, `FilterHostCardId` / `HostedFilters`).
     enforcement: manual
   - id: report-routing.definitions-stay-blocks
     rule: >-
@@ -123,6 +147,10 @@ related:
     kind: complements
   - target: language/document/tab-modules
     kind: complements
+  - target: data/dataflow/qualified-flow-graph-kinds
+    kind: complements
+  - target: presentation/placement/flow
+    kind: complements
 
 code_correspondence:
   anchors:
@@ -136,8 +164,8 @@ code_correspondence:
         family: code
         file: src/DashSpec.Modeling.Parse/Document/ReportScopeFlowApplicator.fs
         member: ReportScopeFlowApplicator.apply
-      role: enforces
-      invariants: [report-routing.legacy-lowered-when-links-absent]
+      role: subject
+      invariants: [report-routing.single-wire-syntax]
     - anchor:
         family: code
         file: src/DashSpec.Modeling.Parse/Document/DocumentWiringGraphBuilder.fs
@@ -149,15 +177,21 @@ code_correspondence:
     - anchor:
         family: code
         file: src/DashSpec.Modeling.Parse/Document/DocumentWiringGraphBuilder.fs
-        member: lowerPageDerive
+        member: DocumentWiringGraphBuilder.lowerDashboardToolbar
       role: enforces
-      invariants: [report-routing.legacy-lowered-when-links-absent]
+      invariants: [report-routing.legacy-blocks-lowered]
     - anchor:
         family: code
         file: src/DashSpec.Modeling.Parse/Document/DocumentWiringGraphBuilder.fs
-        member: lowerCardClicks
+        member: DocumentWiringGraphBuilder.lowerPageDerive
       role: enforces
-      invariants: [report-routing.legacy-lowered-when-links-absent]
+      invariants: [report-routing.legacy-blocks-lowered]
+    - anchor:
+        family: code
+        file: src/DashSpec.Modeling.Parse/Document/DocumentWiringGraphBuilder.fs
+        member: DocumentWiringGraphBuilder.lowerCardClicks
+      role: enforces
+      invariants: [report-routing.legacy-blocks-lowered]
     - anchor:
         family: code
         file: src/DashSpec.Modeling.Parse/DataFlow/FlowLinkParser.fs
@@ -197,6 +231,12 @@ code_correspondence:
 Row-moving **flow** edges at report scope are rare (the module graph stays in `.dashflow`).
 Report `flow` is mostly **route** and **event**.
 
+Now: the containers are the qualified blocks `data flow`, `placement flow`, `show flow`, `wire
+flow`, `action flow` on report, page and card; filter placement is `filter -> report` /
+`page.<id>` / `card.<id>` in `placement flow`, and the `chrome.*` targets belong to `show flow`
+(`data/dataflow/qualified-flow-graph-kinds`, `presentation/placement/flow`); the module graph is
+the flow unit `module flow <id>`.
+
 ## Node kinds (report scope)
 
 | Node | Role |
@@ -223,6 +263,10 @@ Port names on chrome: `[toolbar]` on `chrome.dashboard`, `chrome.page.*`, or **`
 chrome is deprecated alias of `[toolbar]`.
 
 ## Authoring examples (target)
+
+The examples below use the syntax at decision time; the current form — see
+`data/dataflow/qualified-flow-graph-kinds` (block names) and `presentation/placement/flow`
+(placement anchors `report` / `page.<id>` / `card.<id>`).
 
 Dashboard toolbar (replaces the implicit `toolbar` list for **wiring**; layout/order may stay on
 `toolbar` until lowered):
@@ -313,6 +357,16 @@ card peak_concurrent_proxy {
 | `derive A from B …` | `B -> A` (+ attrs) |
 | `on click set A from slot` | `slot [click…] -> [value] A` |
 | `focus` / `goto entry` | event edge to `phase` / `page` node |
+
+**Changed by the code (no separate decision).** Was: a lowering pass materializes legacy blocks
+into route / event edges only when explicit links are absent. Now: `DocumentWiringGraphBuilder.build`
+(src/DashSpec.Modeling.Parse/Document/DocumentWiringGraphBuilder.fs) lowers the legacy fields
+unconditionally (`lowerDashboardToolbar`, `lowerPageToolbar`, `lowerPageDerive`,
+`lowerCardFilterPanel`, `lowerCardHost`, `lowerCardClicks`), and link-derived routes are first
+merged into the same fields by `ReportScopeFlowApplicator` / `ReportScopePlacementApplicator`
+(`DashboardFilters`, page `ToolbarBoard`, `LocalFilters`, `FilterHostCardId` / `HostedFilters`);
+`on click` effects are already event edges (`SetFilterFromField`, `FocusPhase`, `GotoPage`,
+`DrillTableFromCell`).
 
 Card interior legacy (`bind`, `input from`) remains in `presentation/card-interior/flow`.
 
