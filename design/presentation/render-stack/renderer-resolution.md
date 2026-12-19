@@ -8,7 +8,8 @@ description: >-
   Вид диаграммы, который не рисует ни один рендерер, из языка удаляется. Свойство `render` на
   диаграмме, которое ничего не выбирает, запрещается. Стек SelfMade, Chart.js и нужные только им
   рендереры удалены.
-status: proposed
+status: accepted
+implementation: "implemented - the SelfMade and Chart.js plugins are removed, renderers declare their families, tests cover the resolution"
 language: ru-RU
 tags: [dashspec, adr, presentation, plugins, rendering]
 

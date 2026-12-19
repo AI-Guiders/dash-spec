@@ -7,7 +7,8 @@ description: >-
   идентификатор, построитель типизированной нагрузки из строк, рендерер по умолчанию, признаки
   раскладки. Конвейер карточки не перечисляет семейства; пять встроенных идут тем же путём, что и
   семейство плагина. Неизвестное семейство — ошибка, а не молчаливый `chart`.
-status: proposed
+status: accepted
+implementation: "implemented - families are registered through the plugin API and covered by tests/DashSpec.Modeling.Parse.Tests/DataFamilyTests.fs"
 language: ru-RU
 tags: [dashspec, adr, language, plugins, cards, rendering]
 

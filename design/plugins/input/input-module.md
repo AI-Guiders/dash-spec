@@ -6,7 +6,8 @@ description: >-
   Вертикальный плагин добавляет вид модуля `input`. Его поток устроен как поток отчёта, но заканчивается
   приёмником, который сохраняет значение; тот же приёмник отдаёт значение обратно. Экран «My view»
   в Control Center описывается на ds: форма и превью — карточки, рендер идёт через роли стека.
-status: proposed
+status: accepted
+implementation: "implemented - the plugin plugins/DashSpec.Plugin.Input, its stdlib units and tests are in the tree"
 language: ru-RU
 tags: [dashspec, adr, input, control-center, plugins, language]
 
