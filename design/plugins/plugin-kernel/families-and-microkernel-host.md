@@ -8,25 +8,33 @@ description: >-
   больше не требует правки Core или Host.
 status: accepted
 implementation: >-
-  Реализовано: контракт плагина, tier и манифест (`src/DashSpec.Abstractions/Plugins`), ядро с
-  реестром участников и TOML-манифестом (`src/DashSpec.Composition/Plugins`: `DashSpecPluginKernel`,
-  `DashSpecContributorRegistry`, `DashSpecPluginsToml`), загрузчик `DashSpecPluginLoader`
-  (`src/DashSpec.Host/Plugins`). На момент переезда код расходится с текстом решения: хуки — не
-  интерфейсы `IDiagramKindContributor` / `IInteractionContributor` / `ICardChromeContributor` /
-  `IExtensionBlockPlugin`, а дескрипторы реестра (`AddDiagramKind`, `AddExtensionBlock`,
-  `AddInteractionHandler`, `AddCardChrome`, `AddVizRenderer`); id встроенных плагинов другие
-  (`diagram_builtin`, `on_click_default`, `card_views`, `viz_host`, `filter_widgets_builtin`,
-  `card_export`); снимок capabilities отдаёт `GET /diagnostics/capabilities` (плагин
-  `DiagnosticsBuiltinPlugin`), а не `/dev/capabilities`; `IConnectorPlugin` грузится отдельным
-  `ConnectorPluginLoader`; `dashspec.plugin.json`, анализаторы `DSPEC001…`, шаблон
-  `dotnet new dashspec-diagram` и `IQueryShapeContributor` в коде не найдены (есть шаблон
-  `templates/dashspec-extension`). План внедрения оригинала (8 шагов: реестр с встроенными
-  участниками; единый загрузчик с tier и bundles; capabilities; инфраструктура extension-блоков;
-  interaction spine; viz-реестр; первый product-плагин; шаблоны `dotnet new` и правила lint) по
-  шагам не сверялся; плагины с tier `product` в дереве есть (`AdminPlugin`, `GitCatalogPlugin`,
-  `LinksPlugin`), а плагина `acme.Product.DashSpec` из шага 7 нет. Follow-up оригинала: единая
-  папка `plugins/` (deprecate `connectors/`), JSON Schema для `dashspec.plugin.json`, пакет
-  анализаторов `DSPEC001`, `IQueryShapeContributor` при первой не-SELECT диаграмме.
+  Внедрено: контракт плагина `IDashSpecPlugin` (`RegisterContributors`), tier (`PluginTier`:
+  `Core` / `Extended` / `Product`) и манифест `DashSpecPluginManifest`
+  (`src/DashSpec.Abstractions/Plugins`); ядро `DashSpecPluginComposition.Compose` с реестром
+  `DashSpecContributorRegistry` и чтением секции `[plugins]` файла `dash-spec.toml`
+  (`DashSpecPluginsToml`, `src/DashSpec.Composition/Plugins`); веб-Host оркестрирует ядро через
+  `src/DashSpec.Host/Plugins/DashSpecPluginLoader.cs`. Хуки семейств — дескрипторы реестра:
+  `AddDiagramKind`, `AddExtensionBlock`, `AddInteractionHandler`, `AddActionHandler`,
+  `AddCardChrome`, `AddVizRenderer`; интерфейсов `IDiagramKindContributor`,
+  `IInteractionContributor`, `ICardChromeContributor`, `IExtensionBlockPlugin`, `IVizRenderer`
+  в коде нет. Встроенные плагины (tier `core`): `language_ds`, `scope_builtin`, `diagram_builtin`,
+  `on_click_default`, `card_views`, `viewer_presentation`, `viewer_slot_position`
+  (`src/DashSpec.Composition/Plugins/Builtins`), `filter_widgets_builtin`, `viz_host`,
+  `viz_echarts`, `viz_radzen`, `input` (`plugins/**`); tier `extended`: `command_bar`,
+  `card_export`, `card_views` (плагин `DashSpec.Plugin.ViewSwitch`), `graph_render`, `studio`,
+  `dashspec_diagnostics`; tier `product`: `dashspec_admin`, `dashspec_git`, `dashspec_links`.
+  Снимок capabilities отдаёт `GET /diagnostics/capabilities` (плагин `dashspec_diagnostics`,
+  включается bundle'ем), а не `/dev/capabilities`. `IConnectorPlugin` грузит отдельный
+  `ConnectorPluginLoader` (`src/DashSpec.Host/Plugins`). Шаблон один —
+  `templates/dashspec-extension` (`dotnet new dashspec-extension`, плагин хост-расширения).
+  Не внедрено: `/dev/capabilities`; `dashspec lint` и baseline-тест снимка capabilities (тестов
+  на capabilities нет); переменная `DASHSPEC_PLUGIN_BUNDLE`; JSON Schema `dashspec.plugin.json`;
+  интерфейс `IQueryShapeContributor`; шаблон `dotnet new dashspec-diagram`; анализаторы с id
+  `DSPEC001` (есть другие — `DSPEC020–042` в `src/DashSpec.Analyzers`, про границы слоёв и
+  текстовые операции, не про владение плагинов); теста на дубль `KindId` / `BlockKeyword` /
+  `HandlerId` нет (дубль даёт исключение при регистрации). Версия `DashSpec.Abstractions` —
+  0.2.0, не 1.x. Правило включения по `use` код не выполняет — см. абзац «Изменено по коду»
+  в разделе «DSL: load vs use».
 language: ru-RU
 tags: [dashspec, adr, plugin-kernel]
 
@@ -73,8 +81,10 @@ decision:
     плагина любого слоя не меняет Host после v1-инфраструктуры. Расширения делятся на семейства, а
     не на один `IPlugin`; семейство = общий spine + hook-контракты + опциональные extension DLL:
     connector (без изменений), diagram (spine + kinds + merged registry; query compile остаётся в
-    Core — плагин декларирует required bindings, а не SQL), viz (реестр `IVizPlugin` /
-    `IVizRenderer`, dispatch по `RenderPluginId` вместо hardcoded switch), interaction (spine +
+    Core — плагин декларирует required bindings, а не SQL), viz (реестр `IVizPlugin`; рендерер
+    объявляет семейства данных, которые рисует, на семейство — один рендерер, и выбор идёт по
+    семейству вместо hardcoded switch и `render` в спеке —
+    `presentation/render-stack/renderer-resolution`), interaction (spine +
     `on_click_default` + `card_export`; Core keeps `set` / `goto`, презентация — через
     contributors), extension block. Правило product split: domain plugin владеет данными и
     основной поверхностью; extension вешается на hook interface, и domain не импортирует extension;
@@ -82,11 +92,13 @@ decision:
     warning, без runtime error. Один контракт загрузки: loader facade (эволюция
     `ConnectorPluginLoader`) с `IDashSpecPlugin` и `RegisterContributors`, сливающим вклад в реестры
     семейств; legacy `IConnectorPlugin` остаётся. Манифест TOML: bundles и `[[plugins.load]]` с
-    tier. В DSL разделены load (TOML-манифест) и enable (`extensions { use … }` в модуле). Parser
+    tier. В DSL есть load (TOML-манифест) и `extensions { use … }` в модуле: `use` сужает блоки
+    расширений модуля до названных плагинов, а без `use` доступны блоки всех загруженных плагинов.
+    Parser
     не получает plugin-specific tokenizer: плагин — это schema + semantics + handlers.
-    Discoverability — dev-only `GET /dev/capabilities`; lint и `/dev/spec` используют тот же
-    snapshot. Tier (`core` / `extended` / `product`) — политика lint/CI, bundle — какие плагины
-    грузятся на инстансе. Платформа гарантирует уникальность владения, экспорт схемы,
+    Discoverability — снимок capabilities по `GET /diagnostics/capabilities`; lint и `/dev/spec`
+    используют тот же snapshot. Tier (`core` / `extended` / `product`) — политика lint/CI, bundle —
+    какие плагины грузятся на инстансе. Платформа гарантирует уникальность владения, экспорт схемы,
     `dashspec lint`, baseline-тест снимка capabilities в CI и стабильный `DashSpec.Abstractions`;
     продуктовая команда предпочитает одну product-сборку, а «зоопарк» подключает осознанно через
     bundle и `extensions { use }`. SDK: `dotnet new dashspec-diagram` scaffolds вертикальный пакет
@@ -133,8 +145,10 @@ invariants:
     enforcement: manual
   - id: plugin-kernel.enable-per-module-by-use
     rule: >-
-      Загруженный плагин включается в модуле явно — `extensions { use … }`; load и enable не
-      смешиваются.
+      Load и enable не смешиваются: модуль может назвать включённые плагины в
+      `extensions { use … }`. Если в модуле назван хотя бы один плагин, блоки расширений в нём
+      доступны только от названных плагинов; если не назван ни один — доступны блоки всех
+      загруженных плагинов.
     enforcement: manual
   - id: plugin-kernel.plugin-is-schema-semantics-handlers
     rule: >-
@@ -186,6 +200,10 @@ related:
     kind: complements
   - target: language/extension-block/plugins
     kind: complements
+  - target: presentation/render-stack/renderer-resolution
+    kind: complements
+  - target: plugins/composition/dsc-cli-composition-root
+    kind: complements
 
 code_correspondence:
   anchors:
@@ -213,8 +231,22 @@ code_correspondence:
       invariants: [plugin-kernel.unique-ownership]
     - anchor:
         family: code
+        file: src/DashSpec.Composition/Plugins/Builtins/DiagramBuiltinPlugin.cs
+        member: RegisterKind
+      role: subject
+      invariants:
+        - plugin-kernel.plugin-is-schema-semantics-handlers
+        - plugin-kernel.query-compile-stays-in-core
+    - anchor:
+        family: code
         file: src/DashSpec.Host/Plugins/DashSpecPluginLoader.cs
         member: DashSpecPluginLoader.LoadManifest
+      role: enforces
+      invariants: [plugin-kernel.load-by-manifest-only]
+    - anchor:
+        family: code
+        file: src/DashSpec.Composition/Plugins/DashSpecPluginComposition.cs
+        member: LoadExternalPlugin
       role: enforces
       invariants: [plugin-kernel.load-by-manifest-only]
     - anchor:
@@ -233,6 +265,12 @@ code_correspondence:
         family: code
         file: src/DashSpec.Modeling.Parse/Card/ModuleExtensionsParser.fs
         member: ModuleExtensionsParser
+      role: enforces
+      invariants: [plugin-kernel.enable-per-module-by-use]
+    - anchor:
+        family: code
+        file: src/DashSpec.Modeling.Parse/Document/DocumentProjector.fs
+        member: restrictExtensionBlocksForModule
       role: enforces
       invariants: [plugin-kernel.enable-per-module-by-use]
     - anchor:
@@ -256,6 +294,10 @@ code_correspondence:
 ---
 
 ## Три слоя runtime
+
+Сейчас: снимок capabilities отдаёт `GET /diagnostics/capabilities` (плагин `dashspec_diagnostics`,
+`src/DashSpec.Host/Plugins/Builtins/DiagnosticsBuiltinPlugin.cs`); маршрута `/dev/capabilities`
+в коде нет.
 
 ```text
                      ┌─────────────────────────────┐
@@ -316,6 +358,15 @@ public interface IDiagramKindContributor
 }
 ```
 
+Сейчас: hook — не интерфейс, а дескриптор реестра:
+`registry.AddDiagramKind(new DiagramKindContributorDescriptor(pluginId, kindId, family,
+supportsTopLimit, bindings))`. Все эталонные виды объявляет один встроенный плагин `diagram_builtin`
+(`src/DashSpec.Composition/Plugins/Builtins/DiagramBuiltinPlugin.cs`): `line`, `area`, `bar`,
+`pie`, `donut`, `doughnut`, `scatter`, `histogram`, `table`, `number`, `heatmap`, `gantt`.
+Плагинов `diagram-spine`, `diagram-chart`, `diagram-matrix`, `diagram-table`, `diagram-scalar`,
+`diagram-sparkline` и вида `sparkline` в коде нет — виды без рендерера удалены
+(`presentation/render-stack/renderer-resolution`).
+
 Core `DiagramKindRegistry` → **merged registry**: built-in contributors + loaded plugins. Unknown
 `diagram foo` → lint error + hint from capabilities.
 
@@ -323,7 +374,7 @@ Core `DiagramKindRegistry` → **merged registry**: built-in contributors + load
 columns from bindings. Plugin декларирует required bindings; **не** произвольный SQL в spec.
 
 Tier **D+** (custom query shape, pivot, multi-query) — отдельный `IQueryShapeContributor` + решение
-платформы; не default extension path.
+платформы; не default extension path. В коде `IQueryShapeContributor` нет — не внедрено.
 
 ### Viz family
 
@@ -337,6 +388,15 @@ Domain diagram plugin may **bundle** viz renderer in same assembly or declare
 
 Host `CardVisualization` → dispatch by `RenderPluginId` through registry (**не** hardcoded switch
 после migration).
+
+Сейчас: рендерер — `IVizPlugin`, который объявляет семейства данных, которые рисует (`Families`);
+`VizPluginRegistry.Resolve(family)` (`src/DashSpec.Composition/Plugins/VizPluginRegistry.cs`) даёт
+одного рендерера на семейство. Хост слота карточки — `CardVizHost` (плагин `viz_host`); рендереры —
+`viz_radzen` (`plugins/viz/DashSpec.Plugin.Viz.Radzen`), `viz_echarts`
+(`plugins/viz/DashSpec.Plugin.Viz.ECharts`), `input_form`, `input_preview`
+(`plugins/DashSpec.Plugin.Input`). Chart.js и css-grid удалены, `render` в спеке — ошибка разбора
+(`presentation/render-stack/renderer-resolution`); типов `IVizRenderer` и `CardVisualization` в
+коде нет.
 
 ### Interaction family
 
@@ -362,6 +422,15 @@ public interface ICardChromeContributor
 }
 ```
 
+Сейчас: hook — дескриптор реестра. Обработчик клика —
+`registry.AddInteractionHandler(new InteractionHandlerDescriptor(pluginId, handlerId, description))`;
+встроенный `on_click_default` так объявляет `selection_list` и `drill_down`
+(`src/DashSpec.Composition/Plugins/Builtins/OnClickDefaultPlugin.cs`). Chrome карточки —
+`registry.AddCardChrome(new CardChromeContributorDescriptor(…))` и
+`registry.RegisterCardChromeComponent(pluginId, componentType)`; действие —
+`registry.AddActionHandler(new ActionHandlerDescriptor(…))`: плагин `card_export` объявляет блок
+`buttons` и действия `csv_export`, `xlsx_export` (`plugins/DashSpec.Plugin.Export`).
+
 Core keeps **`set` / `goto`** (`presentation/card-click/bounded-interactions`) — report wiring,
 lint without plugins.
 
@@ -371,11 +440,13 @@ Presentation (`show`, `invoke`, custom panels) → interaction contributors
 ### Extension-block family
 
 Card/module-level keywords (`buttons`, `export`, …) — детали в
-`language/extension-block/plugins`: `IExtensionBlockPlugin`, generic property parse,
-`extensions { use }`.
+`language/extension-block/plugins`: `AddExtensionBlock` (дескриптор `ExtensionBlockContributorDescriptor`;
+в записи решения — `IExtensionBlockPlugin`), generic property parse, `extensions { use }`.
 
-Extension-block plugin may register **одновременно** `IExtensionBlockPlugin` + `IActionHandler` +
-`ICardChromeContributor`.
+Extension-block plugin may register **одновременно** `AddExtensionBlock` + `AddActionHandler` +
+`AddCardChrome` (в записи решения — `IExtensionBlockPlugin` + `IActionHandler` +
+`ICardChromeContributor`); так делает встроенный `card_views`
+(`src/DashSpec.Composition/Plugins/Builtins/CardViewsBuiltinPlugin.cs`).
 
 ## Пример bundle
 
@@ -389,17 +460,18 @@ card_export
 
 ## Manifest (TOML)
 
+Форма на сейчас — секция `[plugins]` файла `dash-spec.toml` (читает `DashSpecPluginsToml.ReadString`,
+`src/DashSpec.Composition/Plugins/DashSpecPluginsToml.cs`; пример —
+`samples/demo/demo.local.toml.example`):
+
 ```toml
+[plugins]
 active_bundle = "demo"
+default_provider_id = "sqlserver"
 
-[[bundles]]
+[[plugins.bundles]]
 name = "demo"
-plugins = ["sqlserver", "diagram-chart", "diagram-matrix", "diagram-table", "diagram-scalar", "on-click-default"]
-
-[[bundles]]
-name = "demo"
-plugins = ["sqlserver", "diagram-chart", "diagram-matrix", "diagram-table", "diagram-scalar",
-           "on-click-default", "acme-interactions", "acme-export"]
+plugins = ["acme-interactions", "acme-export"]
 
 [[plugins.load]]
 id = "acme-export"
@@ -410,12 +482,12 @@ tier = "product"
 id = "sqlserver"
 assembly = "DashSpec.Connector.SqlServer.dll"
 tier = "core"
+is_provider = true
 ```
 
-Paths: `plugins/`, `connectors/`, `extensions/` under Host base dir (unify to `plugins/`
-follow-up).
-
-Env override: `DASHSPEC_PLUGIN_BUNDLE` (optional).
+Сейчас: каталоги ищутся рядом с приложением (`AppContext.BaseDirectory/plugins` и
+`/connectors`, с запасным вариантом в корне содержимого — `DashSpecPluginLoader.ResolvePluginsDirectory`,
+`ConnectorPluginLoader`); каталога `extensions/` и переменной `DASHSPEC_PLUGIN_BUNDLE` в коде нет.
 
 ## DSL: load vs use
 
@@ -423,6 +495,19 @@ Env override: `DASHSPEC_PLUGIN_BUNDLE` (optional).
 |-------|-------|---------|
 | **Load** | TOML `[[plugins.load]]` + bundle | DLL on disk |
 | **Enable** | `extensions { use … }` in module | opt-in for this report |
+
+**Изменено по коду (отдельного решения нет).** Было: загруженный плагин включается в модуле явно —
+`extensions { use … }`, load и enable не смешиваются. Стало: `use` — фильтр, а не переключатель.
+`ModuleExtensionsParser.parse` (`src/DashSpec.Modeling.Parse/Card/ModuleExtensionsParser.fs`) читает
+`use <id>`, `import <id>` и `extension <id> [import] from "<путь>"`;
+`DocumentProjector.restrictExtensionBlocksForModule`
+(`src/DashSpec.Modeling.Parse/Document/DocumentProjector.fs`) сужает `ExtensionBlockKeywords`
+модуля до плагинов, названных в `use`, только если назван хотя бы один; без `use` остаются
+доступны блоки всех загруженных плагинов. Записи `import … from` разбираются, но сборку по пути не
+грузят — DLL грузятся только по манифесту.
+
+Примеры ниже — в синтаксисе на момент решения; действующая форма — см.
+`language/syntax/single-unit-file-type`.
 
 ```text
 @tab stakeholder {
@@ -470,7 +555,12 @@ Parser **не** получает plugin-specific tokenizer. Plugin = **schema + 
 
 ## Capabilities (discoverability)
 
-Dev-only (like `/dev/spec`): `GET /dev/capabilities`
+Сейчас: `GET /diagnostics/capabilities` — снимок `DashSpecPluginCapabilities`
+(`src/DashSpec.Abstractions/Plugins/DashSpecPluginCapabilities.cs`; свойства — `Bundle`, `Plugins`,
+`DiagramKinds`, `ExtensionBlocks`, `InteractionHandlers`, `ActionHandlers`, `VizRenderers`,
+`PhraseScopes`, `PhraseTemplates`, `FilterWidgets`, `CardChromeBlocks`, `Commands`). Отдаёт плагин
+`dashspec_diagnostics`, он включается bundle'ем. В записи решения: dev-only (like `/dev/spec`) —
+`GET /dev/capabilities`; пример ниже — формы на момент решения.
 
 ```json
 {
@@ -486,7 +576,8 @@ Dev-only (like `/dev/spec`): `GET /dev/capabilities`
 }
 ```
 
-Lint и `/dev/spec` используют тот же snapshot.
+Lint и `/dev/spec` используют тот же snapshot. Не внедрено: команды `dashspec lint` в коде нет,
+страница `/dev/spec` читает `/dev/resolve` и снимок не использует, теста на снимок нет.
 
 ## Bundles and tiers
 
@@ -499,6 +590,15 @@ Lint и `/dev/spec` используют тот же snapshot.
 **Bundle** = which plugins load on instance. **Tier** = lint/CI policy (product plugins: approved
 id list in CI).
 
+Сейчас: tier `core` — `language_ds`, `scope_builtin`, `diagram_builtin`, `on_click_default`,
+`card_views`, `viewer_presentation`, `viewer_slot_position`, `filter_widgets_builtin`, `viz_host`,
+`viz_echarts`, `viz_radzen`, `input`; tier `extended` — `command_bar`, `card_export`, `card_views`
+(плагин `DashSpec.Plugin.ViewSwitch`), `graph_render`, `studio`, `dashspec_diagnostics`; tier
+`product` — `dashspec_admin`, `dashspec_git`, `dashspec_links`. Встроенные плагины, а также
+`command_bar`, `studio` и `graph_render` входят в активный набор всегда, bundle добавляет к ним
+остальные (`DashSpecPluginComposition.ResolveBundlePluginIds`). Политика lint/CI по tier и список
+одобренных id не внедрены.
+
 ## Vertical diagram package (SDK)
 
 `dotnet new dashspec-diagram` scaffolds:
@@ -509,3 +609,8 @@ id list in CI).
 - test `.dashdiagram` + payload golden test
 
 One assembly may export **full vertical slice** (kind + render + click) for product teams.
+
+Не внедрено: шаблона `dotnet new dashspec-diagram` нет. Есть один шаблон —
+`templates/dashspec-extension` (`dotnet new dashspec-extension`): плагин хост-расширения
+`IDashSpecPlugin`, который регистрирует блок расширения через `AddExtensionBlock`; вида диаграммы,
+рендерера и клика шаблон не содержит.

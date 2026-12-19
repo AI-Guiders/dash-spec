@@ -7,20 +7,30 @@ description: >-
   не плагин, ядро владеет политикой и словарём, оба корня собирают одинаковый словарь.
 status: accepted
 implementation: >-
-  Реализовано в части расщепления и второго корня: `DashSpec.Viewer` удалён из решения (в дереве
-  остался только каталог со старыми bin/obj), `DashSpec.Composition` существует без
-  `FrameworkReference` (гард `Composition_must_not_own_AspNetCore_dependency`), UI-биндинг и
-  session-runtime перенесены в `DashSpec.Surface.Blazor`, `dsc` (`src/DashSpec.Cli`, AssemblyName
-  `dsc`) собирает то же ядро и принимает ветку `validate` (команды `validate` и `build`); `Program.cs`
-  Host отвечает подсказкой-редиректом. По шапке исходника: «validate, build types, build views,
-  generate types». Расхождения с текстом на момент переезда. Шаг 2 выполнен иначе: чтение секции
-  `[plugins]` из `dash-spec.toml` вынесено в `DashSpec.Composition` (`DashSpecPluginsToml.cs`), но
-  `DashSpecPluginLoader` и конфиг-стек остались в `DashSpec.Host/Plugins/`; типов
-  `TomlConfigurationProvider`, `AddTomlFile`, `DashSpecPluginsPolicy` и
-  `DashSpecBuiltinContributorRegistrar` в дереве нет. Шаг 3: `dsc check <dir>` не появился. Шаг 5
-  (LanguageServer на `DashSpec.Composition`) не сделан — проект ссылается только на
-  Execution.Compilation / Runtime и парсеры. Шаг 6 (переход на `AIGuiders.PluginHost.*`) не начат —
-  пакет не ссылается.
+  Внедрено: `DashSpec.Viewer` удалён из решения (в git нет ни одного файла `src/DashSpec.Viewer/**`);
+  `DashSpec.Composition` существует без `FrameworkReference` (гард
+  `Composition_must_not_own_AspNetCore_dependency`); UI-биндинг и session-runtime живут в
+  `src/DashSpec.Surface.Blazor/Composition` (`SurfaceCompositionServices`,
+  `CardVizComponentRegistry`, `FilterWidgetComponentRegistry`, `VizCardToolbarRegistry`,
+  `DashSpecActionDispatcher`). Ядро `DashSpecPluginComposition.Compose`
+  (`src/DashSpec.Composition/Plugins/DashSpecPluginComposition.cs`) регистрирует builtins,
+  разрешает bundle/tier, пропускает внешнюю сборку, если плагин с тем же id уже встроен,
+  грузит внешние сборки (`LoadExternalPlugin`) и строит capabilities; его вызывают оба корня —
+  `dsc` и веб-Host. `dsc` (`src/DashSpec.Cli`, AssemblyName `dsc`) принимает команды
+  `validate <path> [--toml <dash-spec.toml>]`, `build types|bundle|views`, `generate types`,
+  `doc`; `Program.cs` веб-Hosta на `validate` отвечает подсказкой-редиректом. Секция `[plugins]`
+  файла `dash-spec.toml` читается для `dsc` в `DashSpecPluginsToml.Read`
+  (`src/DashSpec.Composition/Plugins/DashSpecPluginsToml.cs`), для веб-Hosta — в
+  `DashSpecPluginLoader.LoadManifest(DashSpecTomlRoot)`; оба дают один `DashSpecPluginManifest`.
+  Класс `DashSpecPluginLoader` остался в `src/DashSpec.Host/Plugins/` как оркестрация веб-Hosta
+  (типизированный TOML-корень, встроенный плагин диагностики, каталог plugins, UI-биндинг
+  поверхности между builtins и внешними сборками). Не внедрено: конфиг-стек (типов
+  `TomlConfigurationProvider`, `AddTomlFile`, `DashSpecPluginsPolicy`,
+  `DashSpecBuiltinContributorRegistrar` в дереве нет); `dsc check <dir>`; подключение
+  `DashSpec.Composition` в LanguageServer (проект ссылается только на Execution.Compilation,
+  Execution.Runtime и два проекта Modeling); переход на `AIGuiders.PluginHost.*` (пакет не
+  ссылается, target `StageConnectorPlugins` остался в `DashSpec.Host.csproj`). Теста на паритет
+  словаря и на размещение UI-биндинга нет.
 language: ru-RU
 tags: [dashspec, adr, composition]
 
@@ -265,6 +275,21 @@ code_correspondence:
 ---
 
 ## Незавершённые шаги плана
+
+Сейчас (сверено с кодом): конфиг-стек не внедрён — типов `TomlConfigurationProvider`,
+`AddTomlFile`, `DashSpecPluginsPolicy`, `DashSpecBuiltinContributorRegistrar` в дереве нет. Вход
+`dsc`: ветка `validate` перенесена (`dsc validate <path> [--toml <dash-spec.toml>]`,
+классификация content-first по module-корню — `Program.Classify` в `src/DashSpec.Cli/Program.cs`);
+compat-чтения по легаси-расширениям не осталось — единственный тип файла `.ds`
+(`language/syntax/single-unit-file-type`); `dsc check <dir>` не появился. Кроме `validate`, у `dsc`
+есть команды из других решений: `build types` (`data/row-types/compiled-by-dsc`), `build bundle`
+(`compiler/compiler/precompiled-report-bundles`), `build views` (`data/views/managed-views`),
+`generate types` (`data/row-types/authored-surface-for-inferred-types`), `doc`
+(`language/syntax/doc-comments-and-self-documenting-language`). LanguageServer не подключён к
+`DashSpec.Composition`. Переход на `AIGuiders.PluginHost` не начат: ядро грузит внешние сборки
+собственным кодом (`DashSpecPluginComposition.LoadExternalPlugin`,
+`AssemblyLoadContext.Default.LoadFromAssemblyPath`), target `StageConnectorPlugins` остался в
+`DashSpec.Host.csproj`.
 
 **Конфиг-стек.** Политика читается каноническим стеком: `TomlConfigurationProvider` (собственный
 `IConfigurationProvider` над Tomlyn) + слои `dash-spec.toml → .dev → .local → env` через

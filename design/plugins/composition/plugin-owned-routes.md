@@ -8,14 +8,23 @@ description: >-
   ядре.
 status: accepted
 implementation: >-
-  Реализовано и закрыто барьер-тестом `SurfacePageOwnershipTests` (см. code_correspondence). На
-  момент переезда код ушёл вперёд по «известному долгу» из текста: `src/DashSpec.Host/Components/Pages/Admin.razor`
-  больше нет — страница `/admin` принадлежит плагину `plugins/DashSpec.Plugin.Admin`; явный список
-  ядерных страниц в тесте — `Home.razor`, `Help.razor` и `Spec.razor` в `DashSpec.Surface.Blazor`.
-  Клиентский роутер лежит в `src/DashSpec.Host/Components/Routes.razor` (в тексте —
-  «`Components/Routes.razor`»). Каталоги `src/DashSpec.Portal`, `src/DashSpec.Admin`,
-  `plugins/portal`, `plugins/admin` в рабочем дереве существуют, но игнорируются git;
-  `DashSpecDocMarkupCompiler.cs` отсутствует.
+  Внедрено и закрыто барьер-тестом `SurfacePageOwnershipTests` (шесть тестов, см.
+  code_correspondence). Долг из текста закрыт решением `host/control-center/plugin-owned-sections`:
+  страница `/admin` принадлежит плагину (`plugins/DashSpec.Plugin.Admin/Components/Pages/Admin.razor`,
+  маршруты `/admin` и `/admin/{SectionId}`), в ядре её нет. Явный список ядерных страниц в тесте —
+  три страницы `DashSpec.Surface.Blazor`: `Home.razor` (`/`), `Help.razor` (`/help`),
+  `Spec.razor` (`/dev/spec`); страниц плагинов две — `/admin` и `/studio`
+  (`plugins/DashSpec.Plugin.Studio/Components/StudioPage.razor`). Клиентский роутер —
+  `src/DashSpec.Host/Components/Routes.razor`. В множество `ComponentAssemblies` сборка попадает
+  при `RegisterPlugin` и при регистрации компонента: viz-компонент, viz-панель инструментов
+  (`RegisterVizCardToolbar`, `presentation/viz-axis/axis-presentation`), виджет фильтра, chrome
+  карточки, компонент плагина, head, scripts и компонент раздела Control Center
+  (`AddControlCenterSection`, `host/control-center/plugin-owned-sections`). Каталоги
+  `src/DashSpec.Portal`, `src/DashSpec.Admin`, `plugins/portal`, `plugins/admin` и файл
+  `DashSpecDocMarkupCompiler.cs` в git отсутствуют (каталоги есть только в рабочем дереве и
+  игнорируются); эти имена перечислены в `src/DashSpec.Analyzers/DashSpecLayerPaths.cs`
+  (`IsTextBoundaryInvariantEnforcedFile`, анализаторы `DSPEC040–042`), живой файл там один —
+  `src/DashSpec.Execution.Compilation/DashSpecDocGenerator.cs`.
 language: ru-RU
 tags: [dashspec, adr, composition]
 
@@ -70,10 +79,12 @@ decision:
     Четыре пункта. (1) Множество маршрутизируемых сборок — свойство ядра:
     `DashSpecContributorRegistry.ComponentAssemblies` — единственный источник истины. Сборка попадает
     в множество при регистрации плагина (`RegisterPlugin`) — всегда, даже если плагин ничего не
-    зарегистрировал, — и при регистрации компонента (viz, filter, card chrome, plugin component,
-    head, scripts) — сборка компонента. (2) Оба роутера читают одно множество: сервер —
+    зарегистрировал, — и при регистрации компонента (viz, viz card toolbar, filter, card chrome,
+    plugin component, head, scripts, Control Center section) — сборка компонента. (2) Оба роутера
+    читают одно множество: сервер —
     `DashSpecHostWebApplicationExtensions` (`SurfaceAssemblyMarker` ∪ `ComponentAssemblies`; ручное
-    перечисление шести коллекций удалено); клиент — `Components/Routes.razor` инжектит реестр и строит
+    перечисление шести коллекций удалено); клиент — `src/DashSpec.Host/Components/Routes.razor`
+    инжектит реестр и строит
     тот же список, литерал в разметке запрещён барьер-тестом. Расхождение сторон невозможно по
     построению. (3) «Плагин владеет страницей» — контракт плагина, а не отдельный тип: отдельного API
     «зарегистрируй маршрут» нет и не нужно — загруженный плагин владеет своей сборкой, а `@page`
@@ -139,6 +150,10 @@ related:
   - target: language/syntax/single-unit-file-type
     kind: complements
   - target: language/document/one-language
+    kind: complements
+  - target: host/control-center/plugin-owned-sections
+    kind: complements
+  - target: presentation/viz-axis/axis-presentation
     kind: complements
 
 code_correspondence:
@@ -223,3 +238,11 @@ code_correspondence:
   (`src/DashSpec.Portal`, `src/DashSpec.Admin`, `plugins/portal`, `plugins/admin`,
   `DashSpecDocMarkupCompiler.cs`): они приехали из запаркованной ветки портала и защищают ровно
   один живой файл. Починка границы — отдельное решение, здесь не вносится.
+
+Сейчас: первый пункт закрыт — страница перенесена в плагин
+(`plugins/DashSpec.Plugin.Admin/Components/Pages/Admin.razor`,
+`host/control-center/plugin-owned-sections`), в списке `CorePages` остались `Home.razor`,
+`Help.razor` и `Spec.razor`. Второй пункт открыт: перечисленные пути по-прежнему отсутствуют в
+git и по-прежнему перечислены в `src/DashSpec.Analyzers/DashSpecLayerPaths.cs`
+(`IsTextBoundaryInvariantEnforcedFile`); защищают они один живой файл —
+`src/DashSpec.Execution.Compilation/DashSpecDocGenerator.cs`.

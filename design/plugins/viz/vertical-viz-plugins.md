@@ -4,17 +4,31 @@ schema_version: 2
 title: "Vertical viz render plugins"
 description: >-
   Built-in diagram renderers ship as vertical viz plugins under `plugins/viz/` with the
-  host↔plugin contract in `DashSpec.Viz`; the web host keeps only the slot host component, and
-  execution stays unchanged.
+  host↔plugin contract in `DashSpec.Viz`; the slot host component is itself a plugin (`viz_host`),
+  and execution stays unchanged.
 status: accepted
 implementation: >-
-  On record at conversion the slot component named in the decision, `CardVisualization`, no
-  longer exists: the diagram host inside a card slot is `CardVizHost`, registered by
-  `VizHostDashSpecPlugin` (`viz_host`) from `plugins/viz/DashSpec.Plugin.Viz.Builtins`. Render
-  plugins present: `viz_echarts` (renderer `echarts`) and `viz_radzen` (renderer `radzen`); the
-  render ids `viz_matrix_canvas` and `viz_chartjs` from the decision are not found. E2E captures
-  `pageerror` and `console.error` (`BrowserConsoleCapture`); capture of failed script loads was
-  not checked.
+  Implemented. The card viz slot is `CardVizHost`
+  (`plugins/viz/DashSpec.Plugin.Viz.Builtins/Components/Hosting/CardVizHost.razor`), registered as
+  the `CardDiagram` plugin component by `VizHostDashSpecPlugin` (`viz_host`); the component
+  `CardVisualization` named in the decision does not exist. `DashSpec.Plugin.Viz.Builtins` now
+  holds the slot host and the shared matrix label toolbar; renderer plugins stand on
+  `VizDashSpecPluginBase` (`src/DashSpec.Abstractions/Plugins/VizDashSpecPluginBase.cs`), which
+  registers the renderer descriptor, the card viz component and the optional toolbar:
+  `plugins/viz/DashSpec.Plugin.Viz.Radzen` (`viz_radzen`, renderer `radzen`, families `chart`,
+  `table`, `gantt`, `scalar`), `plugins/viz/DashSpec.Plugin.Viz.ECharts` (`viz_echarts`, renderer
+  `echarts`, family `matrix`), `plugins/DashSpec.Plugin.Input` (`input_form`, `input_preview`).
+  The renderer ids `viz_matrix_canvas` and `viz_chartjs` of the decision are gone together with
+  Chart.js and the matrix-canvas renderer (`presentation/render-stack/renderer-resolution`); a
+  renderer is chosen by the data family its `IVizPlugin` backend declares
+  (`VizPluginRegistry.Resolve`). `MatrixLabelToolbar` is registered by both diagram renderer
+  plugins. Gates: `build/ValidateJavaScriptSyntax.targets` (imported by
+  `DashSpec.Plugin.Viz.Builtins.csproj` and `DashSpec.Host.csproj`) runs `node --check` on
+  `wwwroot/js/*.js` and `wwwroot/lib/**/*.js`; `BrowserConsoleCapture`
+  (`tests/DashSpec.Host.E2E/Playwright`) fails the Playwright E2E (`JavaScriptSmokeTests`) on
+  `console.error`, `pageerror`, HTTP responses of 400 and above and failed script loads. No test
+  checks the contract types, the one-plugin-per-renderer shape or the absence of a host `switch` —
+  those invariants are enforced manually.
 language: en-US
 tags: [dashspec, adr, plugins]
 
@@ -50,13 +64,18 @@ decision:
   what: >-
     `DashSpec.Viz` — the host↔plugin contract: `CardRenderResult`, `CardVizRenderContext`,
     `CardActionRequest`, DOM id helpers, the chart height helper, `IOnClickInteractionService`.
-    `plugins/viz/DashSpec.Plugin.Viz.Builtins` — a Razor class library with one
-    `IDashSpecPlugin` per `render` id (`viz_matrix_canvas`, `viz_chartjs`, …); each plugin
-    registers an `IVizPlugin` backend (data-family fallback), a `VizRendererDescriptor`, the
-    card viz `IComponent` via `RegisterCardVizComponent` and an optional card toolbar via
-    `RegisterVizCardToolbar` (viz display toggles — `presentation/viz-axis/axis-presentation`).
-    Host: the card viz slot is rendered through `DynamicComponent` and registries built from
-    the contributor registry after plugin load; the card chrome toolbar dispatches viz-owned
+    Renderer plugins stand on `VizDashSpecPluginBase` (`src/DashSpec.Abstractions/Plugins`), one
+    `IDashSpecPlugin` per renderer id: `plugins/viz/DashSpec.Plugin.Viz.Radzen` (`viz_radzen`,
+    renderer `radzen`), `plugins/viz/DashSpec.Plugin.Viz.ECharts` (`viz_echarts`, renderer
+    `echarts`), `plugins/DashSpec.Plugin.Input` (`input_form`, `input_preview`). Each plugin
+    registers an `IVizPlugin` backend that declares the data families it draws — the family
+    picks the renderer, one renderer per family (`presentation/render-stack/renderer-resolution`)
+    — a `VizRendererDescriptor`, the card viz `IComponent` via `RegisterCardVizComponent` and an
+    optional card toolbar via `RegisterVizCardToolbar` (viz display toggles —
+    `presentation/viz-axis/axis-presentation`). Host: the card viz slot is rendered through
+    `DynamicComponent` by `CardVizHost`, the plugin `viz_host` of
+    `plugins/viz/DashSpec.Plugin.Viz.Builtins`, which reads the registries built from the
+    contributor registry after plugin load; the card chrome toolbar dispatches viz-owned
     toolbar components; static assets are served from `_content/DashSpec.Plugin.Viz.Builtins/`.
     Execution is unchanged. A new renderer is a vertical slice under `plugins/viz/` (or a
     product DLL later) with registered contributors — no host `switch`. Matrix UX (values /
@@ -75,8 +94,9 @@ invariants:
     enforcement: manual
   - id: viz-renderers.one-plugin-per-render-id
     rule: >-
-      There is one `IDashSpecPlugin` per `render` id; it registers the `IVizPlugin` backend, the
-      `VizRendererDescriptor`, the card viz component and an optional card toolbar.
+      There is one `IDashSpecPlugin` per renderer id; it registers the `IVizPlugin` backend that
+      declares the data families it draws, the `VizRendererDescriptor`, the card viz component and
+      an optional card toolbar.
     enforcement: manual
   - id: viz-renderers.no-host-switch
     rule: >-
@@ -95,12 +115,13 @@ invariants:
     enforcement: manual
   - id: viz-renderers.javascript-syntax-checked-at-build
     rule: >-
-      `node --check` runs on `wwwroot/js/*.js` at build.
-    enforcement: linter
+      `node --check` runs at build on `wwwroot/js/*.js` and `wwwroot/lib/**/*.js` of the projects
+      that import `build/ValidateJavaScriptSyntax.targets`.
+    enforcement: static-analysis
   - id: viz-renderers.e2e-fails-on-console-errors
     rule: >-
-      Playwright E2E (`tests/DashSpec.Host.E2E`) fails on `console.error`, `pageerror` and
-      failed script loads.
+      Playwright E2E (`tests/DashSpec.Host.E2E`) fails on `console.error`, `pageerror`, HTTP
+      responses with status 400 and above and failed script loads.
     enforcement: test
 
 supersedes: []
@@ -115,9 +136,16 @@ related:
     kind: complements
   - target: presentation/viz-axis/axis-presentation
     kind: complements
+  - target: presentation/render-stack/renderer-resolution
+    kind: complements
 
 code_correspondence:
   anchors:
+    - anchor:
+        family: xml
+        file: build/ValidateJavaScriptSyntax.targets
+      role: enforces
+      invariants: [viz-renderers.javascript-syntax-checked-at-build]
     - anchor:
         family: code
         file: src/DashSpec.Viz/CardRenderResult.cs

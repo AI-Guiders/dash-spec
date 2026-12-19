@@ -8,16 +8,22 @@ description: >-
   output.
 status: deprecated
 implementation: >-
-  Historical decision. At the time of migration neither
-  src/DashSpec.Host/Catalog/dash.catalog.gdl nor src/DashSpec.Host/Generated/DashCatalog.g.cs
-  exists, authoring/dashspec.gdlproj is not found, and no project file imports the GdlEmitVerify
-  target. The command catalog is the embedded
-  plugins/DashSpec.Plugin.Commands/Resources/dash.commands.ds parsed by DashCatalog
-  (plugins/DashSpec.Plugin.Commands/Catalog/DashCatalog.Host.cs; its comment says it replaces the
-  external gdl emit while preserving the runtime shape). The file
-  tests/DashSpec.GdlEmit.Tests/DashCatalogEmitDriftTests.cs keeps the name but checks only that
-  the embedded catalog parses (phrases, bindings, aliases). README.md still describes the gdl emit
-  check.
+  Historical decision, not in force; the removal of the gate is recorded in
+  `compiler/modeling-execution/language-affinity` ("Changed by the code"). Nothing of the gate is
+  in the tree: `src/DashSpec.Host/Catalog/dash.catalog.gdl`,
+  `src/DashSpec.Host/Generated/DashCatalog.g.cs` and `authoring/dashspec.gdlproj` do not exist,
+  and no project file imports the `GdlEmitVerify` target or the `GdlEmitForce` property. The
+  command catalog is the embedded resource
+  `plugins/DashSpec.Plugin.Commands/Resources/dash.commands.ds`, parsed by the hand-written class
+  `DashCatalog` (`plugins/DashSpec.Plugin.Commands/Catalog/DashCatalog.Host.cs`; its comment says
+  it replaces the external gdl emit while preserving the runtime shape).
+  `tests/DashSpec.GdlEmit.Tests/DashCatalogEmitDriftTests.cs` keeps the class name; its only
+  test, `Embedded_dash_commands_ds_loads_phrases_bindings_and_aliases`, checks that the embedded
+  catalog parses (8 phrases, 11 bindings, two aliases) — there is no re-emit and no byte
+  comparison, so no invariant of this decision is enforced by a test. The same class holds
+  hand-maintained tables next to the module (`WireCommandIds`, `PhraseSlotCommands`,
+  `PhraseSlotLabels`). `README.md` and `docs/architecture/diagrams/12-quality-gates.mmd` still
+  describe the gdl emit check.
 language: en-US
 tags: [dashspec, adr, command-catalog]
 
@@ -88,19 +94,24 @@ code_correspondence:
         family: code
         file: tests/DashSpec.GdlEmit.Tests/DashCatalogEmitDriftTests.cs
         member: DashCatalogEmitDriftTests
-      role: subject
+      role: exception
       invariants: [emit-drift.verify-fails-on-mismatch]
     - anchor:
         family: code
         file: plugins/DashSpec.Plugin.Commands/Catalog/DashCatalog.Host.cs
         member: DashCatalog
-      role: subject
+      role: exception
       invariants:
         - emit-drift.source-is-single-origin
         - emit-drift.no-parallel-constants
 ---
 
 ## Local workflow
+
+The commands below are kept as recorded at decision time; none of them works in this tree —
+`GdlEmitForce` and `GdlEmitVerify` do not exist, the catalog is the embedded
+`plugins/DashSpec.Plugin.Commands/Resources/dash.commands.ds`, and the test class runs a single
+check that the embedded catalog parses.
 
 ```powershell
 # Regen (when dash.catalog.gdl changes)

@@ -7,10 +7,19 @@ description: >-
   «question», а VIEW + diagram module — те же артефакты, что у написанного вручную отчёта.
 status: draft
 implementation: >-
-  Не реализовано: в дереве нет ни одного из названных типов (`ExploreQuery`, `ExploreQueryCompiler`,
-  `ExploreDesigner`, `ExplorePreviewService`, `ExplorePublishService`, `ISchemaMutator`) и кода
-  Designer; приземления в коде не было. Имя модели запроса в оригинале оставлено открытым
-  (`ExploreQuery` / `ViewQueryModel`).
+  Не внедрено: в дереве нет ни одного из названных типов (`ExploreQuery`, `ViewQueryModel`,
+  `ExploreQueryCompiler`, `ExploreDesigner`, `ExplorePreviewService`, `ExplorePublishService`,
+  `ISchemaMutator`), маршрута `/designer` и кода Designer; инварианты ничем не проверяются. Из
+  названного в решении есть только то, на что оно опирается: `QueryCompiler`
+  (`src/DashSpec.Execution.Compilation/QueryCompiler.cs`) и `SqlReadOnlyValidator`
+  (`src/DashSpec.Modeling.Parse/DataSource/SqlReadOnlyValidator.fs`). Ближайшая реализованная
+  вещь — управляемые view (`data/views/managed-views`): `dsc build views` эмитирует DDL view из
+  flow-графа в `sql/views/` и по `--connection` применяет его через `IManagedViewPublisher`; это
+  CLI-публикация без UI и без модели запроса, не Designer. Виды диаграмм, которые называет
+  решение, зарегистрированы встроенным плагином `diagram_builtin`: `table`, `bar`, `line`,
+  `heatmap` (`src/DashSpec.Composition/Plugins/Builtins/DiagramBuiltinPlugin.cs`). Файловые формы
+  в тексте (`.dashspec`, `.dashdiagram`, `@sqldialect`) — на момент решения; действующий единый
+  тип файла `.ds` (`language/syntax/single-unit-file-type`).
 language: ru-RU
 tags: [dashspec, adr, designer]
 
@@ -140,6 +149,10 @@ related:
     kind: complements
   - target: presentation/card-interior/multi-slot
     kind: complements
+  - target: data/views/managed-views
+    kind: complements
+  - target: language/syntax/single-unit-file-type
+    kind: complements
 
 code_correspondence:
   anchors:
@@ -182,6 +195,9 @@ Diagram Designer редактирует **каноническую модель 
 | **Measures** | `count`, `count distinct`, `sum`, `avg`, `min`, `max` |
 | **Filters** | Предикаты на колонках (в Designer — локальные; на card — `bind` как сегодня) |
 | **Sort / limit** | Совместимо с `order_by` / table TOP (data/sql-dialect/datasource-and-dialect) |
+
+Примеры ниже — в синтаксисе на момент решения; действующая форма — см.
+`language/syntax/single-unit-file-type`.
 
 **Компилятор модели** (тот же dialect, что `@sqldialect` / manifest):
 

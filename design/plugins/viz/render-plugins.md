@@ -7,14 +7,22 @@ description: >-
   render + presentation + transform), а рендер задаётся viz-плагином, а не inline-кодом в спеке.
 status: superseded
 implementation: >-
-  Часть о пресетах реализована: `SpecLibraryLoader` читает `[diagram.<id>]`, `CardDiagramResolver`
-  разрешает пресет и накладывает поля карточки, есть тесты (см. code_correspondence). Часть о
-  `render` разошлась с кодом: `render` в `[diagram.<id>]` загрузчик библиотеки отклоняет ошибкой
-  (рендерер выбирает хост, а не диаграмма); `VizPluginRegistry` разрешает рендерер по семейству
-  данных (одно семейство — один рендерер), а не по plugin id из пресета; `[[viz.load]]` в дереве не
-  найден; встроенных id `chartjs`, `css-grid`, `table-html`, `scalar-html` нет — рендереры
-  подключаются как плагины поверх `VizDashSpecPluginBase`. Демонстрационный файл библиотеки,
-  названный в оригинале, в дереве отсутствует; demo-спека называется `demo-soak.ds`.
+  Заменено решением `presentation/render-stack/renderer-resolution` в части `render`; часть о
+  пресетах действует и внедрена. Внедрено: `SpecLibraryLoader` читает секции `[diagram.<id>]`,
+  `[presentation.<id>]`, `[transform.series.<id>]`
+  (`src/DashSpec.Execution.Core/Parsing/SpecLibraryLoader.cs`), `CardDiagramResolver` накладывает
+  пресет на карточку (`src/DashSpec.Execution.Runtime/CardDiagramResolver.cs`); тесты
+  `SpecLibrary_loads_diagram_presets`, `CardDiagramResolver_merges_diagram_preset`
+  (`tests/DashSpec.Core.Tests/SpecModulesTests.cs`). Часть о `render` код не выполняет: `render` в
+  пресете `[diagram.<id>]` и в модуле `diagram` — ошибка разбора (`SpecLibraryLoader.ParseDiagramPreset`,
+  `SpecLibrary.cs`; тест `A_diagram_preset_cannot_choose_a_renderer`), рендерер выбирает хост по
+  семейству данных (`VizPluginRegistry.Resolve(family)`), а не диаграмма. Секций `[[viz.load]]` и id
+  `chartjs`, `css-grid`, `table-html`, `scalar-html` в коде нет — рендереры подключаются плагинами
+  (`viz_radzen`, `viz_echarts`, `input_form`, `input_preview`). Файла библиотеки диаграмм, названного
+  в примерах, в дереве нет; демонстрационный отчёт — `samples/demo/demo-soak.ds`. Тестов на запрет
+  `datasource` / `bind` / legend card в пресете и на допустимость явного kind нет — инварианты
+  `render-plugins.datasource-bind-legend-stay-on-card` и `render-plugins.explicit-kind-still-allowed`
+  проверяются вручную.
 language: ru-RU
 tags: [dashspec, adr, viz]
 
@@ -136,7 +144,7 @@ code_correspondence:
         family: code
         file: src/DashSpec.Composition/Plugins/VizPluginRegistry.cs
         member: VizPluginRegistry.Resolve
-      role: subject
+      role: exception
       invariants: [render-plugins.render-is-plugin-id]
     - anchor:
         family: code
@@ -150,11 +158,14 @@ code_correspondence:
         family: code
         file: src/DashSpec.Viz/CardRenderResult.cs
         member: CardRenderResult.RenderPluginId
-      role: subject
+      role: exception
       invariants: [render-plugins.render-is-plugin-id]
 ---
 
 ## Именованный рецепт в `@diagramlibrary`
+
+Примеры ниже — в синтаксисе на момент решения; действующая форма — см.
+`language/syntax/single-unit-file-type`.
 
 При подключённой библиотеке карточка ссылается на **полный пресет диаграммы**:
 
@@ -191,6 +202,11 @@ series = app_name
 | **`presentation` / `transform.series`** | ссылки на `presentation.*` / `transform.series.*` в том же TOML |
 | **datasource / bind / legend card** | только на card |
 
+Сейчас: `render` в пресете `[diagram.<id>]` — ошибка разбора (`SpecLibraryLoader.ParseDiagramPreset`,
+тест `A_diagram_preset_cannot_choose_a_renderer`); рендерер выбирает хост по семейству данных, автор
+его не выбирает — `presentation/render-stack/renderer-resolution`. Строка про `render` в таблице —
+на момент решения.
+
 ## Явный kind — по-прежнему допустим
 
 ```text
@@ -214,3 +230,8 @@ assembly = "DashSpec.Viz.ChartJs.dll"
 id = "css-grid"
 assembly = "DashSpec.Viz.CssGrid.dll"
 ```
+
+Сейчас: секции `[[viz.load]]` в коде нет, рендер по plugin id из пресета не выбирается. Рендереры
+подключаются плагинами `viz_radzen`, `viz_echarts`, `input_form`, `input_preview` (`plugins/viz`,
+`plugins/DashSpec.Plugin.Input`) по правилам `presentation/render-stack/renderer-resolution` и
+`plugins/viz/vertical-viz-plugins`; Chart.js и css-grid удалены.

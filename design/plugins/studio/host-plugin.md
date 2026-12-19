@@ -11,21 +11,26 @@ description: >-
   опубликованный каталог.
 status: accepted
 implementation: >-
-  Из шапки оригинала: реализован в `plugins/DashSpec.Plugin.Studio` (id = studio) —
-  `StudioWorkspaceService` (индексация .ds/.sql модулей + Presence), `StudioAuthorSession`
-  (изолированный In-Memory Draft Overlay на автора + сессии DashSpec.CodeCenter + оптимистическая
-  блокировка по SHA-256), `StudioPreviewCompiler` (валидация и резолв черновика без записи на диск),
-  `StudioGitService` (git status/diff/commit + атомарная публикация в Published Catalog с
-  триггером DevSpecReloadNotifier), страница /studio (Explorer + Code/Structure/Wiring & SQL + Live
-  Preview + Diff & Publish); старый WPF-плагин DashSpec.CodeCenter.Plugin удалён. На момент
-  переезда: типов `StudioAuthorSession` и `StudioPreviewCompiler` в коде нет — черновики по авторам
-  (`GetAuthorDrafts(authorId)`), диагностика и правки (`UpdateDraftAsync`,
-  `ApplyStructuralEditAsync`, `EvaluateDiagnosticsOnlyAsync`) и публикация
-  (`PublishAuthorDraftsAsync` под `SemaphoreSlim`, с `forceOverwriteConflicts`) живут в
-  `StudioWorkspaceService`; публикация дёргает `IDevSpecReloadSignal.Notify()`, а не
-  `DevSpecReloadNotifier` напрямую; интеграция с `command_bar` (`show host studio`) в коде плагина и
-  хоста не найдена (есть `HostStudioLink.razor`); сброс черновиков в `.studio-drafts/` не реализован;
-  файлов тестов с именем Studio в `tests` не найдено.
+  Внедрено в `plugins/DashSpec.Plugin.Studio` (id `studio`, tier `extended`, страница `/studio`):
+  `StudioWorkspaceService` хранит черновики по авторам в памяти (`_authorDrafts`: автор →
+  относительный путь → `StudioDraftDocument` с `BaseContentHash` — SHA-256 нормализованного
+  текста, первые 16 hex-знаков), правки текста и структурные правки (`UpdateDraftAsync`,
+  `ApplyStructuralEditAsync` через `DashSpecStructuralPlanner`), диагностику
+  (`InspectDocumentAsync`, `EvaluateDiagnosticsOnlyAsync`) и сборку превью по тексту черновика без
+  записи на диск (`BuildTypedGraphsAndPreview`); публикация — `PublishAuthorDraftsAsync` под
+  `SemaphoreSlim` с диагностикой, проверкой хешей и флагом `forceOverwriteConflicts`, затем
+  `StudioGitService.CommitFiles` (если выбран коммит) и `reloadSignal.Notify()` (порт
+  `IDevSpecReloadSignal`, а не `DevSpecReloadNotifier` напрямую). Сервисы `StudioPresenceTracker`
+  (Singleton) и `StudioGitService` (status / diff / log / commit) зарегистрированы в
+  `StudioDashSpecPlugin`. Отдельных типов `StudioAuthorSession` и `StudioPreviewCompiler` нет — их
+  роль у `StudioWorkspaceService`. Команда `show host studio` работает через запись `studio` в
+  `HostSurfaceCatalog` плагина команд
+  (`plugins/DashSpec.Plugin.Commands/Commands/HostSurfaceCatalog.cs`), а не через код плагина
+  Studio; ссылку на Studio в оболочку хоста даёт `HostStudioLink.razor`. Языковое ядро на месте:
+  `src/DashSpec.CodeCenter` и `src/DashSpec.Modeling.Language.Adapters.DashSpec`. Не внедрено:
+  сброс черновиков в `.studio-drafts/` (черновики живут только в памяти процесса); тестов на Studio
+  в `tests` нет — все инварианты проверяются вручную. Атомарной записи файлов код не делает — см.
+  абзац «Изменено по коду» в разделе «Двухконтурная модель на одном сервере».
 language: ru-RU
 tags: [dashspec, adr, studio]
 
@@ -85,16 +90,18 @@ decision:
     оверлея без записи на диск. При открытии или редактировании файла фиксируется `BaseContentHash`
     (SHA-256 содержимого файла на диске); `StudioPresenceTracker` транслирует в дерево файлов бейджи
     присутствия. Если автор А опубликовал файл, пока автор Б держал его в черновике, у автора Б
-    `BaseContentHash != DiskContentHash`: Studio помечает файл статусом `Conflict (Upstream
-    Changed)`, показывает diff между диском и черновиком и блокирует слепую перезапись до явного
-    разрешения (`Accept Disk`, `Keep Draft & Rebase`). Публикация черновика (`Publish to Catalog` /
-    `Publish & Git Commit`) выполняется под серверным `SemaphoreSlim`: проверяется отсутствие ошибок
+    `BaseContentHash != DiskContentHash`: Studio помечает файл конфликтом (`HasUpstreamConflict`,
+    бейдж «Конфликт!»), показывает diff между диском и черновиком и блокирует публикацию до явного
+    разрешения: принять диск (`DiscardDraftAsync`) или перебазировать черновик на диск
+    (`RebaseDraftOntoDiskAsync`). Публикация черновика (кнопка Publish с флажком коммита в Git)
+    выполняется под серверным `SemaphoreSlim`: проверяется отсутствие ошибок
     компиляции в модифицированных модулях; проверяется совпадение `BaseContentHash` с текущим
     состоянием на диске для всех файлов из `DraftOverlay` (если не выбран явный force-rebase после
-    просмотра конфликта); файлы записываются на диск атомарно; если каталог находится в
-    Git-репозитории и автор выбрал `Commit`, вызывается `git add <files>` и
-    `git commit --author="Author <author@studio>" -m "<message>"`; вызывается нотификатор
-    перезагрузки dev-spec, чтобы зрители на `/` получили обновлённый каталог.
+    просмотра конфликта); ни один файл не записывается, пока все проверки не пройдены, затем файлы
+    записываются по очереди обычной записью; если каталог находится в
+    Git-репозитории и автор выбрал `Commit`, вызывается `git add -- <files>` и
+    `git commit --author="<Имя автора> <имя-автора>@dashspec.studio>" -m "<message>"`; вызывается
+    нотификатор перезагрузки dev-spec, чтобы зрители на `/` получили обновлённый каталог.
   trade_off: >-
     Черновики хранятся в памяти процесса `DashSpec.Host` и переживают рестарт только при сбросе в
     локальный `.studio-drafts/`; финальным источником истины остаётся опубликованный Git-каталог на
@@ -136,12 +143,15 @@ invariants:
     enforcement: manual
   - id: studio.publish-atomic-under-lock
     rule: >-
-      Публикация идёт под серверным `SemaphoreSlim`; файлы записываются на диск атомарно.
+      Публикация идёт под серверным `SemaphoreSlim`; ни один файл не записывается, пока все
+      черновики автора не прошли диагностику и проверку хешей; сами файлы записываются по очереди
+      обычной записью (`File.WriteAllTextAsync`), без временного файла и переименования.
     enforcement: manual
   - id: studio.git-commit-with-author
     rule: >-
-      Если каталог находится в Git-репозитории и автор выбрал `Commit`, выполняется `git add <files>`
-      и `git commit --author="Author <author@studio>" -m "<message>"`.
+      Если каталог находится в Git-репозитории и автор выбрал `Commit`, выполняется
+      `git add -- <files>` и
+      `git commit --author="<Имя автора> <имя-автора>@dashspec.studio>" -m "<message>"`.
     enforcement: manual
   - id: studio.publish-notifies-viewers
     rule: >-
@@ -250,6 +260,19 @@ code_correspondence:
 │    4. Вызов DevSpecReloadNotifier.Notify() → обновление контура зрителей  │
 └───────────────────────────────────────────────────────────────────────────┘
 ```
+
+Сейчас: типа `StudioAuthorSession` в коде нет — черновики по авторам хранит
+`StudioWorkspaceService` (`_authorDrafts`, `plugins/DashSpec.Plugin.Studio/Services/StudioWorkspaceService.cs`);
+превью черновика собирает `StudioWorkspaceService.BuildTypedGraphsAndPreview`; публикация вызывает
+`IDevSpecReloadSignal.Notify()` — порт, который хост адаптирует к `DevSpecReloadNotifier`
+(`src/DashSpec.Host/Configuration/ViewerHostPortAdapters.cs`).
+
+**Изменено по коду (отдельного решения нет).** Было: файлы записываются на диск атомарно. Стало:
+публикация идёт под серверным `SemaphoreSlim` (`_publishLock` в
+`plugins/DashSpec.Plugin.Studio/Services/StudioWorkspaceService.cs`), и ни один файл не
+записывается, пока все черновики автора не прошли диагностику и проверку хешей по SHA-256; после
+этого файлы записываются по очереди обычной записью `File.WriteAllTextAsync` — без временного
+файла и переименования.
 
 ## Состав рабочих проекций `/studio`
 
