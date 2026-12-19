@@ -3,7 +3,7 @@ using Xunit;
 
 namespace DashSpec.Core.Tests;
 
-/// <summary>dash/presentation/slot-fill-and-fixed-frame: width is the same property as height, counted in categories for charts.</summary>
+/// <summary>presentation/layout/slot-fill-and-fixed-frame: width is the same property as height, counted in categories for charts.</summary>
 public sealed class ChartWidthTests
 {
     [Fact]
