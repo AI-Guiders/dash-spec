@@ -30,7 +30,7 @@ boundaries:
   where:
     include:
       - plugins/DashSpec.Plugin.Input/**
-      - plugins/DashSpec.Plugin.ViewerPrefs/**
+      - src/DashSpec.Composition/Plugins/Builtins/ViewerPresentationBuiltinPlugin.cs
       - plugins/DashSpec.Plugin.Admin/**
       - src/DashSpec.Abstractions/Plugins/**
       - src/DashSpec.Abstractions/Viewer/**

@@ -32,7 +32,7 @@ boundaries:
       - src/DashSpec.Host/Endpoints/**
       - src/DashSpec.Host/Middleware/**
       - src/DashSpec.Host/Services/Settings/**
-      - src/DashSpec.Host/Services/Git/**
+      - plugins/DashSpec.Plugin.Git/Services/**
     exclude:
       - connectors/**
 

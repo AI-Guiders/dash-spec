@@ -132,7 +132,7 @@ code_correspondence:
     - anchor:
         family: code
         file: src/DashSpec.Modeling.Parse/Diagram/DiagramKindRegistry.fs
-        member: DiagramDataFamily
+        member: DiagramKindRegistry.registerPluginKind
       role: subject
       invariants: [data-families.unknown-family-fails, data-families.layout-from-descriptor]
     - anchor:

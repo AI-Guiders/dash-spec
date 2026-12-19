@@ -138,12 +138,6 @@ code_correspondence:
   anchors:
     - anchor:
         family: code
-        file: src/DashSpec.Abstractions/Plugins/IDashSpecContributorRegistry.cs
-        member: UnitKindContributorDescriptor
-      role: subject
-      invariants: [module-kinds.result-delivered, module-kinds.importable, module-kinds.vocabulary-in-grammar-graph]
-    - anchor:
-        family: code
         file: src/DashSpec.Composition/Plugins/DashSpecParseOptionsProvider.cs
         member: DashSpecParseOptionsProvider.CreateOptions
       role: enforces
