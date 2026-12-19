@@ -7,7 +7,7 @@ using DashSpec.Compiler.Contract;
 
 namespace DashSpec.Execution.Compilation.Tests;
 
-/// <summary>L2 compile contract tests (ADR-0099 B4 / ADR-0098 import index).</summary>
+/// <summary>L2 compile contract tests (host/surface-blazor/separation-and-contract-testing B4 / language/document/import-namespaces import index).</summary>
 public sealed class ReportCompilerCompileTests
 {
     private static readonly string ImportFixtureDir = Path.GetFullPath(Path.Combine(

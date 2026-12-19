@@ -4,7 +4,7 @@ open Xunit
 open DashSpec.Modeling.Parse.DataFlow
 open DashSpec.Modeling.Parse.Syntax
 
-/// <summary>ADR-0130 slice 2: ports-block members and flow links parse into typed
+/// <summary>language/syntax/unified-graph-pipeline-and-typed-ast slice 2: ports-block members and flow links parse into typed
 /// AST nodes (PortDeclaration / FlowLinkDeclaration) and project back into the
 /// legacy grammar records (ParsedPorts / FlowLinkDef) — the tree path engages
 /// only when every member is recognized.</summary>

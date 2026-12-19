@@ -6,7 +6,7 @@ using Xunit;
 
 namespace DashSpec.Core.Tests;
 
-/// <summary>ADR-0124: dsc build types compiles row types into a real CLR assembly —
+/// <summary>data/row-types/compiled-by-dsc: dsc build types compiles row types into a real CLR assembly —
 /// POCO with typed properties + RowTypeRegistry (name → factory), loadable in one lookup.</summary>
 public class TypedRowsCompilerTests
 {

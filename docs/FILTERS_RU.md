@@ -56,7 +56,7 @@ card peak as "Peak concurrent" {
 
 Пустой фильтр → соответствующее условие не добавляется.
 
-Старый синтаксис `where [[usage_date]] and [[app_name]]` **удалён** ([ADR-0009](../design/DASHSPEC-ADR-0009-bind-only-filters.md)).
+Старый синтаксис `where [[usage_date]] and [[app_name]]` **удалён** ([language/card/bind-only-filters](../design/language/card/bind-only-filters.md)).
 
 ## Поля `FilterDefinition`
 
@@ -100,6 +100,6 @@ filter date usage_date column usage_date default -7d..today
 
 ## См. также
 
-- [design/DASHSPEC-ADR-0009-bind-only-filters.md](../design/DASHSPEC-ADR-0009-bind-only-filters.md)
-- [design/DASHSPEC-ADR-0001-connectors-as-plugins.md](../design/DASHSPEC-ADR-0001-connectors-as-plugins.md)
+- [design/language/card/bind-only-filters.md](../design/language/card/bind-only-filters.md)
+- [design/data/connectors/as-plugins.md](../design/data/connectors/as-plugins.md)
 - [samples/demo/demo-soak.dashspec](../samples/demo/demo-soak.dashspec)

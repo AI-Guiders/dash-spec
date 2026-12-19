@@ -5,7 +5,7 @@ using Xunit;
 
 namespace DashSpec.Core.Tests;
 
-/// <summary>dash/language/data-families-by-plugins: a family builds a typed payload; the card pipeline looks it up by id.</summary>
+/// <summary>language/diagram/data-families-by-plugins: a family builds a typed payload; the card pipeline looks it up by id.</summary>
 public sealed class DataFamilyBuilderTests
 {
     static DataFamilyBuilderTests() => DashSpecTestCulture.Ensure();

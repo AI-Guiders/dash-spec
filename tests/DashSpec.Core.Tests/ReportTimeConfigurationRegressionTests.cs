@@ -7,7 +7,7 @@ using DashSpec.Compiler.Contract;
 namespace DashSpec.Core.Tests;
 
 /// <summary>
-/// Regression for ADR-0069 / DASHSPEC-ADR-0069: <c>work_time_column</c> and siblings in <c>configuration</c>.
+/// Regression for compiler/resolution/report-time-basis-and-work-calendar: <c>work_time_column</c> and siblings in <c>configuration</c>.
 /// </summary>
 public sealed class ReportTimeConfigurationRegressionTests
 {

@@ -9,7 +9,7 @@ open DashSpec.Modeling.Parse.Document
 open DashSpec.Modeling.Parse.Import
 open DashSpec.Modeling.Parse.Syntax
 
-/// <summary>Result type of the synthetic module kind used to prove the mechanism (dash/language/module-kinds-by-plugins).</summary>
+/// <summary>Result type of the synthetic module kind used to prove the mechanism (language/document/module-kinds-by-plugins).</summary>
 type GizmoSpec = { Id: string; Words: string list }
 
 type OtherResult = { Count: int }

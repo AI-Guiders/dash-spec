@@ -11,7 +11,7 @@ using DashSpec.Compiler.Contract;
 namespace DashSpec.Core.Tests;
 
 /// <summary>
-/// Assembled slot plane ([ADR-0111] P0): the correspondence — compiled thing ↔ its visual entry —
+/// Assembled slot plane (presentation/layout/assembled-slot-plane, P0): the correspondence — compiled thing ↔ its visual entry —
 /// assembled once over the demo corpus (tabbed, inline tabs) and a minimal tabless document;
 /// the render is to read it and place (P1 switches the consumers).
 /// </summary>
@@ -34,7 +34,7 @@ public sealed class SlotPlaneBuilderTests
             .Compile(File.ReadAllText(DemoSoakPath), DemoDir, DashSpecParseOptions.Default)
             .Document;
 
-        // The living diagram library: the imports merged by the composer ([ADR-0098]);
+        // The living diagram library: the imports merged by the composer (language/document/import-namespaces);
         // the @diagramlibrary TOML is the legacy tail, the demo resolves through the imports.
         var library = SpecLibraryComposer.Load(DemoSoakPath, document.DiagramLibraryPath?.Value, DemoDir, document);
         var plane = SlotPlaneBuilder.Build(document, library);

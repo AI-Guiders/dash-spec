@@ -4,7 +4,7 @@ using Xunit;
 
 namespace DashSpec.Core.Tests;
 
-/// <summary>ADR-0121/0126: a summarize database-transform step compiles into the slot's
+/// <summary>data/transform/group-by-branch, data/transform/db-transforms-full-coverage: a summarize database-transform step compiles into the slot's
 /// SQL — branch into a separate port, aggregation stays in the database.</summary>
 public class GroupByStepTests
 {

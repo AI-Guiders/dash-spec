@@ -5,7 +5,7 @@ using Xunit;
 
 namespace DashSpec.Architecture.Tests;
 
-/// <summary>dash/presentation/renderer-resolution: each renderer declares the families it draws; one family, one renderer.</summary>
+/// <summary>presentation/render-stack/renderer-resolution: each renderer declares the families it draws; one family, one renderer.</summary>
 public sealed class RendererResolutionTests
 {
     private sealed class Plugin(string id, params string[] families) : IVizPlugin

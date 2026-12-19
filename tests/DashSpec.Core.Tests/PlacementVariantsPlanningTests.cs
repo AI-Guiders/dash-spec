@@ -8,7 +8,7 @@ using Xunit;
 namespace DashSpec.Core.Tests;
 
 /// <summary>
-/// Viewport-class variant planning ([ADR-0111] §7) — property-based per [ADR-0113]:
+/// Viewport-class variant planning (presentation/layout/assembled-slot-plane, slot-plane.viewport-class-variants) — property-based per quality/block-grammar/property-based-testing:
 /// the planning is a pure normalization, so its invariants are stated as laws over
 /// generated placements, with fixed-string contracts kept as regression examples.
 /// </summary>

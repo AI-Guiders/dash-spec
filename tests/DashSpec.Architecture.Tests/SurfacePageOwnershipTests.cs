@@ -8,7 +8,7 @@ using Xunit;
 namespace DashSpec.Architecture.Tests;
 
 /// <summary>
-/// ADR-0086 surfaces-as-plugins: a vertical plugin may own a page (<c>@page</c>) of its own.
+/// host/surface-blazor/as-plugins-bff surfaces-as-plugins: a vertical plugin may own a page (<c>@page</c>) of its own.
 /// The route set is the core viewer surface plus every loaded plugin's assembly — one set, read
 /// by both the server endpoint builder and the client-side <c>&lt;Router&gt;</c>.
 ///

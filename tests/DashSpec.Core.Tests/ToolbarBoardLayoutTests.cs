@@ -3,7 +3,7 @@ using Xunit;
 
 namespace DashSpec.Core.Tests;
 
-/// <summary>Toolbar board geometry ([ADR-0111] §2 recursion): the scope module's grid sets
+/// <summary>Toolbar board geometry (presentation/layout/assembled-slot-plane, slot-plane.cell-model-star-sizing — recursion): the scope module's grid sets
 /// the tracks, weights place filters, and `[]` is a rubber gap — shell semantics everywhere.</summary>
 public class ToolbarBoardLayoutTests
 {

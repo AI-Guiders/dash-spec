@@ -4,7 +4,7 @@ using Xunit;
 
 namespace DashSpec.Core.Tests;
 
-/// <summary>dash/transform/fill-dates: explicit date gap-fill over a filter period.</summary>
+/// <summary>data/transform/fill-dates: explicit date gap-fill over a filter period.</summary>
 public sealed class FillDatesBatchTransformTests
 {
     private static readonly RowTypeSchema Schema = new(

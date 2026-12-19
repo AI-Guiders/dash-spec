@@ -243,7 +243,7 @@ ORDER BY COUNT_BIG(*) DESC;
 
 ## 5. Клик по сегменту → set filter
 
-[ADR-0028](../design/DASHSPEC-ADR-0028-bounded-card-click-interactions.md).
+[presentation/card-click/bounded-interactions](../design/presentation/card-click/bounded-interactions.md).
 
 ```text
 card by_location
@@ -290,7 +290,7 @@ end click
 
 ## 6. Catalog: несколько отчётов на одном Host
 
-[ADR-0023](../design/DASHSPEC-ADR-0023-dashcatalog.md).
+[host/catalog/dashcatalog](../design/host/catalog/dashcatalog.md).
 
 ```text
 @catalog my_prod
@@ -379,7 +379,7 @@ api_key = "CHANGE_ME"
 
 ## 9. Layout: сетка карточек и toolbar
 
-Короткий `ref` + ASCII-board ([ADR-0020](../design/DASHSPEC-ADR-0020-card-ref-and-layout-board.md)):
+Короткий `ref` + ASCII-board ([presentation/layout/card-ref-and-layout-board](../design/presentation/layout/card-ref-and-layout-board.md)):
 
 ```text
 card by_location ref L { … }
@@ -399,7 +399,7 @@ end tab
 include layout "layouts/overview.dashlayout"
 ```
 
-Toolbar board — [ADR-0022](../design/DASHSPEC-ADR-0022-toolbar-ref-and-layout-board.md).  
+Toolbar board — [presentation/layout/toolbar-ref-and-layout-board](../design/presentation/layout/toolbar-ref-and-layout-board.md).  
 Legacy `toolbar usage_date, app_name` — одна строка, тоже ок.
 
 ---
@@ -465,7 +465,7 @@ Host умеет работать как Windows Service (`Microsoft.Extensions.H
 
 ### Parse error после правки DSL
 
-Сверься с [ADR-0024](../design/DASHSPEC-ADR-0024-document-authoring-layers.md) (блоки `runtime` / `configuration` / `connect` / `report`) и живым `samples/demo/`.
+Сверься с [language/document/authoring-layers](../design/language/document/authoring-layers.md) (блоки `runtime` / `configuration` / `connect` / `report`) и живым `samples/demo/`.
 
 ---
 

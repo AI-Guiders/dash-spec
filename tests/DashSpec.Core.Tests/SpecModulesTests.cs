@@ -514,7 +514,7 @@ public class SpecModulesTests
         var library = SpecLibraryComposer.Load(soakPath, soak.DiagramLibraryPath?.Value, dir, soak);
         Assert.Equal("#94a3b8", library!.TryGetPalette("demo_apps")!["default"]);
 
-        // demo-analytics.ds is a tab unit (ADR-0101): its cards bind filters owned by the dashboard,
+        // demo-analytics.ds is a tab unit (language/syntax/single-unit-file-type): its cards bind filters owned by the dashboard,
         // so it is parsed through demo-soak.ds (import tabs from Demo.Analytics), not standalone.
     }
 

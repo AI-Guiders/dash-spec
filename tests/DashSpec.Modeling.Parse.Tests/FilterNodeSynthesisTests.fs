@@ -38,7 +38,7 @@ module FilterNodeSynthesisTests =
         Assert.Equal(Some "all", param.Default)
         Assert.Equal(Some "platform", param.DependsOn)
 
-        // ADR-0125 §3: the column binding rides the param port — iTVF emission's input.
+        // data/views/managed-views, managed-views.filter-before-aggregation-needs-itvf: the column binding rides the param port — iTVF emission's input.
         Assert.Equal(Some "v_activity.product", param.ColumnBinding)
 
     [<Fact>]

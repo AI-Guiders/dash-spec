@@ -27,7 +27,7 @@ using DashSpec.Compiler.Contract;
 namespace DashSpec.Architecture.Tests;
 
 /// <summary>
-/// dash/input/input-module: the Input plugin brings everything a settings screen needs — the module kind,
+/// plugins/input/input-module: the Input plugin brings everything a settings screen needs — the module kind,
 /// the data family <c>form</c> with its builder and renderer — and a form card reads its rows from a sink.
 /// </summary>
 public sealed class InputPluginTests

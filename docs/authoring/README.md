@@ -11,10 +11,10 @@
 | [../AUTHORING_GUIDE_RU.md](../AUTHORING_GUIDE_RU.md) | Authoring Guide (RU) |
 | [../HOWTO_RU.md](../HOWTO_RU.md) | How-to рецепты (RU) |
 | [generated/AUTHORING.md](generated/AUTHORING.md) | **Сгенерировано** из `AuthoringCatalog` (XML-doc в `DashSpec.Core`) |
-| [design/DASHSPEC-ADR-0024-document-authoring-layers.md](../../design/DASHSPEC-ADR-0024-document-authoring-layers.md) | ADR: слои document grammar |
-| [design/DASHSPEC-ADR-0091-unified-graph-flow-and-routing.md](../../design/DASHSPEC-ADR-0091-unified-graph-flow-and-routing.md) | Единый граф: `flow` + link lines (module, card, report) |
-| [design/DASHSPEC-ADR-0090-card-interior-flow.md](../../design/DASHSPEC-ADR-0090-card-interior-flow.md) | Card `flow`: только links |
-| [design/DASHSPEC-ADR-0092-report-scope-routing-and-events.md](../../design/DASHSPEC-ADR-0092-report-scope-routing-and-events.md) | Report/page: chrome, host, derive, click (P3) |
+| [design/language/document/authoring-layers.md](../../design/language/document/authoring-layers.md) | ADR: слои document grammar |
+| [design/data/dataflow/unified-graph-flow-and-routing.md](../../design/data/dataflow/unified-graph-flow-and-routing.md) | Единый граф: `flow` + link lines (module, card, report) |
+| [design/presentation/card-interior/flow.md](../../design/presentation/card-interior/flow.md) | Card `flow`: только links |
+| [design/data/dataflow/report-scope-routing-and-events.md](../../design/data/dataflow/report-scope-routing-and-events.md) | Report/page: chrome, host, derive, click (P3) |
 
 Тесты в `tests/`: только **demo**-имена (`samples/demo`, `demo_*`, `UtilizationRow`) — без product-имён / product paths.
 | [editor/vscode-dashspec/README.md](../../editor/vscode-dashspec/README.md) | VSIX / LSP |

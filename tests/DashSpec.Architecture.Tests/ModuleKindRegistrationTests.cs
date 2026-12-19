@@ -4,7 +4,7 @@ using Xunit;
 
 namespace DashSpec.Architecture.Tests;
 
-/// <summary>dash/language/module-kinds-by-plugins: a module kind is declared with a typed result, never as object.</summary>
+/// <summary>language/document/module-kinds-by-plugins: a module kind is declared with a typed result, never as object.</summary>
 public sealed class ModuleKindRegistrationTests
 {
     [Fact]

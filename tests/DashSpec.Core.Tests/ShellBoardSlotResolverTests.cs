@@ -8,7 +8,7 @@ using DashSpecParser = DashSpec.Execution.Parsing.DashSpecParser;
 namespace DashSpec.Core.Tests;
 
 /// <summary>
-/// Shell board slots ([ADR-0111] §2 experiment): shell rows read as cells — chrome slots fit
+/// Shell board slots (presentation/layout/assembled-slot-plane, slot-plane.shell-is-a-grid-from-host-module; experiment): shell rows read as cells — chrome slots fit
 /// their content (Span 0), a `.` dot is a rubber spacer sharing the row's free space by
 /// weight, the content slot is greedy (Span 1) and takes the cell entirely; unknown slots
 /// fail loud; the implicit content slot is a recorded default.

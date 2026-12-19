@@ -377,7 +377,7 @@ public class CardClickBehaviourTests
         var targets = CardDrillSlotTargets.Resolve(doc.Cards[0]);
         Assert.True(targets.IsTarget("drill"));
         Assert.False(targets.IsTarget("__diagram__"));
-        // ADR-0113: both click sources fill the same switch slot.
+        // presentation/card-interior/switch-slot-payloads: both click sources fill the same switch slot.
         Assert.Equal(2, targets.SourcesOf("drill").Count);
         Assert.Contains("cell", targets.SourcesOf("drill"));
         Assert.Contains("category item", targets.SourcesOf("drill"));

@@ -1,6 +1,6 @@
 # Релизы DashSpec
 
-Как выходит релиз платформы и что в него входит. Решение — [ADR-0143](../design/DASHSPEC-ADR-0143-release-boundary.md),
+Как выходит релиз платформы и что в него входит. Решение — [host/release/boundary](../design/host/release/boundary.md),
 машинно-читаемая граница — [`architecture/release-manifest.json`](../architecture/release-manifest.json).
 
 ## Что такое релиз
@@ -12,7 +12,7 @@
 | Что | Формат | Почему |
 |------|--------|--------|
 | `DashSpec.Host` | zip опубликованного приложения | вьюер — то, что разворачивают |
-| `DashSpec.Cli` (`dsc`) | zip опубликованного приложения | второй корень композиции (ADR-0117) |
+| `DashSpec.Cli` (`dsc`) | zip опубликованного приложения | второй корень композиции (plugins/composition/dsc-cli-composition-root) |
 | `DashSpec.Abstractions` | `.nupkg` | публичный контракт SDK — единственное, что обещано авторам плагинов (§4.4) |
 
 **Не входит**: продуктовые каталоги и спеки (живут в чужих репозиториях), локальные
@@ -74,7 +74,7 @@ pwsh -File scripts/verify-release-content.ps1 -Path publish/host
 ## NuGet: публикация контракта отложена
 
 `DashSpec.Abstractions` собирается и едет в релиз как артефакт, но **в NuGet не публикуется**.
-ADR-0082 («DashSpec SDK») принят со статусом *«Accepted (packaging phased)»* — решение о
+Решение plugins/abstractions/sdk («DashSpec SDK») принято со статусом *«Accepted (packaging phased)»* — решение о
 NuGet-доставке есть, упаковки нет. Публиковать сейчас незачем: потребительского пути нет — шаблон
 плагина (`templates/dashspec-extension`) и коннекторы монорепо берут контракт через
 `ProjectReference` в исходники.
@@ -93,5 +93,5 @@ NuGet-доставке есть, упаковки нет. Публиковать
   появлении CI его шаги должны вызывать те же `scripts/`, а не дублировать команды.
 - **Устранённый долг:** маршрут `/admin` принадлежит `DashSpec.Plugin.Admin`; Links и Git-синхронизация
   принадлежат своим плагинам. Host регистрирует собственные секции через общий реестр и сохраняет
-  общий settings-store и access middleware ([Control Center](../design/dash/control-center/plugin-owned-sections.md),
-  [Git](../design/dash/git-catalog/plugin-owned-module.md)).
+  общий settings-store и access middleware ([Control Center](../design/host/control-center/plugin-owned-sections.md),
+  [Git](../design/host/git-catalog/plugin-owned-module.md)).

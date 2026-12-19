@@ -4,7 +4,7 @@ using Xunit;
 
 namespace DashSpec.Core.Tests;
 
-/// <summary>dash/presentation/slot-position-by-viewer: the side a role slot stands on, from the author's board.</summary>
+/// <summary>presentation/layout/slot-position-by-viewer: the side a role slot stands on, from the author's board.</summary>
 public sealed class SlotPositionTests
 {
     private static LayoutBoardDefinition Board(params string[][] rows) =>

@@ -51,7 +51,7 @@ internal static class DocumentTestData
             WiringGraph = DashSpec.Modeling.Core.WiringGraphModule.empty,
         };
 
-        // The correspondence source ([ADR-0111]): the document carries its real wiring graph,
+        // The correspondence source (presentation/layout/assembled-slot-plane): the document carries its real wiring graph,
         // exactly like the compile pipeline builds it — not an empty one.
         document.WiringGraph = DashSpec.Modeling.Parse.Document.DocumentWiringGraphBuilder.build(document);
         return document;

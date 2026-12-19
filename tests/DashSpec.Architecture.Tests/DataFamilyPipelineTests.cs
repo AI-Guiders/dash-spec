@@ -2,7 +2,7 @@ using Xunit;
 
 namespace DashSpec.Architecture.Tests;
 
-/// <summary>dash/language/data-families-by-plugins: the card pipeline builds any declared family through its builder, with no branch on a family id.</summary>
+/// <summary>language/diagram/data-families-by-plugins: the card pipeline builds any declared family through its builder, with no branch on a family id.</summary>
 public sealed class DataFamilyPipelineTests
 {
     private static string RepoRoot()

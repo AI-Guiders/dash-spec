@@ -7,7 +7,7 @@
 - **product/demo dogfood** — только то, что реально нужно продукту.
 - **Standalone product** — chooser completeness для чужого автора дашборда (coverage + demo wow без sankey-кладбища).
 
-Связано: [ADR-0003](../design/DASHSPEC-ADR-0003-diagram-kinds-registry.md) (registry kinds), [ADR-0017](../design/DASHSPEC-ADR-0017-file-includes-and-stdlib.md) (stdlib presentations).
+Связано: [language/diagram/kinds-registry](../design/language/diagram/kinds-registry.md) (registry kinds), [language/document/file-includes-and-stdlib](../design/language/document/file-includes-and-stdlib.md) (stdlib presentations).
 
 ---
 
@@ -102,7 +102,7 @@ Chooser pack (не product-driven):
 | **Box / boxplot** | Core group samples + Chart.js boxplot CDN + demo by app |
 | **Treemap** | Core tiles + canvas squarify + demo peak by app |
 | **Gauge** | scalar rollup + doughnut semicircle + demo peak |
-| **Wind rose** | polar recipe over category payload ([ADR-0040](../design/DASHSPEC-ADR-0040-chart-recipes-coords-channels.md)) |
+| **Wind rose** | polar recipe over category payload ([presentation/charts/recipes-coords-channels](../design/presentation/charts/recipes-coords-channels.md)) |
 
 Рамка: **coords / channels / named recipes** — не свободная композиция kinds.
 

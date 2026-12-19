@@ -4,7 +4,7 @@ using Xunit;
 
 namespace DashSpec.Core.Tests;
 
-/// <summary>dash/presentation/viewer-local-overrides: viewer layer over the authored presentation.</summary>
+/// <summary>presentation/viewer/local-overrides: viewer layer over the authored presentation.</summary>
 public sealed class ViewerOverlayTests
 {
     private static readonly IReadOnlyList<ViewerPropertyDeclaration> Declarations =

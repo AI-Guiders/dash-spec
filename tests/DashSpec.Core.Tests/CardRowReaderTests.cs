@@ -6,7 +6,7 @@ using Xunit;
 
 namespace DashSpec.Core.Tests;
 
-/// <summary>dash/input/input-module: a sink is a kind of source — a card reads its rows without SQL and without a connector.</summary>
+/// <summary>plugins/input/input-module: a sink is a kind of source — a card reads its rows without SQL and without a connector.</summary>
 public sealed class CardRowReaderTests
 {
     private static readonly RowTypeSchema Schema = new("r", [new RowFieldSchema("v", DashPrimitiveKind.String)]);

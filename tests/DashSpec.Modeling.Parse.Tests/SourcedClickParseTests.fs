@@ -121,7 +121,7 @@ end heatmap
             with _ ->
                 ()
 
-    /// ADR-0113: `diagram ref <slot>` + `payload` lines, dotted click targets and dotted flow links.
+    /// presentation/card-interior/switch-slot-payloads: `diagram ref <slot>` + `payload` lines, dotted click targets and dotted flow links.
     let private switchSlotSpec =
         """
 module section switch_slot

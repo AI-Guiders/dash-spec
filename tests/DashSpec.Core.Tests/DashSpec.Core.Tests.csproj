@@ -6,7 +6,7 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <LangVersion>15</LangVersion>
     <IsPackable>false</IsPackable>
-    <!-- [ADR-0113]: this project adopts the central pins (FsCheck). -->
+    <!-- [quality/block-grammar/property-based-testing]: this project adopts the central pins (FsCheck). -->
     <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
   </PropertyGroup>
 

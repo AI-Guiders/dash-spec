@@ -6,7 +6,7 @@ using Xunit;
 
 namespace DashSpec.Core.Tests;
 
-/// <summary>dash/input/input-module: a sink reads and writes one store; the host checks access before the write.</summary>
+/// <summary>plugins/input/input-module: a sink reads and writes one store; the host checks access before the write.</summary>
 public sealed class DataSinkTests
 {
     private static readonly IReadOnlyList<ViewerPropertyDeclaration> Declarations =

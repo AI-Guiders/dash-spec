@@ -298,7 +298,7 @@ public sealed class FlowCardExecutionTests
         Assert.Equal("demo.v_daily_peak", materialized.DataSource.Value);
     }
 
-    // === ADR-0126 slice 3: composite source materialization ===
+    // === data/transform/db-transforms-full-coverage slice 3: composite source materialization ===
 
     private static DataFlowSourceDefinition CompositeSource(
         string id,

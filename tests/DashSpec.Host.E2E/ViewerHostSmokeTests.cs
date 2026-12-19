@@ -4,7 +4,7 @@ using Xunit;
 
 namespace DashSpec.Host.E2E;
 
-/// <summary>ADR-0099 B3.6: Host boots and serves viewer shell without Playwright.</summary>
+/// <summary>viewer-migration-checklist B3.6: Host boots and serves viewer shell without Playwright.</summary>
 [Collection(nameof(E2eTestCollection))]
 public sealed class ViewerHostSmokeTests
 {

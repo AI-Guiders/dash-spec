@@ -10,7 +10,7 @@ open DashSpec.Modeling.Parse.Document
 [<Xunit.Collection("GridDefault")>]
 module GroupByBranchTests =
 
-    /// ADR-0121: summarize is a graph BRANCH into a separate card port — the raw
+    /// data/transform/group-by-branch: summarize is a graph BRANCH into a separate card port — the raw
     /// stream keeps its own slot, the grouped stream is a transformer output port
     /// with its own row type. Grammar needs no changes: `transform use summarize`
     /// is a step; the compiler owns what it means.
@@ -155,7 +155,7 @@ open DashSpec.Modeling.Parse.Types
 open DashSpec.Modeling.Parse.DataFlow
 open Xunit
 
-/// ADR-0126: the split — summarize (database, agg required) vs group (runtime display
+/// data/transform/db-transforms-full-coverage: the split — summarize (database, agg required) vs group (runtime display
 /// grouping); the layering invariant — a database step never follows a runtime one.
 module SummarizeGroupSplitTests =
 

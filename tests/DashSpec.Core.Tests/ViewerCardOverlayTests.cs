@@ -4,7 +4,7 @@ using Xunit;
 
 namespace DashSpec.Core.Tests;
 
-/// <summary>dash/presentation/viewer-local-overrides: the layer reaches the card's effective presentation.</summary>
+/// <summary>presentation/viewer/local-overrides: the layer reaches the card's effective presentation.</summary>
 public sealed class ViewerCardOverlayTests
 {
     private static readonly IReadOnlyList<ViewerPropertyDeclaration> Declarations =

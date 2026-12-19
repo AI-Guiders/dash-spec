@@ -3,7 +3,7 @@ using Xunit;
 
 namespace DashSpec.Core.Tests;
 
-/// <summary>dash/presentation/viewer-local-overrides: one cookie per diagram kind/family, versioned compact value.</summary>
+/// <summary>presentation/viewer/local-overrides: one cookie per diagram kind/family, versioned compact value.</summary>
 public sealed class ViewerPreferenceCookiesTests
 {
     private static Dictionary<string, string> Values(params (string k, string v)[] items) =>

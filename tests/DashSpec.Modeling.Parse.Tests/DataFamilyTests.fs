@@ -5,7 +5,7 @@ open Xunit
 open DashSpec.Modeling.Parse
 open DashSpec.Modeling.Parse.Diagram
 
-/// <summary>dash/language/data-families-by-plugins: a data family is declared, not enumerated.</summary>
+/// <summary>language/diagram/data-families-by-plugins: a data family is declared, not enumerated.</summary>
 [<Xunit.Collection("GridDefault")>]
 module DataFamilyTests =
 

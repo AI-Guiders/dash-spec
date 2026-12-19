@@ -4,7 +4,7 @@ using Xunit;
 
 namespace DashSpec.Architecture.Tests;
 
-/// <summary>ADR-0077: inline Cyrillic in Host UI razors is frozen; growth requires operator-approved baseline update.</summary>
+/// <summary>host/host/ui-copy-ssot: inline Cyrillic in Host UI razors is frozen; growth requires operator-approved baseline update.</summary>
 public sealed class HostUiCopyBaselineTests
 {
     private static readonly Regex CyrillicLine = new(@"[\u0400-\u04FF]", RegexOptions.CultureInvariant | RegexOptions.Compiled);
@@ -48,7 +48,7 @@ public sealed class HostUiCopyBaselineTests
             if (!config.Files.TryGetValue(file, out var allowed))
             {
                 violations.Add(
-                    $"{file}: {count} line(s) with Cyrillic — new inline copy is forbidden (ADR-0077). " +
+                    $"{file}: {count} line(s) with Cyrillic — new inline copy is forbidden (host/host/ui-copy-ssot). " +
                     "Use DashboardLocalizer.T(\"English key\") or escalate to operator.");
                 continue;
             }

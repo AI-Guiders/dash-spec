@@ -39,7 +39,7 @@ public sealed class ResolutionLintTests
     public void Registry_codes_are_per_rule_not_the_shared_stamp()
     {
         // The stamping bug printed DS0571 for every rule; the registry restores the
-        // documented per-rule codes (ADR-0057 P2): preset = DS0572, filter.unused = DS0573.
+        // documented per-rule codes (compiler/resolution/registry, P2): preset = DS0572, filter.unused = DS0573.
         var entry = new CatalogEntryDefinition("c", "Entry Title", "c.dashspec", null, null, null);
         var doc = DocumentTestData.Create(
             "r",

@@ -4,7 +4,7 @@ using Xunit;
 
 namespace DashSpec.Platform.Session.Tests;
 
-/// <summary>L3 scaffold — headless session types ship with ADR-0099 B2.</summary>
+/// <summary>L3 scaffold — headless session types ship with host/surface-blazor/separation-and-contract-testing B2.</summary>
 public sealed class ReportSessionContractTests
 {
     [Fact]

@@ -11,7 +11,7 @@ open DashSpec.Modeling.Parse.Document
 open DashSpec.Modeling.Parse.Lexing
 
 /// <summary>
-/// dash/language/diagram-block-from-tree: a diagram block is read from the syntax tree, not from tokens —
+/// language/block-grammar/diagram-block-from-tree: a diagram block is read from the syntax tree, not from tokens —
 /// and it reads exactly as the token reader used to read it.
 /// </summary>
 [<Xunit.Collection("GridDefault")>]

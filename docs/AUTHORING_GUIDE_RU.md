@@ -29,8 +29,8 @@
 ```
 
 1. Ты описываешь отчёт **текстом в git** (не кликами в BI-студии).
-2. Composer собирает дерево навигации и chrome; **Host только отображает** composed view ([ADR-0074](../design/DASHSPEC-ADR-0074-host-shell-composed-view.md)) — без скрытия вкладок «если одна».
-3. Контент: `report` → `section` → `page` → `card` → **`view`** → `diagram` (блоки `data`/`view` на card — [ADR-0038](../design/DASHSPEC-ADR-0038-structured-card-and-report-composition.md)). **Widget** — только контрол (фильтр, кнопка, icon) — [ADR-0073](../design/DASHSPEC-ADR-0073-author-navigation-surface.md), [dash/filter/widget-plugins](../design/dash/filter/widget-plugins.md). «Визуал» в быту = весь UI, не отдельный уровень DSL.
+2. Composer собирает дерево навигации и chrome; **Host только отображает** composed view ([host/host/shell-composed-view](../design/host/host/shell-composed-view.md)) — без скрытия вкладок «если одна».
+3. Контент: `report` → `section` → `page` → `card` → **`view`** → `diagram` (блоки `data`/`view` на card — [language/card/structured-card-and-report-composition](../design/language/card/structured-card-and-report-composition.md)). **Widget** — только контрол (фильтр, кнопка, icon) — [language/report/author-navigation-surface](../design/language/report/author-navigation-surface.md), [presentation/filter/widget-plugins](../design/presentation/filter/widget-plugins.md). «Визуал» в быту = весь UI, не отдельный уровень DSL.
 4. Аналитик крутит фильтры и кликает сегменты — поведение задаёшь **ты** (`filter` / `bind` / `on click`).
 
 Core **не знает** конкретную БД продукта. Connector (SqlServer) только выполняет `CompiledQuery`.
@@ -51,7 +51,7 @@ Early preview **0.x** — DSL может меняться; ломающее — 
 | `.dashlayout` | ASCII-board карточек или toolbar |
 | `*.toml` (runtime) | Connection string + plugin load (deployment, не DSL) |
 
-Слои внутри `.dashspec` ([ADR-0024](../design/DASHSPEC-ADR-0024-document-authoring-layers.md)):
+Слои внутри `.dashspec` ([language/document/authoring-layers](../design/language/document/authoring-layers.md)):
 
 ```text
 runtime { manifest = "…" }     → какой TOML с connector
@@ -106,7 +106,7 @@ end host
 | **Catalog entry** | Имя в UI + путь к модулю + (опционально) свой runtime |
 | **Toolbar** | Какие фильтры видны глобально |
 | **Card** | Datasource, diagram, `bind`, `on click`, title |
-| **Layout** | Куда встать карточки (`ref` + `[ A B ]`); `group` — GroupBox на всю строку; `nest` — вложенный board в одной ячейке (ADR-0063) |
+| **Layout** | Куда встать карточки (`ref` + `[ A B ]`); `group` — GroupBox на всю строку; `nest` — вложенный board в одной ячейке (presentation/layout/board-nest) |
 | **Tab module** | Вынести кусок в отдельный `.dashspec` |
 
 Авто-apply + debounce — норма для toolbar chrome; отдельная кнопка «Применить» не обязательна.
@@ -121,9 +121,9 @@ end host
 |-------|------|
 | `filter <name> …` | Объявление: date / field / top, колонка, default, label, widget |
 | `toolbar …` | Что рисуется на панели |
-| `bind a, b` на card | **Что реально попадает в SQL этой карточки** (legacy; новые карточки — link lines в `card … flow`, [ADR-0090](../design/DASHSPEC-ADR-0090-card-interior-flow.md)) |
+| `bind a, b` на card | **Что реально попадает в SQL этой карточки** (legacy; новые карточки — link lines в `card … flow`, [presentation/card-interior/flow](../design/presentation/card-interior/flow.md)) |
 
-Сводка по единому графу (module / card / report): [ADR-0091](../design/DASHSPEC-ADR-0091-unified-graph-flow-and-routing.md), report chrome / host / клики — [ADR-0092](../design/DASHSPEC-ADR-0092-report-scope-routing-and-events.md) (реализация P3).
+Сводка по единому графу (module / card / report): [data/dataflow/unified-graph-flow-and-routing](../design/data/dataflow/unified-graph-flow-and-routing.md), report chrome / host / клики — [data/dataflow/report-scope-routing-and-events](../design/data/dataflow/report-scope-routing-and-events.md) (реализация P3).
 
 ### Инвариант
 
@@ -179,7 +179,7 @@ view
 end view
 ```
 
-Альтернативы ([ADR-0018](../design/DASHSPEC-ADR-0018-sql-datasource-carriers.md)): `datasource sql query` / `sql file`.
+Альтернативы ([language/data-source/sql-datasource-carriers](../design/language/data-source/sql-datasource-carriers.md)): `datasource sql query` / `sql file`.
 
 Diagram (`@diagram`) задаёт kind и привязки колонок (`category` / `value` / оси heatmap). Presentation — «как лежит» chart area; palette — цвета.
 
@@ -202,15 +202,15 @@ Diagram (`@diagram`) задаёт kind и привязки колонок (`cate
 | `y_sort` | `value` / `label` | Порядок строк Y; **если не задано:** `label` при `y_format = raw` (продукт, категория), иначе `value` |
 | `y_order` | `asc` / `desc` | Направление; **если не задано:** `asc` для `label`, `desc` для `value` |
 
-Чекбоксы осей и цифр — **общий механизм viz** (ADR-0062): свойства diagram + сессионные override в Host; конкретный `render` (matrix-canvas, css heatmap, позже chart.js) сам рисует. Slash-команды: `VizToolbarCards` (heatmap v1).
+Чекбоксы осей и цифр — **общий механизм viz** (presentation/viz-axis/axis-presentation): свойства diagram + сессионные override в Host; конкретный `render` (matrix-canvas, css heatmap, позже chart.js) сам рисует. Slash-команды: `VizToolbarCards` (heatmap v1).
 
-Kinds сейчас: line, bar, table, heatmap, pie/donut, … (см. ADR-0003 / samples).
+Kinds сейчас: line, bar, table, heatmap, pie/donut, … (см. language/diagram/kinds-registry, samples).
 
 ---
 
 ## 6. Клики (`on click`)
 
-Whitelist эффектов — [ADR-0028](../design/DASHSPEC-ADR-0028-bounded-card-click-interactions.md).
+Whitelist эффектов — [presentation/card-click/bounded-interactions](../design/presentation/card-click/bounded-interactions.md).
 
 ```text
 on click
@@ -224,7 +224,7 @@ end click
 | `drill table from cell` + `set …` | Только **drill-диаграмма** внутри этой карточки (`data for …`); heatmap/primary и toolbar **не** сужаются |
 | `show below list\|kv\|plain data from tooltip\|cell [copy]` | Только полоска detail под viz, **без** SQL |
 | `goto tab <id>` / page / catalog entry | Навигация (+ фильтры по правилам `goto entry`) |
-| `invoke` / phrase templates | По контракту плагина (ADR-0034) |
+| `invoke` / phrase templates | По контракту плагина (language/phrase/templates-and-scopes) |
 
 Пример interior drill (overview peak / activity):
 
@@ -266,8 +266,8 @@ end card
 
 ## 7. Вкладки, phases, visibility
 
-- `tab … dashspec "other.dashspec"` — модуль ([ADR-0011](../design/DASHSPEC-ADR-0011-tab-modules.md)).
-- `when` / `phase` / `focus` — browse→detail ([ADR-0030](../design/DASHSPEC-ADR-0030-report-scale-pages-gates-and-suites.md)): прятать detail, пока нет выбора.
+- `tab … dashspec "other.dashspec"` — модуль ([language/document/tab-modules](../design/language/document/tab-modules.md)).
+- `when` / `phase` / `focus` — browse→detail ([language/report/scale-pages-gates-and-suites](../design/language/report/scale-pages-gates-and-suites.md)): прятать detail, пока нет выбора.
 
 Типичный drill: heatmap `set` + `goto tab detail` → узкий срез на второй вкладке.
 

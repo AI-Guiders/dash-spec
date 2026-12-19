@@ -10,7 +10,7 @@ open DashSpec.Modeling.Parse.Document
 [<Xunit.Collection("GridDefault")>]
 module DefaultFlowWiringTests =
 
-    /// ADR-0122: one source in the connected flow + one payload-less diagram slot
+    /// data/dataflow/default-flow-wiring: one source in the connected flow + one payload-less diagram slot
     /// + no explicit wiring of any kind => the default arc is synthesized into the
     /// same IR graph. The card below has NO data flow block at all.
     let private singleSourceFlow =

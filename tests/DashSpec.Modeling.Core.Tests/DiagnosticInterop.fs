@@ -2,7 +2,7 @@ namespace DashSpec.Modeling.Core.Tests
 
 open DashSpec.Modeling.Core
 
-/// <summary>Test-only bridge to transitional C# diagnostics (ADR-0048 §7).</summary>
+/// <summary>Test-only bridge to transitional C# diagnostics (compiler/modeling-execution/split-fsharp, decision: interop).</summary>
 module DiagnosticInterop =
     type LegacyDiagnostic = DashSpec.Compiler.Contract.DashSpecDiagnostic
     type LegacySeverity = DashSpec.Compiler.Contract.DashSpecDiagnosticSeverity

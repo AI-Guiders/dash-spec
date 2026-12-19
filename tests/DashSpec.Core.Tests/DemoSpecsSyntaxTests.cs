@@ -24,7 +24,7 @@ public class DemoSpecsSyntaxTests
         "samples", "demo"));
 
     /// <summary>
-    /// Standalone dashboard specs. <c>demo-analytics.ds</c> is a tab unit (ADR-0101): its cards bind filters
+    /// Standalone dashboard specs. <c>demo-analytics.ds</c> is a tab unit (language/syntax/single-unit-file-type): its cards bind filters
     /// owned by the dashboard, so it is parsed through <c>demo-soak.ds</c> (<c>import tabs from Demo.Analytics</c>),
     /// not on its own.
     /// </summary>
@@ -409,7 +409,7 @@ public class DemoSpecsSyntaxTests
     {
         var path = Path.Combine(SamplesDemo, "diagrams", "events-detail-table.ds");
 
-        // The bridge must blank the ADR-0098 module header too, exactly like the import path does — a real
+        // The bridge must blank the language/document/import-namespaces module header too, exactly like the import path does — a real
         // `.ds` diagram unit carries `namespace` on its second line.
         var text = File.ReadAllText(path);
         var (_, fragment) = DashSpecParser.ParseDiagramFileWithId(

@@ -7,7 +7,7 @@ open DashSpec.Modeling.Parse
 open DashSpec.Modeling.Parse.Diagram
 open DashSpec.Modeling.Parse.Document
 
-/// <summary>dash/input/input-module: a diagram kind whose family writes to a data sink lives only in a built-in module.</summary>
+/// <summary>plugins/input/input-module: a diagram kind whose family writes to a data sink lives only in a built-in module.</summary>
 [<Xunit.Collection("GridDefault")>]
 module InputModuleGuardTests =
 

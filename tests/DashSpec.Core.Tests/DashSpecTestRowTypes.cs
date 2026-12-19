@@ -7,7 +7,7 @@ using DashSpec.Compiler.Contract;
 namespace DashSpec.Core.Tests;
 
 /// <summary>
-/// ADR-0087 B2: <c>datasource infer … rows &lt;RowType&gt;</c> plus declared row types (<c>type</c> or module <c>!include</c>).
+/// data/row-types/batch-analyzers B2: <c>datasource infer … rows &lt;RowType&gt;</c> plus declared row types (<c>type</c> or module <c>!include</c>).
 /// Legacy card datasource is migrated in spec text — not rewritten at parse time.
 /// </summary>
 internal static class DashSpecTestRowTypes

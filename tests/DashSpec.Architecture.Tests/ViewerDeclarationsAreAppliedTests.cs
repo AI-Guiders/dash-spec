@@ -12,7 +12,7 @@ using Xunit;
 namespace DashSpec.Architecture.Tests;
 
 /// <summary>
-/// dash/presentation/viewer-local-overrides: a property the core offers to the viewer is one a renderer applies —
+/// presentation/viewer/local-overrides: a property the core offers to the viewer is one a renderer applies —
 /// every declaration changes the effective presentation of every kind it applies to, and every value the viewer can
 /// pick is named in the viewer's language.
 /// </summary>

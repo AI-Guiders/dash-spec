@@ -7,7 +7,7 @@ using Xunit;
 
 namespace DashSpec.Architecture.Tests;
 
-/// <summary>dash/presentation/viewer-local-overrides: the core collects provider declarations, owns none.</summary>
+/// <summary>presentation/viewer/local-overrides: the core collects provider declarations, owns none.</summary>
 public sealed class ViewerPropertyRegistryTests
 {
     [Fact]

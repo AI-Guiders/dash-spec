@@ -11,7 +11,7 @@ open DashSpec.Modeling.Parse.Document
 [<Xunit.Collection("GridDefault")>]
 module TailReduceAndNoDataTests =
 
-    /// dash/filter/filters-as-flow-nodes: `series max` sugar synthesizes a reduce transform instance and the card
+    /// presentation/filter/filters-as-flow-nodes: `series max` sugar synthesizes a reduce transform instance and the card
     /// chain routes through it (last filter → reduce → anchor; options tap
     /// before it, the matrix consumes its output).
     [<Fact>]
@@ -116,7 +116,7 @@ end section tailreduce_flow
             with _ ->
                 ()
 
-    /// dash/filter/filters-as-flow-nodes: `when <filter>.no_data { message }` joins the when family.
+    /// presentation/filter/filters-as-flow-nodes: `when <filter>.no_data { message }` joins the when family.
     [<Fact>]
     let ``when no_data parses into the when family with message`` () =
         let dir = Path.Combine(Path.GetTempPath(), "nodata-" + Guid.NewGuid().ToString("N"))

@@ -4,7 +4,7 @@ using Xunit;
 
 namespace DashSpec.Core.Tests;
 
-/// <summary>dash/presentation/viewer-local-overrides: the viewer's saved layer per diagram kind/family.</summary>
+/// <summary>presentation/viewer/local-overrides: the viewer's saved layer per diagram kind/family.</summary>
 public sealed class ViewerPreferencesTests
 {
     private static readonly IReadOnlyList<ViewerPropertyDeclaration> Declarations =

@@ -27,7 +27,7 @@ public sealed class LayerDependencyTests
     }
 
     /// <summary>
-    /// ADR-0103: поверхность читает F#-IR напрямую (модель — SSOT), но не разбирает
+    /// quality/architecture-tests/surfaces-read-ir-must-not-parse: поверхность читает F#-IR напрямую (модель — SSOT), но не разбирает
     /// и не компилирует текст сама — всё чтение/парсинг .ds идёт только через плагин
     /// компилятора (<c>IReportCompiler</c> / <c>language_ds</c>).
     /// </summary>
@@ -141,7 +141,7 @@ public sealed class LayerDependencyTests
     }
 
     /// <summary>
-    /// ADR-0117: the composition kernel does not OWN a UI dependency — no FrameworkReference,
+    /// plugins/composition/dsc-cli-composition-root: the composition kernel does not OWN a UI dependency — no FrameworkReference,
     /// no AspNetCore package in its csproj, no AspNetCore types in its code. The transitive
     /// closure still reaches AspNetCore by design (builtin viz plugins are Razor libraries;
     /// DashSpec.Viz/Filters render contexts are Blazor-shaped) — that layer split is out of

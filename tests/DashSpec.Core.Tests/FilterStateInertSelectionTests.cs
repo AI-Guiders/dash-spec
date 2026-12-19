@@ -3,7 +3,7 @@ using Xunit;
 
 namespace DashSpec.Core.Tests;
 
-/// <summary>dash/filter/filters-as-flow-nodes inert selection (ADR-0062): a value outside the current domain is
+/// <summary>presentation/filter/filters-as-flow-nodes inert selection (presentation/viz-axis/axis-presentation): a value outside the current domain is
 /// stored grey with a reason, never rides the compiled query, drops with one click,
 /// and returns to active when the domain comes back.</summary>
 public class FilterStateInertSelectionTests

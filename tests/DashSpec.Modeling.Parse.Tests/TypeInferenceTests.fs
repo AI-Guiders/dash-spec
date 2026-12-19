@@ -8,7 +8,7 @@ open DashSpec.Modeling.Core.TransformDeclarations
 open DashSpec.Modeling.Parse.Types
 open DashSpec.Modeling.Parse.DataFlow
 
-/// ADR-0127: transform port type inference. Sources are the explicit typing
+/// data/transform/port-type-inference: transform port type inference. Sources are the explicit typing
 /// boundary; transformer ports are inferred from the incoming edge and the
 /// step's declared type-effect; explicit output annotations are verified
 /// contracts (DFLOW010), not switches.
@@ -222,7 +222,7 @@ transformer by_missing {
 
     [<Fact>]
     let ``default ports make a ports-less transformer linkable`` () =
-        // ADR-0127 §4: unary defaults raw/rows — the link uses [raw]/[rows] without
+        // data/transform/port-type-inference, «Дефолтные имена портов при опущенном ports»: unary defaults raw/rows — the link uses [raw]/[rows] without
         // any ports block on the transformer.
         let module' =
             parseFlow (
@@ -243,7 +243,7 @@ transformer passthrough {
 
     [<Fact>]
     let ``re-parsing a flow over its own synthesized types reuses the twin, not a suffix`` () =
-        // ADR-0128 §3 step 2: the corpus loader parses flow units twice (types pass,
+        // data/row-types/authored-surface-for-inferred-types, «Регенерация — матчинг в три шага» step 2: the corpus loader parses flow units twice (types pass,
         // views pass). The second parse must reuse the first pass's composite type
         // (structural twin in the catalog) instead of minting ModelJoinOrgRow2/3 —
         // the mechanism behind the ModelJoinOrgRow3 duplicate in dsc build views.

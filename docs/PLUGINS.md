@@ -1,6 +1,6 @@
 # DashSpec plugins
 
-Host loads **capability plugins** — export, drill-down, selection chrome, extra diagram kinds — through `dash-spec.toml` and optional module opt-in (`extensions { use … }`). See [ADR-0033](../design/DASHSPEC-ADR-0033-plugin-families-and-microkernel-host.md) and [ADR-0032](../design/DASHSPEC-ADR-0032-extension-blocks-and-plugins.md).
+Host loads **capability plugins** — export, drill-down, selection chrome, extra diagram kinds — through `dash-spec.toml` and optional module opt-in (`extensions { use … }`). See [plugins/plugin-kernel/families-and-microkernel-host](../design/plugins/plugin-kernel/families-and-microkernel-host.md) and [language/extension-block/plugins](../design/language/extension-block/plugins.md).
 
 Plugins are **not** tied to a product or customer name. A plugin registers **handlers** and **blocks** by capability id:
 
@@ -77,7 +77,7 @@ global access middleware, and HTTP composition; domain plugins own their operati
 |-----------|------|-------------------|
 | `diagram_builtin` | core | diagram kinds: line, bar, heatmap, … |
 | `on_click_default` | core | `selection_list`, `drill_down` |
-| `viz_chartjs` … `viz_gantt_timeline` | core | one plugin per `render` id (see [ADR-0059](../design/DASHSPEC-ADR-0059-vertical-viz-plugins.md)); assembly `DashSpec.Plugin.Viz.Builtins` |
+| `viz_chartjs` … `viz_gantt_timeline` | core | one plugin per `render` id (see [plugins/viz/vertical-viz-plugins](../design/plugins/viz/vertical-viz-plugins.md)); assembly `DashSpec.Plugin.Viz.Builtins` |
 | `card_export` | extended | block `buttons`; action `csv_export` |
 | `card_views` | extended | block `views`; action `switch_view`; segmented diagram toggle |
 | `dashspec_diagnostics` | extended | HTTP `/diagnostics/*` — load timings, connector ping, capabilities, UI load trace |
@@ -130,7 +130,7 @@ card peak {
 
 ## Filter widgets
 
-Core parses `filter … widget chips|combobox|select|day|range|top`. Host `FilterWidgetHost` dispatches to plugin RCL components via `FilterWidgetRegistry` (dash/filter/widget-plugins). Built-in `filter_widgets_builtin` in `plugins/filter/DashSpec.Plugin.Filter.Builtins`. Toolbar placement uses `.dashlayout` `scope toolbar` (ADR-0022) — same board model as tab cards. Weighted cells `[ D:1 P:3 ]` and filter `place { … }` override board spans (ADR-0061).
+Core parses `filter … widget chips|combobox|select|day|range|top`. Host `FilterWidgetHost` dispatches to plugin RCL components via `FilterWidgetRegistry` (presentation/filter/widget-plugins). Built-in `filter_widgets_builtin` in `plugins/filter/DashSpec.Plugin.Filter.Builtins`. Toolbar placement uses `.dashlayout` `scope toolbar` (presentation/layout/toolbar-ref-and-layout-board) — same board model as tab cards. Weighted cells `[ D:1 P:3 ]` and filter `place { … }` override board spans (presentation/layout/board-weights-and-filter-place).
 
 ```text
 filter field app_name on dbo.v.app as "Products" widget chips
@@ -160,7 +160,7 @@ Scaffold: `dotnet new dashspec-extension -n MyOrg.CardExport`
 
 Copy DLL → Host `plugins/`, add manifest + bundle. No product branding required in ids — name the **capability**.
 
-## Phrase templates (ADR-0034)
+## Phrase templates (language/phrase/templates-and-scopes)
 
 Plugin registers a **pattern + slots** for a document scope (e.g. `card.on_click`):
 
@@ -185,7 +185,7 @@ on click {
 }
 ```
 
-Document scopes (`card`, `card.on_click`, …) — Core skeleton; `scope_builtin` exports metadata to `/dev/capabilities`. See [ADR-0034](../design/DASHSPEC-ADR-0034-phrase-templates-and-scopes.md).
+Document scopes (`card`, `card.on_click`, …) — Core skeleton; `scope_builtin` exports metadata to `/dev/capabilities`. See [language/phrase/templates-and-scopes](../design/language/phrase/templates-and-scopes.md).
 
 ## Action handlers (runtime)
 
@@ -208,6 +208,6 @@ buttons {
 
 Host `DashSpecActionDispatcher` executes the handler and can trigger browser download (table / matrix / chart → CSV). Unknown `action` / `invoke` ids fail at parse when Host supplies `KnownActionHandlers` / `KnownInteractionHandlers`.
 
-## Viz display toggles (ADR-0062)
+## Viz display toggles (presentation/viz-axis/axis-presentation)
 
 Matrix / heatmap card toolbars emit `toggle_viz_*` card actions (`value_labels`, `axis_labels_x/y` in diagram; session overrides via `ICardVizDisplayState`). Legacy `toggle_matrix_*` ids are still accepted. Register toolbar via `RegisterVizCardToolbar` on the viz plugin.

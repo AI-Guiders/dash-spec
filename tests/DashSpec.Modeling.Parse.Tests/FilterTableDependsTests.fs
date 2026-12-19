@@ -8,7 +8,7 @@ open DashSpec.Modeling.Parse.Document
 [<Xunit.Collection("GridDefault")>]
 module FilterTableDependsTests =
 
-    /// dash/filter/filters-as-flow-nodes cascade domains: the filters-table `depends` column desugars into
+    /// presentation/filter/filters-as-flow-nodes cascade domains: the filters-table `depends` column desugars into
     /// FilterDefinition.DependsOn; "-" stays unset. The referenced id may be a sibling
     /// or `report.<id>` — existence is validated downstream (options loader), not here.
     [<Fact>]

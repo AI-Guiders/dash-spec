@@ -17,7 +17,7 @@ open Xunit
 /// FCS (F# Compiler Service) syntax-tree guard enforcing the "text only at input (Lexer)
 /// and output (Printer/Emitter)" invariant over the compiled <c>SolutionGraph</c> and
 /// <c>DotNetProjectTopologyRow.SourceFiles</c> from <see cref="DotNetSlnxGraphSources"/>
-/// (DASHSPEC-ADR-0130 / DASHSPEC-ADR-0139 / DASHSPEC-ADR-0142 / DASHSPEC-ADR-0143).
+/// (language/syntax/unified-graph-pipeline-and-typed-ast, language/syntax/inductive-operator-composition, DASHSPEC-ADR-0142, DASHSPEC-ADR-0143).
 /// </summary>
 module FcsSyntaxBoundaryGuard =
 

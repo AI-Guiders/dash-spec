@@ -4,7 +4,7 @@ using Xunit;
 
 namespace DashSpec.Core.Tests;
 
-/// <summary>dash/filter/filters-as-flow-nodes: the reduce transform plugin — runtime face of `series max`.</summary>
+/// <summary>presentation/filter/filters-as-flow-nodes: the reduce transform plugin — runtime face of `series max`.</summary>
 public sealed class ReduceBatchTransformTests
 {
     private static readonly RowTypeSchema Schema = new(

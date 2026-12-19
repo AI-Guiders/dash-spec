@@ -4,7 +4,7 @@ using Xunit;
 
 namespace DashSpec.Execution.Compilation.Tests;
 
-/// <summary>ADR-0125: `module flow &lt;id&gt; view` chains emit as content-addressed
+/// <summary>data/views/managed-views: `module flow &lt;id&gt; view` chains emit as content-addressed
 /// managed views; unmarked flows never touch the database.</summary>
 public sealed class ManagedViewsEmitterTests
 {
@@ -94,7 +94,7 @@ public sealed class ManagedViewsEmitterTests
     public void Order_step_is_not_a_view_body_citizen()
     {
         // A VIEW cannot carry ORDER BY (tsql rejects it without TOP); the step rides
-        // the reader's query instead (ADR-0126 query-order vs display-sort).
+        // the reader's query instead (data/transform/db-transforms-full-coverage, «Первые N — пара слов по образцу order/sort»: query-order vs display-sort).
         var ordered = ViewFlow.Replace(
             "by = app_name\n    agg = sum\n    value = sessions",
             "by = app_name\n    agg = sum\n    value = sessions\n  }\n  transform use order {\n    by = value\n    direction = desc");
@@ -194,11 +194,11 @@ public sealed class ManagedViewsEmitterTests
     {
         var view = Assert.Single(ManagedViewsEmitter.Emit(ParseFlow(ViewFlow), Catalog()));
         Assert.Equal("by_app", view.ChainId);
-        // ADR-0127 inference filled the grouped output type at parse time
+        // data/transform/port-type-inference filled the grouped output type at parse time
         Assert.Equal("EventByAppNameRow", view.RowType);
     }
 
-    // === ADR-0126 slice 3: composite sources compose into SQL ===
+    // === data/transform/db-transforms-full-coverage slice 3: composite sources compose into SQL ===
 
     private const string JoinFlow = """
         module flow usage_join view
