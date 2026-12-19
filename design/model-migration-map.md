@@ -1,20 +1,24 @@
 ---
-type: ADR
-id: DASHSPEC-ADR-0048
+type: Note
 title: "Карта миграции модели (C -> только F#)"
-status: "Working document"
-date: 2026-10-17
-tags: [dashspec, adr]
-language: ru
+status: "working document"
+language: ru-RU
+tags: [dashspec, model, migration, fsharp]
+related:
+  - compiler/modeling-execution/language-affinity
+  - compiler/modeling-execution/split-fsharp
+  - host/catalog/dashcatalog
+  - plugins/command-catalog/emit-drift-gate
+  - quality/architecture-tests/surfaces-read-ir-must-not-parse
+  - quality/architecture-tests/build-guards
 ---
-
-# DASHSPEC-ADR-0048: Карта миграции модели (C -> только F#)
+# Карта миграции модели (C -> только F#)
 
 ## Решение
 
 **Цель:** модель и язык — только F# (`DashSpec.Modeling.*`). C# — исполнение и UI, читает F#-IR **напрямую**, своей модели не держит. Проект `DashSpec.Core` растворяется.
 
-**Не цель:** перевод Execution/UI на F#. Razor (65 компонентов, 6.7k строк) в F# не компилируется, C#-кода 53k строк против 19k F#, и [ADR-0051](DASHSPEC-ADR-0051-language-affinity-modeling-execution.md) фиксирует границу «жёсткая модель → F#, механика → C#» как общую с федерацией.
+**Не цель:** перевод Execution/UI на F#. Razor (65 компонентов, 6.7k строк) в F# не компилируется, C#-кода 53k строк против 19k F#, и `compiler/modeling-execution/language-affinity` фиксирует границу «жёсткая модель → F#, механика → C#» как общую с федерацией.
 
 ## Механизм (проверен сборкой)
 
@@ -117,7 +121,7 @@ internal static class ModelOption
 
 | Шаг | Состояние |
 |-----|-----------|
-| **ADR-0103** — барьер «поверхности читают IR, но не разбирают» | ✅ сделано |
+| **`quality/architecture-tests/surfaces-read-ir-must-not-parse`** — барьер «поверхности читают IR, но не разбирают» | ✅ сделано |
 | **B** — члены модели перенесены в F# (`FilterDefinition.Is*`, `FiltersChromeDefinition.Is*`, `ReportTimePolicy.ClipsQueries`, `DashboardDocument.Resolved*`, `MatrixRenderLimitsDefinition.Effective*` / `IsOversized`) | ✅ сделано; прямые F#-тесты добавлены |
 | **C** — не-модельный код вынесен из `Model/`: `VizAxisPresentation.cs` (133), `CategoryAxisOrder.cs` (102), `CardClickRefreshPlanner.cs` (37), `SeriesTransformSettings` → `Execution.Runtime` | ✅ сделано, коммит `733569e` |
 | **C (остаток)** — `DescribeOversize` (русский текст) и `ToolbarDateLabelClass` (CSS) → presentation; `LayoutBoardDefinition.FromCardRows` | ✅ `DescribeOversize` → `DashSpec.Presentation.Matrix.MatrixOversizeDescription`; `ToolbarDateLabelClass` уже живёт в `FilterWidgetHost.razor` (CSS-решение в presentation, в F#-модель не переносилось); `FromCardRows` уже F# |
@@ -162,7 +166,7 @@ internal static class ModelOption
 |-----------|----------|------|
 | `CS1503` | аргумент не того типа (`option` против `string`, C#-тип против F#-типа) | 136 |
 | `CS9135` | `x is not FilterKind.Top` — это DU, нужен `.IsTop` | 50 |
-| `CS1061` | нет члена: нужен `.Value`, либо на F#-типе нет C#--only члена (`IsDayWidget`, `RowCount`, `ResolvedCardsChrome`) | 46 |
+| `CS1061` | нет члена: нужен `.Value`, либо на F#-типе нет C#-only члена (`IsDayWidget`, `RowCount`, `ResolvedCardsChrome`) | 46 |
 | `CS8858`, `CS0029`, `CS0019`, `CS1929`, `CS1739`, `CS8602`, `CS0117`, `CS7036`, `CS8121` | прочее | 78 |
 | **Итого** | | **310** |
 
@@ -180,11 +184,11 @@ internal static class ModelOption
 
 | | Каталог отчётов | Каталог команд федерации |
 |---|---|---|
-| Что это | Список разрешённых верхнеуровневых отчётов для зрителя ([ADR-0023](DASHSPEC-ADR-0023-dashcatalog.md)) | Каталог команд и грамматик CommandPlane: slash-палитра `/select`, console, CCL (GUIDERS-ADR-0047) |
+| Что это | Список разрешённых верхнеуровневых отчётов для зрителя (`host/catalog/dashcatalog`) | Каталог команд и грамматик CommandPlane: slash-палитра `/select`, console, CCL (GUIDERS-ADR-0047) |
 | Язык | `module catalog` (`.ds`), `samples/demo/demo-catalog.ds` | `catalog dash` (`.gdl`), `src/DashSpec.Host/Catalog/dash.catalog.gdl` |
 | Тип | `DashSpec.Core.Model.CatalogDocument` — поля `Id`, `DefaultEntryId`, `Entries`, `Groups` | `AIGuiders.Platform.Authoring.Command.Catalog.CatalogDocument` — поля `Planet`, `Imports`, `Defaults`, `Channels` |
 | Кто разбирает | F#-парсер DashSpec, в рантайме | внешний `gdlc` из соседнего репозитория `authoring-toolchain` |
-| Генерация | нет, парсится на старте | `gdlc emit` → `src/DashSpec.Host/Generated/DashCatalog.g.cs` + drift-gate ([ADR-0052](DASHSPEC-ADR-0052-catalog-emit-drift-gate.md)) |
+| Генерация | нет, парсится на старте | `gdlc emit` → `src/DashSpec.Host/Generated/DashCatalog.g.cs` + drift-gate (`plugins/command-catalog/emit-drift-gate`) |
 
 `DashCatalog.g.cs` использует **федеральный** тип (`using AIGuiders.Platform.Authoring.Command.Catalog;`, поля `Planet`/`Imports`/`Defaults`), а `CatalogEntryDefinition`/`CatalogGroupDefinition` там не встречаются вовсе.
 
@@ -218,7 +222,7 @@ internal static class ModelOption
 
 | Риск | Снятие |
 |------|--------|
-| Ломается барьер `Host_must_not_reference_Modeling_Parse` | барьер задумывался против *второго парсера*; прямое чтение IR — это не разбор. Решение по барьеру — отдельная правка ADR-0076 + теста, **до** волн W1–W8 |
+| Ломается барьер `Host_must_not_reference_Modeling_Parse` | барьер задумывался против *второго парсера*; прямое чтение IR — это не разбор. Решение по барьеру — отдельная правка `quality/architecture-tests/build-guards` + теста, **до** волн W1–W8 |
 | Молча теряются поля IR (как сейчас: `RowTypes`, `WiringGraph`, `CardInputs`) | после каждой волны — тест-зеркало: состав полей F#-типа должен быть исчерпан списком «что читается» либо явным списком «сознательно не читается» |
 | Массовые правки `option` дают регрессы | волны мелкие, каждый шаг — полный прогон тестов; поведение не меняется (типы те же) |
 | `InternalsVisibleTo`/видимость при переезде | выдаются заново при переносе каждого блока W10 |
