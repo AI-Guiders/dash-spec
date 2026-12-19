@@ -1,7 +1,7 @@
 ---
 type: Index
 title: "ADR index — dash-spec"
-description: "Автоматический индекс ADR (162 решений); генерируется scripts/gen-adr-index.py — не редактировать руками."
+description: "Автоматический индекс ADR (168 решений); генерируется scripts/gen-adr-index.py — не редактировать руками."
 tags: [adr, index, dashspec]
 language: ru-RU
 ---
@@ -23,6 +23,7 @@ language: ru-RU
 | [compiler/stdlib/presentation-presets](compiler/stdlib/presentation-presets.md) | Презентационные умолчания — декларативные пресеты stdlib | accepted |
 | [data/connectors/as-plugins](data/connectors/as-plugins.md) | Коннекторы как плагины | accepted |
 | [data/connectors/sqlite-landing-zone](data/connectors/sqlite-landing-zone.md) | SQLite landing zone — мульти-источник через локальную файл-БД | draft |
+| [data/connectors/witdb-connector](data/connectors/witdb-connector.md) | Коннектор witdb: встроенная база как источник данных | accepted |
 | [data/dataflow/cockpit-separation](data/dataflow/cockpit-separation.md) | Dashflow — federation DataFlow (separate from Cockpit) | accepted |
 | [data/dataflow/data-plane](data/dataflow/data-plane.md) | Dashflow data plane: sources, transformers, card inputs | accepted |
 | [data/dataflow/default-flow-wiring](data/dataflow/default-flow-wiring.md) | Default flow wiring — компилятор синтезирует линейные дуги карточек | accepted |
@@ -54,7 +55,7 @@ language: ru-RU
 | [host/git-catalog/push-sync](host/git-catalog/push-sync.md) | Git catalog sync on push (webhook), poll as safety net | accepted |
 | [host/git-catalog/source](host/git-catalog/source.md) | Git catalog source | accepted |
 | [host/host-shell/dashhost-module](host/host-shell/dashhost-module.md) | `.dashhost` — оболочка Host с контентом продукта | accepted |
-| [host/host-telemetry/embedded-report-host-and-witdb-self-monitoring](host/host-telemetry/embedded-report-host-and-witdb-self-monitoring.md) | Встраиваемая поверхность отчёта, коннектор WitDB и самодиагностика хоста | accepted |
+| [host/host-telemetry/channel-backed-telemetry-store](host/host-telemetry/channel-backed-telemetry-store.md) | Телеметрия и логи хоста: один фоновый писатель и отчёт самодиагностики | accepted |
 | [host/host/card-refresh-scopes](host/host/card-refresh-scopes.md) | Host refresh scopes for click effects | accepted |
 | [host/host/presentation-layering](host/host/presentation-layering.md) | Host presentation layering | accepted |
 | [host/host/shell-composed-view](host/host/shell-composed-view.md) | Host as shell — composed view, no UI defaults | accepted |
@@ -62,12 +63,13 @@ language: ru-RU
 | [host/host/ui-copy-ssot](host/host/ui-copy-ssot.md) | Host UI copy — SSOT and build-time freeze | accepted |
 | [host/release/boundary](host/release/boundary.md) | Релизная граница — в релиз попадает только платформа, сборка идёт из git-дерева тега | accepted |
 | [host/surface-blazor/as-plugins-bff](host/surface-blazor/as-plugins-bff.md) | Surfaces as plugins — viewer-agnostic platform + BFF | accepted |
+| [host/surface-blazor/embedded-report-component](host/surface-blazor/embedded-report-component.md) | Встраиваемый компонент отчёта с изолированной сессией | accepted |
 | [host/surface-blazor/platform-surfaces-viewer-split](host/surface-blazor/platform-surfaces-viewer-split.md) | DashSpec Platform vs surfaces (Web Host = viewer) | accepted |
 | [host/surface-blazor/separation-and-contract-testing](host/surface-blazor/separation-and-contract-testing.md) | Surface.Blazor — full separation and contract testing | accepted |
 | [language/block-grammar/block-and-member-grammar](language/block-grammar/block-and-member-grammar.md) | Block and member grammar (parse spine) | accepted |
 | [language/block-grammar/diagram-block-from-tree](language/block-grammar/diagram-block-from-tree.md) | Блок диаграммы читается по дереву разбора, а не по токенам | draft |
-| [language/block-grammar/end-blocks-page-toolbar](language/block-grammar/end-blocks-page-toolbar.md) | End blocks, page toolbar, filter derive, presentation scale | accepted |
 | [language/block-grammar/filters-pipe-table](language/block-grammar/filters-pipe-table.md) | Filters pipe-table — `filters { \| id \| bind \| … \| }` | accepted |
+| [language/block-grammar/labeled-end-closers](language/block-grammar/labeled-end-closers.md) | Containers close with a labeled end | accepted |
 | [language/block-grammar/table-column-formats-block](language/block-grammar/table-column-formats-block.md) | Table column formats — `formats` block | accepted |
 | [language/block-grammar/table-columns-pipe-table](language/block-grammar/table-columns-pipe-table.md) | Table columns pipe-table — `id \| format \| label \| sorting` | accepted |
 | [language/block-grammar/value-resolvers](language/block-grammar/value-resolvers.md) | Value Resolvers — выражения `from_*` для внешних источников данных | draft |
@@ -123,6 +125,7 @@ language: ru-RU
 | [presentation/card-interior/layout-board](presentation/card-interior/layout-board.md) | Доска раскладки внутренностей карточки | accepted |
 | [presentation/card-interior/multi-slot](presentation/card-interior/multi-slot.md) | Несколько слотов диаграмм в карточке (без legacy-стека хоста) | accepted |
 | [presentation/card-interior/switch-slot-payloads](presentation/card-interior/switch-slot-payloads.md) | Switch slot — one diagram slot with several payloads | accepted |
+| [presentation/card/bound-filters-chrome](presentation/card/bound-filters-chrome.md) | Card chrome bound_filters: hidden, toolbar_only or chips | accepted |
 | [presentation/card/cell-drill-tabular-payload](presentation/card/cell-drill-tabular-payload.md) | Cell drill via table + tabular payload sources | accepted |
 | [presentation/card/chart-chrome-merge](presentation/card/chart-chrome-merge.md) | Chart chrome merge (`chrome { use … }`) | accepted |
 | [presentation/card/chrome-contributor-family](presentation/card/chrome-contributor-family.md) | Card chrome is a plugin contributor family | accepted |
@@ -133,6 +136,7 @@ language: ru-RU
 | [presentation/category-chart/color-column](presentation/category-chart/color-column.md) | Category chart color — column binding | accepted |
 | [presentation/charts/declared-presentation-properties](presentation/charts/declared-presentation-properties.md) | Оформление диаграммы объявляется в spec, а не в host | accepted |
 | [presentation/charts/recipes-coords-channels](presentation/charts/recipes-coords-channels.md) | Chart recipes — coords / channels / marks (narrow) | superseded |
+| [presentation/charts/scale-and-color-properties](presentation/charts/scale-and-color-properties.md) | Diagram scale and color properties | accepted |
 | [presentation/charts/series-colors](presentation/charts/series-colors.md) | Цвета серий диаграмм в спеке | accepted |
 | [presentation/commands/ccl-locale-typed-value-input](presentation/commands/ccl-locale-typed-value-input.md) | CCL locale typed value input (DashSpec adapter) | accepted |
 | [presentation/commands/date-filter-grain-constructors](presentation/commands/date-filter-grain-constructors.md) | Date filter grain constructors | accepted |
@@ -141,8 +145,10 @@ language: ru-RU
 | [presentation/display/bindings](presentation/display/bindings.md) | Display bindings (`bind display`) | accepted |
 | [presentation/filter/click-set-target-scope](presentation/filter/click-set-target-scope.md) | Click `set` follows the filter's declared scope | accepted |
 | [presentation/filter/click-wiring-ssot](presentation/filter/click-wiring-ssot.md) | SSOT проводки фильтров клика | accepted |
+| [presentation/filter/derive-from-source-grain](presentation/filter/derive-from-source-grain.md) | Filter derive: a filter follows a source filter for a grain | accepted |
 | [presentation/filter/filters-as-flow-nodes](presentation/filter/filters-as-flow-nodes.md) | Фильтры — узлы графа потоков (transform с типизированным параметром) | draft |
 | [presentation/filter/options-data-domain](presentation/filter/options-data-domain.md) | Опции field-фильтра — из скоупа экземпляра (домен данных владельца) | superseded |
+| [presentation/filter/page-toolbar-line](presentation/filter/page-toolbar-line.md) | A page lists its toolbar filters on a toolbar line | accepted |
 | [presentation/filter/scopes-and-toolbar-grouping](presentation/filter/scopes-and-toolbar-grouping.md) | Фильтры — bind, show, видимость и раскладка | accepted |
 | [presentation/filter/widget-contributor-family](presentation/filter/widget-contributor-family.md) | Filter widgets are a plugin contributor family | accepted |
 | [presentation/filter/widget-plugins](presentation/filter/widget-plugins.md) | Vertical filter widget plugins | accepted |

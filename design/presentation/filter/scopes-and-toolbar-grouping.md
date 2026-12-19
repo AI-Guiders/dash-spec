@@ -130,7 +130,7 @@ related:
     kind: complements
   - target: language/card/display-vocabulary-no-as
     kind: complements
-  - target: language/block-grammar/end-blocks-page-toolbar
+  - target: presentation/filter/page-toolbar-line
     kind: complements
 
 code_correspondence:
@@ -312,7 +312,7 @@ page peak_util
 end page
 ```
 
-Подмножество реестра для активной страницы (`language/block-grammar/end-blocks-page-toolbar`).
+Подмножество реестра для активной страницы (`presentation/filter/page-toolbar-line`).
 
 ### `card filters` — видимость на карточке
 

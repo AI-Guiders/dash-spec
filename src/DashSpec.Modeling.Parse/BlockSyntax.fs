@@ -4,7 +4,7 @@ open System
 open DashSpec.Modeling.Parse.Lexing
 open DashSpec.Modeling.Core
 
-/// Dual block syntax: legacy { … } or … end kind (language/block-grammar/end-blocks-page-toolbar).
+/// Dual block syntax: legacy { … } or … end kind (language/block-grammar/labeled-end-closers).
 module BlockSyntax =
 
     let beginBlock (reader: TokenReader) =

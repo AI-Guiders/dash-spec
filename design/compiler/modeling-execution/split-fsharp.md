@@ -143,7 +143,7 @@ related:
     kind: complements
   - target: language/document/authoring-layers
     kind: complements
-  - target: language/block-grammar/end-blocks-page-toolbar
+  - target: language/block-grammar/labeled-end-closers
     kind: complements
   - target: compiler/compiler/report-compiler-port
     kind: complements

@@ -799,7 +799,7 @@ public static class QueryCompiler
                 continue;
             }
 
-            // language/block-grammar/end-blocks-page-toolbar derive (usage_date from period_start): derived target filter is a
+            // presentation/filter/derive-from-source-grain (usage_date from period_start): derived target filter is a
             // UI-level alias — when the source row schema lacks the target column, push the
             // clause on the derive SOURCE column with the target's values.
             var sqlDefinition = definition;

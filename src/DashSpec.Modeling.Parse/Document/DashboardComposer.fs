@@ -107,7 +107,7 @@ module rec DashboardComposer =
             invalidArg "text" "Text is required."
 
         if not (DocumentProjector.isBlockModuleFormat text) then
-            raise (DashSpecParseException("DashSpec requires block module format: module dashboard id … end dashboard, or module tab id … end tab. See language/document/authoring-layers, language/block-grammar/end-blocks-page-toolbar, language/syntax/single-unit-file-type."))
+            raise (DashSpecParseException("DashSpec requires block module format: module dashboard id … end dashboard, or module tab id … end tab. See language/document/authoring-layers, language/block-grammar/labeled-end-closers, language/syntax/single-unit-file-type."))
 
         let document = DocumentProjector.parseDocument text specDirectory parseOptions
 

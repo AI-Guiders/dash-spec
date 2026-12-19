@@ -100,7 +100,7 @@ supersedes: []
 superseded_by: []
 depends_on: []
 related:
-  - target: language/block-grammar/end-blocks-page-toolbar
+  - target: language/block-grammar/labeled-end-closers
     kind: extends
 
 code_correspondence:
@@ -163,7 +163,7 @@ code_correspondence:
 | **DashSpec opinion** | `DashSpecBlockFormatter` in `DashSpec.Modeling.Parse` (bridge via `DocumentFormatBridge`) | Block-aware reindent + blank-line policy |
 
 No custom brace-alignment keys — DashSpec is not brace-primary (`end` syntax:
-[language/block-grammar/end-blocks-page-toolbar](../block-grammar/end-blocks-page-toolbar.md)).
+[language/block-grammar/labeled-end-closers](../block-grammar/labeled-end-closers.md)).
 
 ## `dashspec_*` keys (formatter-only)
 
@@ -190,7 +190,7 @@ LSP `textDocument/formatting` should call the same pipeline (thin glue, non-goal
   `on click`, …) emit at current depth; body lines +1 when `dashspec_indent_block_body = true`.
 - `end <kind>` at opener depth (Basic-like), not parent depth.
 - Legacy `{` / `}` blocks: depth ±1 (dual syntax of
-  [language/block-grammar/end-blocks-page-toolbar](../block-grammar/end-blocks-page-toolbar.md)).
+  [language/block-grammar/labeled-end-closers](../block-grammar/labeled-end-closers.md)).
 
 ## Syntax tree and classification (IDE foundation)
 

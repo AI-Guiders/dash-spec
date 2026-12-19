@@ -1,6 +1,6 @@
 namespace DashSpec.Core.Tests;
 
-/// <summary>Minimal block-module .dashspec snippets for tests (language/block-grammar/end-blocks-page-toolbar end-only).</summary>
+/// <summary>Minimal block-module .dashspec snippets for tests (language/block-grammar/labeled-end-closers end-only).</summary>
 internal static class BlockSpecTestHelper
 {
     public static string Dashboard(

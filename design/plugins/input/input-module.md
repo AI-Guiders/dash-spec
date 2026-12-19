@@ -7,7 +7,22 @@ description: >-
   приёмником, который сохраняет значение; тот же приёмник отдаёт значение обратно. Экран «My view»
   в Control Center описывается на ds: форма и превью — карточки, рендер идёт через роли стека.
 status: accepted
-implementation: "implemented - the plugin plugins/DashSpec.Plugin.Input, its stdlib units and tests are in the tree"
+implementation: >-
+  Implemented: the plugin `plugins/DashSpec.Plugin.Input` (id `input`; the module kind `input`
+  declared trusted-only; renderer ids `input_form` and `input_preview`; stdlib units
+  `stdlib/input/my_view*.ds`) with the `form` and `preview` data families; the sink contract
+  `IDataSink` and `DataSinkRegistry` (`src/DashSpec.Abstractions/Connectors/IDataSink.cs`); the
+  source kind `SourceFromKind.Sink`
+  (`src/DashSpec.Modeling.Parse/DataFlow/DataFlowTypes.fs`); the viewer-layer sink
+  `ViewerLayerSink` over `ViewerPreferences` (`src/DashSpec.Execution.Runtime`); the «My view»
+  Control Center section. Tests: `tests/DashSpec.Architecture.Tests/InputPluginTests.cs`,
+  `tests/DashSpec.Core.Tests/DataSinkTests.cs`, `tests/DashSpec.Core.Tests/CardRowReaderTests.cs`,
+  `tests/DashSpec.Modeling.Parse.Tests/DataFlowModuleParserTests.fs`. Not implemented: the
+  masked field (no input kind for it — `ViewerInputKind` is Text, Number, Choice, Flag — and no
+  test); the manual save mode (the form writes on every change and reads no `apply` property).
+  No test covers the drawing of controls through the stack roles or the preview after a change of
+  the viewer layer, so `input.masked-field-type`, `input.control-through-stack-role` and
+  `input.preview-reads-written-layer` are enforced manually.
 language: ru-RU
 tags: [dashspec, adr, input, control-center, plugins, language]
 
@@ -35,6 +50,9 @@ boundaries:
       - src/DashSpec.Abstractions/Plugins/**
       - src/DashSpec.Abstractions/Viewer/**
       - src/DashSpec.Surface.Blazor/Components/Dashboard/DashSpecEmbeddedReport.razor
+      - tests/DashSpec.Architecture.Tests/InputPluginTests.cs
+      - tests/DashSpec.Core.Tests/DataSinkTests.cs
+      - tests/DashSpec.Core.Tests/CardRowReaderTests.cs
     exclude:
       - src/DashSpec.Host/**
 
@@ -107,7 +125,7 @@ invariants:
       контролом со скрытым вводом, а строки чтения приёмника отдают маску вместо значения.
       Отдельного механизма секретов нет. Нужен только для разделов, где вводят ключи; «My view»
       полей этого типа не содержит.
-    enforcement: test
+    enforcement: manual
   - id: input.same-store-read-write
     rule: >-
       Строки чтения приёмника показывают значение, которое только что записано через него, без
@@ -122,7 +140,7 @@ invariants:
     rule: >-
       Контролы формы рисуются ролями стека (`NumberInputComponent`, `ChoiceInputComponent`,
       `FlagInputComponent`); модуль не содержит разметки.
-    enforcement: test
+    enforcement: manual
   - id: input.form-shape-is-the-forms-own
     rule: >-
       Раскладка полей формы задаётся свойством `shape = list | table` карточки form (по умолчанию table):
@@ -132,7 +150,7 @@ invariants:
   - id: input.preview-reads-written-layer
     rule: >-
       Превью показывает карточку после изменения слоя зрителя в той же сессии без перезагрузки.
-    enforcement: test
+    enforcement: manual
 
 supersedes: []
 superseded_by: []
@@ -145,15 +163,92 @@ related:
     kind: extends
   - target: presentation/filter/filters-as-flow-nodes
     kind: extends
-  - target: host/host-telemetry/embedded-report-host-and-witdb-self-monitoring
+  - target: presentation/render-stack/renderer-resolution
+    kind: complements
+  - target: host/surface-blazor/embedded-report-component
     kind: extends
 
 code_correspondence:
   anchors:
     - anchor:
         family: code
-        file: src/DashSpec.Abstractions/Plugins/IDashSpecContributorRegistry.cs
-        member: ControlCenterSectionDescriptor
+        file: tests/DashSpec.Architecture.Tests/InputPluginTests.cs
+        member: A_trusted_only_module_is_not_loaded_from_a_file
+      role: enforces
+      invariants: [input.trusted-origin-only]
+    - anchor:
+        family: code
+        file: tests/DashSpec.Architecture.Tests/InputPluginTests.cs
+        member: A_trusted_only_module_given_as_built_in_text_is_loaded
+      role: enforces
+      invariants: [input.trusted-origin-only]
+    - anchor:
+        family: code
+        file: tests/DashSpec.Architecture.Tests/InputPluginTests.cs
+        member: An_input_module_with_a_form_card_compiles_and_the_card_reads_its_sink
+      role: enforces
+      invariants: [input.sink-is-a-source-kind]
+    - anchor:
+        family: code
+        file: tests/DashSpec.Architecture.Tests/InputPluginTests.cs
+        member: The_form_is_a_table_unless_it_says_it_is_a_list
+      role: enforces
+      invariants: [input.form-shape-is-the-forms-own]
+    - anchor:
+        family: code
+        file: tests/DashSpec.Modeling.Parse.Tests/DataFlowModuleParserTests.fs
+        member: a composite source over sinks names the source in the error
+      role: enforces
+      invariants: [input.sink-is-a-source-kind]
+    - anchor:
+        family: code
+        file: tests/DashSpec.Core.Tests/CardRowReaderTests.cs
+        member: A_sink_card_reads_the_sink_and_never_compiles_a_query_or_calls_the_connector
+      role: enforces
+      invariants: [input.sink-is-a-source-kind]
+    - anchor:
+        family: code
+        file: tests/DashSpec.Core.Tests/DataSinkTests.cs
+        member: A_written_value_is_read_back_from_the_same_sink_without_reload
+      role: enforces
+      invariants: [input.same-store-read-write]
+    - anchor:
+        family: code
+        file: tests/DashSpec.Core.Tests/DataSinkTests.cs
+        member: An_invalid_value_is_not_written_and_leaves_the_read_value_unchanged
+      role: enforces
+      invariants: [input.invalid-value-not-written]
+    - anchor:
+        family: code
+        file: tests/DashSpec.Core.Tests/DataSinkTests.cs
+        member: The_host_refuses_a_write_when_the_caller_lacks_the_sink_access
+      role: enforces
+      invariants: [input.sink-owns-access]
+    - anchor:
+        family: code
+        file: tests/DashSpec.Core.Tests/DataSinkTests.cs
+        member: Viewer_layer_declares_viewer_access_and_the_id_viewer_layer
+      role: enforces
+      invariants: [input.sink-owns-access]
+    - anchor:
+        family: code
+        file: src/DashSpec.Execution.Runtime/ViewerLayerSink.cs
+        member: ViewerLayerSink
+      role: subject
+      invariants:
+        - input.sink-owns-access
+        - input.same-store-read-write
+        - input.invalid-value-not-written
+    - anchor:
+        family: code
+        file: src/DashSpec.Execution.Runtime/ViewerPreferences.cs
+        member: ViewerPreferences
+      role: subject
+      invariants: [input.same-store-read-write, input.invalid-value-not-written]
+    - anchor:
+        family: code
+        file: plugins/DashSpec.Plugin.Input/Components/FormCardViz.razor
+        member: FormCardViz
       role: subject
       invariants: [input.control-through-stack-role]
     - anchor:
@@ -164,10 +259,10 @@ code_correspondence:
       invariants: [input.preview-reads-written-layer]
     - anchor:
         family: code
-        file: src/DashSpec.Execution.Runtime/ViewerPreferences.cs
-        member: ViewerPreferences
+        file: src/DashSpec.Abstractions/Plugins/IDashSpecContributorRegistry.cs
+        member: ControlCenterSectionDescriptor
       role: subject
-      invariants: [input.same-store-read-write, input.invalid-value-not-written]
+      invariants: [input.trusted-origin-only]
 ---
 
 ## Раскладка формы

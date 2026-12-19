@@ -1,4 +1,4 @@
-/// Встроенный отчёт самодиагностики и мониторинга `DashSpec.Host` поверх реляционной БД `host-telemetry.witdb` (host/host-telemetry/embedded-report-host-and-witdb-self-monitoring).
+/// Встроенный отчёт самодиагностики и мониторинга `DashSpec.Host` поверх реляционной БД `host-telemetry.witdb` (host/host-telemetry/channel-backed-telemetry-store).
 module section self_monitoring
 namespace DashSpec.Std.Monitoring.Report
 

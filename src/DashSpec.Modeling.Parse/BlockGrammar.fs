@@ -6,7 +6,7 @@ open System.Text
 open DashSpec.Modeling.Core
 open DashSpec.Modeling.Parse.Lexing
 
-/// Composable block containers: `keyword` … `end keyword` and `{ … }` (language/block-grammar/end-blocks-page-toolbar, language/block-grammar/block-and-member-grammar).
+/// Composable block containers: `keyword` … `end keyword` and `{ … }` (language/block-grammar/labeled-end-closers, language/block-grammar/block-and-member-grammar).
 module BlockGrammar =
 
     type StringMapMerge =

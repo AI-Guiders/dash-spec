@@ -120,7 +120,7 @@ related:
     kind: complements
   - target: language/document/file-includes-and-stdlib
     kind: complements
-  - target: language/block-grammar/end-blocks-page-toolbar
+  - target: language/block-grammar/labeled-end-closers
     kind: complements
 
 code_correspondence:
@@ -161,7 +161,7 @@ code_correspondence:
 
 "Subflow" describes the **role** (named fragment with boundary ports). Authoring always uses
 **`flow <id> … end flow`**
-([language/block-grammar/end-blocks-page-toolbar](../../language/block-grammar/end-blocks-page-toolbar.md)).
+([language/block-grammar/labeled-end-closers](../../language/block-grammar/labeled-end-closers.md)).
 
 ## Three places, one IR
 

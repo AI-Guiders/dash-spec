@@ -58,7 +58,7 @@ boundaries:
 decision:
   what: >-
     Two container shapes (the end-blocks decision,
-    language/block-grammar/end-blocks-page-toolbar) share one body loop: the keyword block
+    language/block-grammar/labeled-end-closers) share one body loop: the keyword block
     closed by `end <kind>` (`BlockGrammar.parseKeywordContainer`) and the bracket block closed
     by `}` (`BlockGrammar.parseBracketContainer`). Member lines are
     `MemberGrammar.readPropertyEntry` plus `PropertySchemas` value types (`Scalar`,
@@ -116,7 +116,7 @@ supersedes: []
 superseded_by: []
 depends_on: []
 related:
-  - target: language/block-grammar/end-blocks-page-toolbar
+  - target: language/block-grammar/labeled-end-closers
     kind: extends
   - target: compiler/modeling-execution/split-fsharp
     kind: complements

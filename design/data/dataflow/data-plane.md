@@ -179,7 +179,7 @@ related:
     kind: complements
   - target: language/document/authoring-layers
     kind: complements
-  - target: language/block-grammar/end-blocks-page-toolbar
+  - target: language/block-grammar/labeled-end-closers
     kind: extends
   - target: compiler/modeling-execution/split-fsharp
     kind: complements
@@ -302,7 +302,7 @@ outputs). Both compile to the same `FlowGraph`.
 
 **File root:** `@flow <id>` (same family as `@diagram`,
 `language/document/file-includes-and-stdlib`); graph body closes with **`end flow`** via shared
-`BlockSyntax` (`language/block-grammar/end-blocks-page-toolbar`) — not `end @flow`, not EOF.
+`BlockSyntax` (`language/block-grammar/labeled-end-closers`) — not `end @flow`, not EOF.
 
 **Authoring:** port **signatures** in `ports` … `end ports` with explicit shape:
 `input stream|scalar name: Type`, `output stream name: Type` (`stream` = row batch on the wire,
