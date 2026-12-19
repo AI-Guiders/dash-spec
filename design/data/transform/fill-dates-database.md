@@ -6,7 +6,11 @@ description: >-
   Database-вариант `fill_dates` с рядом дат в SQL; отложен до появления CTE-хука в
   диалектных бэкендах и до реальной нагрузки, где runtime-достройка дорога.
 status: draft
-implementation: "deferred — кода нет, решение не принято"
+implementation: >-
+  Не внедрён, решение не принято. В stdlib есть только runtime-вариант
+  (src/DashSpec.Modeling.Parse/stdlib/transforms/runtime/fill_dates.ds); в ISqlDialectBackend и
+  диалектных бэкендах (src/DashSpec.Execution.Compilation/Dialects) средства строить ряд дат или
+  подзапрос перед основным SELECT нет, шага fill_dates с locality = database нет. Тестов нет.
 language: ru-RU
 tags: [dashspec, adr, dashflow, transform, database]
 
@@ -65,7 +69,7 @@ invariants:
     rule: >-
       На одинаковых данных database- и runtime-исполнения дают одинаковый набор строк
       после перевода в зону отчёта.
-    enforcement: test
+    enforcement: manual
 
 supersedes: []
 superseded_by: []

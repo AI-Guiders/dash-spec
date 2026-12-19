@@ -1,23 +1,30 @@
 ---
 type: ADR
 schema_version: 2
-title: "Группировка и порядок — runtime-трансформеры payload→payload; сводка остаётся database group_by"
+title: "Группировка и порядок — runtime-шаги потока; сводка — отдельный database-шаг"
 description: >-
-  Группировка строк таблицы — runtime-трансформер `group_by { by }` (строки остаются строками,
-  рендер только отрисовывает группы); сводка остаётся database `group_by { by, agg }`; порядок —
-  шаг потока, носитель которого определяет позиция в графе.
-status: draft
+  Группировка строк таблицы — runtime-шаг `group { by }` (строки остаются строками, группы едут в табличный
+  payload); сводка — database-шаг `summarize { by, agg, value, distinct }`; порядок — два шага, `order`
+  (database) и `sort` (runtime); носитель шага задаёт его объявление в словаре.
+status: accepted
 implementation: >-
-  В оригинале: Proposed, реализация не начата. На момент переезда в коде есть и сводка, и
-  группировка, но с другими именами: сводка — database-трансформ `summarize { by, agg, value,
-  distinct }` (`GROUP BY`; stdlib/transforms/database/summarize.ds, тесты GroupByStepTests и
-  GroupByBranchTests); группировка строк — runtime-трансформ `group { by }`
-  (stdlib/transforms/runtime/group.ds, GroupByBatchTransform.Apply в DataFlowBatchExecutor,
-  тест «group transform parses as a runtime step»). Порядок оформлен двумя трансформами —
-  `order` (database, `ORDER BY`) и `sort` (runtime), а не одним шагом `order_by` с носителем по
-  позиции; `DashflowBatchExecutor` в коде назван `DataFlowBatchExecutor`. Правило «одно имя —
-  два носителя» в коде не выполнено: имён два. Групповые ranges в payload, рендер и pushdown
-  порядка при переезде не проверялись.
+  Реализовано. Группировка — runtime-шаг `group { by }` (объявление
+  src/DashSpec.Modeling.Parse/stdlib/transforms/runtime/group.ds): `GroupByBatchTransform.Apply`
+  (src/DashSpec.Execution.Runtime) стабильно упорядочивает батч по ключу и собирает смежные группы
+  (`RowGroupRun`: ключ, смещение, длина; `TypedRowBatch.WithGroups`), шаг диспетчеризует
+  `DataFlowBatchExecutor.ApplyStep`; группы едут в табличный payload (`TablePayload.GroupRuns`,
+  `GroupFieldName` — `ChartDataBuilder.BuildTable`). Сводка — database-шаг `summarize`
+  (data/transform/group-by-branch), `agg` обязателен (`GroupByStepSpec.Parse`). Порядок —
+  `order { by, direction }` (database, `ORDER BY`; `OrderByStepSpec`, stdlib database/order.ds) и
+  `sort { by, direction }` (runtime; `OrderByBatchTransform`, stdlib runtime/sort.ds); database-шаг
+  всегда стоит раньше runtime-шагов цепи (`DataFlowProjector.checkStepLayering`). Тесты —
+  tests/DashSpec.Modeling.Parse.Tests/GroupByBranchTests.fs (`group transform parses as a runtime step`,
+  `layering is loud when a database step follows a runtime one`, `unknown transform id does not compile`).
+  Не внедрено: ни один рендер-плагин `GroupRuns` не читает и группы не отрисовывает; тестов на
+  `GroupByBatchTransform` и `OrderByBatchTransform` нет. Интерактивная группировка таблицы в коде есть —
+  штатная группировка компонента Radzen через меню колонки
+  (plugins/viz/DashSpec.Plugin.Viz.Radzen/Components/TypedTableGrid.razor.cs); с шагом `group` она не
+  связана. Отличия от черновика — абзац «Изменено по коду» в теле.
 language: ru-RU
 tags: [dashspec, adr, data, transform, dashflow, grouping]
 
@@ -51,38 +58,36 @@ boundaries:
       - src/DashSpec.Execution.Runtime/GroupByBatchTransform.cs
       - src/DashSpec.Execution.Runtime/GroupByStepSpec.cs
       - src/DashSpec.Execution.Runtime/OrderByStepSpec.cs
+      - src/DashSpec.Execution.Runtime/OrderByBatchTransform.cs
+      - src/DashSpec.Execution.Runtime/ChartDataBuilder.cs
+      - src/DashSpec.Abstractions/Data/TypedRowBatch.cs
       - src/DashSpec.Execution.Runtime/DataFlowBatchExecutor.cs
       - src/DashSpec.Execution.Compilation/QueryCompiler.cs
+      - src/DashSpec.Modeling.Parse/DataFlow/DataFlowProjector.fs
       - src/DashSpec.Modeling.Parse/stdlib/transforms/runtime/group.ds
+      - src/DashSpec.Modeling.Parse/stdlib/transforms/runtime/sort.ds
       - src/DashSpec.Modeling.Parse/stdlib/transforms/database/summarize.ds
+      - src/DashSpec.Modeling.Parse/stdlib/transforms/database/order.ds
       - tests/DashSpec.Core.Tests/GroupByStepTests.cs
       - tests/DashSpec.Modeling.Parse.Tests/GroupByBranchTests.fs
     exclude: []
 
 decision:
   what: >-
-    Группировка — runtime-трансформер `group_by { by }`; сводка остаётся database
-    `group_by { by, agg }` без изменений. Одно имя — два носителя, локальность (контракт узла)
-    выбирает семантику. 1) Runtime-шаг `group_by { by = <column> }` (без `agg`): батч строк
-    упорядочивается по ключу и несёт групповую организацию — групповые ranges (ключ группы,
-    смещение, длина) поверх тех же строк; ни одна строка не теряется, не создаётся, не
-    агрегируется. 2) Рендер тупой: табличный payload несёт ranges групп, рендер-плагин только
-    отрисовывает их (сворачиваемые заголовки + строки); никакой группировочной логики в слое
-    показа, никакого выбора данных. 3) SQL-носитель не трогаем: `group_by { by, agg }` остаётся
-    сводкой; шаг без `agg` в database не компилируется (loud) — сводка требует агрегата.
-    4) Различие — контракт параметров: `agg` отсутствует → рантайм (группы строк), `agg` задан →
-    database (сводка); компилятор маршрутизирует по этому признаку, путаница исключена на уровне
-    грамматики. 5) `order_by { by, direction }` — шаг потока; носитель определяется позицией в
-    графе, не самим шагом. Pushdown в `ORDER BY` запроса корректен, только если весь путь до шага
-    database: `ORDER BY` не коммутирует со схлопывающими узлами (TOP/reduce) — утащить его через
-    runtime-узел значит сменить состав строк, которые вообще доедут. Правило: путь до `order_by`
-    чисто database → pushdown; любой runtime-узел до него → `order_by` остаётся runtime и
-    сортирует то, что доехало. Компилятор смотрит на граф (та же механика легальности, что у
-    hoisting'а фильтров в `presentation/filter/filters-as-flow-nodes`), грамматика шага одна.
-    Группировка опирается на него: `group_by` требует упорядоченности по ключу и сам её
-    обеспечивает, после чего ranges собираются одним проходом по результатам — SQL ORDER BY плюс
-    программная сборка, без второго запроса. Шаговой форме порядок принадлежит по праву:
-    `order_by` диаграммы — лишь sugar её проекции. 6) Интерактив и сахар — вне первого среза.
+    Группировка строк — runtime-шаг `group { by = <column> }`: батч строк упорядочивается по ключу и
+    несёт групповую организацию — смежные группы (ключ группы, смещение, длина) поверх тех же строк; ни
+    одна строка не теряется, не создаётся, не агрегируется. Сводка — отдельный database-шаг
+    `summarize { by, agg, value, distinct }` (data/transform/group-by-branch). Носитель шага задаёт его
+    объявление в словаре (locality = runtime | database, data/transform/plugins), а не состав
+    параметров: `group` — только рантайм, `summarize` — только database, и `agg` у него обязателен.
+    Групповую организацию строит трансформ и передаёт в табличный payload (`GroupRuns`,
+    `GroupFieldName`); рендер-плагины её не строят. Интерактивная группировка таблицы — штатная
+    группировка табличного компонента (меню колонки), она не связана с шагом `group`. Порядок строк —
+    два шага с разными именами: `order { by, direction }` (database, `ORDER BY` запроса) и
+    `sort { by, direction }` (runtime, сортировка загруженного батча); database-шаги всегда стоят раньше
+    runtime-шагов цепи (инвариант послойности, data/transform/db-transforms-full-coverage), поэтому
+    pushdown порядка через runtime-узел не возникает. Группировка упорядочивает батч сама — в памяти,
+    одним проходом после сортировки, без SQL `ORDER BY` и второго запроса.
   trade_off: >-
     Батч-модель расширяется групповыми ranges (payload→payload влечёт организацию рядом с
     данными) — механика executor'а чуть сложнее плоских шагов. Группируются строки, дошедшие до
@@ -115,32 +120,37 @@ alternatives:
 invariants:
   - id: runtime-grouping.group-is-runtime-transform
     rule: >-
-      Группировка — runtime-шаг `group_by { by }` без `agg`: батч строк упорядочивается по ключу
-      и несёт групповую организацию; ни одна строка не теряется, не создаётся, не агрегируется.
+      Группировка — runtime-шаг `group { by }`: батч строк упорядочивается по ключу и несёт групповую
+      организацию (смежные группы поверх тех же строк); ни одна строка не теряется, не создаётся, не
+      агрегируется.
     enforcement: manual
-  - id: runtime-grouping.renderer-only-draws
+  - id: runtime-grouping.groups-travel-in-payload
     rule: >-
-      Рендер-плагин только отрисовывает ranges групп (сворачиваемые заголовки + строки);
-      группировочной логики и выбора данных в слое показа нет.
+      Групповую организацию строит трансформ `group` и передаёт в табличном payload
+      (`TablePayload.GroupRuns`, `GroupFieldName`); рендер-плагины её не строят. Интерактивная
+      группировка таблицы — штатная группировка табличного компонента (меню колонки), отдельная от
+      шага `group`.
     enforcement: manual
   - id: runtime-grouping.database-group-by-needs-agg
     rule: >-
-      `group_by { by, agg }` остаётся сводкой; шаг без `agg` в database не компилируется (loud).
+      Сводка — database-шаг `summarize { by, agg, value, distinct }`; шаг без `agg` — парс-ошибка
+      (loud).
     enforcement: manual
-  - id: runtime-grouping.contract-selects-carrier
+  - id: runtime-grouping.locality-selects-carrier
     rule: >-
-      `agg` отсутствует → рантайм (группы строк); `agg` задан → database (сводка); компилятор
-      маршрутизирует по контракту параметров.
+      Носитель шага задаёт его объявление в словаре (`locality`): `group` — runtime, `summarize` —
+      database; компилятор не выбирает носитель по наличию параметров.
     enforcement: manual
-  - id: runtime-grouping.order-carrier-by-position
+  - id: runtime-grouping.order-and-sort-are-two-steps
     rule: >-
-      `order_by` — один шаг потока; носитель определяет позиция в графе: чисто database путь →
-      pushdown в `ORDER BY`, любой runtime-узел до него → runtime-сортировка.
-    enforcement: manual
+      Порядок строк — два шага: `order` (database, pushdown в `ORDER BY`) и `sort` (runtime,
+      сортировка того, что доехало); database-шаг всегда стоит раньше runtime-шагов цепи — иначе
+      парс-ошибка.
+    enforcement: test
   - id: runtime-grouping.ranges-in-one-pass
     rule: >-
-      Группировка требует упорядоченности по ключу, сама её обеспечивает и собирает ranges одним
-      проходом — SQL ORDER BY плюс программная сборка, без второго запроса.
+      Группировка сама упорядочивает батч по ключу (стабильно) и собирает группы одним проходом по
+      результату (`GroupByBatchTransform.Apply`), без второго запроса.
     enforcement: manual
 
 supersedes: []
@@ -153,6 +163,10 @@ related:
     kind: extends
   - target: data/transform/group-by-branch
     kind: extends
+  - target: data/transform/plugins
+    kind: extends
+  - target: data/transform/db-transforms-full-coverage
+    kind: complements
 
 code_correspondence:
   anchors:
@@ -161,21 +175,29 @@ code_correspondence:
         file: src/DashSpec.Execution.Runtime/GroupByBatchTransform.cs
         member: GroupByBatchTransform.Apply
       role: enforces
-      invariants: [runtime-grouping.group-is-runtime-transform]
+      invariants:
+        - runtime-grouping.group-is-runtime-transform
+        - runtime-grouping.ranges-in-one-pass
     - anchor:
         family: code
-        file: src/DashSpec.Modeling.Parse/stdlib/transforms/runtime/group.ds
-        member: group
+        file: src/DashSpec.Execution.Runtime/ChartDataBuilder.cs
+        member: ChartDataBuilder.BuildTable
+      role: enforces
+      invariants: [runtime-grouping.groups-travel-in-payload]
+    - anchor:
+        family: code
+        file: plugins/viz/DashSpec.Plugin.Viz.Radzen/Components/TypedTableGrid.razor.cs
+        member: TypedTableGrid
       role: subject
-      invariants: [runtime-grouping.group-is-runtime-transform]
+      invariants: [runtime-grouping.groups-travel-in-payload]
     - anchor:
         family: code
         file: src/DashSpec.Execution.Runtime/DataFlowBatchExecutor.cs
         member: DataFlowBatchExecutor.ApplyStep
       role: enforces
       invariants:
-        - runtime-grouping.contract-selects-carrier
-        - runtime-grouping.order-carrier-by-position
+        - runtime-grouping.locality-selects-carrier
+        - runtime-grouping.order-and-sort-are-two-steps
     - anchor:
         family: code
         file: src/DashSpec.Execution.Runtime/GroupByStepSpec.cs
@@ -184,28 +206,69 @@ code_correspondence:
       invariants: [runtime-grouping.database-group-by-needs-agg]
     - anchor:
         family: code
+        file: src/DashSpec.Execution.Runtime/GroupByStepSpec.cs
+        member: GroupByStepSpec.Parse
+      role: enforces
+      invariants: [runtime-grouping.database-group-by-needs-agg]
+    - anchor:
+        family: code
         file: src/DashSpec.Execution.Runtime/OrderByStepSpec.cs
         member: OrderByStepSpec
       role: subject
-      invariants: [runtime-grouping.order-carrier-by-position]
+      invariants: [runtime-grouping.order-and-sort-are-two-steps]
     - anchor:
         family: code
-        file: src/DashSpec.Execution.Compilation/QueryCompiler.cs
-        member: QueryCompiler
+        file: src/DashSpec.Modeling.Parse/DataFlow/DataFlowProjector.fs
+        member: DataFlowProjector.checkStepLayering
       role: enforces
-      invariants:
-        - runtime-grouping.database-group-by-needs-agg
-        - runtime-grouping.ranges-in-one-pass
-    - anchor:
-        family: code
-        file: tests/DashSpec.Core.Tests/GroupByStepTests.cs
-        member: Compile_pushes_summarize_into_sql
-      role: subject
-      invariants: [runtime-grouping.database-group-by-needs-agg]
+      invariants: [runtime-grouping.order-and-sort-are-two-steps]
     - anchor:
         family: code
         file: tests/DashSpec.Modeling.Parse.Tests/GroupByBranchTests.fs
         member: "group transform parses as a runtime step"
       role: subject
       invariants: [runtime-grouping.group-is-runtime-transform]
+    - anchor:
+        family: code
+        file: tests/DashSpec.Modeling.Parse.Tests/GroupByBranchTests.fs
+        member: "layering is loud when a database step follows a runtime one"
+      role: enforces
+      invariants: [runtime-grouping.order-and-sort-are-two-steps]
+    - anchor:
+        family: code
+        file: tests/DashSpec.Core.Tests/GroupByStepTests.cs
+        member: Compile_pushes_summarize_into_sql
+      role: subject
+      invariants: [runtime-grouping.database-group-by-needs-agg]
 ---
+
+## Что сделано в коде
+
+Форма, проверенная тестом (tests/DashSpec.Modeling.Parse.Tests/GroupByBranchTests.fs), — внутри блока
+`transformer` юнита `module flow <id>`:
+
+```text
+transformer grouped {
+  transform use group {
+    by = app_name
+  }
+}
+```
+
+Порядок: `transform use order { by = …, direction = asc|desc }` (database) и
+`transform use sort { by = …, direction = asc|desc }` (runtime).
+
+**Изменено по коду (отдельного решения нет).** Было: одно имя `group_by` с двумя носителями — носитель
+выбирается по наличию `agg`; `order_by` — один шаг, носитель определяет позиция в графе; рендер только
+отрисовывает группы, группировочной логики в слое показа нет; группы собираются как SQL ORDER BY плюс
+программная сборка. Стало: имён два — `group` (runtime, stdlib runtime/group.ds) и `summarize` (database,
+stdlib database/summarize.ds; `agg` обязателен — `GroupByStepSpec.Parse`), носитель задаёт `locality`
+объявления, а не параметры; порядок — тоже два шага, `order` (database, `OrderByStepSpec`) и `sort`
+(runtime, `OrderByBatchTransform`), а позицию фиксирует инвариант послойности — database-шаг не может
+стоять после runtime-шага (`DataFlowProjector.checkStepLayering`,
+data/transform/db-transforms-full-coverage); `GroupByBatchTransform.Apply` сортирует батч в памяти и
+собирает группы одним проходом, без SQL ORDER BY. Группы едут в табличный payload
+(`ChartDataBuilder.BuildTable`: `GroupRuns`, `GroupFieldName`), но ни один рендер-плагин их пока не
+отрисовывает; интерактивная группировка таблицы в коде есть — штатная группировка Radzen через меню
+колонки (plugins/viz/DashSpec.Plugin.Viz.Radzen/Components/TypedTableGrid.razor.cs), то есть в слое
+показа, — вариант, который черновик отклонял (альтернатива radzen-native-grouping).

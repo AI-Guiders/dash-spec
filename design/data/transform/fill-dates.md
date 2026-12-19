@@ -6,7 +6,15 @@ description: >-
   Пропуски по датам в данных восполняет runtime-transform потока `fill_dates`, который автор
   пишет в `.ds`; период берётся из фильтра, шаг — из `grain`, значение пропуска — из `fill`.
 status: accepted
-implementation: "implemented — runtime-transform, 15 тестов, проверено на проде"
+implementation: >-
+  Реализован как runtime-transform. Объявление —
+  src/DashSpec.Modeling.Parse/stdlib/transforms/runtime/fill_dates.ds (locality = runtime,
+  type_effect = identity, requires_block = true). Исполнение — FillDatesBatchTransform.Apply
+  (src/DashSpec.Execution.Runtime/FillDatesBatchTransform.cs), шаг диспетчеризует
+  DataFlowBatchExecutor.Apply по id fill_dates; период читается из состояния фильтров карточки
+  (CardQueryFilterState.Compose), которое DataFlowCardDataPipeline.ApplyTransforms получает
+  необязательным аргументом; в обратном проходе DataFlowExecutionPath.Invert шаг — тождество.
+  Тесты — tests/DashSpec.Core.Tests/FillDatesBatchTransformTests.cs (15 тестов).
 language: ru-RU
 tags: [dashspec, adr, dashflow, transform]
 
@@ -34,6 +42,7 @@ boundaries:
       - src/DashSpec.Execution.Runtime/DataFlowBatchExecutor.cs
       - src/DashSpec.Execution.Runtime/DataFlowCardDataPipeline.cs
       - src/DashSpec.Execution.Runtime/DataFlowExecutionPath.cs
+      - src/DashSpec.Execution.Runtime/CardQueryFilterState.cs
       - src/DashSpec.Surface.Blazor/Services/Rendering/CardRenderService.cs
       - tests/DashSpec.Core.Tests/FillDatesBatchTransformTests.cs
     exclude:
@@ -42,10 +51,10 @@ boundaries:
 decision:
   what: >-
     В stdlib объявляется transform `fill_dates` с `locality = runtime` и
-    `type_effect = identity`. Параметры: `column` — колонка с датой; `by` — колонка серии
-    (необязательна); `period` — имя фильтра периода; `grain` — `day` (по умолчанию),
-    `month`, `year` или имя фильтра с этим значением; `fill` — `null` (по умолчанию) или
-    `0`. Для каждого шага сетки периода и каждого значения `by`, найденного в данных,
+    `type_effect = identity`. Параметры (в порядке объявления в stdlib): `column` — колонка с
+    датой; `period` — имя фильтра периода; `by` — колонка серии (необязательна); `grain` —
+    `day` (по умолчанию), `month`, `year` или имя фильтра с этим значением; `fill` — `null`
+    (по умолчанию) или `0`. Для каждого шага сетки периода и каждого значения `by`, найденного в данных,
     transform добавляет строку, если такой пары нет; колонка `column` получает дату шага,
     колонка `by` — значение серии, числовые колонки — `fill`, остальные — null. Период
     читается из `FilterState`, собранного для карточки (`CardQueryFilterState.Compose`),
@@ -138,6 +147,83 @@ related:
 
 code_correspondence:
   anchors:
+    - anchor:
+        family: code
+        file: src/DashSpec.Modeling.Parse/stdlib/transforms/runtime/fill_dates.ds
+        member: fill_dates
+      role: subject
+      invariants: [fill-dates.explicit-in-spec]
+    - anchor:
+        family: code
+        file: src/DashSpec.Execution.Runtime/FillDatesBatchTransform.cs
+        member: FillDatesBatchTransform.Apply
+      role: enforces
+      invariants:
+        - fill-dates.grid-from-period
+        - fill-dates.series-from-data
+        - fill-dates.existing-rows-untouched
+        - fill-dates.fill-null-keeps-cell-empty
+        - fill-dates.card-local-period
+    - anchor:
+        family: code
+        file: tests/DashSpec.Core.Tests/FillDatesBatchTransformTests.cs
+        member: Flow_without_the_step_adds_no_rows
+      role: enforces
+      invariants: [fill-dates.explicit-in-spec]
+    - anchor:
+        family: code
+        file: tests/DashSpec.Core.Tests/FillDatesBatchTransformTests.cs
+        member: Missing_days_inside_the_period_are_added
+      role: enforces
+      invariants: [fill-dates.grid-from-period]
+    - anchor:
+        family: code
+        file: tests/DashSpec.Core.Tests/FillDatesBatchTransformTests.cs
+        member: Month_grain_steps_by_month_from_the_period_anchor
+      role: enforces
+      invariants: [fill-dates.grid-from-period]
+    - anchor:
+        family: code
+        file: tests/DashSpec.Core.Tests/FillDatesBatchTransformTests.cs
+        member: Rows_outside_the_period_are_kept_and_not_extended
+      role: enforces
+      invariants: [fill-dates.grid-from-period]
+    - anchor:
+        family: code
+        file: tests/DashSpec.Core.Tests/FillDatesBatchTransformTests.cs
+        member: Series_from_the_data_get_a_row_for_every_date_of_the_period
+      role: enforces
+      invariants: [fill-dates.series-from-data]
+    - anchor:
+        family: code
+        file: tests/DashSpec.Core.Tests/FillDatesBatchTransformTests.cs
+        member: Series_absent_from_the_data_do_not_appear
+      role: enforces
+      invariants: [fill-dates.series-from-data]
+    - anchor:
+        family: code
+        file: tests/DashSpec.Core.Tests/FillDatesBatchTransformTests.cs
+        member: Existing_rows_pass_through_unchanged
+      role: enforces
+      invariants: [fill-dates.existing-rows-untouched]
+    - anchor:
+        family: code
+        file: tests/DashSpec.Core.Tests/FillDatesBatchTransformTests.cs
+        member: Default_fill_is_null_so_the_cell_stays_empty
+      role: enforces
+      invariants: [fill-dates.fill-null-keeps-cell-empty]
+    - anchor:
+        family: code
+        file: tests/DashSpec.Core.Tests/FillDatesBatchTransformTests.cs
+        member: Inverting_a_path_with_the_step_is_the_identity_for_the_step
+      role: enforces
+      invariants: [fill-dates.invert-is-identity]
+    - anchor:
+        family: code
+        file: tests/DashSpec.Core.Tests/FillDatesBatchTransformTests.cs
+        member: Executor_runs_the_step_with_the_filter_context
+      role: enforces
+      invariants: [fill-dates.card-local-period]
     - anchor:
         family: code
         file: src/DashSpec.Execution.Runtime/DataFlowBatchExecutor.cs
