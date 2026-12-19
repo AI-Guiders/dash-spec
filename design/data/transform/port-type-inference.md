@@ -8,15 +8,22 @@ description: >-
   реляционной алгебры.
 status: accepted
 implementation: >-
-  Ядро реализовано (запись на момент решения): контракт type_effect (identity / projection / opaque; extend
-  и compose объявлены, ждут своих трансформов), вывод скоупа, синтез `BaseSummaryRow` с предпочтением
-  рукописного двойника, transform-typecheck DFLOW010, интеграция с `dsc build types`. На момент переезда в
-  коде: модуль `TypeInference`, `TransformTypeEffect` в `TransformDeclarations`, `TypeEffect` в
-  `TransformDeclarationParser`. Имена синтезированных типов отличаются от текста решения — `projection`:
-  `<Stem>SummaryRow` / `<Stem>By<by>Row`; `extend`: `<Stem>ExtendedRow` / `<Stem><Col>Row` (в тексте —
-  `RankedRow` / `№ColRow`); `compose`: `<L>Join<R>Row` / `<L>Union<R>Row` (в тексте — `AJoinedBRow`);
-  прочее — `<Stem>OutRow`; коллизии — суффикс `2`, `3`. Тесты — `TypeInferenceTests`; контрактный тест
-  stdlib «эффект ↔ фактический батч» не найден.
+  Ядро реализовано: модуль `TypeInference` (src/DashSpec.Modeling.Parse/DataFlow/TypeInference.fs) —
+  `inferScope` (обход трансформеров в топологическом порядке), `applyStep`, `resolveCompositeSources`
+  (тип композитного источника), `baseNameForEffect`; контракт — `TransformTypeEffect` в
+  `TransformDeclarations` (src/DashSpec.Modeling.Core), поле `type_effect` разбирает
+  `TransformDeclarationParser` (нет поля — `opaque`); все объявленные в stdlib шаги поле несут. Вывод по
+  шагам работает для `identity` и `projection` (`summarize`: поле `by` + колонка `value`); `extend`,
+  `compose`, `require_equal` как эффекты шага не достигаются — таких шагов в словаре нет, шаг с таким
+  эффектом ведёт себя как `opaque` (без явного типа выхода — DFLOW011); для композитных источников join
+  объединяет поля сторон (конфликтующие имена правой стороны получают префикс `r.`), union требует
+  структурного равенства (DFLOW013). Имена: `<Stem>SummaryRow` / `<Stem>By<By>Row`,
+  `<Stem>ExtendedRow` / `<Stem><Col>Row`, `<Stem>OutRow`, `<L>Join<R>Row` / `<L>Union<R>Row`; коллизия —
+  суффикс после `Row` (`…Row2`, `…Row3`). Диагностики: DFLOW010 (объявленный выход не совпал с
+  выведенным), DFLOW011, DFLOW012 (вывод невозможен), DFLOW013. Тесты —
+  tests/DashSpec.Modeling.Parse.Tests/TypeInferenceTests.fs. Не внедрены: контрактный тест stdlib
+  «эффект ↔ фактический батч»; обязательность типа у листового источника проверяется только для сторон
+  композита. Отличия от текста решения — абзацы «Изменено по коду» в теле.
 language: ru-RU
 tags: [dashspec, adr, data]
 
@@ -44,12 +51,14 @@ boundaries:
   when: >-
     Применяется к узлам `transformer` в `module flow`: если блок `ports` опущен (или опущены типы потоков в
     `ports`), компилятор проходит по топологически отсортированному ДАГу потока от `source`-узлов и вычисляет
-    `T_in` и `T_out` каждого шага по декларированному type-effect'у трансформа. Не выводится тип `source`
-    (внешняя граница с БД — всегда явно типизирован) и типы узлов с контрактом `opaque`. Добавление шестого
+    `T_in` и `T_out` каждого шага по декларированному type-effect'у трансформа. Не выводится тип листового
+    `source` (внешняя граница с БД — явно типизирован; тип композитного источника выводится —
+    `data/transform/db-transforms-full-coverage`) и типы узлов с контрактом `opaque`. Добавление шестого
     комбинатора — отдельное ADR, не «походя».
   where:
     include:
       - src/DashSpec.Modeling.Parse/DataFlow/TypeInference.fs
+      - src/DashSpec.Modeling.Parse/DataFlow/DataFlowProjector.fs
       - src/DashSpec.Modeling.Parse/DataFlow/TransformDeclarationParser.fs
       - src/DashSpec.Modeling.Core/TransformDeclarations.fs
       - src/DashSpec.Execution.Compilation/TypedRows/TypedRowsCompiler.cs
@@ -58,8 +67,9 @@ boundaries:
 
 decision:
   what: >-
-    Язык `.ds` остаётся строго и статически типизированным: источники (`source`) явно декларируют входной
-    `row-type`, а типы портов и промежуточные `RowTypeDef` для стандартных трансформеров выводятся
+    Язык `.ds` остаётся строго и статически типизированным: листовые источники (`source`) явно декларируют
+    входной `row-type` (тип композитного источника выводит компилятор), а типы портов и промежуточные
+    `RowTypeDef` для стандартных трансформеров выводятся
     компилятором по правилам реляционной алгебры и материализуются в ту же модель типов
     (`data/row-types/compiled-by-dsc`). Type-effect — поле контракта словаря рядом с `Locality`; алгебра
     эффектов закрыта: пять комбинаторов (`identity`, `projection`, `extend`, `compose`, `require-equal`) плюс
@@ -80,8 +90,8 @@ alternatives: []
 invariants:
   - id: port-type-inference.source-explicitly-typed
     rule: >-
-      Узел `source` обязан указывать тип строки (`output stream raw: SessionRow`) — это точка входа схемы в
-      граф.
+      Узел `source` обязан указывать тип строки (аннотация в заголовке `source <id>: RowType = …` или
+      `output stream rows: RowType` в блоке `ports`) — это точка входа схемы в граф.
     enforcement: manual
   - id: port-type-inference.every-transform-declares-type-effect
     rule: >-
@@ -109,9 +119,10 @@ invariants:
     enforcement: manual
   - id: port-type-inference.compose-and-require-equal
     rule: >-
-      `compose` (`T_left, T_right -> T'`) собирает `T'` из полей обоих входов; одноимённые неключевые поля
-      без алиаса/проекции — громкая ошибка. `require-equal` (`T, T -> T`) требует структурного совпадения
-      входов.
+      Для композитного источника: join (`T_left, T_right -> T'`) собирает `T'` из полей обоих входов,
+      одноимённые поля правой стороны получают префикс `r.`; union (`T, T -> T`) требует структурного
+      совпадения сторон. Как эффекты шага трансформера `compose` и `require_equal` объявлены в алгебре,
+      но в словаре таких шагов нет.
     enforcement: test
   - id: port-type-inference.opaque-disables-inference
     rule: >-
@@ -136,8 +147,10 @@ invariants:
     enforcement: test
   - id: port-type-inference.default-ports-when-omitted
     rule: >-
-      При опущенном блоке `ports`: унарный трансформер — `default input raw`, `default output rows`;
-      бинарный (`join`, `union`) — входы `left` и `right`, выход `rows`.
+      При опущенном блоке `ports` трансформер получает порты по умолчанию: вход `rows` (или явно
+      указанный на входящем ребре целевой порт) и выход `rows`, оба — default; бинарных трансформеров в
+      словаре нет (`join` / `union` — конструкторы источника,
+      `data/transform/db-transforms-full-coverage`).
     enforcement: test
   - id: port-type-inference.synthesized-types-compile-like-handwritten
     rule: >-
@@ -171,10 +184,16 @@ code_correspondence:
         family: code
         file: src/DashSpec.Modeling.Parse/DataFlow/TypeInference.fs
         member: TypeInference.inferScope
-      role: enforces
+      role: subject
       invariants:
         - port-type-inference.source-explicitly-typed
-        - port-type-inference.default-ports-when-omitted
+        - port-type-inference.declared-output-is-verifier
+    - anchor:
+        family: code
+        file: src/DashSpec.Modeling.Parse/DataFlow/DataFlowProjector.fs
+        member: DataFlowProjector.applyDefaultPorts
+      role: enforces
+      invariants: [port-type-inference.default-ports-when-omitted]
     - anchor:
         family: code
         file: src/DashSpec.Modeling.Parse/DataFlow/TypeInference.fs
@@ -183,9 +202,7 @@ code_correspondence:
       invariants:
         - port-type-inference.identity-synthesizes-nothing
         - port-type-inference.projection-keeps-and-adds
-        - port-type-inference.extend-collision-is-error
         - port-type-inference.opaque-disables-inference
-        - port-type-inference.declared-output-is-verifier
     - anchor:
         family: code
         file: src/DashSpec.Modeling.Parse/DataFlow/TypeInference.fs
@@ -260,9 +277,26 @@ code_correspondence:
         member: declaration units carry the type_effect
       role: enforces
       invariants: [port-type-inference.every-transform-declares-type-effect]
+    - anchor:
+        family: code
+        file: tests/DashSpec.Modeling.Parse.Tests/TypeInferenceTests.fs
+        member: sum of a decimal column keeps the value column's primitive
+      role: enforces
+      invariants: [port-type-inference.projection-keeps-and-adds]
+    - anchor:
+        family: code
+        file: tests/DashSpec.Modeling.Parse.Tests/TypeInferenceTests.fs
+        member: two composite joins with identical shape share one synthesized type without suffix
+      role: enforces
+      invariants:
+        - port-type-inference.compose-and-require-equal
+        - port-type-inference.handwritten-twin-preferred
 ---
 
 ## До решения: ручные `ports` у каждого узла
+
+Пример ниже — в синтаксисе на момент решения; действующая форма — см.
+`data/transform/db-transforms-full-coverage`.
 
 ```ds
 source daily_peak_raw {
@@ -297,6 +331,14 @@ transform join        type-effect: compose    { left, right, optional = kind }
 transform union       type-effect: require-equal
 ```
 
+Сейчас в словаре объявлены: `to_zone`, `iana_to_timeshift`, `timeshift_to_iana`, `reduce`, `round`,
+`sort`, `group`, `fill_dates`, `order` (`type_effect = identity`) и `summarize`
+(`type_effect = projection`), src/DashSpec.Modeling.Parse/stdlib/transforms. Шагов `window`, `join`,
+`union` в словаре нет: join и union — конструкторы источника
+(data/transform/db-transforms-full-coverage). В объявлении пишется только имя эффекта
+(`identity|projection|extend|compose|require_equal|opaque`); деталей `keep` / `add` в объявлении нет —
+правила эффектов зашиты в вывод типов (`TypeInference.applyStep`).
+
 Компилятор реализует только **пять комбинаторов** и прогоняет их по рёбрам:
 
 | Type-effect | Сигнатура | Правило |
@@ -306,6 +348,10 @@ transform union       type-effect: require-equal
 | `extend` | `T -> T ∪ col` | Все поля `T` сохраняются, добавляется поле `add` (`rank/row_number/running_count` → `int`, `running_sum/running_avg` → тип `value`). Коллизия имён с `T` — ошибка компиляции. |
 | `compose` | `T_left, T_right -> T'` | `T'` собирается из полей обоих входов (для `left` правые поля `optional`, для `right` — левые, для `full` — обе стороны). Одноимённые неключевые поля без алиаса/проекции — громкая ошибка. |
 | `require-equal` | `T, T -> T` | Требует структурного совпадения входов; `T_out = T_left`. |
+
+Сейчас вывод по шагам выполняет `identity` и `projection`; шаг с эффектом `extend`, `compose` или
+`require_equal` в словаре отсутствует, и такой шаг вывод останавливает — как `opaque`
+(`TypeInference.applyStep`).
 
 **Границы открытости.** Словарь трансформов расширяется внешне (stdlib-юниты, плагины), но алгебра эффектов
 **закрыта**: новый трансформ обязан декларировать один из пяти комбинаторов (реляционная алгебра замкнута —
@@ -327,6 +373,14 @@ transform union       type-effect: require-equal
 | `extend` (window) | `<База>RankedRow` / `<База>№ColRow` |
 | `compose` (join) | `AJoinedBRow` |
 
+**Изменено по коду (отдельного решения нет).** Было: имена `PeakByAppNameUsageDateRow` (ключи уточняются
+списком), `<База>RankedRow` / `<База>№ColRow`, `AJoinedBRow`; коллизия — `PeakSummary2Row`. Стало
+(`TypeInference.baseNameForEffect`, `TypeInference.resolveCompositeSources`): projection —
+`<База>By<Колонка>Row` по единственному параметру `by` в PascalCase (`PeakByAppNameRow`; без `by` —
+`<База>SummaryRow`); extend — `<База><Col>Row` по параметру `as` (`<База>ExtendedRow` без него);
+композитный источник — `<L>Join<R>Row` / `<L>Union<R>Row`; прочее — `<База>OutRow`; коллизия — суффикс
+после `Row` (`PeakSummaryRow`, `PeakSummaryRow2`, `PeakSummaryRow3`).
+
 - **Предпочтение рукописного типа:** если в `module types` уже существует тип, структурно совпадающий с
   `T_inferred`, компилятор привязывается к нему и новое имя не генерирует.
 - **Коллизии** разрешаются позиционным суффиксом (`PeakSummaryRow`, `PeakSummary2Row`), хэш — последний
@@ -340,10 +394,14 @@ transform union       type-effect: require-equal
 
 ## Дефолтные имена портов при опущенном `ports`
 
-- Для унарного трансформера (`to_zone`, `summarize`, `order`, `sort`, `reduce`, `window`) при опущенном блоке
-  `ports` действуют стандартные дефолтные порты: `default input raw`, `default output rows`.
-- Для бинарных трансформеров (`join`, `union`) — стандартные входные порты `left` и `right` и выходной порт
-  `rows`.
+- Для трансформера при опущенном блоке `ports` действуют порты по умолчанию: вход `rows` (или явно
+  указанный на входящем ребре целевой порт) и выход `rows`; оба объявлены default
+  (`DataFlowProjector.applyDefaultPorts`, тест «default ports make a ports-less transformer linkable»).
+- Бинарных трансформеров в словаре нет: `join` и `union` — конструкторы источника, портов не имеют.
+
+**Изменено по коду (отдельного решения нет).** Было: вход по умолчанию называется `raw`; для бинарных
+трансформеров (`join`, `union`) — входы `left` и `right`. Стало: вход по умолчанию — `rows` (или целевой
+порт, явно указанный на ребре), бинарных трансформеров в словаре нет.
 
 ## Что даёт вывод типов (по тексту решения)
 
@@ -358,3 +416,6 @@ transform union       type-effect: require-equal
   только 5 комбинаторов + `opaque`, новые трансформы stdlib не требуют правок inference-кода.
 - Агент может ссылаться на выведенные имена (`PeakSummaryRow`) в `rows_type` карточки, не открывая
   `module types`.
+
+Сейчас: вывод по шагам выполняет `identity` и `projection`; шаг `window` не внедрён —
+`data/transform/db-transforms-full-coverage`.

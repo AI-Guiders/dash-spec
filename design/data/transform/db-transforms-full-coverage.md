@@ -8,21 +8,23 @@ description: >-
   линейным шагом словаря db-трансформаций.
 status: accepted
 implementation: >-
-  Composite-источники реализованы: `SourceOrigin` (варианты `Leaf`, `InnerJoin`, `LeftJoin`,
-  `RightJoin`, `FullJoin`, `UnionAll`; в поле implementation оригинала тип назван
-  `CompositeSourceOrigin`) и `JoinCondition` в
-  `src/DashSpec.Modeling.Parse/DataFlow/DataFlowTypes.fs`, SQL — `CompositeSql` и
-  `ManagedViewsEmitter`. Тесты: `tests/DashSpec.Modeling.Parse.Tests/DataFlowModuleParserTests.fs`
-  (new-form InnerJoin / UnionAll), `tests/DashSpec.Execution.Compilation.Tests/ManagedViewsEmitterTests.cs`
-  (composite join / union), `TypeInferenceTests.fs` (синтез типа композита). Не найдены:
-  `WindowStepSpec` (в оригинале отмечен как реализованный) — в stdlib есть только
-  `database/order.ds` и `runtime/sort.ds`, файлов `window.ds`, `limit.ds`, `take.ds` и SQL-обёртки
-  `OVER` в исходниках нет, то есть шаг `window` и пара `limit` / `take` не внедрены. Имена с тех
-  пор переименованы: `DashflowPathResolver` → `DataFlowPathResolver`, `DashflowExecutionPath` →
-  `DataFlowExecutionPath`; метода `ResolveFrom` с таким именем нет — FROM-композицию собирают
-  `CompositeSql` и `ManagedViewsEmitter`. Громкая диагностика fan-in на трансформерах и
-  валидация обязательного типа у листового источника не проверялись. Рабочий план к решению —
-  заметка `db-transforms-full-coverage-implementation-map`.
+  Composite-источники реализованы: `SourceOrigin` (варианты `Leaf` — view / sql / xlsx / data sink,
+  `InnerJoin`, `LeftJoin`, `RightJoin`, `FullJoin`, `UnionAll`) и `JoinCondition` в
+  src/DashSpec.Modeling.Parse/DataFlow/DataFlowTypes.fs. FROM для композита собирает `CompositeSql`
+  (fromClause / selectBody); его используют `ManagedViews` (src/DashSpec.Modeling.Parse/DataFlow/ManagedViews.fs),
+  `DocumentFlowMaterializer` и `FlowCardExecution` (src/DashSpec.Execution.Runtime). Тип композита выводит
+  `TypeInference.resolveCompositeSources` (data/transform/port-type-inference). Разбираются обе авторские
+  формы — новая (`source <id>[: RowType] = <Origin> { … }`) и легаси (`from view|sql|xlsx` в теле с блоком
+  `ports`), обе дают `SourceOrigin.Leaf`. Тесты: tests/DashSpec.Modeling.Parse.Tests/DataFlowModuleParserTests.fs
+  (новая форма Leaf / InnerJoin / UnionAll, ошибки композиции, sink как источник),
+  tests/DashSpec.Execution.Compilation.Tests/ManagedViewsEmitterTests.cs (join и union в SQL),
+  tests/DashSpec.Modeling.Parse.Tests/TypeInferenceTests.fs (синтез типа композита). Не внедрены: шаги
+  `window`, `limit`, `take` (файлов window.ds, limit.ds, take.ds и SQL-обёртки `OVER` в коде нет); громкая
+  диагностика для трансформера с несколькими inbound-рёбрами (`DataFlowPathResolver.walk` молча берёт ребро
+  в дефолтный входной порт, иначе первое); проверка обязательного типа у листового источника — только для
+  сторон композита (DFLOW013). Имена в тексте решения отличаются от кода: `DashflowPathResolver` →
+  `DataFlowPathResolver`, `DashflowExecutionPath` → `DataFlowExecutionPath`, метода `ResolveFrom` нет —
+  см. строки «Сейчас» в теле.
 language: ru-RU
 tags: [dashspec, adr, transform, dashflow]
 
@@ -61,6 +63,7 @@ boundaries:
       - src/DashSpec.Modeling.Parse/DataFlow/CompositeSql.fs
       - src/DashSpec.Modeling.Parse/DataFlow/TransformDeclarationParser.fs
       - src/DashSpec.Modeling.Parse/DataFlow/DataFlowPathResolver.fs
+      - src/DashSpec.Modeling.Parse/DataFlow/TypeInference.fs
       - src/DashSpec.Modeling.Parse/Types/RowTypeSchemaBridge.fs
       - src/DashSpec.Execution.Compilation/Views/ManagedViewsEmitter.cs
       - src/DashSpec.Execution.Compilation/QueryCompiler.cs
@@ -75,8 +78,8 @@ decision:
     не вводится; window — обычный линейный db-шаг. Блок `source` получает вторую форму —
     композицию двух уже объявленных источников. Единая поверхность
     `source <id> [: RowType] = <Origin> { params }`, где `Origin ::= View(dotted) | SqlQuery(raw)
-    | SqlFile(path) | Xlsx(path) | InnerJoin(a, b) | LeftJoin(a, b) | RightJoin(a, b) |
-    FullJoin(a, b) | UnionAll(a, b)`; одна грамматическая продукция вместо `from view/sql/xlsx`,
+    | SqlFile(path) | Xlsx(path) | Sink(id) | InnerJoin(a, b) | LeftJoin(a, b) |
+    RightJoin(a, b) | FullJoin(a, b) | UnionAll(a, b)`; одна грамматическая продукция вместо `from view/sql/xlsx`,
     ключевое слово `from` исчезает. Листья: аннотация `: RowType` обязательна, `use provider` и
     `time_zone` — в теле. Композиты: аннотация опциональна (тип синтезируется по правилам
     `data/transform/port-type-inference`; явная — верифицируемый контракт), provider/time_zone
@@ -92,7 +95,8 @@ decision:
     union — идентичный терминальный row-type обеих веток; тип композитного источника выводит
     компилятор, явная аннотация — верифицируемый контракт; вывод типа из базы — режим
     инструмента, а не среды компиляции. SQL-лицо и управляемые артефакты меняются только в
-    `ResolveFrom`: composite source даёт `FROM <l> l <KIND> JOIN <r> r ON l.k = r.k` или
+    сборке FROM (`CompositeSql`, `ManagedViews`): composite source даёт
+    `FROM <l> l <KIND> JOIN <r> r ON l.k = r.k` или
     `(SELECT … FROM l) UNION ALL (SELECT … FROM r)`; bound-колонка резолвится по схеме composite
     source, владение определяется схемой, а не позицией — свапа веток нет. `window` — декларация в
     `Std.Transformations.Database` с `type_effect = extend` и `locality = database`, SQL —
@@ -103,8 +107,9 @@ decision:
     только post-source цепочку трансформеров: join/union стоят ниже границы источника и не
     инвертируются, drill-клик на composite source уходит фильтром в тот же joined-артефакт —
     открытый вопрос плана о запрете G⁻¹ через fan-in закрывается устранением самого случая.
-    Дерево `DashflowPathNode` и сборка веток в резолвере не реализуются, `DashflowExecutionPath`
-    остаётся линейным record'ом. Трансформер с несколькими inbound-рёбрами от разных upstream-веток
+    Дерево `DashflowPathNode` и сборка веток в резолвере не реализуются, путь остаётся линейным
+    (`DataFlowExecutionPath`: один источник и цепочка трансформеров). Трансформер с несколькими
+    inbound-рёбрами от разных upstream-веток
     получает громкую диагностику вместо молчаливого выбора первого/дефолтного порта.
   trade_off: >-
     Join после трансформаций не выразим (агрегат по A к сырым B не приджойнить) — осознанная
@@ -246,13 +251,11 @@ code_correspondence:
         file: src/DashSpec.Modeling.Parse/DataFlow/DataFlowPathResolver.fs
         member: walk
       role: enforces
-      invariants:
-        - db-coverage.path-stays-linear
-        - db-coverage.fan-in-loud-diagnostic
+      invariants: [db-coverage.path-stays-linear]
     - anchor:
         family: code
-        file: src/DashSpec.Modeling.Parse/Types/RowTypeSchemaBridge.fs
-        member: RowTypeSchemaBridge
+        file: src/DashSpec.Modeling.Parse/DataFlow/TypeInference.fs
+        member: TypeInference.resolveCompositeSources
       role: enforces
       invariants: [db-coverage.composite-type-inferred]
     - anchor:
@@ -341,21 +344,32 @@ source all_events: UnionAll(events_2025, events_2026)
 
 Единая поверхность: `source <id> [: RowType] = <Origin> { params }`.
 
+Сейчас: провайдер можно задать один раз на уровне потока (`provider = infer` —
+samples/demo/flows/demo-report.ds), а data sink — листовой источник:
+`source layer: SinkRow = Sink(viewer_layer) { use provider infer }`
+(tests/DashSpec.Modeling.Parse.Tests/Fixtures/dataflow/sink_source.ds). Легаси-форма `from view …` с
+блоком `ports` тоже разбирается.
+
 ## Origin как размеченное объединение
 
 ```fsharp
 type SourceOrigin =
-    | View       of dotted: string
-    | SqlQuery   of raw: string
-    | SqlFile    of path: string
-    | Xlsx       of path: string * sheet: string option
-    | InnerJoin  of left: string * right: string * cond: JoinCondition
-    | LeftJoin   of left: string * right: string * cond: JoinCondition
-    | RightJoin  of left: string * right: string * cond: JoinCondition
-    | FullJoin   of left: string * right: string * cond: JoinCondition
-    | UnionAll   of left: string * right: string
-and JoinCondition = { On: string list; LeftKey: string list; RightKey: string list }
+    | Leaf of kind: SourceFromKind * value: string * sheet: string option
+    | InnerJoin of left: string * right: string * cond: JoinCondition
+    | LeftJoin of left: string * right: string * cond: JoinCondition
+    | RightJoin of left: string * right: string * cond: JoinCondition
+    | FullJoin of left: string * right: string * cond: JoinCondition
+    | UnionAll of left: string * right: string
+type JoinCondition =
+    { On: string list
+      LeftKey: string list
+      RightKey: string list }
 ```
+
+Сейчас (src/DashSpec.Modeling.Parse/DataFlow/DataFlowTypes.fs): листовые происхождения — не отдельные
+варианты, а `Leaf` с видом `SourceFromKind` (View, SqlQuery, SqlFile, Xlsx, Sink). При конфликте имён
+полей join-композита имена полей правой стороны получают префикс `r.`, поля левой стороны остаются без
+префикса (`TypeInference.resolveCompositeSources`).
 
 «SourceConstructor» как отдельная сущность не вводится — это варианты DU плюс маленький AST-узел
 Origin-выражения в парсере (ident + опциональные args), одна продукция. `paramContract`-механика
@@ -376,6 +390,8 @@ Fan-in существует только как данные внутри ист
 
 Потребители композита: FROM-композиция в `ManagedViewsEmitter` / `QueryCompiler` (резолвит
 constituent'ов через `module.Sources`) и схема-алгебра в type inference (`RowTypeSchemaBridge`).
+Сейчас: FROM собирает `CompositeSql` (пользуются `ManagedViews`, `DocumentFlowMaterializer`,
+`FlowCardExecution`), тип композита выводит `TypeInference.resolveCompositeSources`.
 Assert'ы на парсинге: provider/time_zone constituent'ов совпадают, аргументы — простые source,
 ключи `on` существуют в обеих схемах (проверка — при доступной схеме типов).
 
@@ -437,6 +453,9 @@ Bound-фильтры (param-порты с ColumnBinding — `presentation/filter
 скомпилированной цепи. Runtime-лица нет — инвариант послойности (db-шаги — голова цепи) уже
 закрыт оператором (2026-11-08).
 
+Сейчас: шаг `window` не внедрён — в stdlib нет `window.ds`, SQL-обёртки `OVER` в коде нет; правило
+остаётся.
+
 ## Первые N — пара слов по образцу order/sort
 
 | | db | runtime |
@@ -459,6 +478,9 @@ runtime-слово — бытовое (sort, take).
   источника — законное намерение (какие именно строки — забота автора, не языка). Пара
   `order` + `limit` — для осмысленного топа.
 
+Сейчас: шаги `limit` и `take` не внедрены — файлов `database/limit.ds` и `runtime/take.ds` нет; правило
+остаётся.
+
 ## G⁻¹ и drill — решено конструктивно, запрета нет
 
 Join/union стоят **ниже границы источника** — инвертировать их не требуется никогда: G⁻¹
@@ -477,6 +499,10 @@ composite source работает: клик уходит фильтром в т�
 Словарь `Std.Transformations` и ParamContract — без изменений; `window` приносит свой контракт с
 собой.
 
+Сейчас имена в коде: `DashflowPathResolver` → `DataFlowPathResolver`, `DashflowExecutionPath` →
+`DataFlowExecutionPath`, `DashflowSourceDef` → `DataFlowSourceDef`; метода `ResolveFrom` нет — FROM для
+композита собирает `CompositeSql`.
+
 ## Fan-in на трансформерах — не выразим, и не должен маскироваться
 
 Резолвер пути при нескольких inbound-рёбрах молча выбирает первый/дефолтный. Поскольку fan-in
@@ -484,3 +510,7 @@ composite source работает: клик уходит фильтром в т�
 несколькими inbound-рёбрами от **разных upstream-веток** (легаси-случай «несколько рёбер в один
 порт» из вложенных флоу — отдельно проверить на живом корпусе перед включением; если корпус
 пользуется — диагностика только при расхождении source-листьев).
+
+Сейчас: диагностики нет — при нескольких inbound-рёбрах резолвер берёт ребро, ведущее в дефолтный входной
+порт трансформера, иначе первое (`DataFlowPathResolver.walk`); инвариант
+`db-coverage.fan-in-loud-diagnostic` не внедрён.

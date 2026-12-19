@@ -3,17 +3,25 @@ type: ADR
 schema_version: 2
 title: "Dataflow transforms as plugins"
 description: >-
-  Шаги transform графа потоков — плагины по образцу коннекторов: встроенные шаги имеют фиксированные
-  id, внешние подключаются по manifest, а в спеке нет произвольных выражений и кода.
+  Шаги transform графа потоков — объявления словаря трансформов, а не зашитые в парсер имена:
+  встроенные шаги — объявления stdlib с фиксированными id и исполнением в Execution.Runtime,
+  параметры шага — только литералы, произвольных выражений и кода в спеке нет.
 status: accepted
 implementation: >-
-  Статус оригинала — Accepted (concept; loader phased). Реализованы встроенные скалярные шаги с
-  фиксированными id (`BuiltinScalarTransformIds`, `BuiltinScalarTransforms`, `ToZoneBatchTransform`;
-  парсинг шага — `TransformStepParser`), блоки `transformer <id> { … }` и `transform use <id> { … }`
-  в спеке. Контракт из оригинала в коде не найден: `ITransformPlugin`, `IDataFlowTransform`,
-  `TransformRegistry`, `TransformSignature` отсутствуют; загрузка внешних dll для transforms по
-  manifest не найдена — `[[plugins.load]]` в коде обслуживает коннекторы; шаги `apply_filters`,
-  `to_grain` не найдены. Типы зоны в коде называются `TimeShiftValue` и `IanaZoneValue`.
+  Реализовано частично. Словарь шагов — объявления stdlib `module transform <id>`
+  (src/DashSpec.Modeling.Parse/stdlib/transforms/**.ds), реестр — `TransformDeclarations`
+  (src/DashSpec.Modeling.Core/TransformDeclarations.fs: id, `locality`, `type_effect`, параметры,
+  `requires_block`); шаг в спеке разбирает `TransformStepParser.projectStepFromAst`, неизвестный id —
+  парс-ошибка «unknown transform '…' — declared: …». Объявлены: runtime — `to_zone`,
+  `iana_to_timeshift`, `timeshift_to_iana`, `reduce`, `round`, `sort`, `group`, `fill_dates`;
+  database — `order`, `summarize`. Встроенные runtime-шаги исполняет `DataFlowBatchExecutor.ApplyStep`
+  (src/DashSpec.Execution.Runtime), zone-шаги — `ToZoneBatchTransform`; проверка параметров при
+  разборе — `BuiltinScalarTransforms`. Идентификаторы — `BuiltinScalarTransformIds`. Параметры —
+  литералы объявленных видов (ident | string | timeshift | iana). Не внедрены: контракт плагина на C#
+  (`ITransformPlugin`, `IDataFlowTransform`, `TransformRegistry`, `TransformSignature`), загрузка
+  transform-плагинов по manifest (`[[plugins.load]]` грузит коннекторы и плагины хоста), шаги
+  `apply_filters`, `to_grain`, `project`, `join`. Типы зоны в коде — `TimeShiftValue` и
+  `IanaZoneValue` (src/DashSpec.Modeling.Core/ValueTypes.fs).
 language: ru-RU
 tags: [dashspec, adr, transform]
 
@@ -37,7 +45,10 @@ boundaries:
       - src/DashSpec.Execution.Runtime/BuiltinScalarTransformIds.cs
       - src/DashSpec.Execution.Runtime/ToZoneBatchTransform.cs
       - src/DashSpec.Modeling.Core/BuiltinScalarTransforms.fs
+      - src/DashSpec.Modeling.Core/TransformDeclarations.fs
       - src/DashSpec.Modeling.Core/ValueTypes.fs
+      - src/DashSpec.Modeling.Parse/stdlib/transforms/**
+      - src/DashSpec.Execution.Runtime/DataFlowBatchExecutor.cs
       - src/DashSpec.Modeling.Parse/DataFlow/**
       - tests/DashSpec.Modeling.Parse.Tests/DataFlowModuleParserTests.fs
     exclude: []
@@ -57,7 +68,10 @@ decision:
     (TOML-подобные key/value в блоке), никаких произвольных выражений — только литералы и ссылки на
     параметры отчёта / порты фильтров. Встроенные zone-шаги: `iana_to_timeshift`, `timeshift_to_iana`
     (lossy), `to_zone` (не принимает IANA — сначала `iana_to_timeshift`). Специального узла
-    `semantic_time` нет — только `transform use to_zone` (или эквивалентный id).
+    `semantic_time` нет — только `transform use to_zone` (или эквивалентный id). Сейчас словарь
+    шагов — объявления stdlib `module transform <id>`
+    (data/transform/port-type-inference), реестр — `TransformDeclarations` в Modeling.Core; контракт
+    на C# и загрузка dll по manifest не внедрены.
   trade_off: >-
     Произвольная логика не попадает в спеку: разовая логика — это отдельная versioned dll, которую
     пишут разработчики платформы или продукта, а не автор отчёта; стабильная и общая логика —
@@ -68,8 +82,8 @@ alternatives: []
 invariants:
   - id: transform-plugins.builtins-are-fixed-id-plugins
     rule: >-
-      Встроенные шаги (`to_zone`, `project`, `apply_filters`, …) — плагины с фиксированными id, а не
-      специальные опкоды интерпретатора.
+      Встроенные шаги (`to_zone`, `summarize`, `order`, `group`, `sort`, `fill_dates`, …) — объявления
+      словаря с фиксированными id, а не специальные опкоды интерпретатора.
     enforcement: manual
   - id: transform-plugins.ports-are-typed
     rule: >-
@@ -114,6 +128,8 @@ related:
   - target: plugins/abstractions/sdk
     kind: complements
   - target: data/dataflow/cockpit-separation
+    kind: complements
+  - target: data/transform/port-type-inference
     kind: complements
 
 code_correspondence:
@@ -206,6 +222,11 @@ code_correspondence:
 | **`DashSpec.Transform.*` / dll продукта** | необязательная dll в `transforms/` (или общая `plugins/`) |
 | **Builtins** | встроенные шаги (`to_zone`, `project`, `apply_filters`, …) — **плагины с фиксированными id**, а не специальные опкоды интерпретатора |
 
+Сейчас: контракта из таблицы в коде нет. Словарь шагов — объявления stdlib `module transform <id>`
+(id, `locality`, `type_effect`, `param`), реестр — `TransformDeclarations`
+(src/DashSpec.Modeling.Core/TransformDeclarations.fs); встроенные runtime-шаги исполняет
+`DataFlowBatchExecutor.ApplyStep`, database-шаги компилируются в SQL.
+
 ## Контракт (набросок)
 
 ```csharp
@@ -230,6 +251,11 @@ public interface IDataFlowTransform
   объявляет общую сигнатуру + валидацию схемы при первом запуске — предпочтительна статическая
   сигнатура в manifest плагина).
 
+В коде интерфейсов `ITransformPlugin`, `IDataFlowTransform` и `TransformSignature` нет. Их роль
+выполняют объявление словаря (поле `type_effect` задаёт, как шаг меняет тип строк —
+data/transform/port-type-inference) и проверка литеральных параметров при разборе
+(`TransformStepParser`).
+
 ## Spec surface
 
 **Wiring** (runtime TOML, как у коннекторов):
@@ -240,7 +266,24 @@ id = "demo_custom_transforms"
 path = "transforms/Demo.Custom.dll"
 ```
 
+Сейчас загрузки transform-плагинов по манифесту в коде нет; `[[plugins.load]]` обслуживает коннекторы
+и плагины хоста, ключ файла — `assembly` (например `assembly = "DashSpec.Connector.SqlServer.dll"`,
+src/DashSpec.Host/Plugins/ConnectorPluginLoader.cs).
+
 **Flow** (`.dashflow` / внутренний граф отчёта):
+
+Пример ниже — в синтаксисе на момент решения; действующая форма — см. `data/dataflow/data-plane`.
+Проверенная тестом запись шага (tests/DashSpec.Modeling.Parse.Tests/GroupByBranchTests.fs) — внутри
+блока `transformer` юнита `module flow <id>`:
+
+```text
+transformer by_app {
+  transform use summarize {
+    by = app_name
+    agg = count
+  }
+}
+```
 
 ```text
 transformer localize {
@@ -262,6 +305,9 @@ transformer custom_peak {
 | `transform use <plugin_id>` | Registered transform (builtin or loaded dll) |
 | `transform use "<relative/path.dll>"` | **Discouraged** except dev; prod uses manifest id only |
 
+Сейчас: идентификатор после `transform use` должен быть объявлен в словаре, иначе парс-ошибка
+(`TransformStepParser`; тест «unknown transform id does not compile»); формы с путём к dll нет.
+
 Optional block sugar (same id):
 
 ```text
@@ -282,7 +328,9 @@ only literals and references to report params / filter ports.
 | **`to_zone`** | row batch + **`TimeShift`** (wire or `zone` / `offset_minutes`) | localized rows | Does **not** accept IANA; chain **`iana_to_timeshift`** first |
 
 Lexer: **`TimeShift`** (`UTC+3`) и **`IanaZone`** (`Europe/Moscow`) — разные токены. Реализация —
-`DashSpec.Core.Transforms` (+ parse-time validation в `BuiltinScalarTransforms`).
+`DashSpec.Core.Transforms` (+ parse-time validation в `BuiltinScalarTransforms`). Сейчас: исполнение —
+`ToZoneBatchTransform` и остальные runtime-шаги в src/DashSpec.Execution.Runtime, проверка при разборе —
+`BuiltinScalarTransforms` (src/DashSpec.Modeling.Core).
 
 ### Builtins vs custom
 
@@ -290,6 +338,11 @@ Lexer: **`TimeShift`** (`UTC+3`) и **`IanaZone`** (`Europe/Moscow`) — раз�
 |------|----------|------|
 | **Builtin plugins** | `to_zone`, `iana_to_timeshift`, `timeshift_to_iana`, `to_grain`, `apply_filters`, `project`, `join` | In `DashSpec.Execution.Runtime` or `DashSpec.Transform.Builtins` |
 | **Product plugins** | demo-specific enrichment, odd joins | Customer / `demo.*` dll |
+
+Сейчас объявлены только встроенные шаги: runtime — `to_zone`, `iana_to_timeshift`, `timeshift_to_iana`,
+`reduce`, `round`, `sort`, `group`, `fill_dates`; database — `order`, `summarize`
+(src/DashSpec.Modeling.Parse/stdlib/transforms). Шагов `to_grain`, `apply_filters`, `project`, `join` нет;
+словарь расширяется объявлением stdlib-юнита, загрузки продуктных dll нет.
 
 В графе потоков эти шаги называются **transforms**, а не узлами кокпита
 (data/dataflow/cockpit-separation).
