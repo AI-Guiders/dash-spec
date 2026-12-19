@@ -866,3 +866,8 @@ button.secondary:disabled {
   font-weight: 600;
   padding: 0.28rem 0.5rem;
 }
+
+/* a role slot (drill) fills the row's height; its table fits as many rows as that height holds */
+.card-interior-grid {
+  align-items: stretch;
+}

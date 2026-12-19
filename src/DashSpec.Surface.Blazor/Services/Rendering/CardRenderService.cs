@@ -484,6 +484,7 @@ public sealed class CardRenderService(
                         Error: $"Unsupported interior slot family '{kind.DataFamily}'; declared: {string.Join(", ", DataFamilyBuilders.Ids)}.");
                 renders[slotRef] = slotResult with
                 {
+                    Role = Microsoft.FSharp.Core.OptionModule.ToObj(slot.Role),
                     SlotTitle = DrillSlotTitleResolver.Resolve(
                         effective.Diagram.Properties.GetValueOrDefault("title"),
                         slotOverlay),

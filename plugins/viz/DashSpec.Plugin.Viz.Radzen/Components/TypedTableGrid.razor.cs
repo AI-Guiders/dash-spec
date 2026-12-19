@@ -17,6 +17,9 @@ public sealed class TypedTableGridContext
 
     public required int PageSize { get; init; }
 
+    /// <summary>A role slot with no authored page_size: the page holds as many rows as the slot's height fits.</summary>
+    public bool FitHeight { get; init; }
+
     public required bool ColumnFilters { get; init; }
 
     public required int FrozenColumns { get; init; }
@@ -65,7 +68,36 @@ public sealed partial class TypedTableGrid<TItem> where TItem : notnull
 
     private IReadOnlyList<TItem> Items => (IReadOnlyList<TItem>)Context.Items;
 
-    private int PageSize => Context.PageSize;
+    private int PageSize => _fitRows ?? Context.PageSize;
+
+    private int? _fitRows;
+
+    private readonly string _fitId = "fit-" + Guid.NewGuid().ToString("N");
+
+    private bool ShowPager => !Context.FitHeight || Items.Count > PageSize;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!Context.FitHeight)
+        {
+            return;
+        }
+
+        int rows;
+        try
+        {
+            rows = await Js.InvokeAsync<int>("dashSpecFitTableRows", _fitId);
+        }
+        catch (JSException)
+        {
+            return;
+        }
+        if (rows > 0 && rows != _fitRows)
+        {
+            _fitRows = rows;
+            StateHasChanged();
+        }
+    }
 
     private bool ColumnFilters => Context.ColumnFilters;
 
@@ -186,8 +218,10 @@ public sealed partial class TypedTableGrid<TItem> where TItem : notnull
 
     private string GridStyle =>
         Context.WidthMode == TableWidthMode.Fill
-            ? $"width:100%;max-height:{Context.MaxHeightPx}px;--rviz-table-max:{Context.MaxHeightPx}px;--typed:1"
-            : $"width:fit-content;max-width:100%;max-height:{Context.MaxHeightPx}px;--rviz-table-max:{Context.MaxHeightPx}px;--typed:1";
+            ? $"width:100%;max-height:{MaxHeightPx}px;--rviz-table-max:{MaxHeightPx}px;--typed:1"
+            : $"width:fit-content;max-width:100%;max-height:{MaxHeightPx}px;--rviz-table-max:{MaxHeightPx}px;--typed:1";
+
+    private int MaxHeightPx => Context.FitHeight ? 100000 : Context.MaxHeightPx;
 
     private Density GridDensity =>
         Context.Density == TableDensity.Compact ? Density.Compact : Density.Default;

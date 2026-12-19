@@ -490,6 +490,7 @@ else
             Fields = Table.Fields,
             Items = Table.TypedItems ?? [],
             PageSize = PageSize,
+            FitHeight = Context.SlotRole is not null && Context.EffectiveCard.PayloadOf(TableFamily.Key)?.Presentation?.PageSizeIsSet != true,
             ColumnFilters = ColumnFilters,
             FrozenColumns = FrozenColumns,
             AllowGrouping = AllowGrouping,

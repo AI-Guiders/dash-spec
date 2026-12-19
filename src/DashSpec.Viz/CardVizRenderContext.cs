@@ -13,6 +13,9 @@ public sealed class CardVizRenderContext
 
     public required bool DetailView { get; init; }
 
+    /// <summary>The role of the slot this viz stands in (drill, detail); null for the primary slot.</summary>
+    public string? SlotRole { get; init; }
+
     public double MatrixMin { get; init; }
 
     public double MatrixMax { get; init; }

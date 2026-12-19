@@ -22,6 +22,7 @@ public sealed record TablePresentation(
     int FrozenColumns = 0,
     bool AllowGrouping = false,
     int PageSize = 15,
+    bool PageSizeIsSet = false,
     int? VisibleRows = null,
     DashSpec.Modeling.Parse.Syntax.TableColumnSize DefaultColumnSize = default!,
     DashSpec.Modeling.Parse.Syntax.TableColumnAlign DefaultAlign = default!)
@@ -95,11 +96,13 @@ public sealed record TablePresentation(
         }
 
         var pageSize = 15;
+        var pageSizeIsSet = false;
         if (properties.TryGetValue("page_size", out var rawPageSize) &&
             int.TryParse(rawPageSize.Trim(), out var parsedPageSize) &&
             parsedPageSize > 0)
         {
             pageSize = parsedPageSize;
+            pageSizeIsSet = true;
         }
 
         var defaultColumnSize = DashSpec.Modeling.Parse.Syntax.TableColumnSize.Content;
@@ -128,6 +131,7 @@ public sealed record TablePresentation(
             frozenColumns,
             allowGrouping,
             pageSize,
+            pageSizeIsSet,
             visibleRows,
             defaultColumnSize,
             defaultAlign);
