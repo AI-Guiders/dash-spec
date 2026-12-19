@@ -12,7 +12,7 @@ implementation: >-
   record (`Name`, `Vocabulary`, `CellsToRow`, `ConstructRow`) with `Construct.apply`,
   `validateVocabulary`, `applyTableRows` and `createTableConsumer`; the filters table is declared
   on it by `FilterTableParser` (a private module of `DocumentProjector`), click table rows go
-  through `CardClickParser.applyClickTableRows`. Observed at migration: there is no function named
+  through `CardClickParser.applyClickTableRows`. There is no function named
   `declare`, `parseConstruct`, `blockProjection` or `rowConstructor` — the block projection is
   `Construct.fromAstBlock` plus the per-construct `CellsToRow`; the declaration now has four
   surface forms (`TableForm`, `BlockForm`, `DottedForm`, `LineForm`), not two; `allowedAttributes`

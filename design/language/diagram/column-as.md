@@ -17,9 +17,9 @@ implementation: >-
   `tooltip_format` и `tooltip_split` входят в набор свойств `DiagramParser`; `x_format`,
   `y_format` и `color_scale` встречаются в сэмплах (`samples/demo/diagrams/*.ds`), а
   `color_scale` зарегистрирован ещё и как свойство презентации во встроенном плагине —
-  остаются ли они чистыми extension-свойствами, здесь не проверялось. Форма
-  `card id as "Title"` парсится (`CardParser`); форма `tab id as "Label"` и блок `legend`
-  не проверялись.
+  `DiagramParser`); форма `card id as "Title"` парсится (`CardParser`); заголовок вкладки пишется
+  `section <id> as "Label"` (samples/demo/demo-soak.ds), блок `legend` на card парсится
+  (`CardParser`, `parseLegend`).
 language: ru-RU
 tags: [dashspec, adr, diagram]
 
@@ -151,6 +151,9 @@ code_correspondence:
       role: enforces
       invariants: [column-as.label-in-key-as]
 ---
+
+Пример ниже — в синтаксисе на момент решения (`tab id as "Label" { … }`); заголовок вкладки сейчас
+пишется `section <id> as "Label"` (`language/document/tab-modules`).
 
 ## Синтаксис
 

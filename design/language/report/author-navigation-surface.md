@@ -204,6 +204,11 @@ code_correspondence:
       invariants: [author-nav.two-planes-not-mixed]
 ---
 
+Ниже — текст на момент решения (`@tab` как тип корня файла, `tab … dashspec` в родителе,
+`.dashdiagram`). Действующая форма: корень — `module section <id>` / `module dashboard <id>`,
+подключение вкладки — импорт `sections` и строка `section <id> as "…"` в `report`, диаграмма — юнит
+`module diagram <id>` (`language/document/tab-modules`, `language/document/import-namespaces`).
+
 ## Дерево контента и навигация в UI
 
 ```text

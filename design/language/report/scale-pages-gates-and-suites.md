@@ -173,6 +173,11 @@ code_correspondence:
       invariants: [report-scale.page-is-analytical-screen]
 ---
 
+Ниже — текст на момент решения: корни `@tab` / `@dashboard`, `!include`, `.dashcatalog`. Действующая
+форма: юниты `module catalog <id>` / `module section <id>` / `module dashboard <id>` в `*.ds`, сборка —
+`import` (`language/syntax/single-unit-file-type`, `language/document/import-namespaces`,
+`language/document/tab-modules`); образец каталога — `samples/demo/demo-catalog.ds`.
+
 ## `group` в `.dashcatalog`
 
 ```text

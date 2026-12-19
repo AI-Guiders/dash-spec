@@ -7,20 +7,21 @@ description: >-
   `datasource sql file …`; bare `datasource sql "…"` и heredoc в языке отсутствуют.
 status: accepted
 implementation: >-
-  Реализовано. DataSourceParser (src/DashSpec.Modeling.Parse/DataSource/DataSourceParser.fs)
-  разбирает `sql query "…"`, `sql query [[ … ]]`, `sql file "…"` и блочную форму
-  `sql { from query|file … }`; bare `datasource sql "…"` даёт ошибку «datasource sql requires
-  'query' or 'file'». Расхождения с текстом на момент переезда: `datasource` требует ключевое
-  слово `infer` перед носителем и `rows <RowType>` после него; добавлен вид `datasource xlsx file
-  …`; `SqlReadOnlyValidator.validateSqlBody` вызывается уже при разборе `query`, существование
-  файла проверяется при разборе; `SqlDataSourceResolver` — C#-класс в
+  Парсер носителей реализован: DataSourceParser (src/DashSpec.Modeling.Parse/DataSource/DataSourceParser.fs)
+  разбирает `sql query "…"`, `sql query [[ … ]]`, `sql file "…"` и блочную форму `sql { from
+  query|file … }`; bare `datasource sql "…"` даёт ошибку «datasource sql requires 'query' or 'file'».
+  `datasource` требует ключевое слово `infer` перед носителем и `rows <RowType>` после него; есть вид
+  `datasource xlsx file …`; `SqlReadOnlyValidator.validateSqlBody` вызывается уже при разборе `query`,
+  существование файла проверяется при разборе; `SqlDataSourceResolver` — C#-класс в
   src/DashSpec.Execution.Core/Parsing/SqlDataSourceResolver.cs (вызывается из QueryCompiler вместе
-  с specDirectory), тип носителя называется `DataSourceSqlCarrier`; raw-блок `[[ … ]]` принимается
-  кроме того в AccessorGrammar.fs (data flow `from sql query`). Тип `LoadedDashboard` в src не
-  найден; перезагрузка watcher по `.sql` не проверялась. Пункты «Consequences» исходника —
-  перечисление затронутых компонентов (DataSourceParser, SqlDataSourceResolver, QueryCompiler +
-  specDirectory; LoadedDashboard.SpecDirectory, watcher .sql; тесты query/file inline + block и
-  отказ bare-формы) — выполнены в части, указанной выше.
+  с specDirectory); тип носителя — `DataSourceSqlCarrier`; raw-блок `[[ … ]]` принимается кроме того в
+  AccessorGrammar.fs (data flow `from sql query`). Парсер не подключён к грамматике документа:
+  `DataSourceParser.parse` вызывается только собственными тестами
+  (tests/DashSpec.Core.Tests/SqlDataSourceParserTests.cs), `CardParser` ключа `datasource` не
+  разбирает, ни один спек и сэмпл форму `datasource …` не пишет — строки карточка берёт из `data flow`
+  или из карточного пресета (`data/dataflow/report-page-data-flow`). Сторона компиляции носителей жива:
+  `QueryCompiler` собирает SQL для `DataSourceKind.SqlQuery` / `SqlFile` / `Xlsx`. Тип
+  `LoadedDashboard` в src не найден; перезагрузка watcher по `.sql` не проверялась.
 language: ru-RU
 tags: [dashspec, adr, data-source]
 
@@ -158,6 +159,11 @@ code_correspondence:
       role: subject
       invariants: [sql-datasource.no-heredoc]
 ---
+
+Сейчас: в грамматике карточки ключа `datasource` нет — `DataSourceParser` ни откуда не вызывается, кроме
+собственных тестов; строки карточка берёт из `data flow` или из карточного пресета
+(`data/dataflow/report-page-data-flow`, `language/document/one-language`). Ниже — формы носителей так,
+как их разбирает `DataSourceParser`.
 
 ## Иерархия (без изменений по смыслу)
 

@@ -20,7 +20,9 @@ implementation: >-
   registered as `section`. The file directives `@diagramlibrary`, `@palette`, `@config`,
   `@sqldialect` were not found in the parser; the runtime manifest is read from the
   `runtime { manifest = … }` block (`language/document/runtime-directive`). No files with the
-  legacy extensions `.dashspec`, `.dashlayout`, `.dashflow`, `.dashhost` remain in the repository.
+  legacy extensions `.dashspec`, `.dashlayout`, `.dashflow`, `.dashhost` remain in the repository (only
+  the template name `samples/demo/templates/tab-module.dashspec.template` keeps the old extension; its
+  content is already `module section <id>`).
 language: en-US
 tags: [dashspec, adr, syntax]
 

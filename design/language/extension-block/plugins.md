@@ -177,6 +177,10 @@ code_correspondence:
       invariants: [extension-block.no-arbitrary-paths-in-committed-specs]
 ---
 
+Примеры ниже — в синтаксисе на момент решения (`@tab … {`, `wiring { }`, `card … { }`); действующая
+форма — `module dashboard <id>` / `module section <id>`, `connect { … }`, `card … end card`
+(`language/document/authoring-layers`).
+
 ## Core and plugins: what stays where
 
 | Слой | Остаётся в Core (stable) | Extension plugin (DLL) |

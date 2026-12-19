@@ -10,7 +10,7 @@ status: accepted
 implementation: >-
   По оригиналу реализовано: UnitGrammar (ContainerView + UnitEnvelope), UnitProjector (открытый
   реестр UnitPluginDescriptor) + stdlib/units/units.ds, ConstructForm (TableForm | BlockForm |
-  LineForm) + TableRowKind + BlockGrammar.TableConstruct, индуктивный DotSyntax,
+  DottedForm | LineForm) + TableRowKind + BlockGrammar.TableConstruct, индуктивный DotSyntax,
   FlowEndpointSyntax (FlowEndpointTarget + PortSelectorSyntax), PropertyValueSyntax с
   валидированными ValueTypes (HexColorValue, TimeShiftValue, IanaZoneValue, RelativeDayValue,
   DateBoundValue, DateRangeValue), многострочные списки [ … ], самодостаточный

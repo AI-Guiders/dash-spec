@@ -8,7 +8,14 @@ description: >-
   раскладки. Конвейер карточки не перечисляет семейства; пять встроенных идут тем же путём, что и
   семейство плагина. Неизвестное семейство — ошибка, а не молчаливый `chart`.
 status: accepted
-implementation: "implemented - families are registered through the plugin API and covered by tests/DashSpec.Modeling.Parse.Tests/DataFamilyTests.fs"
+implementation: >-
+  Implemented. `DataFamilyRegistry` (src/DashSpec.Modeling.Parse/Diagram/DataFamilyRegistry.fs:
+  `declare`, `resolve`, `known`, `isDeclared`) holds the five built-in families (`chart`, `table`,
+  `scalar`, `matrix`, `gantt`); plugins declare their own families through
+  `DataFamilyRegistry.declare` (plugins/DashSpec.Plugin.Input/FormFamily.cs — `form`,
+  PreviewFamily.cs — `preview`); `DiagramKindRegistry.registerPluginKind` takes the family id as a
+  string and resolves it in the registry. Tests —
+  tests/DashSpec.Modeling.Parse.Tests/DataFamilyTests.fs.
 language: ru-RU
 tags: [dashspec, adr, language, plugins, cards, rendering]
 
