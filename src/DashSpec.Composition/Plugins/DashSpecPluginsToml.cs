@@ -6,7 +6,7 @@ namespace DashSpec.Composition.Plugins;
 
 /// <summary>
 /// Reads the <c>[plugins]</c> section of a <c>dash-spec.toml</c> into the activation manifest
-/// (ADR-0117 step 3): the vocabulary source for roots that do not carry the full Host TOML
+/// (plugins/composition/dsc-cli-composition-root, composition.roots-share-vocabulary): the vocabulary source for roots that do not carry the full Host TOML
 /// root (dsc CLI). Host keeps its typed root for the rest of the sections; both produce the
 /// same <see cref="DashSpecPluginManifest"/>.
 /// </summary>

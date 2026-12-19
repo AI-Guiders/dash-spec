@@ -3,7 +3,7 @@ using DashSpec.Execution.Runtime;
 
 namespace DashSpec.Viz.Platform;
 
-/// <summary>Platform card render port (ADR-0099 L3). Host <c>ICardRenderer</c> implements this shape.</summary>
+/// <summary>Platform card render port (host/surface-blazor/separation-and-contract-testing, layer L3). Host <c>ICardRenderer</c> implements this shape.</summary>
 public interface IReportCardRenderer
 {
     Task<CardRenderResult> RenderAsync(

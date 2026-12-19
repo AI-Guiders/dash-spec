@@ -5,7 +5,7 @@ using DashSpec.Modeling.Parse.Layout;
 
 namespace DashSpec.Viz.Platform;
 
-/// <summary>Headless <see cref="IReportSession"/> over <see cref="IReportSpecBootstrap"/> (ADR-0099 L3).</summary>
+/// <summary>Headless <see cref="IReportSession"/> over <see cref="IReportSpecBootstrap"/> (host/surface-blazor/separation-and-contract-testing, layer L3).</summary>
 public sealed class HeadlessReportSession(
     IReportSpecBootstrap bootstrap,
     IReportCardRenderer? cardRenderer = null) : IReportSession
@@ -19,7 +19,7 @@ public sealed class HeadlessReportSession(
     private string? _runtimeConfigPath;
     private FieldOptionsCatalog _fieldOptions = FieldOptionsCatalog.Empty;
 
-    /// <summary>Assembled slot plane ([ADR-0111]): the render reads it and places.</summary>
+    /// <summary>Assembled slot plane (presentation/layout/assembled-slot-plane): the render reads it and places.</summary>
     public SlotPlane? SlotPlane { get; private set; }
 
     public SpecLibrary? SpecLibrary => _specLibrary;

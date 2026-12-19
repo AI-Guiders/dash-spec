@@ -4,10 +4,10 @@ using Microsoft.AspNetCore.Components;
 
 namespace DashSpec.Viz;
 
-/// <summary>One view of a card's view switcher (ADR-0118 addressability: views-{cardId}).</summary>
+/// <summary>One view of a card's view switcher (presentation/filter/widget-role-contract — addressability: views-{cardId}).</summary>
 public sealed record CardViewOption(string Id, string Label);
 
-/// <summary>Typed parameter contract for stack-bound card chrome buttons (ADR-0112).</summary>
+/// <summary>Typed parameter contract for stack-bound card chrome buttons (presentation/render-stack/stack-choice-and-theme-token).</summary>
 public sealed class StackButtonContext
 {
     public required string Label { get; init; }
@@ -27,7 +27,7 @@ public sealed class StackButtonContext
     public string? TestId { get; init; }
 }
 
-/// <summary>Typed parameter contract for the stack-bound card view-switcher (ADR-0112).</summary>
+/// <summary>Typed parameter contract for the stack-bound card view-switcher (presentation/render-stack/stack-choice-and-theme-token).</summary>
 public sealed class StackViewSwitchContext
 {
     public required IReadOnlyList<CardViewOption> Views { get; init; }
@@ -41,7 +41,7 @@ public sealed class StackViewSwitchContext
     public string AriaLabel { get; init; } = string.Empty;
 }
 
-/// <summary>Typed parameter contract for stack-bound sidebar navigation (ADR-0112 §5).</summary>
+/// <summary>Typed parameter contract for stack-bound sidebar navigation (presentation/render-stack/stack-choice-and-theme-token, render-stack.one-owner-per-surface).</summary>
 public sealed class StackSidebarContext
 {
     public IReadOnlyList<CatalogEntryDefinition> Entries { get; init; } = [];
@@ -69,7 +69,7 @@ public sealed class StackSidebarContext
     public EventCallback<string> OnSelectTab { get; init; }
 }
 
-/// <summary>Typed parameter contract for stack-bound horizontal tab bar (ADR-0112 §5).</summary>
+/// <summary>Typed parameter contract for stack-bound horizontal tab bar (presentation/render-stack/stack-choice-and-theme-token, render-stack.one-owner-per-surface).</summary>
 public sealed class StackTabBarContext
 {
     public IReadOnlyList<TabDefinition> Tabs { get; init; } = [];

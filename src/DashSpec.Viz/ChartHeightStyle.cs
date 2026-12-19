@@ -4,11 +4,14 @@ namespace DashSpec.Viz;
 
 public static class ChartHeightStyle
 {
+    /// <summary>The width of one category when the viewer counts the chart width in categories.</summary>
+    private const int CategoryPx = 48;
+
     public static string Resolve(CardRenderResult card, bool detailView = false)
     {
         var style = ResolveHeight(card, detailView);
-        return card.ForView(detailView).PayloadOf(ChartFamily.Key)?.Presentation?.WidthPx is { } widthPx
-            ? $"{style}width:{widthPx}px;max-width:100%;overflow:auto;"
+        return card.ForView(detailView).PayloadOf(ChartFamily.Key)?.Presentation?.WidthCategories is { } categories
+            ? $"{style}width:{categories * CategoryPx}px;max-width:100%;overflow:auto;"
             : style;
     }
 

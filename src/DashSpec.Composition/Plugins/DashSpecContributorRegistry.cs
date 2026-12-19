@@ -52,7 +52,7 @@ private readonly Dictionary<string, Type> _vizComponents = new(StringComparer.Or
     /// Every loaded plugin's assembly lands here, and so does the assembly of every registered
     /// component. This is what makes a plugin-owned <c>@page</c> a first-class route: the host
     /// hands this set to the Blazor router, so a vertical plugin can ship a page of its own
-    /// without the host or the surface naming a plugin type (ADR-0077, ADR-0086).
+    /// without the host or the surface naming a plugin type (host/host/ui-copy-ssot, host/surface-blazor/as-plugins-bff).
     /// </para>
     /// <para>
     /// The set is the single source of truth: the host's server-side endpoint and the client-side
@@ -91,7 +91,7 @@ private readonly Dictionary<string, Type> _vizComponents = new(StringComparer.Or
         _plugins.Add(new LoadedPluginEntry(plugin.Id, plugin.DisplayName, plugin.Tier));
 
         // A plugin's own assembly is routable: if it ships an @page component, the router must
-        // know the assembly (ADR-0086 surfaces-as-plugins). Tracked before contributions so a
+        // know the assembly (surfaces as plugins: host/surface-blazor/as-plugins-bff). Tracked before contributions so a
         // plugin that registers nothing is still routable.
         TrackComponentAssembly(plugin.GetType());
 
@@ -198,7 +198,7 @@ private readonly Dictionary<string, Type> _vizComponents = new(StringComparer.Or
         TrackPlugin(descriptor.PluginId);
     }
 
-    /// <summary>Declares a click source a plugin's diagram family renders (ADR-0107).</summary>
+    /// <summary>Declares a click source a plugin's diagram family renders (presentation/card-click/sourced-clicks).</summary>
     public void AddClickSource(ClickSourceContributorDescriptor descriptor)
     {
         if (!_clickSources.TryAdd(descriptor.SourceId, descriptor))
@@ -251,7 +251,7 @@ private readonly Dictionary<string, Type> _vizComponents = new(StringComparer.Or
             throw new ArgumentException("Widget id is required.", nameof(widgetId));
         }
 
-        // IComponent validation lives in the surface registries (ADR-0117): the kernel collects Type maps only.
+        // IComponent validation lives in the surface registries (plugins/composition/dsc-cli-composition-root): the kernel collects Type maps only.
         if (!_filterWidgetComponents.TryAdd(widgetId, componentType))
         {
             throw new InvalidOperationException($"Duplicate filter widget component registration for '{widgetId}'.");
@@ -391,7 +391,7 @@ private readonly Dictionary<string, Type> _vizComponents = new(StringComparer.Or
             throw new ArgumentException("Renderer id is required.", nameof(rendererId));
         }
 
-        // IComponent validation lives in the surface registries (ADR-0117): the kernel collects Type maps only.
+        // IComponent validation lives in the surface registries (plugins/composition/dsc-cli-composition-root): the kernel collects Type maps only.
         if (!_vizComponents.TryAdd(rendererId, componentType))
         {
             throw new InvalidOperationException($"Duplicate viz component registration for '{rendererId}'.");
@@ -407,7 +407,7 @@ private readonly Dictionary<string, Type> _vizComponents = new(StringComparer.Or
             throw new ArgumentException("Renderer id is required.", nameof(rendererId));
         }
 
-        // IComponent validation lives in the surface registries (ADR-0117): the kernel collects Type maps only.
+        // IComponent validation lives in the surface registries (plugins/composition/dsc-cli-composition-root): the kernel collects Type maps only.
         if (!_vizToolbars.TryAdd(rendererId, toolbarComponentType))
         {
             throw new InvalidOperationException($"Duplicate viz toolbar registration for '{rendererId}'.");
@@ -423,7 +423,7 @@ private readonly Dictionary<string, Type> _vizComponents = new(StringComparer.Or
             throw new ArgumentException("Plugin id is required.", nameof(pluginId));
         }
 
-        // IComponent validation lives in the surface registries (ADR-0117): the kernel collects Type maps only.
+        // IComponent validation lives in the surface registries (plugins/composition/dsc-cli-composition-root): the kernel collects Type maps only.
         if (!_cardChromeComponents.TryAdd(pluginId, componentType))
         {
             throw new InvalidOperationException($"Duplicate card chrome component registration for '{pluginId}'.");
@@ -439,7 +439,7 @@ private readonly Dictionary<string, Type> _vizComponents = new(StringComparer.Or
             throw new ArgumentException("Slot id is required.", nameof(slotId));
         }
 
-        // IComponent validation lives in the surface registries (ADR-0117): the kernel collects Type maps only.
+        // IComponent validation lives in the surface registries (plugins/composition/dsc-cli-composition-root): the kernel collects Type maps only.
         if (_PluginComponents.TryGetValue(slotId, out var existing))
         {
             // Several viz plugins share one slot component; identical re-registration is fine.
@@ -510,7 +510,7 @@ private readonly Dictionary<string, Type> _vizComponents = new(StringComparer.Or
 
     public IReadOnlyDictionary<string, InteractionHandlerDescriptor> InteractionHandlers => _interactionHandlers;
 
-    /// <summary>Click sources rendered by plugin diagram families (ADR-0107).</summary>
+    /// <summary>Click sources rendered by plugin diagram families (presentation/card-click/sourced-clicks).</summary>
     public IReadOnlyDictionary<string, ClickSourceContributorDescriptor> ClickSources => _clickSources;
 
     /// <summary>Plugin-declared presentation properties (union over active plugins).</summary>

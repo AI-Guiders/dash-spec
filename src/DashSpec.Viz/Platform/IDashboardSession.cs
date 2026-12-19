@@ -2,10 +2,10 @@ using DashSpec.Execution.Runtime;
 
 namespace DashSpec.Viz.Platform;
 
-/// <summary>Blazor viewer session; extends <see cref="IReportSession"/> (ADR-0099 B3.1).</summary>
+/// <summary>Blazor viewer session; extends <see cref="IReportSession"/> (viewer-migration-checklist, step B3.1).</summary>
 public interface IDashboardSession : IReportSession
 {
-    /// <summary>The card with the viewer's saved presentation layer applied (dash/presentation/viewer-local-overrides).</summary>
+    /// <summary>The card with the viewer's saved presentation layer applied (presentation/viewer/local-overrides).</summary>
     CardDefinition ApplyViewerPreferences(CardDefinition card);
 
     /// <summary>The card's interior planned with the sides the viewer chose for slot roles; null when none applies.</summary>

@@ -20,7 +20,7 @@ public sealed record DashSpecPluginKernel(
     IReadOnlySet<string> ActivePluginIds);
 
 /// <summary>
-/// Plugin composition kernel (ADR-0117 step 2): bundle/tier resolution, builtins and external
+/// Plugin composition kernel (plugins/composition/dsc-cli-composition-root, decision 2): bundle/tier resolution, builtins and external
 /// assembly loads — the policy every composition root (web Host, dsc CLI) runs identically,
 /// so CLI validation and the runtime see the same vocabulary. No UI-stack types here: surface
 /// services and razor registries belong to the surface/roots and ride

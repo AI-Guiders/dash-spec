@@ -3,7 +3,7 @@ using DashSpec.Abstractions.Viz;
 namespace DashSpec.Composition.Plugins;
 
 /// <summary>
-/// Renderer resolution (ADR-0112, dash/presentation/renderer-resolution): the author never picks
+/// Renderer resolution (presentation/render-stack/stack-choice-and-theme-token, presentation/render-stack/renderer-resolution): the author never picks
 /// a renderer. Each renderer declares the families it draws; one family has one renderer. A family
 /// declared twice fails at construction — at host start, not when a card renders.
 /// </summary>

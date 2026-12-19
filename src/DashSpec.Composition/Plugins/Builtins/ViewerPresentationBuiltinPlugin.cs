@@ -6,7 +6,7 @@ using Microsoft.Extensions.DependencyInjection;
 namespace DashSpec.Composition.Plugins.Builtins;
 
 /// <summary>
-/// The core's presentation properties offered to the viewer layer (dash/presentation/viewer-local-overrides).
+/// The core's presentation properties offered to the viewer layer (presentation/viewer/local-overrides).
 /// Provider of the engine's own knobs; viz plugins declare theirs. Value rules mirror what the
 /// resolvers accept (positive integers, <c>compact</c> density, boolean flags).
 /// </summary>
@@ -27,9 +27,8 @@ public sealed class ViewerPresentationBuiltinPlugin : IDashSpecPlugin
         string[] cartesian = ["bar", "line", "area", "scatter", "histogram"];
 
         registry.AddViewerProperty(Id, ViewerPropertyDeclaration.Integer("visible_rows", 1, 500).WithAppliesTo("heatmap"));
-        registry.AddViewerProperty(Id, ViewerPropertyDeclaration.Integer("height", 50, 4000).WithAppliesTo("chart", "table"));
         registry.AddViewerProperty(Id, ViewerPropertyDeclaration.Integer("cell_size", 20, 48).WithAppliesTo("heatmap"));
-        registry.AddViewerProperty(Id, ViewerPropertyDeclaration.Integer("width", 1, 4000).WithAppliesTo("chart", "heatmap"));
+        registry.AddViewerProperty(Id, ViewerPropertyDeclaration.Integer("width", 1, 500).WithAppliesTo("chart", "heatmap"));
         registry.AddViewerProperty(Id, ViewerPropertyDeclaration.Choice("color_scale", "heat", "mono").WithAppliesTo("heatmap"));
 
         registry.AddViewerProperty(Id, ViewerPropertyDeclaration.Flag("stacked").WithAppliesTo("bar", "area", "line"));
@@ -38,7 +37,6 @@ public sealed class ViewerPresentationBuiltinPlugin : IDashSpecPlugin
         registry.AddViewerProperty(Id, ViewerPropertyDeclaration.Choice("grid_lines", "both", "x", "y", "none").WithAppliesTo(cartesian));
         registry.AddViewerProperty(Id, ViewerPropertyDeclaration.Flag("markers").WithAppliesTo("line", "scatter"));
 
-        registry.AddViewerProperty(Id, ViewerPropertyDeclaration.Integer("max_height", 50, 4000).WithAppliesTo("table"));
         registry.AddViewerProperty(Id, ViewerPropertyDeclaration.Integer("page_size", 1, 1000).WithAppliesTo("table"));
         registry.AddViewerProperty(Id, ViewerPropertyDeclaration.Choice("density", "comfortable", "compact").WithAppliesTo("table"));
         registry.AddViewerProperty(Id, ViewerPropertyDeclaration.Flag("column_filters").WithAppliesTo("table"));

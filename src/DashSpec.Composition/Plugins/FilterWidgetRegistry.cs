@@ -10,7 +10,7 @@ public sealed class FilterWidgetRegistry : IFilterWidgetComponentResolver
 
     public FilterWidgetRegistry(DashSpecContributorRegistry contributors)
     {
-        // Live map (ADR-0117): the kernel gathers widget component types; the surface owns their registry class.
+        // Live map (plugins/composition/dsc-cli-composition-root): the kernel gathers widget component types; the surface owns their registry class.
         _components = contributors.FilterWidgetComponents;
         _contributors = contributors;
     }
@@ -34,7 +34,7 @@ public sealed class FilterWidgetRegistry : IFilterWidgetComponentResolver
 
     private static string ResolveWidgetId(FilterDefinition filter)
     {
-        // ADR-0118: the expression density decides first (inline -> chips, collapsed ->
+        // presentation/filter/widget-role-contract: the expression density decides first (inline -> chips, collapsed ->
         // combobox/select); legacy `widget =` words follow; kind fallbacks close.
         if (filter.Kind is FilterKind.Field)
         {

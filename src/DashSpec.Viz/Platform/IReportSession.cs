@@ -3,7 +3,7 @@ using DashSpec.Modeling.Parse.Layout;
 
 namespace DashSpec.Viz.Platform;
 
-/// <summary>Platform report session contract (ADR-0099 B1). Surfaces implement; tests use fakes.</summary>
+/// <summary>Platform report session contract (host/surface-blazor/separation-and-contract-testing, phase B1). Surfaces implement; tests use fakes.</summary>
 public interface IReportSession
 {
     SpecLibrary? SpecLibrary { get; }
@@ -15,7 +15,7 @@ public interface IReportSession
     string? CurrentSpecReference { get; }
     IReadOnlyDictionary<string, FilterDefinition> FilterIndex { get; }
 
-    /// <summary>Assembled slot plane ([ADR-0111]): the render reads it and places.</summary>
+    /// <summary>Assembled slot plane (presentation/layout/assembled-slot-plane): the render reads it and places.</summary>
     SlotPlane? SlotPlane { get; }
 
     Task LoadAsync(

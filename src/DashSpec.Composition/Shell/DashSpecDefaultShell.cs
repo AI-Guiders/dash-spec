@@ -5,10 +5,10 @@ using Microsoft.FSharp.Core;
 namespace DashSpec.Composition.Shell;
 
 /// <summary>
-/// Embedded default shell board (ADR-0111 §2): the <c>host.ds</c> grid drawing is the single
+/// Embedded default shell board (presentation/layout/assembled-slot-plane, grid drawn with empty cells): the <c>host.ds</c> grid drawing is the single
 /// no-silent-code default for documents that draw no grid of their own. Kernel-owned so every
 /// composition root (web Host, dsc CLI) registers the same default — vocabulary parity
-/// (ADR-0117 decision 3) includes the layout default.
+/// (plugins/composition/dsc-cli-composition-root, decision 3) includes the layout default.
 /// </summary>
 public static class DashSpecDefaultShell
 {
@@ -29,7 +29,7 @@ public static class DashSpecDefaultShell
         return _board = DashSpecLanguageBuiltinPlugin.Instance.ParseLayout(text);
     }
 
-    /// <summary>The host default grid ([ADR-0111] §2) — from the embedded board, never code.</summary>
+    /// <summary>The host default grid (presentation/layout/assembled-slot-plane, grid drawn with empty cells) — from the embedded board, never code.</summary>
     public static LayoutDefinition DefaultGrid()
     {
         var board = Board();

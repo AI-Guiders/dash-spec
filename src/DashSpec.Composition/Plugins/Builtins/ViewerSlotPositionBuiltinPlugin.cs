@@ -7,7 +7,7 @@ using Microsoft.Extensions.DependencyInjection;
 namespace DashSpec.Composition.Plugins.Builtins;
 
 /// <summary>
-/// The side of the card a slot with a role stands on (dash/presentation/slot-position-by-viewer).
+/// The side of the card a slot with a role stands on (presentation/layout/slot-position-by-viewer).
 /// One setting offered to every role the language knows; the layer belongs to the role, not to a slot name.
 /// </summary>
 public sealed class ViewerSlotPositionBuiltinPlugin : IDashSpecPlugin

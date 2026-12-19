@@ -6,7 +6,7 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace DashSpec.Composition.Plugins;
 
-/// <summary>Core viewer plugin registration (ADR-0099 B3.2). Host adds planet-specific builtins and external loads.</summary>
+/// <summary>Core viewer plugin registration (viewer-migration-checklist, step B3.2). Host adds planet-specific builtins and external loads.</summary>
 public static class ViewerPluginBootstrap
 {
     public static void RegisterBuiltInPlugins(
@@ -27,7 +27,7 @@ public static class ViewerPluginBootstrap
         Register(new DiagramBuiltinPlugin());
         Register(new OnClickDefaultPlugin());
 
-        // Razor plugin catalogs (viz/filter/Radzen) register from DashSpec.Surface.Blazor (ADR-0117):
+        // Razor plugin catalogs (viz/filter/Radzen) register from DashSpec.Surface.Blazor (plugins/composition/dsc-cli-composition-root):
         // they are component libraries and would pull AspNetCore into the kernel.
         Register(new CardViewsBuiltinPlugin());
         Register(new ViewerPresentationBuiltinPlugin());
@@ -36,7 +36,7 @@ public static class ViewerPluginBootstrap
 
     public static void RegisterViewerServices(IServiceCollection services, DashSpecContributorRegistry registry)
     {
-        // UI-binding registries and the session dispatcher live in DashSpec.Surface.Blazor (ADR-0117);
+        // UI-binding registries and the session dispatcher live in DashSpec.Surface.Blazor (plugins/composition/dsc-cli-composition-root);
         // the kernel registers only the logical registries.
         services.AddSingleton<FilterWidgetRegistry>();
         services.AddSingleton<IFilterWidgetComponentResolver>(sp => sp.GetRequiredService<FilterWidgetRegistry>());

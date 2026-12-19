@@ -66,6 +66,6 @@ language = "ru-RU"
 | table.page_size.unit | строк |
 | table.frozen_columns.unit | колонок |
 | chart.width | Ширина |
-| chart.width.unit | пикс. |
+| chart.width.unit | категорий |
 | heatmap.width | Ширина |
 | heatmap.width.unit | клеток |

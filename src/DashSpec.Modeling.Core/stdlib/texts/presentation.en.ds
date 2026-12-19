@@ -65,6 +65,6 @@ language = "en-US"
 | table.page_size.unit | rows |
 | table.frozen_columns.unit | columns |
 | chart.width | Width |
-| chart.width.unit | px |
+| chart.width.unit | categories |
 | heatmap.width | Width |
 | heatmap.width.unit | cells |
