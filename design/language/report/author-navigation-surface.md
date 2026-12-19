@@ -145,7 +145,7 @@ related:
     kind: complements
   - target: language/card/display-vocabulary-no-as
     kind: complements
-  - target: presentation/card/chrome-and-filter-widget-families
+  - target: presentation/card/chrome-contributor-family
     kind: complements
   - target: language/card/structured-card-and-report-composition
     kind: extends

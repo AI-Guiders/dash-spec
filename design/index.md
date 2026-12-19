@@ -1,7 +1,7 @@
 ---
 type: Index
 title: "ADR index — dash-spec"
-description: "Автоматический индекс ADR (160 решений); генерируется scripts/gen-adr-index.py — не редактировать руками."
+description: "Автоматический индекс ADR (161 решений); генерируется scripts/gen-adr-index.py — не редактировать руками."
 tags: [adr, index, dashspec]
 language: ru-RU
 ---
@@ -124,7 +124,7 @@ language: ru-RU
 | [presentation/card-interior/switch-slot-payloads](presentation/card-interior/switch-slot-payloads.md) | Switch slot — one diagram slot with several payloads | accepted |
 | [presentation/card/cell-drill-tabular-payload](presentation/card/cell-drill-tabular-payload.md) | Cell drill via table + tabular payload sources | accepted |
 | [presentation/card/chart-chrome-merge](presentation/card/chart-chrome-merge.md) | Chart chrome merge (`chrome { use … }`) | accepted |
-| [presentation/card/chrome-and-filter-widget-families](presentation/card/chrome-and-filter-widget-families.md) | Card chrome and filter widget families | accepted |
+| [presentation/card/chrome-contributor-family](presentation/card/chrome-contributor-family.md) | Card chrome is a plugin contributor family | accepted |
 | [presentation/card/fold-chrome](presentation/card/fold-chrome.md) | Card fold chrome (BI viewport) | accepted |
 | [presentation/card/fullscreen-detail-payload](presentation/card/fullscreen-detail-payload.md) | Fullscreen detail payload (без Other) | accepted |
 | [presentation/card/transform-diagramlibrary](presentation/card/transform-diagramlibrary.md) | `presentation`, `transform` и `@diagramlibrary` | accepted |
@@ -143,6 +143,7 @@ language: ru-RU
 | [presentation/filter/filters-as-flow-nodes](presentation/filter/filters-as-flow-nodes.md) | Фильтры — узлы графа потоков (transform с типизированным параметром) | draft |
 | [presentation/filter/options-data-domain](presentation/filter/options-data-domain.md) | Опции field-фильтра — из скоупа экземпляра (домен данных владельца) | superseded |
 | [presentation/filter/scopes-and-toolbar-grouping](presentation/filter/scopes-and-toolbar-grouping.md) | Фильтры — bind, show, видимость и раскладка | accepted |
+| [presentation/filter/widget-contributor-family](presentation/filter/widget-contributor-family.md) | Filter widgets are a plugin contributor family | accepted |
 | [presentation/filter/widget-plugins](presentation/filter/widget-plugins.md) | Vertical filter widget plugins | accepted |
 | [presentation/filter/widget-role-contract](presentation/filter/widget-role-contract.md) | Контракт ролей фильтров — skin уходит стеку, реализации становятся замещаемыми | accepted |
 | [presentation/gantt/timeline-renderer](presentation/gantt/timeline-renderer.md) | Gantt timeline renderer (`gantt-timeline`) | accepted |

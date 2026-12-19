@@ -88,7 +88,7 @@ decision:
     `DashSpec.Plugin.Viz.Builtins`): один `IDashSpecPlugin`, дескриптор `nav_tree`, компонент
     дерева «портал → разделы → листы», сервисы оболочки — инъекцией, знаний о
     `DashboardPageController` и внутренних типах страницы — ноль; реестр рендеров слотов оболочки
-    — по образцу `FilterWidgetRegistry` (`presentation/card/chrome-and-filter-widget-families`):
+    — по образцу `FilterWidgetRegistry` (`presentation/filter/widget-contributor-family`):
     built-in рендеры (`catalog_dropdown`, топбарные ссылки, `content`, `brand`) плюс подключаемые
     дескрипторы плагинов, подмена вида слота — декларация. Миграция прямая и ломающая: удаляются
     `HostTopbarLayoutResolver` и плоский путь topbar-слотов, зашитые `<header class="topbar">` и
@@ -180,7 +180,7 @@ related:
     kind: complements
   - target: presentation/filter/widget-plugins
     kind: complements
-  - target: presentation/card/chrome-and-filter-widget-families
+  - target: presentation/filter/widget-contributor-family
     kind: complements
   - target: language/syntax/single-unit-file-type
     kind: complements

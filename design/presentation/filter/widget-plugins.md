@@ -82,7 +82,7 @@ supersedes: []
 superseded_by: []
 depends_on: []
 related:
-  - target: presentation/card/chrome-and-filter-widget-families
+  - target: presentation/filter/widget-contributor-family
     kind: complements
   - target: plugins/viz/vertical-viz-plugins
     kind: complements

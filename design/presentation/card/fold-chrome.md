@@ -82,7 +82,7 @@ depends_on: []
 related:
   - target: presentation/card-interior/multi-slot
     kind: complements
-  - target: presentation/card/chrome-and-filter-widget-families
+  - target: presentation/card/chrome-contributor-family
     kind: complements
   - target: presentation/card-click/bounded-interactions
     kind: complements
