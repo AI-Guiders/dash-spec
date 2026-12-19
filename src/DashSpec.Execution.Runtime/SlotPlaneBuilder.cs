@@ -5,11 +5,11 @@ using WiringNodeKey = AIGuiders.Platform.Modeling.Core.Identity.Identity<DashSpe
 namespace DashSpec.Execution.Runtime;
 
 /// <summary>
-/// Assembles the <see cref="SlotPlane"/> ([ADR-0111]): the correspondence — compiled thing ↔
+/// Assembles the <see cref="SlotPlane"/> ([presentation/layout/assembled-slot-plane]): the correspondence — compiled thing ↔
 /// its visual entry — the same relation by which things were added to the document at compile,
 /// only the visual layer. Every input is an existing planner/compactor function the render path
 /// calls today; the invocation moves here — once per document revision, at the report bootstrap.
-/// The render then reads the assembled model and places ([ADR-0111] §4).
+/// The render then reads the assembled model and places ([presentation/layout/assembled-slot-plane, slot-plane.assembled-once-per-revision]).
 /// </summary>
 public static class SlotPlaneBuilder
 {
@@ -64,8 +64,8 @@ public static class SlotPlaneBuilder
             }
         }
 
-        // 4. Shell ([ADR-0111] §2 revision): the shell grid is NOT part of the dashboard plane —
-        // it comes from the host module (scope-host layout board, [ADR-0054]) and is rendered
+        // 4. Shell ([presentation/layout/assembled-slot-plane, slot-plane.shell-is-a-grid-from-host-module]): the shell grid is NOT part of the dashboard plane —
+        // it comes from the host module (scope-host layout board, [host/host-shell/dashhost-module]) and is rendered
         // by the host itself before the dashboard; the dashboard plane starts at its content slot.
 
         return new SlotPlane
@@ -79,7 +79,7 @@ public static class SlotPlaneBuilder
     }
 
     /// <summary>
-    /// Nested boards ([ADR-0111]): a nest/group slot's inner grid, assembled from the
+    /// Nested boards ([presentation/layout/assembled-slot-plane]): a nest/group slot's inner grid, assembled from the
     /// declared board rows — the same math the render ran per request (TabLayoutPlanner's
     /// inner resolution), consumed here at assembly. The inner cards are Card slots of the
     /// same HostTabBoard scope; the inner placements are the resolved row cells.
@@ -128,7 +128,7 @@ public static class SlotPlaneBuilder
         foreach (var cells in rows)
         {
             row++;
-            // The row's cells share the board width by weight (ADR-0111 §2, the same
+            // The row's cells share the board width by weight (presentation/layout/assembled-slot-plane, slot-plane.cell-model-star-sizing; the same
             // distribution LayoutBoardRowPlacer.PlaceRow applies to top-level rows) —
             // a bare span per cell squeezed group cards into single tracks.
             var weights = cells
@@ -174,7 +174,7 @@ public static class SlotPlaneBuilder
         return slots;
     }
 
-    /// <summary>Effective board per route: the page board overrides the tab board ([ADR-0111] §1).</summary>
+    /// <summary>Effective board per route: the page board overrides the tab board ([presentation/layout/assembled-slot-plane, «Доска на маршрут, жилец — узел графа»]).</summary>
     static IReadOnlyList<Slot> PlanBoard(
         DashboardDocument document,
         SpecLibrary? library,
@@ -189,7 +189,7 @@ public static class SlotPlaneBuilder
         var compact = TabLayoutCompactor.Compact(document, tabId, library, pageId);
         var declared = new HashSet<string>(compact.Keys, StringComparer.OrdinalIgnoreCase);
 
-        // The nested boards of this route's board ([ADR-0111]): nests/groups inner grids.
+        // The nested boards of this route's board ([presentation/layout/assembled-slot-plane]): nests/groups inner grids.
         PlanNestedBoards(document, context, columns, nodes, nestedBoards, interiors);
 
         IReadOnlyList<LayoutSlotDescriptor> descriptors;
@@ -234,7 +234,7 @@ public static class SlotPlaneBuilder
             .ToList();
     }
 
-    /// <summary>Tabless document: the fallback planning — family defaults recorded ([ADR-0111]).</summary>
+    /// <summary>Tabless document: the fallback planning — family defaults recorded ([presentation/layout/assembled-slot-plane]).</summary>
     static IReadOnlyList<Slot> PlanTablessBoard(
         DashboardDocument document,
         SpecLibrary? library,
@@ -269,7 +269,7 @@ public static class SlotPlaneBuilder
 
     /// <summary>
     /// Toolbar per route: the page toolbar board when declared, the document-level toolbar otherwise;
-    /// unplaced names get the recorded fallback row (the formula from DashboardPageController, [ADR-0111] §4).
+    /// unplaced names get the recorded fallback row (the formula from DashboardPageController, [presentation/layout/assembled-slot-plane, slot-plane.defaults-are-recorded]).
     /// </summary>
     static IReadOnlyList<Slot> PlanToolbar(
         DashboardDocument document,
@@ -286,7 +286,7 @@ public static class SlotPlaneBuilder
         if (board is not null)
         {
             // The scope module's own grid drawing sets the tracks for its placements
-            // ([ADR-0111] §2 recursion); the document grid is the default.
+            // ([presentation/layout/assembled-slot-plane, slot-plane.grid-drawn-with-empty-cells]); the document grid is the default.
             columns = board.GridColumns > 0 ? board.GridColumns : columns;
             names = board.Rows
                 .SelectMany(row => row)
@@ -336,7 +336,7 @@ public static class SlotPlaneBuilder
     public static IReadOnlyList<Slot> PlanInterior(DashboardDocument document, CardDefinition card) =>
         PlanInterior(document, card, document.WiringGraph.Nodes);
 
-    /// <summary>Card interior: the declared board or the synthesized default ([ADR-0111]).</summary>
+    /// <summary>Card interior: the declared board or the synthesized default ([presentation/layout/assembled-slot-plane]).</summary>
     static IReadOnlyList<Slot> PlanInterior(
         DashboardDocument document,
         CardDefinition card,
@@ -407,7 +407,7 @@ public static class SlotPlaneBuilder
             .ToList();
     }
 
-    /// <summary>Card local filter chrome: the declared board's cells ([ADR-0111]).</summary>
+    /// <summary>Card local filter chrome: the declared board's cells ([presentation/layout/assembled-slot-plane]).</summary>
     static IReadOnlyList<Slot> PlanChrome(
         DashboardDocument document,
         CardDefinition card,
@@ -487,7 +487,7 @@ public static class SlotPlaneBuilder
 
     /// <summary>
     /// The card's diagram family — from the resolved kind (preset cards resolve their kind
-    /// through the library, [ADR-0098] composer path; the same call TabLayoutCompactor makes).
+    /// through the library, [language/document/import-namespaces] composer path; the same call TabLayoutCompactor makes).
     /// </summary>
     static string ResolveDataFamily(CardDefinition card, SpecLibrary? library, DashboardDocument document) =>
         DiagramKindRegistry.Resolve(CardResolver.ResolveKind(card, library, document.DashboardFilters)).DataFamily;

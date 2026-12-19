@@ -3,7 +3,7 @@ using DashSpec.Modeling.Parse.Layout;
 
 namespace DashSpec.Execution.Runtime;
 
-/// <summary>Maps one bracket board row to grid placements (ADR-0020, ADR-0061 weights).</summary>
+/// <summary>Maps one bracket board row to grid placements (presentation/layout/card-ref-and-layout-board, presentation/layout/board-weights-and-filter-place weights).</summary>
 public static class LayoutBoardRowPlacer
 {
     public static void PlaceRow(
@@ -111,7 +111,7 @@ public static class LayoutBoardRowPlacer
                     $"{context}: row {gridRow} weight distribution yields zero-width cell.");
             }
 
-            // Rubber cell (shell semantics, [ADR-0111] §2): consumes its weight's share of
+            // Rubber cell (shell semantics, [presentation/layout/assembled-slot-plane, slot-plane.cell-model-star-sizing]): consumes its weight's share of
             // the row, places nothing — the gap between the placed neighbours.
             if (cells[cellIndex].RefToken != "[]")
             {

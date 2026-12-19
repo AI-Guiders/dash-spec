@@ -1,7 +1,7 @@
 
 namespace DashSpec.Execution.Runtime;
 
-/// <summary>Resolved placements for a tab layout board including optional card groups (ADR-0056).</summary>
+/// <summary>Resolved placements for a tab layout board including optional card groups (presentation/layout/card-groups).</summary>
 public sealed record TabLayoutPlan(
     IReadOnlyList<LayoutBoardEntry> Entries,
     IReadOnlyDictionary<string, PlacementDefinition> TopLevelPlacements,
@@ -16,7 +16,7 @@ public sealed record LayoutGroupPlacement(
     int OuterRow,
     IReadOnlyDictionary<string, PlacementDefinition> InnerPlacements);
 
-/// <summary>Nested grid inside one bracket cell (ADR-0063).</summary>
+/// <summary>Nested grid inside one bracket cell (presentation/layout/board-nest).</summary>
 public sealed record LayoutNestPlacement(
     string Id,
     PlacementDefinition OuterPlacement,

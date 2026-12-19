@@ -3,7 +3,7 @@ using DashSpec.Modeling.Parse.Layout;
 
 namespace DashSpec.Execution.Runtime;
 
-/// <summary>Weighted chrome row for card-local filters (ADR-0061, filters block layout).</summary>
+/// <summary>Weighted chrome row for card-local filters (presentation/layout/board-weights-and-filter-place, filters block layout).</summary>
 public static class CardLocalFilterChromeCompactor
 {
     public const string ApplySlotId = "apply";

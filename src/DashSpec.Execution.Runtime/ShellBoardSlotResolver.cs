@@ -5,7 +5,7 @@ using DashSpec.Modeling.Parse.Layout;
 namespace DashSpec.Execution.Runtime;
 
 /// <summary>
-/// Shell grid slots ([ADR-0111] §2): the scope-host layout board from the host module is the
+/// Shell grid slots ([presentation/layout/assembled-slot-plane, slot-plane.shell-is-a-grid-from-host-module]): the scope-host layout board from the host module is the
 /// shell grid itself — chrome slots plus the content slot, placed as recorded in ds. This is
 /// the correspondence piece: unknown slot tokens fail loud; the content slot, when not
 /// declared, implicitly takes the next row at full width (a recorded default).
@@ -31,7 +31,7 @@ public static class ShellBoardSlotResolver
     /// <summary>
     /// Resolve the shell grid slots from the host module board; null/empty board is the
     /// caller's fallback to resolve (the embedded default in the host). Shell rows read as
-    /// cells ([ADR-0111] §2): chrome slots fit their content (Span 0), a `[]` empty cell is
+    /// cells ([presentation/layout/assembled-slot-plane, slot-plane.cell-model-star-sizing]): chrome slots fit their content (Span 0), a `[]` empty cell is
     /// a rubber spacer sharing the row's free space by weight, and the content slot is
     /// greedy (Span 1) — it takes the cell entirely, as recorded.
     /// </summary>
@@ -96,7 +96,7 @@ public static class ShellBoardSlotResolver
     static int SpanFor(string slotId) =>
         slotId == ViewerShellSlotIds.Content ? 1 : 0;
 
-    /// <summary>Legacy aliases: report_picker → catalog, dashboard → nav (ADR-0054 compat).</summary>
+    /// <summary>Legacy aliases: report_picker → catalog, dashboard → nav (host/host-shell/dashhost-module compat).</summary>
     public static string Normalize(string token)
     {
         var value = token.Trim();

@@ -5,7 +5,7 @@ using DashSpec.Abstractions.Viewer;
 namespace DashSpec.Execution.Runtime;
 
 /// <summary>
-/// The viewer's saved layer as a sink (dash/input/input-module): one row per saved property
+/// The viewer's saved layer as a sink (plugins/input/input-module): one row per saved property
 /// (target, property, value). Writes go through <see cref="ViewerPreferences"/>, which validates the value
 /// against the declaring provider and persists to the viewer's own cookie — nothing else is reachable.
 /// </summary>

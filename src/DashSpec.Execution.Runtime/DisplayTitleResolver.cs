@@ -2,7 +2,7 @@ using DashSpec.Execution.Runtime;
 
 namespace DashSpec.Execution.Runtime;
 
-/// <summary>Resolves display titles with <c>bind display</c> slots (ADR-0058).</summary>
+/// <summary>Resolves display titles with <c>bind display</c> slots (presentation/display/bindings).</summary>
 public static class DisplayTitleResolver
 {
     public static string? Resolve(

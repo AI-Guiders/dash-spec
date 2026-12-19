@@ -3,7 +3,7 @@
     <TargetFramework>net11.0</TargetFramework>
     <RootNamespace>DashSpec.Modeling.Parse</RootNamespace>
     <AssemblyName>DashSpec.Modeling.Parse</AssemblyName>
-    <Description>DashSpec Modeling parse spine (ADR-0048).</Description>
+    <Description>DashSpec Modeling parse spine (compiler/modeling-execution/split-fsharp).</Description>
     <PackageId>DashSpec.Modeling.Parse</PackageId>
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
   </PropertyGroup>

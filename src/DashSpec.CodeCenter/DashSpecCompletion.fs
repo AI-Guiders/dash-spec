@@ -5,7 +5,7 @@ open DashSpec.Modeling.Core
 open DashSpec.Modeling.Parse.Diagram
 open DashSpec.Modeling.Parse.Syntax
 
-/// CodeCenter completion provider backed directly by <see cref="DashSpecGrammarGraph"/> (DASHSPEC-ADR-0134).
+/// CodeCenter completion provider backed directly by <see cref="DashSpecGrammarGraph"/> (language/syntax/declarative-syntax-grammar-graph).
 module DashSpecCompletion =
 
     let private mapExpectation (exp: GrammarExpectation) : CompletionItem list =

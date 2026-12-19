@@ -110,7 +110,7 @@ public static class AuthoringCatalog
     ///
     /// Top-фильтр: label только в `show`, не `as` на строке `filter` (legacy `filter top id as "…"` тоже поддерживается).
     ///
-    /// См. `FilterParser` — ADR-0010 (legacy), ADR-0037 (structured).
+    /// См. `FilterParser` — language/toolbar/spec-ergonomics (legacy), presentation/filter/scopes-and-toolbar-grouping (structured).
     /// </summary>
     [AuthoringTopic("filters", 30)]
     public static class Filters { }
@@ -153,7 +153,7 @@ public static class AuthoringCatalog
     /// Фильтры shell и tab module **не должны дублировать id** при full merge (Host).
     /// В редакторе каждый файл проверяется отдельно.
     ///
-    /// ADR-0011, ADR-0098.
+    /// language/document/tab-modules, language/document/import-namespaces.
     /// </summary>
     [AuthoringTopic("tabs", 40)]
     public static class Tabs { }
@@ -186,7 +186,7 @@ public static class AuthoringCatalog
     /// ```
     ///
     /// `diagram` в card ссылается на id юнита, подключённого через `import diagrams`.
-    /// `chrome use &lt;preset&gt;` — presentation preset (ADR-0039), id из `import presentations`.
+    /// `chrome use &lt;preset&gt;` — presentation preset (presentation/card/chart-chrome-merge), id из `import presentations`.
     /// </summary>
     [AuthoringTopic("cards-diagrams", 50)]
     public static class CardsAndDiagrams { }
@@ -219,7 +219,7 @@ public static class AuthoringCatalog
     ///
     /// Стандартные пресеты не подгружаются неявно: `import presentations from DashSpec.Std`.
     ///
-    /// ADR-0039, ADR-0098.
+    /// presentation/card/chart-chrome-merge, language/document/import-namespaces.
     /// </summary>
     [AuthoringTopic("chrome", 60)]
     public static class Chrome { }
@@ -245,7 +245,7 @@ public static class AuthoringCatalog
     ///
     /// `as &lt;alias&gt;` задаёт имя для ссылок по alias (`use flow report_flow`).
     ///
-    /// ADR-0098, ADR-0101, dash/language/one-language.
+    /// language/document/import-namespaces, language/syntax/single-unit-file-type, language/document/one-language.
     /// </summary>
     [AuthoringTopic("imports", 70)]
     public static class Imports { }
@@ -274,7 +274,7 @@ public static class AuthoringCatalog
     /// Keyword `views` регистрирует plugin `card_views`. LSP/Editor знает builtin `views`;
     /// Host подключает plugin из runtime manifest.
     ///
-    /// ADR-0032, ADR-0033.
+    /// language/extension-block/plugins, plugins/plugin-kernel/families-and-microkernel-host.
     /// </summary>
     [AuthoringTopic("extensions", 80)]
     public static class Extensions { }
@@ -334,7 +334,7 @@ public static class AuthoringCatalog
     /// `scope page` парсер принимает, но точки подключения у страницы нет — board живёт на уровне
     /// tab/dashboard или в card.
     ///
-    /// ADR-0020, ADR-0021, ADR-0030 (phase browse/detail).
+    /// presentation/layout/card-ref-and-layout-board, presentation/layout/dashlayout-include, language/report/scale-pages-gates-and-suites (phase browse/detail).
     /// </summary>
     [AuthoringTopic("pages-layout", 55)]
     public static class PagesAndLayout { }

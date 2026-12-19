@@ -146,7 +146,7 @@ module internal PropertyLineParser =
                 || (keyTokens.Length = 1 && keyTokens.[0].LexKind = TokenKind.String)
 
             if validKey then
-                // ADR-0130: one property per line — a second `=` on the line is
+                // language/syntax/unified-graph-pipeline-and-typed-ast: one property per line — a second `=` on the line is
                 // a multi-assignment, which stays an untyped Line for diagnostics.
                 let valueHasAssignment =
                     valueTokens

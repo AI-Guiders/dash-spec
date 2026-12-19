@@ -9,7 +9,7 @@ using DashSpec.Compiler.Contract;
 
 namespace DashSpec.Execution.Bootstrap;
 
-/// <summary>Platform spec bootstrap — compile, library, connector, filters (ADR-0099 B2).</summary>
+/// <summary>Platform spec bootstrap — compile, library, connector, filters (host/surface-blazor/separation-and-contract-testing, phase B2).</summary>
 public sealed class ReportSpecBootstrap(
     IReportCompiler reportCompiler,
     IReportRuntimePaths runtimePaths,
@@ -26,7 +26,7 @@ public sealed class ReportSpecBootstrap(
         ReportLoadOptions? options = null)
     {
         options ??= new ReportLoadOptions();
-        // A module without a runtime has no data provider: its cards read data sinks (dash/input/input-module).
+        // A module without a runtime has no data provider: its cards read data sinks (plugins/input/input-module).
         var configPath = string.IsNullOrWhiteSpace(reportCompiler.ReadRuntimePath(text))
             ? string.Empty
             : runtimePaths.ResolveRuntimeConfigPath(

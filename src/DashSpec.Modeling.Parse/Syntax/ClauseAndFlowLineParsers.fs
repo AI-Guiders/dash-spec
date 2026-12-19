@@ -14,7 +14,7 @@ module internal ClauseAndFlowLineParsers =
         | "host" -> Some LayoutScopeSyntax.Host
         | _ -> None
 
-    /// <summary>Positional clause line (ADR-0130): dispatches `namespace`, `scope`, `use`,
+    /// <summary>Positional clause line (language/syntax/unified-graph-pipeline-and-typed-ast): dispatches `namespace`, `scope`, `use`,
     /// `from`, `default input|output`, and positional directives (`rows`, `catalog`, `entry`, `layout`)
     /// into structured <see cref="ClauseKind"/> variants.</summary>
     let private positionalDirectives =
@@ -58,7 +58,7 @@ module internal ClauseAndFlowLineParsers =
                 Some(ClauseKind.DirectiveClause(kw.ToLowerInvariant(), args))
             | _ -> None
 
-    /// <summary>Flow-link line (ADR-0130): `producer [outPort] -> [inPort] consumer` —
+    /// <summary>Flow-link line (language/syntax/unified-graph-pipeline-and-typed-ast): `producer [outPort] -> [inPort] consumer` —
     /// the left side is endpoint-then-port, the right side is port-then-endpoint.</summary>
     let tryParseFlowLinkLine (tokens: Token list) : (string * string option * string * string option) option =
         match tokens |> List.tryFindIndex (fun t -> t.Kind = TokenKind.FlowArrow) with

@@ -4,7 +4,7 @@ open System
 open System.Collections.Concurrent
 
 /// <summary>
-/// Transform declarations (ADR-0126 slice 0.5): the parse-time vocabulary and
+/// Transform declarations (db-transforms-full-coverage-implementation-map, step 0.5): the parse-time vocabulary and
 /// locality of transform steps. The single source of truth is the stdlib's
 /// declaration units (<c>stdlib/transforms/**.ds</c>, embedded in the parser
 /// assembly and self-registered lazily); F# hardcoded lists are gone. Plugins
@@ -23,7 +23,7 @@ module TransformDeclarations =
     }
 
     /// <summary>
-    /// The type-effect algebra (ADR-0127 §1.1): how a transform's step changes the
+    /// The type-effect algebra (data/transform/port-type-inference, «Алгебра type-effect'ов»): how a transform's step changes the
     /// row type flowing through it. The algebra is CLOSED — five combinators cover
     /// everything expressible over rows (relational algebra is closed); the
     /// transform VOCABULARY is open (stdlib units, plugin declarations), and every
@@ -73,7 +73,7 @@ module TransformDeclarations =
         Locality: string
         Params: ParamDecl list
         RequiresParameterBlock: bool
-        /// ADR-0127: the declared type-effect (defaults to Opaque for plugin
+        /// data/transform/port-type-inference: the declared type-effect (defaults to Opaque for plugin
         /// declarations that predate the field — inference skips them).
         TypeEffect: TransformTypeEffect
     }
@@ -100,7 +100,7 @@ module TransformDeclarations =
         | Some decl -> decl.Locality
         | None -> "database"
 
-    /// ADR-0127: the declared type-effect; undeclared ids default to Opaque
+    /// data/transform/port-type-inference: the declared type-effect; undeclared ids default to Opaque
     /// (inference never runs for an unknown transform).
     let effectOf (id: string) =
         match tryFind id with

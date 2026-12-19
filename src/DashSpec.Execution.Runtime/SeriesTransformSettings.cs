@@ -2,7 +2,7 @@ using Microsoft.FSharp.Core;
 
 namespace DashSpec.Execution.Runtime;
 
-/// <summary>Настройки серии, выведенные из блока <c>transform series</c> (ADR-0007).</summary>
+/// <summary>Настройки серии, выведенные из блока <c>transform series</c> (presentation/card/transform-diagramlibrary).</summary>
 public sealed record SeriesTransformSettings(int Max, string OtherLabel)
 {
     public static SeriesTransformSettings? FromBlock(SeriesTransformBlock? block)

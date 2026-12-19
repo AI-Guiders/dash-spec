@@ -3,7 +3,7 @@ using DashSpec.Abstractions.Data;
 
 namespace DashSpec.Execution.Runtime;
 
-/// <summary>Execution view of Modeling row types (ADR-0087 B2).</summary>
+/// <summary>Execution view of Modeling row types (data/row-types/batch-analyzers, phase B2).</summary>
 public sealed class RowTypeCatalog
 {
     private readonly FrozenDictionary<string, RowTypeSchema> _schemas;

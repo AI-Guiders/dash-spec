@@ -6,14 +6,14 @@ open System.IO
 open DashSpec.Modeling.Parse.Project
 
 /// <summary>One unit of the resolution index: file, declared namespace and module kind keyword
-/// (`None` for a mixed module without a kind) — ADR-0098, ADR-0101.</summary>
+/// (`None` for a mixed module without a kind) — language/document/import-namespaces, language/syntax/single-unit-file-type.</summary>
 type UnitIndexEntry =
     { Path: string
       Namespace: string
       Kind: string option
       ModuleId: string option }
 
-/// <summary>Namespace and module-id resolution over the project roots (ADR-0098 / ADR-0131). Built once per compile from the project
+/// <summary>Namespace and module-id resolution over the project roots (language/document/import-namespaces, language/construct/pluggable-compiler-microkernel-and-value-types). Built once per compile from the project
 /// membership (<c>.dsproj</c>) plus the product stdlib, so imports and unit references no longer rescan the tree per directive.</summary>
 type UnitIndex(entries: IReadOnlyList<UnitIndexEntry>) =
 

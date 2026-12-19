@@ -3,7 +3,7 @@ using DashSpec.Execution.Runtime;
 
 namespace DashSpec.Execution.Runtime.Session;
 
-/// <summary>Headless session over <see cref="IReportSpecBootstrap"/> (ADR-0099 B2).</summary>
+/// <summary>Headless session over <see cref="IReportSpecBootstrap"/> (host/surface-blazor/separation-and-contract-testing, phase B2).</summary>
 public sealed class ReportSession(IReportSpecBootstrap bootstrap)
 {
     private DashboardDocument? _document;

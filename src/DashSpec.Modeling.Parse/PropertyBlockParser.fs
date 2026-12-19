@@ -5,7 +5,7 @@ open System.Collections.Generic
 open DashSpec.Modeling.Core
 open DashSpec.Modeling.Parse.Lexing
 
-/// Schema-driven property blocks for fragment parsers (ADR-0048).
+/// Schema-driven property blocks for fragment parsers (compiler/modeling-execution/split-fsharp).
 module PropertyBlockParser =
 
     type PropertyValueType = PropertySchemas.PropertyValueType
@@ -46,7 +46,7 @@ module PropertyBlockParser =
         else
             trimmed
 
-    /// <summary>ADR-0130: project property values from typed
+    /// <summary>language/syntax/unified-graph-pipeline-and-typed-ast: project property values from typed
     /// PropertyAssignment and `use` ClauseDeclaration members — one pass over the tree,
     /// raising `DashSpecParseException` on unknown keys or invalid member lines.</summary>
     let projectPropertiesFromAst
@@ -128,7 +128,7 @@ module PropertyBlockParser =
                 let tokens = DashSpec.Modeling.Parse.Syntax.DashSpecAst.tokens other
                 let lineText = tokens |> Array.map (fun t -> t.Text) |> String.concat " "
                 let assignments = tokens |> Array.filter (fun t -> t.LexKind = TokenKind.Eq) |> Array.length
-                // ADR-0130: one property per line; the token reader used to take several on one line.
+                // language/syntax/unified-graph-pipeline-and-typed-ast: one property per line; the token reader used to take several on one line.
                 if assignments > 1 then
                     raise (DashSpecUnexpectedStatementException($"One property per line in {blockName} block: '{lineText}' holds several assignments; put each on its own line.", (DashSpec.Modeling.Parse.Syntax.DashSpecAst.span other).Start))
                 raise (DashSpecUnexpectedStatementException($"Unexpected statement '{lineText}' in {blockName} block.", (DashSpec.Modeling.Parse.Syntax.DashSpecAst.span other).Start))

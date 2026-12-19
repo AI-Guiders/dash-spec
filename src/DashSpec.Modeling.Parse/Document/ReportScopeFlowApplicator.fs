@@ -7,7 +7,7 @@ open DashSpec.Modeling.Parse.Card
 open DashSpec.Modeling.Parse.DataFlow
 open DashSpec.Modeling.Parse.Layout
 
-/// <summary>Materialize show/wire qualified flow into runtime fields (ADR-0092 / ADR-0093).</summary>
+/// <summary>Materialize show/wire qualified flow into runtime fields (data/dataflow/report-scope-routing-and-events, data/dataflow/qualified-flow-graph-kinds).</summary>
 module ReportScopeFlowApplicator =
 
     let private routingLinks (sections: FlowGraphSections) =

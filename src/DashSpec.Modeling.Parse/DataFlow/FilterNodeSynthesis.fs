@@ -5,13 +5,13 @@ open DashSpec.Modeling.Core
 open DashSpec.Modeling.Parse.Filter
 
 /// <summary>
-/// dash/filter/filters-as-flow-nodes sugar→IR: each <c>FilterDefinition</c> transpiles into a typed
+/// presentation/filter/filters-as-flow-nodes sugar→IR: each <c>FilterDefinition</c> transpiles into a typed
 /// transformer node with a param port — the graph-era representation of a filter.
 /// Pure synthesis; wiring into report/card flows is the placement resolver's job.
 /// </summary>
 module FilterNodeSynthesis =
 
-    /// <summary>dash/filter/filters-as-flow-nodes compile artifact: synthesized filter param nodes plus
+    /// <summary>presentation/filter/filters-as-flow-nodes compile artifact: synthesized filter param nodes plus
     /// the re-routed Data edges (producer → filters in bind order → card
     /// anchor). Additive IR — legacy consumers unaffected.</summary>
     [<CLIMutable>]
@@ -26,7 +26,7 @@ module FilterNodeSynthesis =
         | Report
         | Card of cardId: string
 
-    /// Param value type by filter kind (dash/filter/filters-as-flow-nodes: date stops being a special
+    /// Param value type by filter kind (presentation/filter/filters-as-flow-nodes: date stops being a special
     /// kind — daterange is just another scalar parameter type).
     let paramValueType (kind: FilterKind) =
         match kind with
@@ -46,7 +46,7 @@ module FilterNodeSynthesis =
     /// Synthesize the transformer def: one param port (name, type, default from the
     /// author's default expression, DependsOn from the filters-table column).
     /// Row ports stay untyped here — the column binding rides the input edge and is
-    /// type-checked by the graph compiler (ADR-0079), not by sugar.
+    /// type-checked by the graph compiler (data/types/dashflow-type-system), not by sugar.
     let synthesize (scope: FilterNodeScope) (filter: FilterDefinition) : DataFlowTransformerDef =
         { Id = nodeId scope filter.Name
           Inputs = [| { Name = "rows"; PortType = None } |]
@@ -69,7 +69,7 @@ module FilterNodeSynthesis =
     let synthesizeCardScope (cardId: string) (filters: FilterDefinition seq) =
         filters |> Seq.map (synthesize (FilterNodeScope.Card cardId)) |> Array.ofSeq
 
-    /// <summary>dash/filter/filters-as-flow-nodes: the author's <c>series max = N</c> sugar becomes a
+    /// <summary>presentation/filter/filters-as-flow-nodes: the author's <c>series max = N</c> sugar becomes a
     /// <c>reduce</c> transform instance on the card path (no special node kind —
     /// the tail is just the transform's <c>tail</c> parameter). Options tap before
     /// it (full domain), the matrix consumes its output ("as on the diagram").</summary>

@@ -6,7 +6,7 @@ open DashSpec.Modeling.Core
 open DashSpec.Modeling.Parse
 open DashSpec.Modeling.Parse.Lexing
 
-/// <summary>Shared flow link lines inside balanced blocks (ADR-0093 qualified end labels).</summary>
+/// <summary>Shared flow link lines inside balanced blocks (data/dataflow/qualified-flow-graph-kinds qualified end labels).</summary>
 module FlowLinkBlockParser =
 
     type ParseOptions =

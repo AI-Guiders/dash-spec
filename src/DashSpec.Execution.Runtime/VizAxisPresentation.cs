@@ -17,7 +17,7 @@ public enum MatrixAxisScrollMode
     None,
 }
 
-/// <summary>Diagram-level axis/value label presentation (ADR-0062).</summary>
+/// <summary>Diagram-level axis/value label presentation (presentation/viz-axis/axis-presentation).</summary>
 public interface IVizAxisPresentationSpec
 {
     VizValueLabelMode ValueLabels { get; }

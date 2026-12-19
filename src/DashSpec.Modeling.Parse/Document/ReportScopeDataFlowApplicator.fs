@@ -7,7 +7,7 @@ open DashSpec.Modeling.Parse.Card
 open DashSpec.Modeling.Parse.DataFlow
 open DashSpec.Modeling.Parse.Filter
 
-/// <summary>Apply report/page <c>data flow</c> to card diagram slots (ADR-0094).</summary>
+/// <summary>Apply report/page <c>data flow</c> to card (data/dataflow/report-page-data-flow).</summary>
 module ReportScopeDataFlowApplicator =
 
     let private filterNameSet (filters: IReadOnlyList<FilterDefinition>) =
@@ -141,7 +141,7 @@ module ReportScopeDataFlowApplicator =
             | true, slot when slot.FlowInput.IsSome -> { card with FlowInput = slot.FlowInput }
             | _ -> card
 
-    /// <summary>ADR-0122: default flow wiring. A card with no explicit wiring of any
+    /// <summary>data/dataflow/default-flow-wiring: default flow wiring. A card with no explicit wiring of any
     /// kind gets its arc synthesized when the connected flow has exactly one source
     /// and the card has exactly one payload-less diagram slot: the default port of
     /// that source feeds the slot. One source + one slot — no guessing; several
@@ -196,7 +196,7 @@ module ReportScopeDataFlowApplicator =
             cards.[i] <- card
 
             for KeyValue(slotRef, slot) in card.DiagramSlots do
-                // ADR-0113: a switch slot is wired when the slot itself or every payload has a flow input.
+                // presentation/card-interior/switch-slot-payloads: a switch slot is wired when the slot itself or every payload has a flow input.
                 let switchWired =
                     slot.Payloads.Count > 0
                     && slot.Payloads

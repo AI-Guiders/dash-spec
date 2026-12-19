@@ -4,7 +4,7 @@ using DashSpec.Modeling.Parse.Layout;
 
 namespace DashSpec.Execution.Runtime.Platform;
 
-/// <summary>Resolved spec + runtime connector after bootstrap (ADR-0099); the assembled slot plane rides it ([ADR-0111]).</summary>
+/// <summary>Resolved spec + runtime connector after bootstrap (host/surface-blazor/separation-and-contract-testing); the assembled slot plane rides it ([presentation/layout/assembled-slot-plane]).</summary>
 public sealed record ReportBootstrapResult(
     DashboardDocument Document,
     SpecLibrary? Library,

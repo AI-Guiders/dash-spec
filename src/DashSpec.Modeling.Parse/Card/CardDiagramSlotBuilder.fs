@@ -94,7 +94,7 @@ module CardDiagramSlotBuilder =
             raise (DashSpecParseException($"Card '{cardId}': diagram slot '{slotRef}' declares more than one flow input."))
         slot.FlowInput <- Some input
 
-    /// ADR-0113: `payload <name> <diagram>` line on a switch slot. A slot is either
+    /// presentation/card-interior/switch-slot-payloads: `payload <name> <diagram>` line on a switch slot. A slot is either
     /// classic (one `diagram ref <slot> <name>`) or a switch slot (payload lines) — not both.
     let addPayload (builder: Builder) (slotRef: string) (payloadName: string) (diagram: DiagramDefinition) (cardId: string) =
         let slot = ensure builder slotRef
@@ -109,7 +109,7 @@ module CardDiagramSlotBuilder =
             )
         slot.Payloads.Add { Name = payloadName; Diagram = diagram; FlowInput = None }
 
-    /// ADR-0113: `data flow … -> [rows] <slot>.<payload>` binds one payload of a switch slot.
+    /// presentation/card-interior/switch-slot-payloads: `data flow … -> [rows] <slot>.<payload>` binds one payload of a switch slot.
     let applyPayloadFlowInput
         (builder: Builder)
         (slotRef: string)
@@ -184,7 +184,7 @@ module CardDiagramSlotBuilder =
                 let scratch = builder.Slots.[slotRef]
                 let slotFlowInput = resolveSlotFlowInput scratch flowInput
                 if scratch.Payloads.Count > 0 then
-                    // ADR-0113 switch slot: the head payload supplies the classic Diagram field
+                    // presentation/card-interior/switch-slot-payloads switch slot: the head payload supplies the classic Diagram field
                     // (kind resolution, awaiting state); per-payload flow inputs inherit the
                     // slot-level one when they have none of their own.
                     let payloads =

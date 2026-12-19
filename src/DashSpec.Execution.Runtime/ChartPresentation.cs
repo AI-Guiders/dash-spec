@@ -17,7 +17,7 @@ public sealed record ChartPresentation(
     bool GridLinesX = true,
     bool GridLinesY = true,
     bool Markers = true,
-    VizFrame? Frame = null)
+    int? WidthPx = null)
 {
     public bool IsHorizontal => Orientation is ChartOrientation.Horizontal;
 
@@ -89,7 +89,7 @@ public sealed record ChartPresentation(
             GridLinesX: gridLinesX,
             GridLinesY: gridLinesY,
             Markers: markers,
-            Frame: VizFrame.From(properties.GetValueOrDefault("frame_width"), properties.GetValueOrDefault("frame_height")));
+            WidthPx: int.TryParse(properties.GetValueOrDefault("width")?.Trim(), out var widthPx) && widthPx > 0 ? widthPx : null);
     }
 
     private static (bool X, bool Y) ResolveGridLines(IReadOnlyDictionary<string, string> properties)

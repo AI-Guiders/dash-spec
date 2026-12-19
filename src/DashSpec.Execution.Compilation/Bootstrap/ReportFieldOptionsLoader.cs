@@ -7,7 +7,7 @@ using DashSpec.Compiler.Contract;
 
 namespace DashSpec.Execution.Bootstrap;
 
-/// <summary>Loads distinct field filter options via connector SQL (ADR-0099 platform).</summary>
+/// <summary>Loads distinct field filter options via connector SQL (host/surface-blazor/separation-and-contract-testing platform).</summary>
 public sealed class ReportFieldOptionsLoader(
     IReportFieldOptionsCache fieldOptionsCache,
     ILogger<ReportFieldOptionsLoader> logger)
@@ -52,7 +52,7 @@ public sealed class ReportFieldOptionsLoader(
             return (filter.Name, []);
         }
 
-        // dash/filter/filters-as-flow-nodes cascade domains: the option domain of a `depends` filter is
+        // presentation/filter/filters-as-flow-nodes cascade domains: the option domain of a `depends` filter is
         // constrained by the depended filter's current selection (field → equality).
         // Bootstrap (no selections yet) keeps the full domain; reload after a value
         // change narrows it. The predicate rides the SQL, so the cache key

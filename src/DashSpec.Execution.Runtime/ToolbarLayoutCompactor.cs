@@ -15,7 +15,7 @@ public static class ToolbarLayoutCompactor
         {
             var board = document.ToolbarBoard.Value;
             // The scope module's own grid drawing sets the tracks for its placements
-            // ([ADR-0111] §2 recursion); the document grid is the default.
+            // ([presentation/layout/assembled-slot-plane, slot-plane.grid-drawn-with-empty-cells]); the document grid is the default.
             var boardColumns = board.GridColumns > 0 ? board.GridColumns : columns;
             var layout = new Dictionary<string, PlacementDefinition>(
                 LayoutBoardPlacer.Resolve(
@@ -129,7 +129,7 @@ public static class ToolbarLayoutCompactor
         if (board is not null)
         {
             // The scope module's own grid drawing sets the tracks for its placements
-            // ([ADR-0111] §2 recursion); the document grid is the default.
+            // ([presentation/layout/assembled-slot-plane, slot-plane.grid-drawn-with-empty-cells]); the document grid is the default.
             return CompactVisibleBoard(
                 board,
                 board.GridColumns > 0 ? board.GridColumns : columns,
@@ -175,7 +175,7 @@ public static class ToolbarLayoutCompactor
             {
                 var (refToken, _) = LayoutBoardCellParser.parseCell(token, "Toolbar", compactedRow + 1);
 
-                // Rubber cells survive compaction: PlaceRow turns them into gaps ([ADR-0111] §2).
+                // Rubber cells survive compaction: PlaceRow turns them into gaps ([presentation/layout/assembled-slot-plane, slot-plane.cell-model-star-sizing]).
                 if (refToken == "[]")
                 {
                     visibleInRow.Add(refToken);

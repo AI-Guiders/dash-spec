@@ -7,7 +7,7 @@ using Microsoft.CodeAnalysis.Diagnostics;
 
 namespace DashSpec.Analyzers;
 
-/// <summary>ADR-0085: SQL and external I/O only in connector acquisition layer.</summary>
+/// <summary>quality/analyzers/data-acquisition-boundary: SQL and external I/O only in connector acquisition layer.</summary>
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed class DataAcquisitionIoBoundaryAnalyzer : DiagnosticAnalyzer
 {
@@ -38,7 +38,7 @@ public sealed class DataAcquisitionIoBoundaryAnalyzer : DiagnosticAnalyzer
     private static readonly DiagnosticDescriptor ForbiddenSqlRule = new(
         ForbiddenSqlClientId,
         "SQL client types belong in connector acquisition",
-        "In '{0}' direct SQL client access via '{1}' is forbidden — use IDataSourceConnector in connectors/ (ADR-0085)",
+        "In '{0}' direct SQL client access via '{1}' is forbidden — use IDataSourceConnector in connectors/ (quality/analyzers/data-acquisition-boundary)",
         "Architecture",
         DiagnosticSeverity.Error,
         isEnabledByDefault: true);
@@ -46,7 +46,7 @@ public sealed class DataAcquisitionIoBoundaryAnalyzer : DiagnosticAnalyzer
     private static readonly DiagnosticDescriptor ForbiddenExternalIoRule = new(
         ForbiddenExternalIoId,
         "External I/O belongs in acquisition or Host infrastructure",
-        "In Execution.Runtime direct access via '{0}' is forbidden — keep I/O in connectors/ or Host (ADR-0085)",
+        "In Execution.Runtime direct access via '{0}' is forbidden — keep I/O in connectors/ or Host (quality/analyzers/data-acquisition-boundary)",
         "Architecture",
         DiagnosticSeverity.Error,
         isEnabledByDefault: true);

@@ -1,6 +1,6 @@
 # DashSpec stdlib
 
-Встроенные юниты ([ADR-0098](../../../design/DASHSPEC-ADR-0098-compiler-import-namespaces.md)).
+Встроенные юниты ([language/document/import-namespaces](../../../design/language/document/import-namespaces.md)).
 Подключаются импортом по namespace:
 
 ```text

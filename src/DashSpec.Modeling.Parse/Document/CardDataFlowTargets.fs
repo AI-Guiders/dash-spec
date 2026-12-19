@@ -3,7 +3,7 @@ namespace DashSpec.Modeling.Parse.Document
 open System
 open DashSpec.Modeling.Core
 
-/// <summary>Resolve <c>card.&lt;cardId&gt;.&lt;slot&gt;</c> data-flow consumers (ADR-0094).</summary>
+/// <summary>Resolve <c>card.&lt;cardId&gt;.&lt;slot&gt;</c> data-flow consumers (data/dataflow/report-page-data-flow).</summary>
 module CardDataFlowTargets =
 
     let tryCardSlot (toNode: string) =

@@ -6,7 +6,7 @@ open System.Reflection
 open System.Text.RegularExpressions
 open AIGuiders.Platform.Modeling.Paths
 
-/// <summary>Unit files (ADR-0101): one unit per file, `module &lt;kind&gt; &lt;id&gt;`, header lines `namespace` and `import` directly after it (ADR-0098).</summary>
+/// <summary>Unit files (language/syntax/single-unit-file-type): one unit per file, `module &lt;kind&gt; &lt;id&gt;`, header lines `namespace` and `import` directly after it (language/document/import-namespaces).</summary>
 module UnitSource =
 
     let private namespaceLine = Regex(@"^\s*namespace\s+([A-Za-z_][\w.]*)\s*$", RegexOptions.Compiled)
@@ -36,7 +36,7 @@ module UnitSource =
             |> Array.mapi (fun index line -> if index > start && index < headerEnd then String.replicate line.Length " " else line)
             |> String.concat "\n"
 
-    /// Embedded units (stdlib, ADR-0017): product content ships inside the assembly and
+    /// Embedded units (stdlib, language/document/file-includes-and-stdlib): product content ships inside the assembly and
     /// is registered here by the owner (Execution.Core reads its manifest — well-known
     /// logical names <c>stdlib/&lt;folder&gt;/&lt;name&gt;.ds</c> are the unit paths). Registered
     /// units flow through the same pipeline as files on disk; the registry stores RAW
@@ -121,7 +121,7 @@ module UnitSource =
                 let m = namespaceLine.Match(line)
                 if m.Success then Some m.Groups.[1].Value else None)
 
-    /// Namespace shipped with the product: the stdlib folder (ADR-0017).
+    /// Namespace shipped with the product: the stdlib folder (language/document/file-includes-and-stdlib).
     [<Literal>]
     let StandardNamespace = "DashSpec.Std"
 

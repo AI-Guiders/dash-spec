@@ -6,7 +6,7 @@ open DashSpec.Modeling.Parse.Lexing
 open DashSpec.Modeling.Parse.Syntax
 
 /// <summary>
-/// AST-based formatter over <see cref="DashSpecAstNode"/> (ADR-0130 / ADR-0139):
+/// AST-based formatter over <see cref="DashSpecAstNode"/> (language/syntax/unified-graph-pipeline-and-typed-ast, language/syntax/inductive-operator-composition):
 /// walks the parsed syntax tree (`DashSpecSurfaceSyntax.parse`) and prints tokens at each
 /// container depth without string-splitting raw source lines.
 /// </summary>

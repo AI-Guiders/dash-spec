@@ -4,7 +4,7 @@ open System
 open System.Collections.Generic
 open DashSpec.Modeling.Core
 
-/// <summary>Infer link role for qualified-flow lint (ADR-0093 / ADR-0096).</summary>
+/// <summary>Infer link role for qualified-flow lint (data/dataflow/qualified-flow-graph-kinds, presentation/placement/flow).</summary>
 module FlowGraphLinkRules =
 
     [<RequireQualifiedAccess>]

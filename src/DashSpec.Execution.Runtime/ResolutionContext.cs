@@ -1,7 +1,7 @@
 
 namespace DashSpec.Execution.Runtime;
 
-/// <summary>Inputs for <see cref="DisplayResolution"/> (ADR-0057).</summary>
+/// <summary>Inputs for <see cref="DisplayResolution"/> (compiler/resolution/registry).</summary>
 public sealed record ResolutionContext(
     ResolutionMode Mode,
     DashboardDocument Document,

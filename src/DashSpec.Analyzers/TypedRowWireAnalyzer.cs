@@ -7,7 +7,7 @@ using Microsoft.CodeAnalysis.Diagnostics;
 
 namespace DashSpec.Analyzers;
 
-/// <summary>ADR-0087: DSPEC031–034 typed row wire enforcement.</summary>
+/// <summary>data/row-types/batch-analyzers: DSPEC031–034 typed row wire enforcement.</summary>
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed class TypedRowWireAnalyzer : DiagnosticAnalyzer
 {
@@ -27,7 +27,7 @@ public sealed class TypedRowWireAnalyzer : DiagnosticAnalyzer
     private static readonly DiagnosticDescriptor LegacyRowBatchCreateRule = new(
         LegacyRowBatchCreateId,
         "Legacy RowBatch materialization is forbidden",
-        "Use TypedRowBatch and SqlRowMaterializer in acquisition layers only (ADR-0087)",
+        "Use TypedRowBatch and SqlRowMaterializer in acquisition layers only (data/row-types/batch-analyzers)",
         "Architecture",
         DiagnosticSeverity.Error,
         isEnabledByDefault: true);
@@ -35,7 +35,7 @@ public sealed class TypedRowWireAnalyzer : DiagnosticAnalyzer
     private static readonly DiagnosticDescriptor UntypedDataRowAccessRule = new(
         UntypedDataRowAccessId,
         "Untyped DataRow access is forbidden",
-        "Use TypedDataRow and DashValue getters instead of DataRow.GetValueOrDefault (ADR-0087)",
+        "Use TypedDataRow and DashValue getters instead of DataRow.GetValueOrDefault (data/row-types/batch-analyzers)",
         "Architecture",
         DiagnosticSeverity.Error,
         isEnabledByDefault: true);
@@ -43,7 +43,7 @@ public sealed class TypedRowWireAnalyzer : DiagnosticAnalyzer
     private static readonly DiagnosticDescriptor LegacyRowBatchTypeRule = new(
         LegacyRowBatchTypeId,
         "Legacy RowBatch / DataRow types are forbidden in the data plane",
-        "Use TypedRowBatch / TypedDataRow (ADR-0087)",
+        "Use TypedRowBatch / TypedDataRow (data/row-types/batch-analyzers)",
         "Architecture",
         DiagnosticSeverity.Error,
         isEnabledByDefault: true);

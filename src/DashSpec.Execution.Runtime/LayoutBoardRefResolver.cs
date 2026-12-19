@@ -9,7 +9,7 @@ public enum LayoutBoardRefKind
 
 public readonly record struct LayoutBoardRefTarget(LayoutBoardRefKind Kind, string Id);
 
-/// <summary>Resolves bracket cell tokens to a card or nest (ADR-0063).</summary>
+/// <summary>Resolves bracket cell tokens to a card or nest (presentation/layout/board-nest).</summary>
 public static class LayoutBoardRefResolver
 {
     public static LayoutBoardRefTarget Resolve(

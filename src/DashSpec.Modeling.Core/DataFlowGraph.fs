@@ -4,13 +4,13 @@ open System
 open System.Collections.Generic
 open AIGuiders.Platform.Modeling.Graphs
 
-/// <summary>DataFlow data plane IR (ADR-0078).</summary>
+/// <summary>DataFlow data plane IR (data/dataflow/data-plane).</summary>
 [<RequireQualifiedAccess>]
 type FlowNodeKind =
     | Source
     | Transformer
     | ApplyFilters
-    /// Named subprocess reference (ADR-0088); <see cref="FlowNode.InnerFlowId"/> holds nested flow id.
+    /// Named subprocess reference (data/dataflow/flow-composition-subprocess); <see cref="FlowNode.InnerFlowId"/> holds nested flow id.
     | Composite
 
 type FlowPort =
@@ -146,7 +146,7 @@ module FlowGraph =
 
                 typeMismatch @ missingCatalogType
 
-    /// <summary>Prove row-type compatibility and acyclicity on the flow graph (ADR-0079 compile-time graph check).</summary>
+    /// <summary>Prove row-type compatibility and acyclicity on the flow graph (data/types/dashflow-type-system compile-time graph check).</summary>
     let typeCheck (graph: FlowGraph) (catalog: TypeCatalog) : FlowGraphDiagnostic list =
         let edgeDiagnostics =
             graph.Graph.Bindings

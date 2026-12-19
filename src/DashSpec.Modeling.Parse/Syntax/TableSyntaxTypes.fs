@@ -93,7 +93,7 @@ type ColumnRowSyntax =
       Alignment: string option
       HeaderAlignment: string option }
 
-/// <summary>Domain kind of a pipe-table row inside a block (ADR-0130).</summary>
+/// <summary>Domain kind of a pipe-table row inside a block (language/syntax/unified-graph-pipeline-and-typed-ast).</summary>
 [<RequireQualifiedAccess>]
 type TableRowKind =
     | Header of columns: string[]

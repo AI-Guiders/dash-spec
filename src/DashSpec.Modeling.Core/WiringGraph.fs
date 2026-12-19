@@ -4,7 +4,7 @@ open System
 open System.Collections.Generic
 open AIGuiders.Platform.Modeling.Graphs
 
-/// <summary>Unified document wiring IR (ADR-0091 / ADR-0092 / ADR-0141).</summary>
+/// <summary>Unified document wiring IR (data/dataflow/unified-graph-flow-and-routing / data/dataflow/report-scope-routing-and-events / data/row-types/modular-typed-rows-in-wiring-graph).</summary>
 [<RequireQualifiedAccess>]
 type WiringNodeKind =
     | ModuleNode

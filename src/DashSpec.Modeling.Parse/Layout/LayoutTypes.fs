@@ -2,7 +2,7 @@ namespace DashSpec.Modeling.Parse.Layout
 
 open System.Collections.Generic
 
-/// <summary>Declared scope of a <c>.dashlayout</c> module (ADR-0026).</summary>
+/// <summary>Declared scope of a <c>.dashlayout</c> module (presentation/layout/module-scope).</summary>
 type LayoutScope =
     | Toolbar
     | Tab
@@ -21,14 +21,14 @@ type PlacementDefinition =
 type LayoutDefinition =
     { Columns: int }
 
-/// <summary>GroupBox-style card group inside a tab/page layout board (ADR-0056).</summary>
+/// <summary>GroupBox-style card group inside a tab/page layout board (presentation/layout/card-groups).</summary>
 [<CLIMutable>]
 type LayoutBoardGroupDefinition =
     { Id: string
       Title: string option
       Rows: IReadOnlyList<IReadOnlyList<string>> }
 
-/// <summary>Named inner board referenced from a bracket cell (ADR-0063).</summary>
+/// <summary>Named inner board referenced from a bracket cell (presentation/layout/board-nest).</summary>
 [<CLIMutable>]
 type LayoutBoardNestDefinition =
     { Id: string
@@ -45,7 +45,7 @@ type LayoutBoardEntry =
 type LayoutBoardDefinition =
     { Entries: IReadOnlyList<LayoutBoardEntry>
       ModuleScope: LayoutScope option
-      /// <summary>Grid drawing columns ([ADR-0111] §2): the <c>grid [] [] …</c> block of a layout module — 0 = not drawn.</summary>
+      /// <summary>Grid drawing columns (presentation/layout/assembled-slot-plane, slot-plane.grid-drawn-with-empty-cells): the <c>grid [] [] …</c> block of a layout module — 0 = not drawn.</summary>
       GridColumns: int
       /// <summary>Explicit mid-viewport board (`mid … end mid`); None = auto-planned from Wide.</summary>
       MidEntries: IReadOnlyList<LayoutBoardEntry> option

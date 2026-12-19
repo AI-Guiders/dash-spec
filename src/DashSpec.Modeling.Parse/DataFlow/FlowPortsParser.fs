@@ -18,7 +18,7 @@ module FlowPortsParser =
           ValueType: string
           Shape: PortShape }
 
-    /// <summary><c>param name: type = default</c> — typed widget-value port (dash/filter/filters-as-flow-nodes).</summary>
+    /// <summary><c>param name: type = default</c> — typed widget-value port (presentation/filter/filters-as-flow-nodes).</summary>
     type ParsedParamDecl =
         { Name: string
           ValueType: string
@@ -44,7 +44,7 @@ module FlowPortsParser =
         if not (decls |> Array.exists (fun d -> String.Equals(d.Name, name, StringComparison.OrdinalIgnoreCase))) then
             raise (DashSpecParseException($"default {role} '{name}' is not declared in this ports block.", ?sourceOffset = spanOffset))
 
-    /// <summary>ADR-0130: project <see cref="ParsedPorts"/> directly from a typed
+    /// <summary>language/syntax/unified-graph-pipeline-and-typed-ast: project <see cref="ParsedPorts"/> directly from a typed
     /// ports-block AST (<c>DashSpecAstNode</c> members), raising <see cref="DashSpecParseException"/>
     /// on any malformed member.</summary>
     let projectPortsFromAst (members: DashSpecAstNode[]) : ParsedPorts =

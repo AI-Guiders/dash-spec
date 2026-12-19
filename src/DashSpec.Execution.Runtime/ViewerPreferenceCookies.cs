@@ -3,7 +3,7 @@ using System.Text;
 namespace DashSpec.Execution.Runtime;
 
 /// <summary>
-/// Cookie storage of the viewer layer (dash/presentation/viewer-local-overrides): one cookie per
+/// Cookie storage of the viewer layer (presentation/viewer/local-overrides): one cookie per
 /// card with overrides. The name carries the catalog entry and card id (hex, so any id is a
 /// valid cookie name), the value is a versioned compact document <c>v1|key=value|key=value</c>
 /// with every part percent-encoded.

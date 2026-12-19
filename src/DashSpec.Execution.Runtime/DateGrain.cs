@@ -1,6 +1,6 @@
 namespace DashSpec.Execution.Runtime;
 
-/// <summary>Date-domain selector grain (ADR-0118). The grain word lives only at the
+/// <summary>Date-domain selector grain (presentation/filter/widget-role-contract). The grain word lives only at the
 /// DSL edge (filter values, defaults block); everything downstream — the widget seam,
 /// the stack controls — speaks this enum. Quarter joins when command-level periods do.</summary>
 public enum DateGrain

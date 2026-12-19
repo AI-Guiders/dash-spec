@@ -1,7 +1,7 @@
 
 namespace DashSpec.Execution.Runtime;
 
-/// <summary>Runtime filter UI state for display title resolution (ADR-0058).</summary>
+/// <summary>Runtime filter UI state for display title resolution (presentation/display/bindings).</summary>
 public sealed record FilterDisplayContext(
     IReadOnlyDictionary<string, FilterDefinition> FilterIndex,
     IReadOnlyDictionary<string, DateOnly> DateFrom,

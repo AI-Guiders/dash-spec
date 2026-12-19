@@ -3,7 +3,7 @@ using Microsoft.FSharp.Core;
 namespace DashSpec.Execution.Runtime;
 
 /// <summary>
-/// The card with the viewer's side chosen for each slot role (dash/presentation/slot-position-by-viewer):
+/// The card with the viewer's side chosen for each slot role (presentation/layout/slot-position-by-viewer):
 /// the author's interior board, or the synthesized one, with every slot that carries a role re-seated.
 /// Returns null when nothing is chosen for the roles the card has, so the plane's own interior stays.
 /// </summary>

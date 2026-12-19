@@ -2,7 +2,7 @@ using DashSpec.Abstractions.Connectors;
 
 namespace DashSpec.Execution.Runtime.Platform;
 
-/// <summary>Load parsed document, library, filters, and connector from spec text (ADR-0099).</summary>
+/// <summary>Load parsed document, library, filters, and connector from spec text (host/surface-blazor/separation-and-contract-testing).</summary>
 public interface IReportSpecBootstrap
 {
     Task<ReportBootstrapResult> LoadFromTextAsync(

@@ -19,7 +19,7 @@ module DataSourceParser =
     let private readRowsType (reader: TokenReader) =
         reader.SkipNewlines()
         if not (reader.TryKeyword "rows") then
-            raise (DashSpecParseException("datasource requires rows <RowType> (Modeling SSOT; ADR-0087 B2)."))
+            raise (DashSpecParseException("datasource requires rows <RowType> (Modeling SSOT; data/row-types/batch-analyzers, row-batch.schema-from-modeling)."))
         let typeName = reader.ReadIdent()
         if String.IsNullOrWhiteSpace typeName then
             raise (DashSpecParseException("datasource rows requires a type name."))

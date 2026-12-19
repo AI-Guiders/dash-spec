@@ -3,7 +3,7 @@ namespace DashSpec.Modeling.Parse.Document
 open DashSpec.Modeling.Core
 open DashSpec.Modeling.Parse.DataFlow
 
-/// <summary>Apply <c>placement flow</c> (filter → report / page / card) — ADR-0096.</summary>
+/// <summary>Apply <c>placement flow</c> (filter → report / page / card) — presentation/placement/flow.</summary>
 module ReportScopePlacementApplicator =
 
     let private placementLinks (sections: FlowGraphSections) =

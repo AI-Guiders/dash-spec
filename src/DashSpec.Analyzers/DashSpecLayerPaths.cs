@@ -2,7 +2,7 @@ using System;
 
 namespace DashSpec.Analyzers;
 
-/// <summary>Layer detection via LogicalPath-compatible normalization (ADR-0085 / GUIDERS-ADR-0050).</summary>
+/// <summary>Layer detection via LogicalPath-compatible normalization (quality/analyzers/data-acquisition-boundary / GUIDERS-ADR-0050).</summary>
 internal static class DashSpecLayerPaths
 {
     private const string ConnectorsPrefix = "connectors";
@@ -15,8 +15,8 @@ internal static class DashSpecLayerPaths
     private const string AcquisitionDataPrefix = "src/DashSpec.Abstractions/Data/Acquisition";
 
     /// <summary>Acquisition layer = every family allowed to touch a SQL client
-    /// directly (ADR-0085): connectors (the read face) and publishing (the DDL
-    /// write face, ADR-0125 §2).</summary>
+    /// directly (quality/analyzers/data-acquisition-boundary): connectors (the read face) and publishing (the DDL
+    /// write face — data/views/managed-views, «DDL делает публикация, не хост»).</summary>
     public static bool IsConnectorAcquisitionLayer(string? physicalPath) =>
         LogicalPathCompat.ContainsLayerSegment(physicalPath, ConnectorsPrefix)
         || LogicalPathCompat.ContainsLayerSegment(physicalPath, PublishingPrefix)

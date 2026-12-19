@@ -6,8 +6,8 @@ open DashSpec.Modeling.Parse.DataFlow
 
 module DataFlowDocumentResolver =
 
-    /// <summary>Resolve module data flow from an imported <c>flows</c> unit, selected by <c>connect { use flow &lt;symbol&gt; }</c> (ADR-0098).
-    /// Managed views (ADR-0125) need no manifest: the materializer computes the
+    /// <summary>Resolve module data flow from an imported <c>flows</c> unit, selected by <c>connect { use flow &lt;symbol&gt; }</c> (language/document/import-namespaces).
+    /// Managed views (data/views/managed-views) need no manifest: the materializer computes the
     /// deterministic view names from the parsed module itself.</summary>
     let resolve (shell: ReportCompileContext) : DataFlowModule option * string option =
         match shell.FlowConnectSymbol, shell.Includes.DataFlowModule with
@@ -29,7 +29,7 @@ module DataFlowDocumentResolver =
                 )
             )
 
-    /// <summary>ADR-0127: synthesized row types ride the flow module into the
+    /// <summary>data/transform/port-type-inference: synthesized row types ride the flow module into the
     /// document's catalog — one merge for every flow attach path (tab modules,
     /// dashboard-level <c>connect</c>, the card materializer alike). The merge
     /// itself is <c>TypeCatalog.withInferred</c>: the single tolerant merge in

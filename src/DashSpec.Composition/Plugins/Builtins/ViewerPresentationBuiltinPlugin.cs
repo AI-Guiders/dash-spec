@@ -27,10 +27,9 @@ public sealed class ViewerPresentationBuiltinPlugin : IDashSpecPlugin
         string[] cartesian = ["bar", "line", "area", "scatter", "histogram"];
 
         registry.AddViewerProperty(Id, ViewerPropertyDeclaration.Integer("visible_rows", 1, 500).WithAppliesTo("heatmap"));
-        registry.AddViewerProperty(Id, ViewerPropertyDeclaration.Integer("height", 50, 4000).WithAppliesTo("chart", "heatmap", "table"));
+        registry.AddViewerProperty(Id, ViewerPropertyDeclaration.Integer("height", 50, 4000).WithAppliesTo("chart", "table"));
         registry.AddViewerProperty(Id, ViewerPropertyDeclaration.Integer("cell_size", 20, 48).WithAppliesTo("heatmap"));
-        registry.AddViewerProperty(Id, ViewerPropertyDeclaration.Integer("frame_width", 0, 200).WithAppliesTo("chart", "heatmap"));
-        registry.AddViewerProperty(Id, ViewerPropertyDeclaration.Integer("frame_height", 0, 200).WithAppliesTo("chart", "heatmap"));
+        registry.AddViewerProperty(Id, ViewerPropertyDeclaration.Integer("width", 1, 4000).WithAppliesTo("chart", "heatmap"));
         registry.AddViewerProperty(Id, ViewerPropertyDeclaration.Choice("color_scale", "heat", "mono").WithAppliesTo("heatmap"));
 
         registry.AddViewerProperty(Id, ViewerPropertyDeclaration.Flag("stacked").WithAppliesTo("bar", "area", "line"));

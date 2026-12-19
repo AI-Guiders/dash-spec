@@ -224,9 +224,9 @@
     /// <summary>Stretch (ADR-0073 fill): the frame takes the card boundary — the height
     /// comes from the card slot through the flex chain, not from <c>visible_rows</c>;
     /// the bridge computes the cell side from the actual pane size.</summary>
-    private string RootStyle => Presentation?.Frame is { } frame ? VizFrame.Style(frame, CellPx) : string.Empty;
+    private string RootStyle => Presentation?.WidthCells is { } cells ? $"width:{cells * CellPx}px;max-width:100%;overflow:auto;" : string.Empty;
 
-    private bool IsFill => Presentation is { Frame: not null } ? false : Presentation is { StretchMode: VizStretchMode.Fill };
+    private bool IsFill => Presentation is { StretchMode: VizStretchMode.Fill };
 
     /// <summary><c>align = left|center</c>. The author declares the alignment — there is
     /// no host-side default: an absent or unknown value is a loud authoring error

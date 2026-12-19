@@ -2,7 +2,7 @@ namespace DashSpec.Modeling.Core
 
 open System
 
-/// <summary>Qualified <c>{kind} flow</c> partition (ADR-0093). Extend via <see cref="FlowGraphKindRegistry"/>.</summary>
+/// <summary>Qualified <c>{kind} flow</c> partition (data/dataflow/qualified-flow-graph-kinds). Extend via <see cref="FlowGraphKindRegistry"/>.</summary>
 [<RequireQualifiedAccess>]
 type FlowGraphKind =
     | Data

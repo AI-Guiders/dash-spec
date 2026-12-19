@@ -1,6 +1,6 @@
 namespace DashSpec.Execution.Runtime;
 
-/// <summary>Host load context for display resolution (ADR-0057 §3).</summary>
+/// <summary>Host load context for display resolution (compiler/resolution/registry, «Режимы (mode)»).</summary>
 public enum ResolutionMode
 {
     /// <summary>Report opened through a catalog entry → tab module.</summary>

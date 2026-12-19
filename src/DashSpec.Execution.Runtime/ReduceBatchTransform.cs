@@ -3,7 +3,7 @@ using DashSpec.Abstractions.Data;
 namespace DashSpec.Execution.Runtime;
 
 /// <summary>
-/// dash/filter/filters-as-flow-nodes tail reduce — the runtime face of the <c>series max = N</c> sugar.
+/// presentation/filter/filters-as-flow-nodes tail reduce — the runtime face of the <c>series max = N</c> sugar.
 /// Groups rows by the <c>by</c> column, ranks groups by their aggregate weight
 /// (sum of the <c>value</c> column when the batch has one, else row count), keeps
 /// the top <c>top</c> groups intact, and folds every remaining group into one

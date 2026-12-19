@@ -6,7 +6,7 @@ public static class DashSpecDocumentPipeline
 {
     static readonly HashSet<string> DashSpecDocumentExtensions = new(StringComparer.OrdinalIgnoreCase)
     {
-        // Units and shells (ADR-0101/0102). `.sql` and `.toml` are repo assets that still get newline hygiene.
+        // Units and shells (language/syntax/single-unit-file-type, language/document/one-language). `.sql` and `.toml` are repo assets that still get newline hygiene.
         ".ds", ".sql", ".toml",
     };
 

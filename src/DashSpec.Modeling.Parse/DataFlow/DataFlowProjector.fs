@@ -407,7 +407,7 @@ module DataFlowProjector =
         seen.Add id |> ignore
 
     /// <summary>
-    /// The layering invariant (ADR-0126): database steps are the head of the chain
+    /// The layering invariant (data/transform/db-transforms-full-coverage): database steps are the head of the chain
     /// (they compile into the query), runtime steps are the tail (they work over the
     /// loaded batch). A Database step may never follow a Runtime one — neither inside
     /// one transformer's step sequence nor across a link between transformers.
@@ -450,7 +450,7 @@ module DataFlowProjector =
                         + "which must run before runtime transforms — reorder the chain."))
             | _ -> ()
 
-    /// <summary>ADR-0126 §1: composite-origin validation — both constituents
+    /// <summary>data/transform/db-transforms-full-coverage, db-coverage.composite-args-simple-sources, db-coverage.one-provider-one-timezone: composite-origin validation — both constituents
     /// must exist in this flow scope and be Leaf sources (no nested
     /// composition, v1); provider bindings must resolve equal (Infer always
     /// matches; two Named must be equal ids) and time_zone strings must match
@@ -545,7 +545,7 @@ module DataFlowProjector =
           InnerGraph = innerGraph
           Diagnostics = diagnostics |> List.toArray }
 
-    /// <summary>ADR-0127 §4: a ports-less transformer gets the default unary
+    /// <summary>data/transform/port-type-inference, port-type-inference.default-ports-when-omitted: a ports-less transformer gets the default unary
     /// ports — input <c>rows</c> (or the incoming edge's explicit target port),
     /// output <c>rows</c> — with the output type left empty for inference to fill.</summary>
     let private applyDefaultPorts (transformers: DataFlowTransformerDef[]) (links: FlowLinkDef[]) =
@@ -568,7 +568,7 @@ module DataFlowProjector =
                     DefaultInputPort = Some incomingPort
                     DefaultOutputPort = Some "rows" })
 
-    /// <summary>ADR-0127: run port type inference, patch untyped outputs with
+    /// <summary>data/transform/port-type-inference: run port type inference, patch untyped outputs with
     /// inferred names, and typecheck against the catalog extended with the
     /// synthesized types.</summary>
     let private inferAndCheck
@@ -657,7 +657,7 @@ module DataFlowProjector =
           EmitViews = false
           Diagnostics = diagnostics |> List.toArray }
 
-    // --- ADR-0130: pure AST projection for flow modules (zero TokenReader rebuild) ---
+    // --- language/syntax/unified-graph-pipeline-and-typed-ast: pure AST projection for flow modules (zero TokenReader rebuild) ---
 
     let private mapLeafKind (k: SourceLeafKindSyntax) : SourceFromKind =
         match k with

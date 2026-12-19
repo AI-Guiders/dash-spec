@@ -8,7 +8,7 @@ open DashSpec.Modeling.Parse.DataFlow
 open DashSpec.Modeling.Parse.Filter
 open DashSpec.Modeling.Parse.Layout
 
-/// <summary>Compile unified <see cref="WiringGraph"/> from a parsed dashboard (ADR-0091 / ADR-0092).</summary>
+/// <summary>Compile unified <see cref="WiringGraph"/> from a parsed dashboard (data/dataflow/unified-graph-flow-and-routing, data/dataflow/report-scope-routing-and-events).</summary>
 module DocumentWiringGraphBuilder =
 
     let private chromeDashboard = "chrome.dashboard"
@@ -149,7 +149,7 @@ module DocumentWiringGraphBuilder =
         (edges: ResizeArray<WiringEdge>)
         (card: CardDefinition)
         =
-        // ADR-0107: the generic behaviour + the sourced handlers lower into the same wiring graph.
+        // presentation/card-click/sourced-clicks: the generic behaviour + the sourced handlers lower into the same wiring graph.
         let behaviours =
             seq {
                 match card.ClickBehaviour with
@@ -282,11 +282,11 @@ module DocumentWiringGraphBuilder =
         for card in document.Cards do
             addNode nodes card.Id WiringNodeKind.Card (Some $"card:{card.Id}")
 
-        // Shell chrome is NOT graph nodes ([ADR-0111] §2 revision): the shell grid comes from
-        // the host module (scope-host layout board, [ADR-0054]) rendered by the host itself —
+        // Shell chrome is NOT graph nodes (presentation/layout/assembled-slot-plane, slot-plane.shell-is-a-grid-from-host-module): the shell grid comes from
+        // the host module (scope-host layout board, host/host-shell/dashhost-module) rendered by the host itself —
         // it has no wiring edges, so the document graph stays about the dashboard's data.
 
-        // Structural nodes ([ADR-0111]): nests/groups are document entities — the graph covers
+        // Structural nodes (presentation/layout/assembled-slot-plane): nests/groups are document entities — the graph covers
         // them so assembled-plane slots correspond to nodes (the same graph, the same ids).
         let lowerLayoutStructuralNodes (board: LayoutBoardDefinition) (scope: string option) =
             for entry in board.Entries do

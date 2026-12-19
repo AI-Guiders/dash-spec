@@ -26,7 +26,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <!-- Stdlib units ship inside the assembly (ADR-0017): the resolver reads them from
+    <!-- Stdlib units ship inside the assembly (language/document/file-includes-and-stdlib): the resolver reads them from
          the manifest (virtual stdlib:// paths) — no copy-to-output, no filesystem walks. -->
     <EmbeddedResource Include="stdlib\**\*.ds">
       <LogicalName>stdlib/%(RecursiveDir)%(Filename)%(Extension)</LogicalName>

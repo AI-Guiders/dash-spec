@@ -208,7 +208,7 @@ module CardParser =
                                     { UnitFragmentResolver.emptyFragment with SeriesTransform = Some current }
                                     { UnitFragmentResolver.emptyFragment with SeriesTransform = inlineDelta.SeriesTransform }).SeriesTransform
 
-    /// ADR-0113: diagram for a switch-slot payload — imported diagram or preset id only
+    /// presentation/card-interior/switch-slot-payloads: diagram for a switch-slot payload — imported diagram or preset id only
     /// (inline kind blocks and inline overrides stay a classic-slot feature).
     let private resolvePayloadDiagram
         (cardId: string)
@@ -237,7 +237,7 @@ module CardParser =
                   Properties = Dictionary<string, string>(StringComparer.OrdinalIgnoreCase) :> IReadOnlyDictionary<_, _>
                   UsePreset = Some diagramName }
 
-    /// ADR-0113: `diagram ref <slot>` followed by `payload <name> <diagram>` lines —
+    /// presentation/card-interior/switch-slot-payloads: `diagram ref <slot>` followed by `payload <name> <diagram>` lines —
     /// a switch slot rendering as one cell with one active payload.
     let private parsePayloadBlock
         (reader: TokenReader)
@@ -448,7 +448,7 @@ module CardParser =
             reader.SkipNewlines()
 
         let onWhen () =
-            // Table surface of the when construct (ADR-0106): both forms fill the
+            // Table surface of the when construct (language/construct/multi-form-constructs): both forms fill the
             // same cells; the block forms below stay valid per the family rule.
             if reader.CurrentKind = TokenKind.TableRow then
                 let rows = BlockGrammar.readPipeTableRows reader "when" $"Card '{id}': when"
@@ -493,7 +493,7 @@ module CardParser =
             clickHandlers.Add(handler)
 
         let onOn () =
-            // ADR-0107: `on click …` (generic: pipe-table form or legacy effect statements)
+            // presentation/card-click/sourced-clicks: `on click …` (generic: pipe-table form or legacy effect statements)
             // or `on <source> click …` (a sourced handler; the source vocabulary is
             // plugin-declared, validated like action handlers).
             let sourceWords = ResizeArray<string>()
@@ -590,7 +590,7 @@ module CardParser =
                     if diagramSlotRef.Value.IsNone then diagramSlotRef.Value <- Some r
                     r
                 | None -> CardDiagramSlotBuilder.DiagramSlotId
-            // ADR-0113: `payload` on the following lines declares a switch slot.
+            // presentation/card-interior/switch-slot-payloads: `payload` on the following lines declares a switch slot.
             match reader.TryPeekIdent() with
             | Some next when String.Equals(next, "payload", StringComparison.OrdinalIgnoreCase) ->
                 parsePayloadBlock reader id includes slotBuilder slotRef
@@ -845,7 +845,7 @@ module CardParser =
         let anySlotFlowInput =
             diagramSlotsFinal.Values |> Seq.exists (fun slot -> slot.FlowInput.IsSome)
 
-        // ADR-0122: with a connected flow the card may still receive wiring later —
+        // data/dataflow/default-flow-wiring: with a connected flow the card may still receive wiring later —
         // report/page scope links, or default-flow synthesis. The loud "no wiring at
         // all" check lives in that phase (ReportScopeDataFlowApplicator).
         let scopeFlowAvailable =
@@ -871,8 +871,8 @@ module CardParser =
                 else
                     None
 
-        // ADR-0107: a named drill target must be a declared slot of this card.
-        // ADR-0113: a switch-slot target addresses a payload — `drill <slot>.<payload>`;
+        // presentation/card-click/sourced-clicks: a named drill target must be a declared slot of this card.
+        // presentation/card-interior/switch-slot-payloads: a switch-slot target addresses a payload — `drill <slot>.<payload>`;
         // a bare slot name is ambiguous when the slot carries payloads.
         let allClickEffects =
             seq {

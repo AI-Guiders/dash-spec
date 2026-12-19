@@ -3,7 +3,7 @@ namespace DashSpec.Modeling.Parse.Document
 open System
 
 /// <summary>
-/// Execution registers cross-field validation (Core Analysis) into F# parse path (ADR-0048 M7).
+/// Execution registers cross-field validation (Core Analysis) into F# parse path (compiler/modeling-execution/split-fsharp, M7 validation).
 /// </summary>
 module DashboardValidationBridge =
 

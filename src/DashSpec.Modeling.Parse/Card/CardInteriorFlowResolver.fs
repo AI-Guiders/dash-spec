@@ -56,7 +56,7 @@ module CardInteriorFlowResolver =
         (cardId: string)
         (link: FlowLinkDef)
         =
-        // ADR-0113: `-> [rows] slot.payload` binds one payload of a switch slot.
+        // presentation/card-interior/switch-slot-payloads: `-> [rows] slot.payload` binds one payload of a switch slot.
         let dotIndex = link.ToNode.IndexOf('.')
 
         if dotIndex > 0 then

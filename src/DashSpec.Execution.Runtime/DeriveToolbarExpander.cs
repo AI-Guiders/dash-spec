@@ -3,7 +3,7 @@ namespace DashSpec.Execution.Runtime;
 
 /// <summary>
 /// When a page derives a date filter, expose the source + grain controls on toolbar
-/// instead of the derived target (ADR-0036 parity).
+/// instead of the derived target (language/block-grammar/end-blocks-page-toolbar parity).
 /// </summary>
 public static class DeriveToolbarExpander
 {

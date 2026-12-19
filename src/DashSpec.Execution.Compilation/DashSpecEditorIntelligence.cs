@@ -10,7 +10,7 @@ using Microsoft.FSharp.Core;
 namespace DashSpec.Execution.Compilation;
 
 /// <summary>
-/// Declarative DashSpec editor intelligence (DASHSPEC-ADR-0134):
+/// Declarative DashSpec editor intelligence (language/syntax/declarative-syntax-grammar-graph):
 /// delegates grammar transitions to <see cref="DashSpecGrammarGraph.expectedAt"/> and projects
 /// <see cref="GrammarExpectation"/> into <see cref="CompletionSuggestion"/>.
 /// </summary>

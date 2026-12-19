@@ -3,7 +3,7 @@ namespace DashSpec.Modeling.Parse
 open System
 open System.Collections.Generic
 
-/// Property schemas for Modeling.Parse (ADR-0048 SSOT).
+/// Property schemas for Modeling.Parse (compiler/modeling-execution/split-fsharp SSOT).
 module PropertySchemas =
 
     type PropertyValueType =
@@ -14,7 +14,7 @@ module PropertySchemas =
         | CommaList
         /// <summary>A list written in brackets, the way colors are: <c>[blue, green, amber]</c>. Stored as
         /// <c>blue, green, amber</c> — the same text a comma list gives. Read from the syntax tree
-        /// (dash/language/diagram-block-from-tree).</summary>
+        /// (language/block-grammar/diagram-block-from-tree).</summary>
         | BracketList
         | RestOfLine
         | ColumnBinding
@@ -59,9 +59,7 @@ module PropertySchemas =
           spec "markers" Scalar
           spec "orientation" Scalar
           spec "color_scale" Scalar
-          spec "cell_size" Scalar
-          spec "frame_width" Scalar
-          spec "frame_height" Scalar ]
+          spec "cell_size" Scalar ]
 
     let private extraPresentationProperties = HashSet<string>(StringComparer.OrdinalIgnoreCase)
 
@@ -94,13 +92,13 @@ module PropertySchemas =
 
     let filterDate =
         [ spec "column" ColumnBinding
-          spec "widget" Scalar // date-domain function (day | range), ADR-0118
+          spec "widget" Scalar // date-domain function (day | range), presentation/filter/widget-role-contract
           spec "grain_filter" Scalar ]
 
     let filterField =
         [ spec "column" ColumnBinding
-          spec "widget" Scalar // legacy hint, migrates to density (ADR-0118)
-          spec "density" Scalar // selector expression: inline | collapsed (ADR-0118)
+          spec "widget" Scalar // legacy hint, migrates to density (presentation/filter/widget-role-contract)
+          spec "density" Scalar // selector expression: inline | collapsed (presentation/filter/widget-role-contract)
           spec "single" Scalar ]
 
     let filterTop =
@@ -119,8 +117,8 @@ module PropertySchemas =
     let filterShow =
         [ spec "apply" Scalar
           spec "label" String
-          spec "widget" Scalar // legacy hint (ADR-0118)
-          spec "density" Scalar // selector expression: inline | collapsed (ADR-0118)
+          spec "widget" Scalar // legacy hint (presentation/filter/widget-role-contract)
+          spec "density" Scalar // selector expression: inline | collapsed (presentation/filter/widget-role-contract)
           spec "ref" Scalar
           spec "bind_scope" Scalar ]
 
@@ -198,13 +196,13 @@ module PropertySchemas =
           spec "large_field_filter_layout" Scalar
           spec "render" Scalar ]
 
-    /// <summary>Host `menu` block (ADR-0073 nav surface): sidebar composition policy.
+    /// <summary>Host `menu` block (language/report/author-navigation-surface nav surface): sidebar composition policy.
     /// Rides to the shell chrome as `menu_*` presentation keys.</summary>
     let hostMenu =
         [ spec "sections" Scalar
           spec "collapse_duplicate" Scalar ]
 
-    /// <summary>Settings home block (`host … end host`, ADR-0112 §6): single-token keys of the block
+    /// <summary>Settings home block (`host … end host`, presentation/render-stack/stack-choice-and-theme-token, render-stack.host-block-selects-stack): single-token keys of the block
     /// grammar (`render`, `color_scheme` — established names), folded over the legacy blocks at bootstrap.</summary>
     let hostSettings =
         [ spec "catalog" String

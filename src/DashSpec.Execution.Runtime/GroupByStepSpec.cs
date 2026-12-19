@@ -3,7 +3,7 @@ using DashSpec.Modeling.Core;
 namespace DashSpec.Execution.Runtime;
 
 /// <summary>
-/// ADR-0121/0126: a <c>summarize</c> database-transform step riding the slot's flow path.
+/// data/transform/group-by-branch, data/transform/db-transforms-full-coverage: a <c>summarize</c> database-transform step riding the slot's flow path.
 /// The step compiles into the slot's SQL — <c>SELECT by, AGG(value) … GROUP BY by</c> —
 /// and never executes in memory (the batch executor sees it as a no-op, like the
 /// timeshift metadata steps). Branch, not mutation: the raw sibling slot keeps its
@@ -18,7 +18,7 @@ public sealed record GroupByStepSpec(string By, string? Agg, string? Value, bool
     private static readonly string[] KnownAggregates = ["count", "sum", "max", "min", "avg"];
 
     /// <summary>The <c>summarize</c> step — the database summary face. The split
-    /// (ADR-0126): display grouping is a separate runtime transform (<c>group</c>).</summary>
+    /// (data/transform/db-transforms-full-coverage): display grouping is a separate runtime transform (<c>group</c>).</summary>
     public static GroupByStepSpec? Find(DataFlowExecutionPath? path)
     {
         if (path is null)

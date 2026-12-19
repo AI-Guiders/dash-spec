@@ -6,15 +6,18 @@ public static class ChartHeightStyle
 {
     public static string Resolve(CardRenderResult card, bool detailView = false)
     {
+        var style = ResolveHeight(card, detailView);
+        return card.ForView(detailView).PayloadOf(ChartFamily.Key)?.Presentation?.WidthPx is { } widthPx
+            ? $"{style}width:{widthPx}px;max-width:100%;overflow:auto;"
+            : style;
+    }
+
+    private static string ResolveHeight(CardRenderResult card, bool detailView)
+    {
         var payload = card.ForView(detailView).PayloadOf(ChartFamily.Key);
         var presentation = payload?.Presentation;
         var baseHeight = presentation?.HeightPx ?? 280;
         var chart = payload?.Chart;
-
-        if (presentation?.Frame is { } frame)
-        {
-            return VizFrame.Style(frame, cellPx: 20);
-        }
 
         // stretch_mode = fill (WPF Stretch vocabulary): the chart takes the slot height;
         // the resolved px height rides as the floor (up_only) / cap (down_only).

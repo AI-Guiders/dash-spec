@@ -1,6 +1,6 @@
 namespace DashSpec.Execution.Parsing;
 
-/// <summary>Import / glob merge order (ADR-0024, ADR-0057).</summary>
+/// <summary>Import / glob merge order (language/document/authoring-layers, compiler/resolution/registry).</summary>
 public static class ImportMergePolicy
 {
     /// <summary>Deterministic glob expansion order — ordinal ignore-case full path.</summary>

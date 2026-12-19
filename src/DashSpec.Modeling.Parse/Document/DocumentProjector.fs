@@ -335,7 +335,7 @@ module rec DocumentProjector =
 
         result.Context.Includes.RegisterUnitDocs(None, text)
 
-        // ADR-0011 embed: parent shell owns connect/flow and shared row types; tab module contributes report body only.
+        // language/document/tab-modules embed: parent shell owns connect/flow and shared row types; tab module contributes report body only.
         // Module shell filters (report-scope declarations) are ignored when embedded — only explicitly local filter blocks travel.
         { TabId = tabId
           Label = result.Context.TabModuleLabel
@@ -1020,9 +1020,9 @@ module rec DocumentProjector =
 
         BlockSyntax.expectBlockEnd reader "standalone" (None: string option)
 
-    /// GDL-table filter rows inside `filters` (ADR-0004 deferred step family, ADR-0104 grammar):
+    /// GDL-table filter rows inside `filters` (language/diagram/column-as deferred step family, language/block-grammar/table-columns-pipe-table grammar):
     /// header row declares attributes, each row desugars into the same FilterDefinition IR.
-    /// ADR-0106: the table side rides the construct declaration — vocabulary, header/unset
+    /// language/construct/multi-form-constructs: the table side rides the construct declaration — vocabulary, header/unset
     /// semantics and the row loop are kernel-shared; cells→IR + validateSemantics stay here.
     module private FilterTableParser =
 
@@ -1054,7 +1054,7 @@ module rec DocumentProjector =
                     let label = strAttr "label"
                     let widget = strAttr "widget"
                     let density = strAttr "density"
-                    // ADR-0118: legacy widget words migrate: chips -> inline, others -> collapsed.
+                    // presentation/filter/widget-role-contract: legacy widget words migrate: chips -> inline, others -> collapsed.
                     let density =
                         match density with
                         | Some d -> Some d

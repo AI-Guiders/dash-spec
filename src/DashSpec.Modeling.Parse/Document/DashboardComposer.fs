@@ -14,7 +14,7 @@ open DashSpec.Modeling.Parse.Tooltip
 
 module rec DashboardComposer =
 
-    /// SSOT (dash/filter/click-wiring-ssot): tabs may declare the same filter (same kind + same bound
+    /// SSOT (presentation/filter/click-wiring-ssot): tabs may declare the same filter (same kind + same bound
     /// column) — one filter, not a conflict. Display chrome (widget/ref) stays the
     /// first declaration's; conflicting binds (different kind or column) still raise.
     let private filterDeclarationEquivalent (left: FilterDefinition) (right: FilterDefinition) =
@@ -80,7 +80,7 @@ module rec DashboardComposer =
         let (found, spec) = DiagramKindRegistry.tryResolve kind
         if found then Some spec else None
 
-    /// <summary>dash/input/input-module: a diagram kind of a family that writes to a data sink lives only in a
+    /// <summary>plugins/input/input-module: a diagram kind of a family that writes to a data sink lives only in a
     /// built-in module — a trusted-only kind. A report that arrives from outside cannot write to a sink.</summary>
     let private rejectWritingKinds (moduleKind: string) (document: DashboardDocument) =
         if not (UnitProjector.isTrustedOnly moduleKind) then
@@ -107,7 +107,7 @@ module rec DashboardComposer =
             invalidArg "text" "Text is required."
 
         if not (DocumentProjector.isBlockModuleFormat text) then
-            raise (DashSpecParseException("DashSpec requires block module format: module dashboard id … end dashboard, or module tab id … end tab. See ADR-0024, ADR-0036, ADR-0101."))
+            raise (DashSpecParseException("DashSpec requires block module format: module dashboard id … end dashboard, or module tab id … end tab. See language/document/authoring-layers, language/block-grammar/end-blocks-page-toolbar, language/syntax/single-unit-file-type."))
 
         let document = DocumentProjector.parseDocument text specDirectory parseOptions
 
@@ -246,7 +246,7 @@ module rec DashboardComposer =
                 match tabModule.DataFlow with
                 | None -> ()
                 | Some moduleFlow ->
-                    // ADR-0127: synthesized row types ride the flow module into the
+                    // data/transform/port-type-inference: synthesized row types ride the flow module into the
                     // document's catalog — same merge as the dashboard-level connect
                     // path (DataFlowDocumentResolver.mergeInferredRowTypes).
                     let merged =

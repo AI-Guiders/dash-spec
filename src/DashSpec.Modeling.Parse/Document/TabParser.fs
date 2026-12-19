@@ -13,7 +13,7 @@ module TabParser =
 
     /// Section/tab with a cards body is inline; without one it references the section module
     /// imported under its id (`import sections`). `moduleWord` — the opening keyword
-    /// (`section` canonical or `tab` alias, ADR-0073); the block ends with the same word.
+    /// (`section` canonical or `tab` alias, language/report/author-navigation-surface); the block ends with the same word.
     let parse (reader: TokenReader) (moduleWord: string) =
         let id = reader.ReadIdent()
         let mutable label: string option = None

@@ -9,7 +9,7 @@ using DashSpec.Compiler.Contract;
 
 namespace DashSpec.Execution.Configuration;
 
-/// <summary>Headless report platform DI (ADR-0099 B2/B4).</summary>
+/// <summary>Headless report platform DI (host/surface-blazor/separation-and-contract-testing, phases B2/B4).</summary>
 public static class ReportPlatformServiceCollectionExtensions
 {
     public static IServiceCollection AddDashSpecReportPlatform(this IServiceCollection services)

@@ -6,7 +6,7 @@ using System.Runtime.CompilerServices;
 
 namespace DashSpec.Execution.Parsing;
 
-/// <summary>Registers the embedded stdlib the moment this assembly loads (ADR-0017):
+/// <summary>Registers the embedded stdlib the moment this assembly loads (language/document/file-includes-and-stdlib):
 /// parse flows that never touch <c>EnsureModuleParsersRegistered</c> (unit tests, direct
 /// parser use) still see <c>import … from DashSpec.Std</c> — same availability the old
 /// filesystem walk gave, minus the walking.</summary>

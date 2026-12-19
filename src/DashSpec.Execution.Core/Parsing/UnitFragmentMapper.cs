@@ -10,7 +10,7 @@ using FsharpTransform = DashSpec.Modeling.Parse.Transform.SeriesTransformBlock;
 
 namespace DashSpec.Execution.Parsing;
 
-/// <summary>Maps F# import fragments to Core runtime models (ADR-0048).</summary>
+/// <summary>Maps F# import fragments to Core runtime models (compiler/modeling-execution/split-fsharp).</summary>
 internal static class UnitFragmentMapper
 {
     public static UnitFragment ToCore(FsharpFragment fragment) =>

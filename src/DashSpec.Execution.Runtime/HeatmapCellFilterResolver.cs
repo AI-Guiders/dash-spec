@@ -5,7 +5,7 @@ using DashSpec.Modeling.Parse.Card;
 
 namespace DashSpec.Execution.Runtime;
 
-/// <summary>Click → filter wire values for heatmap cell drill (ADR-0028 / ADR-0064).</summary>
+/// <summary>Click → filter wire values for heatmap cell drill (presentation/card-click/bounded-interactions / presentation/card/cell-drill-tabular-payload).</summary>
 public static class HeatmapCellFilterResolver
 {
     public static CardCellDrillOverlay BuildOverlay(
@@ -159,7 +159,7 @@ public static class HeatmapCellFilterResolver
         }
     }
 
-    /// <summary>Structured target slot/payload of the drill effect (ADR-0107 / ADR-0113).</summary>
+    /// <summary>Structured target slot/payload of the drill effect (presentation/card-click/sourced-clicks / presentation/card-interior/switch-slot-payloads).</summary>
     public static DrillTarget? ResolveDrillTarget(IReadOnlyList<CardClickEffect> effects)
     {
         var drill = effects.FirstOrDefault(static effect => effect.TryGetDrillBinds?.Value is not null);

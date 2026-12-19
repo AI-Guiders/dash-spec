@@ -4,7 +4,7 @@ using DashSpec.Abstractions.Data;
 namespace DashSpec.Execution.Runtime;
 
 /// <summary>
-/// dash/transform/fill-dates — the explicit date gap-fill. Walks the date grid of the
+/// data/transform/fill-dates — the explicit date gap-fill. Walks the date grid of the
 /// <c>period</c> filter (step from <c>grain</c>) and adds a row for every grid date
 /// (× every <c>by</c> value found in the data) that the batch lacks. Added rows carry the
 /// grid date in <c>column</c>, the series value in <c>by</c>, <c>fill</c> (null | 0) in

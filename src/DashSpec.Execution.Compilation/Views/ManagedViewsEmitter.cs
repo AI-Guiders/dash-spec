@@ -4,7 +4,7 @@ using DashSpec.Modeling.Parse.DataFlow;
 
 namespace DashSpec.Execution.Compilation.Views;
 
-/// <summary>One emitted managed view (ADR-0125): a deterministic content-addressed
+/// <summary>One emitted managed view (data/views/managed-views): a deterministic content-addressed
 /// name, the SELECT it is a function of, and the dialect DDL.</summary>
 public sealed record ManagedView(
     string ViewName,
@@ -24,7 +24,7 @@ public sealed record ManagedView(
 public sealed record ManagedViewParam(string Name, string SqlType, string Column, string Match);
 
 /// <summary>
-/// ADR-0125: emits <c>module flow &lt;id&gt; view</c> chains into managed views.
+/// data/views/managed-views: emits <c>module flow &lt;id&gt; view</c> chains into managed views.
 /// The name, the canonical SELECT, the terminal row type and the parameter
 /// contract are the F# SSOT (<c>ManagedViews</c>, Modeling.Parse) — computed from
 /// the parsed .ds module alone. This projection adds only the dialect DDL.

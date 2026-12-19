@@ -3,7 +3,7 @@ using System.Text.RegularExpressions;
 namespace DashSpec.Execution.Runtime;
 
 /// <summary>
-/// Drill slot title (ADR-0107 drill UX): fills <c>{filter}</c> placeholders of the table diagram
+/// Drill slot title (presentation/card-click/sourced-clicks drill UX): fills <c>{filter}</c> placeholders of the table diagram
 /// <c>title = …</c> template from the cell drill overlay. An unfillable placeholder returns null —
 /// the title waits for its click.
 /// </summary>

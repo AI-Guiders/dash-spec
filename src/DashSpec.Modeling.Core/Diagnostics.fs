@@ -1,6 +1,6 @@
 namespace DashSpec.Modeling.Core
 
-/// <summary>Declare-time diagnostic severity (F# SSOT per ADR-0048).</summary>
+/// <summary>Declare-time diagnostic severity (F# SSOT per compiler/modeling-execution/split-fsharp).</summary>
 type DashSpecDiagnosticSeverity =
     | Error
     | Warning

@@ -53,7 +53,7 @@ module DocumentationGroupBy =
         | _ -> None
 
 /// <summary>
-/// One chapter/page or sub-section in a <c>module documentation &lt;id&gt;</c> book (DASHSPEC-ADR-0138).
+/// One chapter/page or sub-section in a <c>module documentation &lt;id&gt;</c> book (language/syntax/doc-comments-and-self-documenting-language).
 /// Combines authored <c>///</c> Markdown narrative, sub-sections, Doxygen symbol-domain queries
 /// (<c>symbols = ...</c>, <c>role = ...</c>, <c>locality = ...</c>, <c>severity = ...</c>, <c>kind = ...</c>, <c>group_by = ...</c>),
 /// and live embedded <c>.ds</c> reports (<c>report = "..."</c>).
@@ -74,7 +74,7 @@ type DocumentationPageDefinition =
       Sections: DocumentationPageDefinition[] }
 
 /// <summary>
-/// First-class <c>module documentation &lt;id&gt;</c> compilation unit (DASHSPEC-ADR-0138).
+/// First-class <c>module documentation &lt;id&gt;</c> compilation unit (language/syntax/doc-comments-and-self-documenting-language).
 /// Projected directly from <see cref="UnitGrammar.UnitEnvelope"/> inside <c>UnitProjector</c>.
 /// </summary>
 [<CLIMutable>]

@@ -1,6 +1,6 @@
 namespace DashSpec.Modeling.Core
 
-/// <summary>Canonical DashSpec primitives (ADR-0079 §3).</summary>
+/// <summary>Canonical DashSpec primitives (data/types/dashflow-type-system, Canonical DashSpec types).</summary>
 type DashPrimitive =
     | Bool
     | Int
@@ -11,14 +11,14 @@ type DashPrimitive =
     | Time
     | DateTime
 
-/// <summary>Value types on fields and ports — no references, no unbounded arrays (ADR-0079).</summary>
+/// <summary>Value types on fields and ports — no references, no unbounded arrays (data/types/dashflow-type-system).</summary>
 [<RequireQualifiedAccess>]
 type DashType =
     | Primitive of DashPrimitive
     | Named of typeName: string
     | FixedArray of element: DashPrimitive * length: int
 
-/// <summary>Data-flow port types — <c>stream</c> / <c>scalar</c> surface (ADR-0078).</summary>
+/// <summary>Data-flow port types — <c>stream</c> / <c>scalar</c> surface (data/dataflow/data-plane).</summary>
 [<RequireQualifiedAccess>]
 type DashPortType =
     | Stream of rowTypeName: string
@@ -48,7 +48,7 @@ module RowFieldDef =
             Format = format |> Option.orElse field.Format
             Label = label |> Option.orElse field.Label }
 
-/// <summary>Graph coordinate of a <see cref="RowTypeDef"/> (DASHSPEC-ADR-0141):
+/// <summary>Graph coordinate of a <see cref="RowTypeDef"/> (data/row-types/modular-typed-rows-in-wiring-graph):
 /// records the owning <c>module types &lt;id&gt;</c> (or <c>module flow &lt;id&gt;</c>), its namespace,
 /// and the modular CLR assembly name <c>DashSpec.TypedRows.&lt;UnitId&gt;</c>.</summary>
 [<CLIMutable>]
@@ -74,7 +74,7 @@ module RowTypeOrigin =
           Namespace = ns |> Option.filter (fun s -> not (System.String.IsNullOrWhiteSpace s))
           AssemblyName = $"DashSpec.TypedRows.{cleanId}" }
 
-/// <summary>UDT / aggregate <c>type … end type</c> (ADR-0079 / ADR-0141).</summary>
+/// <summary>UDT / aggregate <c>type … end type</c> (data/types/dashflow-type-system / data/row-types/modular-typed-rows-in-wiring-graph).</summary>
 [<CLIMutable>]
 type RowTypeDef =
     { Name: string
@@ -105,7 +105,7 @@ type RowTypeDef with
     member this.Origin : RowTypeOrigin = RowTypeDef.originOf this
 
 module DashPrimitive =
-    /// <summary>Case-sensitive primitive keywords on field lines (ADR-0079).</summary>
+    /// <summary>Case-sensitive primitive keywords on field lines (data/types/dashflow-type-system).</summary>
     let tryParseFieldKeyword (name: string) =
         match name with
         | "bool" -> Some DashPrimitive.Bool

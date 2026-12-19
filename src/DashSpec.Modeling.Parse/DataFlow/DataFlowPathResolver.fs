@@ -3,7 +3,7 @@ namespace DashSpec.Modeling.Parse.DataFlow
 open System
 open DashSpec.Modeling.Core
 
-/// <summary>Resolve dashflow path from card input back to source (ADR-0078).</summary>
+/// <summary>Resolve dashflow path from card input back to source (data/dataflow/data-plane).</summary>
 module DataFlowPathResolver =
 
     type CardInputRef =

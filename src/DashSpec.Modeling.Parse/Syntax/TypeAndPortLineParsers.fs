@@ -58,7 +58,7 @@ module internal TypeAndPortLineParsers =
             | _ -> None
         | _ -> None
 
-    /// <summary>Ports-block member line (ADR-0130): `input|output [stream|scalar] name: type`,
+    /// <summary>Ports-block member line (language/syntax/unified-graph-pipeline-and-typed-ast): `input|output [stream|scalar] name: type`,
     /// `param name: type [= default] [bind column]`.</summary>
     let tryParsePortLine (tokens: Token list) : (PortDeclRole * PortShapeSyntax option * string * string option * string option * string option) option =
         let sigTokens = SurfaceLineHelpers.significantTokens tokens

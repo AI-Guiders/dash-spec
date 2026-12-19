@@ -12,7 +12,7 @@ using DashSpec.Modeling.Parse.Layout;
 namespace DashSpec.Execution.Compilation;
 
 /// <summary>
-/// ADR-0136: Precompiled report bundle manifest (<c>DashSpec.ReportBundle.json</c>) and
+/// compiler/compiler/precompiled-report-bundles: Precompiled report bundle manifest (<c>DashSpec.ReportBundle.json</c>) and
 /// in-memory precompiled graph cache (<see cref="DashboardDocument"/> + <see cref="SpecLibrary"/>
 /// + <see cref="SlotPlane"/>) validated by SHA-256 corpus content hashes.
 /// </summary>
@@ -164,7 +164,7 @@ public static class PrecompiledReportBundle
     }
 
     /// <summary>
-    /// A trusted-only module kind (dash/input/input-module) is never loaded from a file: a report directory or
+    /// A trusted-only module kind (plugins/input/input-module) is never loaded from a file: a report directory or
     /// an upload cannot supply it — only built-in text, which has no file behind it, can.
     /// </summary>
     private static void RejectTrustedKindFromFile(string text, string fullPath)

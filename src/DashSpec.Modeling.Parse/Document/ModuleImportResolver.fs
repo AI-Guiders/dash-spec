@@ -9,7 +9,7 @@ open DashSpec.Modeling.Parse.Import
 open DashSpec.Modeling.Parse.Lexing
 open DashSpec.Modeling.Parse.Project
 
-/// <summary>Bind phase for module <c>import</c> directives (ADR-0098).</summary>
+/// <summary>Bind phase for module <c>import</c> directives (language/document/import-namespaces).</summary>
 module ModuleImportResolver =
 
     let private validateImports (imports: IReadOnlyList<ModuleImportDirective>) =
@@ -32,7 +32,7 @@ module ModuleImportResolver =
                 0
                 0
                 0
-                "Module omits 'namespace'; path-derived namespaces are deprecated (ADR-0098)."
+                "Module omits 'namespace'; path-derived namespaces are deprecated (language/document/import-namespaces)."
                 DashSpecDiagnosticSeverity.Warning
         )
 
@@ -76,7 +76,7 @@ module ModuleImportResolver =
             | _ -> []
         | None -> []
 
-    /// <summary>Register imported units before report body parse (ADR-0098).</summary>
+    /// <summary>Register imported units before report body parse (language/document/import-namespaces).</summary>
     let applyHeaderImports
         (header: ModuleHeader)
         (specDirectory: string option)

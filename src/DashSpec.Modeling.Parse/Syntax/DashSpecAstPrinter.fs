@@ -5,7 +5,7 @@ open AIGuiders.Platform.Modeling.Core.Identity
 open DashSpec.Modeling.Core
 open DashSpec.Modeling.Parse.Lexing
 
-/// <summary>ADR-0128: Pure AST synthesis, AST-level member merge, and AST → text projection
+/// <summary>data/row-types/authored-surface-for-inferred-types: Pure AST synthesis, AST-level member merge, and AST → text projection
 /// for types-units. The compiler works exclusively on <see cref="DashSpecAstNode"/>;
 /// text exists only at the final serialization boundary.</summary>
 module DashSpecAstPrinter =
@@ -360,7 +360,7 @@ module DashSpecAstPrinter =
             with _ ->
                 header + Net.WebUtility.HtmlEncode trimmed + footer
 
-    /// The round-trip law (ADR-0128 §2): printed text reparses to the same type
+    /// The round-trip law (data/row-types/authored-surface-for-inferred-types, authored-types.printer-round-trip): printed text reparses to the same type
     /// definitions — structural equality on every member. Broken law = printer bug.
     let roundTripHolds (moduleId: string) (definitions: RowTypeDef array) : bool =
         let printed = print (synthesizeTypesUnit moduleId None definitions)

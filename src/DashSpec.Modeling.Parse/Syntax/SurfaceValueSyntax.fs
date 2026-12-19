@@ -74,7 +74,7 @@ module FlowEndpointSyntax =
           Path = path
           Port = rawPort |> Option.map PortSelectorSyntax.parse }
 
-/// <summary>First-class typed right-hand-side expression of a `key = value` property assignment (ADR-0130),
+/// <summary>First-class typed right-hand-side expression of a `key = value` property assignment (language/syntax/unified-graph-pipeline-and-typed-ast),
 /// backed by validated domain value types (<see cref="HexColorValue"/>, <see cref="TimeShiftValue"/>,
 /// <see cref="IanaZoneValue"/>, <see cref="RelativeDayValue"/>, <see cref="DateBoundValue"/>, <see cref="DateRangeValue"/>).</summary>
 [<RequireQualifiedAccess>]
@@ -142,7 +142,7 @@ type CompositeOriginKindSyntax =
     | FullJoin
     | UnionAll
 
-/// <summary>Typed source origin (ADR-0126 / ADR-0130): shared between header `= Origin(…)`
+/// <summary>Typed source origin (data/transform/db-transforms-full-coverage, language/syntax/unified-graph-pipeline-and-typed-ast): shared between header `= Origin(…)`
 /// and body `from view|sql|xlsx …` so both forms project the same structured AST.</summary>
 [<RequireQualifiedAccess>]
 type SourceOriginSyntax =
@@ -172,7 +172,7 @@ type ProviderBindingSyntax =
     | Infer
     | Named of id: string
 
-/// <summary>Positional clause family (ADR-0130): each directive line carries its exact
+/// <summary>Positional clause family (language/syntax/unified-graph-pipeline-and-typed-ast): each directive line carries its exact
 /// parsed positional structure rather than an untyped string bag.</summary>
 [<RequireQualifiedAccess>]
 type ClauseKind =

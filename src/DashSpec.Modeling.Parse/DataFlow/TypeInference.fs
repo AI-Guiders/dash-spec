@@ -7,7 +7,7 @@ open DashSpec.Modeling.Core
 open DashSpec.Modeling.Core.TransformDeclarations
 
 /// <summary>
-/// Transform port type inference (ADR-0127). The source node is the explicit
+/// Transform port type inference (data/transform/port-type-inference). The source node is the explicit
 /// typing boundary (<c>output stream raw: SessionRow</c>); from there every
 /// transformer's port types are computed from the incoming edge and the declared
 /// type-effect of each step (<c>Std.Transformations</c> declarations). Explicit
@@ -37,7 +37,7 @@ module TypeInference =
 
     let private diag code message = { Code = code; Message = message }
 
-    // --- naming (ADR-0127 §2) -------------------------------------------------
+    // --- naming (data/transform/port-type-inference, port-type-inference.human-readable-deterministic-names) -------------------------------------------------
 
     let private stemOf (typeName: string) =
         if typeName.EndsWith("Row", StringComparison.OrdinalIgnoreCase) then
@@ -182,7 +182,7 @@ module TypeInference =
         | TransformTypeEffect.Extend
         | TransformTypeEffect.Compose
         | TransformTypeEffect.RequireEqual ->
-            // Not yet in the vocabulary (ADR-0126 roadmap: window/join/union). The
+            // Not yet in the vocabulary (data/transform/db-transforms-full-coverage roadmap: window/join/union). The
             // combinators exist in the contract model; until transforms declare
             // them they are unreachable here — treat as opaque so the chain asks
             // for an explicit output type.
@@ -190,7 +190,7 @@ module TypeInference =
         | TransformTypeEffect.Opaque
         | _ -> None
 
-    // --- composite source typing (ADR-0126 §1.1) -------------------------------
+    // --- composite source typing (data/transform/db-transforms-full-coverage, db-coverage.composite-type-inferred) -------------------------------
 
     /// <summary>Composite sources type from the constituent merge algebra:
     /// union — the sides must be structurally equal (fields of the left side);
@@ -267,7 +267,7 @@ module TypeInference =
                                 source
                             else
                                 // A structural twin already in the catalog is preferred over
-                                // synthesis (ADR-0128 §3 step 2): a second parse over the same
+                                // synthesis (data/row-types/authored-surface-for-inferred-types, authored-types.match-in-three-steps): a second parse over the same
                                 // flow reuses the first pass's name instead of minting a suffix.
                                 let twin =
                                     Seq.append catalog.Definitions.Values synthesized

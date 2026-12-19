@@ -3,7 +3,7 @@ using DashSpec.Modeling.Core;
 namespace DashSpec.Execution.Runtime;
 
 /// <summary>
-/// ADR-0126: an <c>order { by, direction }</c> flow step — the database query order
+/// data/transform/db-transforms-full-coverage: an <c>order { by, direction }</c> flow step — the database query order
 /// (SQL ORDER BY, head of the chain; the layering invariant guarantees the position).
 /// Display sorting is a different operation with a different name: the runtime
 /// <c>sort</c> transform (or the diagram's <c>sort</c> chrome key) — the BI layer split.

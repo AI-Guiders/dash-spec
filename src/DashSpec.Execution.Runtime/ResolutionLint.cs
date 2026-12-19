@@ -3,7 +3,7 @@ using DashSpec.Modeling.Parse.Layout;
 
 namespace DashSpec.Execution.Runtime;
 
-/// <summary>ADR-0057 P2 — warn when multiple chain sources compete on one slot.</summary>
+/// <summary>(compiler/resolution/registry, resolution.lint-warns-duplicate-strong-source) — warn when multiple chain sources compete on one slot.</summary>
 public static class ResolutionLint
 {
     /// <summary>Append-only lint rule registry — the resolution layer's mirror of
@@ -75,7 +75,7 @@ public static class ResolutionLint
     /// DS0583: a date filter binds <c>grain_filter</c> to a field filter that declares
     /// no default (nothing in the defaults block). The grain is then unresolved at
     /// runtime and the date input silently degrades — the spec must state the grain
-    /// (ADR-0011: <c>filter field … default day</c>; defaults: <c>filter.X.scale = …</c>).
+    /// (language/document/tab-modules: <c>filter field … default day</c>; defaults: <c>filter.X.scale = …</c>).
     /// </summary>
     private static IEnumerable<ResolutionLintFinding> AnalyzeGrainDefaultResolution(
         DashboardDocument document)

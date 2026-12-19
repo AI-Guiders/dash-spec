@@ -3,7 +3,7 @@ namespace DashSpec.Modeling.Parse.DataFlow
 open System
 open DashSpec.Modeling.Core
 
-/// <summary>ADR-0126 slice 3: SQL composition of composite sources
+/// <summary>(data/transform/db-transforms-full-coverage, db-coverage.composite-sql-from): SQL composition of composite sources
 /// (<c>InnerJoin/LeftJoin/RightJoin/FullJoin/UnionAll</c>) — the single source
 /// of truth consumed by both the card datasource materializer (Parse,
 /// <c>DocumentFlowMaterializer</c>) and the managed-view emitter (Compilation,
@@ -23,7 +23,7 @@ module CompositeSql =
         | _ -> None
 
     /// <summary>The FROM-body of a composite side: the constituent must exist and
-    /// be a composable leaf (ADR-0126 §1).</summary>
+    /// be a composable leaf (data/transform/db-transforms-full-coverage, db-coverage.composite-args-simple-sources).</summary>
     let private sideOf (source: DataFlowSourceDef) (module': DataFlowModule) (sideName: string) (constituentId: string) =
         let constituent =
             module'.Sources
@@ -81,7 +81,7 @@ module CompositeSql =
     /// <summary>The FROM-body of a source: a view name, a parenthesized SQL body,
     /// an aliased join, or a union derived table. None = the source has no SQL
     /// material (an xlsx / sql-file leaf) — callers skip it. <paramref name="unionColumns"/>
-    /// is the canonical projection (fields of the union row type, ADR-0126 §1) —
+    /// is the canonical projection (fields of the union row type; data/transform/db-transforms-full-coverage, db-coverage.composite-sql-from) —
     /// a managed union never rides SELECT *.</summary>
     let fromClause (module': DataFlowModule) (source: DataFlowSourceDef) (unionColumns: string option) : string option =
         match source.Origin with

@@ -11,7 +11,7 @@ public static class XlsxWorkbook
     public static byte[] Write(IReadOnlyList<string> columns, IReadOnlyList<IReadOnlyList<string>> rows) =>
         Write(new DashSpec.Abstractions.Plugins.DashSpecTableData(columns, rows));
 
-    /// <summary>Typed export (ADR-0079 §3): numeric wire cells (int/decimal) land as native
+    /// <summary>Typed export (data/types/dashflow-type-system, Canonical DashSpec types): numeric wire cells (int/decimal) land as native
     /// number cells; everything else rides the display string. Dates stay text until a
     /// numFmt styles part lands.</summary>
     public static byte[] Write(DashSpec.Abstractions.Plugins.DashSpecTableData table)

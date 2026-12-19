@@ -4,7 +4,7 @@ using DashSpec.Execution.Runtime;
 namespace DashSpec.Execution.Parsing;
 
 
-/// <summary>Loads and merges diagram library TOML, the document palette and units imported into the module (ADR-0098).</summary>
+/// <summary>Loads and merges diagram library TOML, the document palette and units imported into the module (language/document/import-namespaces).</summary>
 public static class SpecLibraryComposer
 {
     public static SpecLibrary? Load(

@@ -7,14 +7,14 @@ type SourceFromKind =
     | SqlQuery
     | SqlFile
     | Xlsx
-    /// <summary>Rows of a data sink (dash/input/input-module): no SQL, no connector.</summary>
+    /// <summary>Rows of a data sink (plugins/input/input-module): no SQL, no connector.</summary>
     | Sink
 
-/// <summary>Origin of a flow source (ADR-0126 §1): leaf storage constructors
+/// <summary>Origin of a flow source (data/transform/db-transforms-full-coverage, db-coverage.join-union-are-source-constructors): leaf storage constructors
 /// (legacy <c>from view/sql/xlsx</c> blocks transpile into Leaf on read) or
 /// source composition (<c>InnerJoin(a, b)</c>, <c>UnionAll(a, b)</c> …).
 /// Composite references are data inside the source definition — not FlowLink
-/// edges, not graph nodes (ADR-0126 §1.1).</summary>
+/// edges, not graph nodes (data/transform/db-transforms-full-coverage, db-coverage.path-stays-linear).</summary>
 type JoinCondition =
     { On: string list
       LeftKey: string list
@@ -42,7 +42,7 @@ type DataFlowProviderBinding =
 type DataFlowSourceDef =
     { Id: string
       Provider: DataFlowProviderBinding
-      /// <summary>Where the source comes from (ADR-0126 §1): a leaf storage
+      /// <summary>Where the source comes from (data/transform/db-transforms-full-coverage, db-coverage.join-union-are-source-constructors): a leaf storage
       /// constructor or a composition of two other sources.</summary>
       Origin: SourceOrigin
       /// <summary>Хранение времени в источнике: "utc" | "local". Пусто — не заявлено (по умолчанию UTC).</summary>
@@ -69,11 +69,11 @@ type DataFlowTransformStepDef =
     { PluginId: string
       Parameters: DataFlowTransformParam[] }
 
-/// <summary>Typed widget-value port of a filter transformer (dash/filter/filters-as-flow-nodes):
+/// <summary>Typed widget-value port of a filter transformer (presentation/filter/filters-as-flow-nodes):
 /// <c>param event_type: string = all</c>. <c>DependsOn</c> carries the
 /// cascade-domain edge (<c>depends</c> column of the filters table): the
 /// option domain of this parameter is constrained by that parameter's value.
-/// <c>ColumnBinding</c> (ADR-0125 §3) is the pushed-down predicate column —
+/// <c>ColumnBinding</c> (data/views/managed-views, managed-views.filter-before-aggregation-needs-itvf) is the pushed-down predicate column —
 /// the binding the placement resolver carries on the edge; iTVF emission
 /// turns it into <c>WHERE col @param</c>.</summary>
 type DataFlowParamPortDef =
@@ -98,7 +98,7 @@ type DataFlowCompositePortWire =
       InnerNodeId: string
       InnerPortName: string }
 
-/// <summary>Named nested <c>flow &lt;id&gt;</c> — same body rules as <c>@flow</c> (ADR-0088).</summary>
+/// <summary>Named nested <c>flow &lt;id&gt;</c> — same body rules as <c>@flow</c> (data/dataflow/flow-composition-subprocess).</summary>
 type DataFlowNestedFlowDef =
     { Id: string
       ExternalInputs: DataFlowCompositePortWire[]
@@ -117,10 +117,10 @@ type DataFlowModule =
       NestedFlows: DataFlowNestedFlowDef[]
       Links: FlowLinkDef[]
       Graph: FlowGraph
-      /// ADR-0127: row types synthesized by port type inference (projection
+      /// data/transform/port-type-inference: row types synthesized by port type inference (projection
       /// steps). Merge into the document's type catalog alongside declared types.
       InferredRowTypes: RowTypeDef[]
-      /// ADR-0125: the `module flow <id> view` marker — the explicit opt-in for
+      /// data/views/managed-views: the `module flow <id> view` marker — the explicit opt-in for
       /// emitting the module's chains as managed views (dsc build views).
       EmitViews: bool
       Diagnostics: FlowGraphDiagnostic[] }

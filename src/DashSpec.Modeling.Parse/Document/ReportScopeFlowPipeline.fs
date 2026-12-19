@@ -1,7 +1,7 @@
 namespace DashSpec.Modeling.Parse.Document
 
 /// <summary>
-/// Facade over <see cref="DocumentCompilePipeline.ScopeFlows"/> for ADR-0095 cross-references.
+/// Facade over <see cref="DocumentCompilePipeline.ScopeFlows"/> for language/document/dashboard-shell-wiring-pipeline cross-references.
 /// </summary>
 module ReportScopeFlowPipeline =
 

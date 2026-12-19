@@ -66,7 +66,7 @@ and LineSyntax =
 
 and BlankLineSyntax = { Id: NodeId; Span: TextSpan }
 
-/// <summary>Module-header import edge: `import &lt;kind&gt; from &lt;namespace&gt; [as &lt;alias&gt;]` (ADR-0098).</summary>
+/// <summary>Module-header import edge: `import &lt;kind&gt; from &lt;namespace&gt; [as &lt;alias&gt;]` (language/document/import-namespaces).</summary>
 and ImportDeclarationSyntax =
     { Id: NodeId
       Span: TextSpan
@@ -83,7 +83,7 @@ and ImportDeclarationSyntax =
       Alias: string option
       Tokens: SyntaxToken[] }
 
-/// <summary>Typed field declaration inside a `type &lt;Name&gt;` block: `[optional] &lt;type&gt; &lt;name&gt;` (ADR-0130).</summary>
+/// <summary>Typed field declaration inside a `type &lt;Name&gt;` block: `[optional] &lt;type&gt; &lt;name&gt;` (language/syntax/unified-graph-pipeline-and-typed-ast).</summary>
 and TypeFieldSyntax =
     { Id: NodeId
       Span: TextSpan
@@ -93,7 +93,7 @@ and TypeFieldSyntax =
       FieldName: string
       Tokens: SyntaxToken[] }
 
-/// <summary>Typed property assignment inside a block: `&lt;key&gt; = &lt;value&gt;` (ADR-0130).</summary>
+/// <summary>Typed property assignment inside a block: `&lt;key&gt; = &lt;value&gt;` (language/syntax/unified-graph-pipeline-and-typed-ast).</summary>
 and PropertySyntax =
     { Id: NodeId
       Span: TextSpan
@@ -109,13 +109,13 @@ and PropertySyntax =
     member this.Operator : Operator =
         this.EqualsToken.Operator |> Option.defaultValue Operator.eq
 
-/// <summary>Port-role of a ports-block member (ADR-0130).</summary>
+/// <summary>Port-role of a ports-block member (language/syntax/unified-graph-pipeline-and-typed-ast).</summary>
 and PortDeclRole =
     | PortInput
     | PortOutput
     | PortParam
 
-/// <summary>Typed member of a `ports … end ports` block (ADR-0130):
+/// <summary>Typed member of a `ports … end ports` block (language/syntax/unified-graph-pipeline-and-typed-ast):
 /// `input stream|scalar Name: Type`, `output stream Name: Type`,
 /// `param name: type [= default] [bind column]`.</summary>
 and PortDeclarationSyntax =
@@ -129,7 +129,7 @@ and PortDeclarationSyntax =
       ColumnBinding: string option
       Tokens: SyntaxToken[] }
 
-/// <summary>Typed flow edge inside a flow module (ADR-0130):
+/// <summary>Typed flow edge inside a flow module (language/syntax/unified-graph-pipeline-and-typed-ast):
 /// `Source -&gt; Target` (`producer [outPort] -&gt; [inPort] consumer`).</summary>
 and FlowLinkSyntax =
     { Id: NodeId
@@ -152,7 +152,7 @@ and FlowLinkSyntax =
             | _ -> None)
         |> Option.defaultValue Operator.flowArrow
 
-/// <summary>Positional directive line without an assignment (ADR-0130):
+/// <summary>Positional directive line without an assignment (language/syntax/unified-graph-pipeline-and-typed-ast):
 /// `namespace`, `scope`, `use`, `from`, `default input|output`, or positional directives.</summary>
 and ClauseSyntax =
     { Id: NodeId
@@ -165,7 +165,7 @@ and [<RequireQualifiedAccess>] GridCellTarget =
     | EmptySlot
     | Slot of target: DotSyntax
 
-/// <summary>Typed cell inside a grid drawing row `[ card:weight ] [ ]` (ADR-0111 §2 / ADR-0130 / ADR-0131).</summary>
+/// <summary>Typed cell inside a grid drawing row `[ card:weight ] [ ]` (presentation/layout/assembled-slot-plane, slot-plane.cell-model-star-sizing; language/syntax/unified-graph-pipeline-and-typed-ast; language/construct/pluggable-compiler-microkernel-and-value-types).</summary>
 and GridCellSyntax =
     { Target: GridCellTarget
       Weight: int option }
@@ -199,7 +199,7 @@ and [<RequireQualifiedAccess>] GridRowKind =
     | RulerRow of columns: int
     | BoardRow of cells: GridCellSyntax[]
 
-/// <summary>Grid drawing row `[ card:weight ] [ ]` (ADR-0111 §2) — empty cell is
+/// <summary>Grid drawing row `[ card:weight ] [ ]` (presentation/layout/assembled-slot-plane, slot-plane.cell-model-star-sizing, slot-plane.grid-drawn-with-empty-cells) — empty cell is
 /// the whole `[]` token; cells carry structured `Kind`, `TypedCells`, and `Cells` text.</summary>
 and GridRowSyntax =
     { Id: NodeId

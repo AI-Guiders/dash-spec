@@ -2,7 +2,7 @@ namespace DashSpec.Modeling.Parse.Document
 
 open DashSpec.Modeling.Core
 
-/// <summary>Parse-time placement targets with diagnostics (ADR-0096).</summary>
+/// <summary>Parse-time placement targets with diagnostics (presentation/placement/flow).</summary>
 module FilterPlacementTargets =
 
     type PlacementTarget = FlowPlacementAnchors.PlacementAnchor

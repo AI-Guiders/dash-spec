@@ -4,7 +4,7 @@ open System
 open DashSpec.Modeling.Core
 open DashSpec.Modeling.Parse.Syntax
 
-/// <summary>Unified container &amp; unit grammar over the typed syntax tree (ADR-0130):
+/// <summary>Unified container &amp; unit grammar over the typed syntax tree (language/syntax/unified-graph-pipeline-and-typed-ast):
 /// both <c>module &lt;kind&gt; &lt;id&gt;</c> and <c>&lt;block&gt; [&lt;id&gt;]</c> share the same
 /// <see cref="ContainerView"/> over <see cref="DashSpecAstNode"/> members.</summary>
 module UnitGrammar =

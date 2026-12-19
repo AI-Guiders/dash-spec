@@ -5,7 +5,7 @@ open DashSpec.Modeling.Core
 open DashSpec.Modeling.Parse
 open DashSpec.Modeling.Parse.Syntax
 
-/// <summary>Compile API result (ADR-0098 front-end).</summary>
+/// <summary>Compile API result (language/document/import-namespaces front-end).</summary>
 [<CLIMutable>]
 type DashSpecCompileResult =
     { Document: DashboardDocument

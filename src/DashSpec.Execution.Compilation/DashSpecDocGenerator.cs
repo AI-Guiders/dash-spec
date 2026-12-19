@@ -11,7 +11,7 @@ using Microsoft.FSharp.Core;
 namespace DashSpec.Execution.Compilation;
 
 /// <summary>
-/// Self-documenting language &amp; workspace documentation generator (DASHSPEC-ADR-0138).
+/// Self-documenting language &amp; workspace documentation generator (language/syntax/doc-comments-and-self-documenting-language).
 /// Builds structured documentation catalogs and Markdown reference books directly from
 /// <c>///</c> doc comments, <c>DashSpecGrammarGraph</c> grammar projections, and <c>module texts</c>
 /// localization tables across <c>stdlib</c> and user <c>.ds</c> workspaces.

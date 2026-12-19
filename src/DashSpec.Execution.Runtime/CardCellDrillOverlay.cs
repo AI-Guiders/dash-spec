@@ -1,6 +1,6 @@
 namespace DashSpec.Execution.Runtime;
 
-/// <summary>Per-card heatmap cell selection applied only to interior drill SQL (ADR-0064).</summary>
+/// <summary>Per-card heatmap cell selection applied only to interior drill SQL (presentation/card/cell-drill-tabular-payload).</summary>
 public sealed class CardCellDrillOverlay
 {
     private readonly Dictionary<string, DateRangeValue> _dates = new(StringComparer.OrdinalIgnoreCase);
@@ -9,14 +9,14 @@ public sealed class CardCellDrillOverlay
     private readonly Dictionary<string, string> _fieldDisplay = new(StringComparer.OrdinalIgnoreCase);
 
     /// <summary>
-    /// Target slot ref of the drill this overlay came from (ADR-0107): the overlay applies
+    /// Target slot ref of the drill this overlay came from (presentation/card-click/sourced-clicks): the overlay applies
     /// only to that interior slot. Empty = legacy apply-to-all-drill-slots behavior.
     /// </summary>
     public string TargetSlot { get; private set; } = string.Empty;
 
     public void SetTargetSlot(string slotRef) => TargetSlot = slotRef;
 
-    /// <summary>Active payload of the target slot when the drill addresses a switch slot (ADR-0113).</summary>
+    /// <summary>Active payload of the target slot when the drill addresses a switch slot (presentation/card-interior/switch-slot-payloads).</summary>
     public string TargetPayload { get; private set; } = string.Empty;
 
     public void SetTargetPayload(string payloadName) => TargetPayload = payloadName;
@@ -67,7 +67,7 @@ public sealed class CardCellDrillOverlay
     public bool TryGetFieldDisplay(string filterName, out string value) =>
         _fieldDisplay.TryGetValue(filterName, out value!);
 
-    /// <summary>Filter names this overlay carries (dash/filter/click-wiring-ssot: the click bind is the overlay's own scope).</summary>
+    /// <summary>Filter names this overlay carries (presentation/filter/click-wiring-ssot: the click bind is the overlay's own scope).</summary>
     public IEnumerable<string> FilterNames
     {
         get

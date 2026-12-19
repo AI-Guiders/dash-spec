@@ -2,7 +2,7 @@
 
 namespace DashSpec.Compiler.Contract;
 
-/// <summary>Platform compile &amp; language front-end port — wraps F# <c>DashSpecCompiler</c> and unit parsers (ADR-0099 B4).</summary>
+/// <summary>Platform compile &amp; language front-end port — wraps F# <c>DashSpecCompiler</c> and unit parsers (host/surface-blazor/separation-and-contract-testing, phase B4).</summary>
 public interface IReportCompiler
 {
     ReportCompileResult Compile(string text, string? specDirectory, DashSpecParseOptions parseOptions);

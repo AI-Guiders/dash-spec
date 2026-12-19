@@ -29,7 +29,7 @@ type UnitPluginDescriptor =
       Role: UnitCompileRole
       Project: UnitProjectionContext -> obj }
 
-/// <summary>A module kind declared with the type of its projection result (dash/language/module-kinds-by-plugins).</summary>
+/// <summary>A module kind declared with the type of its projection result (language/document/module-kinds-by-plugins).</summary>
 type UnitKind<'T> =
     { KindKeyword: string
       /// <summary>The word of <c>import &lt;word&gt; from …</c>; <c>None</c> when the kind is not importable.</summary>
@@ -46,7 +46,7 @@ type UnitKind<'T> =
 type UnitKey<'T> = { Keyword: string }
 
 /// <summary>
-/// First-class target domain of a <c>module template &lt;id&gt;</c> unit (DASHSPEC-ADR-0139).
+/// First-class target domain of a <c>module template &lt;id&gt;</c> unit (language/syntax/inductive-operator-composition).
 /// </summary>
 [<RequireQualifiedAccess>]
 type TemplateKind =
@@ -301,7 +301,7 @@ type RegistryDocument =
       Columns: string[]
       Rows: System.Collections.Generic.IReadOnlyList<Map<string, string>> }
 
-/// <summary>First-class <c>module registry &lt;id&gt;</c> unit projector (ADR-0131):
+/// <summary>First-class <c>module registry &lt;id&gt;</c> unit projector (language/construct/pluggable-compiler-microkernel-and-value-types):
 /// projects declarative tabular registries (e.g. <c>stdlib/units/units.ds</c>, <c>stdlib/rules/rules.ds</c>,
 /// or user-authored registries) directly from the AST.</summary>
 module internal RegistryProjector =
@@ -583,7 +583,7 @@ module internal TooltipProjector =
     let projectEnvelope (env: UnitGrammar.UnitEnvelope) : TooltipDefinition =
         projectFromMembers env.Id env.Body
 
-    /// <summary>Parse inline tooltip body embedded in @card / @diagram (ADR-0048).</summary>
+    /// <summary>Parse inline tooltip body embedded in @card / @diagram (compiler/modeling-execution/split-fsharp).</summary>
     let parseTooltipInlineBody (id: string) (bodyText: string) : TooltipDefinition =
         if String.IsNullOrWhiteSpace id then invalidArg "id" "Tooltip id is required."
         let tree = DashSpecSurfaceSyntax.parse bodyText

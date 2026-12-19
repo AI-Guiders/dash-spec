@@ -3,7 +3,7 @@ namespace DashSpec.Modeling.Parse.DataFlow
 open DashSpec.Modeling.Core
 open DashSpec.Modeling.Parse.Lexing
 
-/// <summary>Parse <c>{kind} flow … end {kind} flow</c> blocks (ADR-0093).</summary>
+/// <summary>Parse <c>{kind} flow … end {kind} flow</c> blocks (data/dataflow/qualified-flow-graph-kinds).</summary>
 module QualifiedFlowBlockParser =
 
     /// <summary>Peek whether the next tokens start a qualified flow header (<c>show flow</c>, …).</summary>

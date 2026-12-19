@@ -3,7 +3,7 @@ using DashSpec.Modeling.Parse.Layout;
 
 namespace DashSpec.Execution.Runtime;
 
-/// <summary>Plans ordered slot descriptors per scope (ADR-0072). Composition only — no SQL/render.</summary>
+/// <summary>Plans ordered slot descriptors per scope (presentation/layout/unified-slot-plane). Composition only — no SQL/render.</summary>
 public static class LayoutSlotEngine
 {
     public static IReadOnlyList<LayoutSlotDescriptor> PlanCardInterior(

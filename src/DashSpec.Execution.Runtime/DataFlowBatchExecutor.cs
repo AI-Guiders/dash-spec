@@ -3,7 +3,7 @@ using DashSpec.Execution.Runtime;
 
 namespace DashSpec.Execution.Runtime;
 
-/// <summary>Run dashflow transformer steps on a typed row batch (ADR-0078 / ADR-0080 v1).</summary>
+/// <summary>Run dashflow transformer steps on a typed row batch (data/dataflow/data-plane / data/transform/plugins v1).</summary>
 public static class DataFlowBatchExecutor
 {
     public static TypedRowBatch Apply(
@@ -50,27 +50,27 @@ public static class DataFlowBatchExecutor
 
         if (step.PluginId.Equals(OrderByStepSpec.PluginIdName, StringComparison.OrdinalIgnoreCase))
         {
-            // The database query order compiled into the slot's SQL (ADR-0126) — a no-op
+            // The database query order compiled into the slot's SQL (data/transform/db-transforms-full-coverage) — a no-op
             // here; the layering invariant guarantees its position.
             return batch;
         }
 
         if (step.PluginId.Equals(BuiltinScalarTransformIds.Sort, StringComparison.OrdinalIgnoreCase))
         {
-            // Display sort (ADR-0126): a stable sort over what arrived.
+            // Display sort (data/transform/db-transforms-full-coverage): a stable sort over what arrived.
             return OrderByBatchTransform.Apply(batch, step.Parameters);
         }
 
         if (step.PluginId.Equals(BuiltinScalarTransformIds.Summarize, StringComparison.OrdinalIgnoreCase))
         {
-            // The database summary compiled into the slot's SQL (ADR-0121) — the rows
+            // The database summary compiled into the slot's SQL (data/transform/group-by-branch) — the rows
             // arrive already collapsed; the batch executor sees a no-op.
             return batch;
         }
 
         if (step.PluginId.Equals(BuiltinScalarTransformIds.Group, StringComparison.OrdinalIgnoreCase))
         {
-            // Runtime display grouping (ADR-0123): contiguous group runs; rows stay rows.
+            // Runtime display grouping (data/transform/runtime-grouping): contiguous group runs; rows stay rows.
             return GroupByBatchTransform.Apply(batch, step.Parameters);
         }
 

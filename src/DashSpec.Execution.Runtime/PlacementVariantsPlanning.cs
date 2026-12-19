@@ -4,11 +4,11 @@ using DashSpec.Modeling.Parse.Layout;
 namespace DashSpec.Execution.Runtime;
 
 /// <summary>
-/// Viewport-class variant planning ([ADR-0111] §7) for **declared boards** (page/tab grids
+/// Viewport-class variant planning ([presentation/layout/assembled-slot-plane, slot-plane.viewport-class-variants]) for **declared boards** (page/tab grids
 /// with explicit cells): the wide class keeps the author's grid as declared; mid re-scales
 /// spans into half the columns and lets the grid auto-flow (dense) — dense never overlaps,
 /// so declared boards need no packing; narrow stacks everything full width. Card interiors
-/// are not this path — auto interiors are a flex flow ([dash/radzen/heatmap-feedback]). The browser switches
+/// are not this path — auto interiors are a flex flow ([presentation/radzen/heatmap-feedback]). The browser switches
 /// variants by media query — pure CSS, zero runtime computation.
 /// </summary>
 public static class PlacementVariantsPlanning
@@ -80,7 +80,7 @@ public static class PlacementVariantsPlanning
 
     /// <summary>
     /// Fixed-mid variant for one-row shapes whose tracks are not proportional (the card
-    /// filter chrome with its max-content apply column, ADR-0061): mid keeps the declared
+    /// filter chrome with its max-content apply column, presentation/layout/board-weights-and-filter-place): mid keeps the declared
     /// cells, narrow stacks full width.
     /// </summary>
     public static PlacementVariants ForFixedMid(PlacementDefinition wide) =>

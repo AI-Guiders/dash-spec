@@ -41,7 +41,7 @@ module TypeProjector =
             if String.IsNullOrWhiteSpace typeName then
                 raise (DashSpecParseException("Field type is required."))
 
-            // qualified field names ride the dot (`r.col`, ADR-0128 composite surface) —
+            // qualified field names ride the dot (`r.col`, data/row-types/authored-surface-for-inferred-types composite surface) —
             // the same dotted-ident rule as property keys, one language
             let fieldName = reader.ReadDottedPropertyKey()
 

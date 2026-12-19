@@ -34,7 +34,7 @@ type DashSpecParseOptions =
       PhraseTemplates: IReadOnlyList<PhraseTemplateDescriptor>
       KnownActionHandlers: IReadOnlySet<string>
       KnownInteractionHandlers: IReadOnlySet<string>
-      /// Click sources declared by viz plugins (ADR-0107: matrix renders `cell`, `category item`).
+      /// Click sources declared by viz plugins (presentation/card-click/sourced-clicks: matrix renders `cell`, `category item`).
       /// Empty set skips source validation (dev/test convenience, same rule as action handlers).
       KnownClickSources: IReadOnlySet<string> }
 

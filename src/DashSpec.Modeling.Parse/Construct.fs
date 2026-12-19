@@ -6,7 +6,7 @@ open DashSpec.Modeling.Core
 open DashSpec.Modeling.Parse.Syntax
 
 /// <summary>
-/// Multi-form construct declaration (ADR-0106): one vocabulary, three surface forms
+/// Multi-form construct declaration (language/construct/multi-form-constructs): one vocabulary, three surface forms
 /// (<c>TableForm</c>, <c>BlockForm</c>, <c>LineForm</c>), one semantics.
 /// Every surface form normalizes to the same attribute map and converges on
 /// <c>CellsToRow</c> → <c>ConstructRow</c>.
@@ -69,7 +69,7 @@ module Construct =
             | _ -> None
         | _ -> None
 
-    /// Optional cell: `-`/empty = unset (ADR-0104 family semantics).
+    /// Optional cell: `-`/empty = unset (language/block-grammar/table-columns-pipe-table family semantics).
     let tryCell (m: Map<string, string>) (name: string) : string option =
         match m |> Map.tryPick (fun k v -> if String.Equals(k, name, StringComparison.OrdinalIgnoreCase) then Some v else None) with
         | Some v when not (isUnset v) -> Some(v.Trim())

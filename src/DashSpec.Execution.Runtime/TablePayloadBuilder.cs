@@ -4,7 +4,7 @@ namespace DashSpec.Execution.Runtime;
 
 internal static class TablePayloadBuilder
 {
-    /// <summary>Typed table dataset (ADR-0079 §3): fields carry the wire kind from the row
+    /// <summary>Typed table dataset (data/types/dashflow-type-system, Canonical DashSpec types): fields carry the wire kind from the row
     /// schema plus the spec's present intent; cells stay DashValue — display formatting is
     /// the present layer's job (LabelFormat + the report defaults on the render result).</summary>
     public static TablePayload Build(

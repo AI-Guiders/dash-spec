@@ -3,7 +3,7 @@ namespace DashSpec.Modeling.Core
 open System
 open System.Collections.Generic
 
-/// <summary>Nominal UDT registry with composition validation (ADR-0079).</summary>
+/// <summary>Nominal UDT registry with composition validation (data/types/dashflow-type-system).</summary>
 type TypeCatalog =
     { Definitions: IReadOnlyDictionary<string, RowTypeDef> }
 
@@ -41,7 +41,7 @@ module TypeCatalog =
         | true, def -> Some def
         | false, _ -> None
 
-    /// <summary>Structural equality of row types (ADR-0127): field order ignored,
+    /// <summary>Structural equality of row types (data/transform/port-type-inference): field order ignored,
     /// names case-insensitive, types must match. The basis of inferred-type reuse
     /// (a hand-written structural twin is preferred over synthesis) and of
     /// transform-typecheck (declared output vs inferred).</summary>
@@ -55,7 +55,7 @@ module TypeCatalog =
         && Set.count rightFields = right.Fields.Length
         && leftFields = rightFields
 
-    /// <summary>The ONE merge of synthesized row types into a catalog (ADR-0127):
+    /// <summary>The ONE merge of synthesized row types into a catalog (data/transform/port-type-inference):
     /// a same-name type joins only when structurally equal (the twin — reuse, not
     /// duplicate); a genuinely different structure under a taken name is loud.
     /// Every consumer of "catalog + inferred" goes through here — strict
@@ -136,7 +136,7 @@ module TypeCatalog =
                 visiting.Remove nested |> ignore
                 fields
 
-    /// <summary>Flatten nested UDT to primitive leaf paths for SQL wire (ADR-0087 until nested cells).</summary>
+    /// <summary>Flatten nested UDT to primitive leaf paths for SQL wire (data/row-types/batch-analyzers until nested cells).</summary>
     let flattenRowType (catalog: TypeCatalog) (typeName: string) =
         match tryGet catalog typeName with
         | None -> Result.Error $"Row type '{typeName}' is not defined."
@@ -170,7 +170,7 @@ module TypeCatalog =
 
         if errors.Count = 0 then Result.Ok() else Result.Error(errors |> Seq.toList)
 
-    /// <summary>Resolve a field path relative to a row type (ADR-0079 field paths).</summary>
+    /// <summary>Resolve a field path relative to a row type (data/types/dashflow-type-system field paths).</summary>
     let tryResolveFieldPath (catalog: TypeCatalog) (rowTypeName: string) (path: string) =
         if String.IsNullOrWhiteSpace path then
             None

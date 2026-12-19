@@ -1,6 +1,6 @@
 namespace DashSpec.Modeling.Parse.Lexing
 
-/// Indivisible operator atom in surface syntax (DASHSPEC-ADR-0139).
+/// Indivisible operator atom in surface syntax (language/syntax/inductive-operator-composition).
 [<RequireQualifiedAccess>]
 type OperatorAtom =
     | At
@@ -19,7 +19,7 @@ type OperatorAtom =
     | LParen
     | RParen
 
-/// Inductive operator algebra (DASHSPEC-ADR-0139):
+/// Inductive operator algebra (language/syntax/inductive-operator-composition):
 /// composite operators (`->` = `-` + `>`, `-->` = `-` + (`-` + `>`), `..` = `.` + `.`, `[]` = `[` + `]`)
 /// and circumfix delimiters (`[ … ]`, `( … )`, `{ … }`) are algebraic compositions of <see cref="OperatorAtom"/>.
 [<RequireQualifiedAccess>]
@@ -48,7 +48,7 @@ type TokenKind =
     | FlowArrow
     | LBracket
     | RBracket
-    /// <summary>Empty grid cell — <c>[]</c> as a whole token ([ADR-0111] §2: the grid is drawn with empty cells).</summary>
+    /// <summary>Empty grid cell — <c>[]</c> as a whole token (presentation/layout/assembled-slot-plane, slot-plane.grid-drawn-with-empty-cells).</summary>
     | EmptyCell
     | LParen
     | RParen

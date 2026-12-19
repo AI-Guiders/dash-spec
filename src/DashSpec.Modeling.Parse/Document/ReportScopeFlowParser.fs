@@ -4,7 +4,7 @@ open DashSpec.Modeling.Core
 open DashSpec.Modeling.Parse.DataFlow
 open DashSpec.Modeling.Parse.Lexing
 
-/// <summary>Parse qualified <c>{kind} flow</c> at report or page scope (ADR-0093).</summary>
+/// <summary>Parse qualified <c>{kind} flow</c> at report or page scope (data/dataflow/qualified-flow-graph-kinds).</summary>
 module ReportScopeFlowParser =
 
     let createBuilder () = FlowGraphSections.Builder()

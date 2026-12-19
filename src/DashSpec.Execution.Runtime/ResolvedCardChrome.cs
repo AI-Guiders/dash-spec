@@ -1,6 +1,6 @@
 namespace DashSpec.Execution.Runtime;
 
-/// <summary>Card title for chrome vs accessibility/export (ADR-0057 §4 <c>card.chrome_title</c>).</summary>
+/// <summary>Card title for chrome vs accessibility/export (compiler/resolution/registry, <c>card.chrome_title</c>).</summary>
 public sealed record ResolvedCardChrome(
     string Title,
     bool ShowChromeTitle)

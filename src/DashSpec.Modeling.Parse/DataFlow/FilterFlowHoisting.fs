@@ -4,10 +4,10 @@ open System
 open DashSpec.Modeling.Core
 
 /// <summary>
-/// dash/filter/filters-as-flow-nodes execution-locality hoisting: the compiler lifts <c>database</c> nodes
+/// presentation/filter/filters-as-flow-nodes execution-locality hoisting: the compiler lifts <c>database</c> nodes
 /// of a path to its prefix (they fold into one source query), commuting them past
 /// <c>runtime</c> nodes. A lift is legal only when the runtime node does not touch
-/// the database node's column (ADR-0079 port typing); otherwise — loud error, never
+/// the database node's column (data/types/dashflow-type-system port typing); otherwise — loud error, never
 /// a silent split into two queries. The locality dictionary grows via ADR only.
 /// </summary>
 module FilterFlowHoisting =
@@ -18,14 +18,14 @@ module FilterFlowHoisting =
         | Runtime
 
     /// One node of an execution path: id, declared locality, and the columns the
-    /// node touches (reads or derives — ADR-0079 supplies this from port types).
+    /// node touches (reads or derives — data/types/dashflow-type-system supplies this from port types).
     /// For a database (filter) node, <c>TouchedColumns</c> carries the filtered column.
     type ChainNode =
         { Id: string
           Locality: NodeLocality
           TouchedColumns: string list }
 
-    /// Known runtime plugins (dash/filter/filters-as-flow-nodes dictionary): everything that shifts or
+    /// Known runtime plugins (presentation/filter/filters-as-flow-nodes dictionary): everything that shifts or
     /// renames for display. Unknown plugins are a loud error at hoisting time —
     /// the dictionary grows via ADR only, no silent defaults.
     module RuntimePluginRegistry =
@@ -48,7 +48,7 @@ module FilterFlowHoisting =
             | [] ->
                 raise (
                     DashSpecParseException(
-                        $"hoisting: '{db.Id}' (database) declares no filtered column — commutation cannot be proven; declare the column binding (ADR-0079)."
+                        $"hoisting: '{db.Id}' (database) declares no filtered column — commutation cannot be proven; declare the column binding (data/types/dashflow-type-system)."
                     )
                 )
             | columns ->

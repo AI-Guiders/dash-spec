@@ -1,5 +1,5 @@
 /// Декларативный реестр атомарных, составных (`Operator.Composite`) и обрамляющих (`Operator.Circumfix`)
-/// операторов синтаксического ядра языка DashSpec (DASHSPEC-ADR-0139).
+/// операторов синтаксического ядра языка DashSpec (language/syntax/inductive-operator-composition).
 module registry operators
 namespace DashSpec.Stdlib.Subgrammars
 

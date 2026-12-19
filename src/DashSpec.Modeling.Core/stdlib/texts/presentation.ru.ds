@@ -1,12 +1,9 @@
 module texts stdlib_presentation_ru
 namespace DashSpec.Stdlib.Texts
-
 language = "ru-RU"
-
 | target                 | label |
-| heatmap.visible_rows   | Число видимых строк |
+| heatmap.visible_rows | Число видимых строк |
 | gantt.visible_rows     | Число видимых строк |
-| heatmap.height         | Высота |
 | gantt.height           | Высота |
 | chart.height           | Высота |
 | table.height           | Высота |
@@ -59,11 +56,6 @@ language = "ru-RU"
 | detail.position.right | Справа |
 | detail.position.top | Сверху |
 | detail.position.bottom | Снизу |
-| chart.frame_width | Ширина рамки |
-| chart.frame_height | Высота рамки |
-| heatmap.frame_width | Ширина рамки |
-| heatmap.frame_height | Высота рамки |
-| heatmap.height.unit | пикс. |
 | chart.height.unit | пикс. |
 | table.height.unit | пикс. |
 | gantt.height.unit | пикс. |
@@ -73,7 +65,7 @@ language = "ru-RU"
 | gantt.visible_rows.unit | строк |
 | table.page_size.unit | строк |
 | table.frozen_columns.unit | колонок |
-| chart.frame_width.unit | клеток |
-| chart.frame_height.unit | клеток |
-| heatmap.frame_width.unit | клеток |
-| heatmap.frame_height.unit | клеток |
+| chart.width | Ширина |
+| chart.width.unit | пикс. |
+| heatmap.width | Ширина |
+| heatmap.width.unit | клеток |

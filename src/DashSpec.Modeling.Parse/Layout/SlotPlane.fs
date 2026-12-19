@@ -4,8 +4,8 @@ open System.Collections.Generic
 open DashSpec.Modeling.Core
 
 /// <summary>
-/// Where a placement grid lives ([ADR-0072]); pure enum, relocated from C# <c>Execution.Runtime</c>
-/// to the model layer beside its siblings ([ADR-0111]) — the C# engine keeps producing it.
+/// Where a placement grid lives (presentation/layout/unified-slot-plane); pure enum, relocated from C# <c>Execution.Runtime</c>
+/// to the model layer beside its siblings (presentation/layout/assembled-slot-plane) — the C# engine keeps producing it.
 /// </summary>
 type LayoutSlotScope =
     | HostTabBoard = 0
@@ -14,7 +14,7 @@ type LayoutSlotScope =
     | CardFilterChrome = 3
 
 /// <summary>
-/// Slot provenance ([dash/filter/click-wiring-ssot] spirit / [ADR-0111]): the assembly records substituted defaults
+/// Slot provenance (presentation/filter/click-wiring-ssot spirit / presentation/layout/assembled-slot-plane): the assembly records substituted defaults
 /// instead of applying them silently.
 /// </summary>
 type PlacementProvenance =
@@ -22,7 +22,7 @@ type PlacementProvenance =
     | RecordedDefault = 1
 
 /// <summary>
-/// Route of a board slice ([ADR-0111]): pages own boards and filter cards
+/// Route of a board slice (presentation/layout/assembled-slot-plane): pages own boards and filter cards
 /// (<c>TabLayoutCompactor.ResolveContext</c>), so the effective board is precomputed per route —
 /// all tabs × their pages, plus the pageless/tabless document board.
 /// </summary>
@@ -32,7 +32,7 @@ type BoardRoute =
       PageId: string option }
 
 /// <summary>
-/// Viewport class ([ADR-0111] §7): the plane is assembled as variants per class —
+/// Viewport class (presentation/layout/assembled-slot-plane, slot-plane.viewport-class-variants): the plane is assembled as variants per class —
 /// the same planner math run once per class; the browser switches variants by media
 /// query (pure CSS, zero runtime computation). The set is the starter trio.
 /// </summary>
@@ -42,7 +42,7 @@ type ViewportClass =
     | Narrow = 2
 
 /// <summary>
-/// Placement of a slot per viewport class ([ADR-0111] §7): the author's grid is the
+/// Placement of a slot per viewport class (presentation/layout/assembled-slot-plane, slot-plane.viewport-class-variants): the author's grid is the
 /// wide class; mid/narrow are planned at assembly under the class's available space.
 /// </summary>
 [<CLIMutable>]
@@ -52,8 +52,8 @@ type PlacementVariants =
       Narrow: PlacementDefinition }
 
 /// <summary>
-/// One assembled slot ([ADR-0111]): the occupant is literally a node of the document wiring graph
-/// ([ADR-0091]) — placed as is, nothing resolved, no copies; when the slot is itself a composite
+/// One assembled slot (presentation/layout/assembled-slot-plane): the occupant is literally a node of the document wiring graph
+/// ((data/dataflow/unified-graph-flow-and-routing)) — placed as is, nothing resolved, no copies; when the slot is itself a composite
 /// container (Card, Group, Nest), <c>Inner</c> carries its recursive <see cref="SlotContainer"/> matrix.
 /// </summary>
 [<CLIMutable>]
@@ -76,7 +76,7 @@ and [<CLIMutable>] SlotContainer =
       Title: string option
       Slots: IReadOnlyList<Slot> }
 
-/// <summary>Recorded initial route ([ADR-0111]): a default, recorded at assembly ([dash/filter/click-wiring-ssot]).</summary>
+/// <summary>Recorded initial route (presentation/layout/assembled-slot-plane): a default, recorded at assembly (presentation/filter/click-wiring-ssot).</summary>
 [<CLIMutable>]
 type VisualRoute =
     { EntryId: string
@@ -84,7 +84,7 @@ type VisualRoute =
       PageId: string }
 
 /// <summary>
-/// The assembled slot plane ([ADR-0111]): every visual slice precomputed once per document revision —
+/// The assembled slot plane (presentation/layout/assembled-slot-plane): every visual slice precomputed once per document revision —
 /// the render reads it and places. Route-independent; switching a tab picks a slice, never rebuilds.
 /// </summary>
 [<CLIMutable>]

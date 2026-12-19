@@ -19,7 +19,7 @@ public enum ViewerSetOutcome
 public sealed record ViewerSavedLayer(string Target, IReadOnlyDictionary<string, string> Values);
 
 /// <summary>
-/// The viewer's saved layer for the session (dash/presentation/viewer-local-overrides). A layer belongs to a
+/// The viewer's saved layer for the session (presentation/viewer/local-overrides). A layer belongs to a
 /// diagram kind (<c>heatmap</c>) or family (<c>matrix</c>), never to one card, so every card of a kind looks
 /// the same. For a card the family layer applies first and the kind layer over it.
 /// </summary>

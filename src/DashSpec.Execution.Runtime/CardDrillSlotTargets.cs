@@ -2,7 +2,7 @@ using DashSpec.Modeling.Parse.Card;
 
 namespace DashSpec.Execution.Runtime;
 
-/// <summary>Drill-target slots of a card, with the click source(s) that fill each (ADR-0107 / ADR-0113).</summary>
+/// <summary>Drill-target slots of a card, with the click source(s) that fill each (presentation/card-click/sourced-clicks / presentation/card-interior/switch-slot-payloads).</summary>
 public sealed record CardDrillTargets(
     IReadOnlyDictionary<string, IReadOnlyList<string>> BySlot)
 {
@@ -14,7 +14,7 @@ public sealed record CardDrillTargets(
             ? sources[0]
             : null;
 
-    /// <summary>All click sources filling the slot — a switch slot is served by several (ADR-0113).</summary>
+    /// <summary>All click sources filling the slot — a switch slot is served by several (presentation/card-interior/switch-slot-payloads).</summary>
     public IReadOnlyList<string> SourcesOf(string slotRef) =>
         BySlot.TryGetValue(slotRef, out var sources) && sources.Count > 0
             ? sources
@@ -23,7 +23,7 @@ public sealed record CardDrillTargets(
 
 /// <summary>
 /// Resolves which interior slots are drill targets: the slots named by <c>drill table &lt;slot&gt;</c>
-/// effects across the card's click handlers and click behaviour. ADR-0113: a payload target
+/// effects across the card's click handlers and click behaviour. presentation/card-interior/switch-slot-payloads: a payload target
 /// (<see cref="DrillTarget.PayloadId"/>) maps to its owning <see cref="DrillTarget.SlotId"/>.
 /// </summary>
 public static class CardDrillSlotTargets

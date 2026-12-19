@@ -7,7 +7,7 @@ open DashSpec.Modeling.Parse.Card
 open DashSpec.Modeling.Parse.DataFlow
 open DashSpec.Modeling.Parse.DataSource
 
-/// <summary>Compile card flow inputs to concrete datasources during Modeling (ADR-0048 / ADR-0078).</summary>
+/// <summary>Compile card flow inputs to concrete datasources during Modeling (compiler/modeling-execution/split-fsharp, data/dataflow/data-plane).</summary>
 module DocumentFlowMaterializer =
 
     let private isFlowPlaceholder (source: DataSourceDefinition) =
@@ -83,7 +83,7 @@ module DocumentFlowMaterializer =
               ProviderInfer = providerInfer
               ProviderId = providerId }
         | _ ->
-            // ADR-0126 slice 3: a composite source materializes as a Sql/Query
+            // data/transform/db-transforms-full-coverage, db-coverage.composite-sql-from: a composite source materializes as a Sql/Query
             // datasource whose body is a SELECT over the composed FROM — the same
             // CompositeSql the managed-view emitter rides (SSOT in Parse).
             match CompositeSql.selectBody flow source with
@@ -113,7 +113,7 @@ module DocumentFlowMaterializer =
             |> Option.defaultValue path.Source.OutputRowType
         toDataSource flow path.Source rowType
 
-    /// <summary>ADR-0125 reader path: a card on a view-marked chain reads the physical
+    /// <summary>data/views/managed-views reader path: a card on a view-marked chain reads the physical
     /// managed view by its deterministic name — computed from the parsed module itself
     /// (the <c>ManagedViews</c> SSOT; no on-disk manifest). The card's SQL becomes
     /// <c>SELECT … FROM dashspec_…</c> with card filters as the outer WHERE (predicate
@@ -202,7 +202,7 @@ module DocumentFlowMaterializer =
             { card'' with DiagramSlots = slots }
 
     /// <summary>Apply flow-backed datasources for every card when a module dashflow is present.
-    /// Managed views (ADR-0125) ride the parsed module — cards on view-marked chains
+    /// Managed views (data/views/managed-views) ride the parsed module — cards on view-marked chains
     /// read the physical views by their deterministic names, computed from the same
     /// AST the DDL emitter uses (no on-disk manifest to go stale).</summary>
     let materialize (document: DashboardDocument) =

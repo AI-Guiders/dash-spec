@@ -9,7 +9,7 @@ using RuntimeDocument = DashSpec.Modeling.Parse.Runtime.RuntimeDocument;
 
 namespace DashSpec.Execution.Compilation;
 
-/// <summary>C# language &amp; compile adapter over F# <c>DashSpecCompiler</c> and <c>UnitProjector</c> (ADR-0099 B4).</summary>
+/// <summary>C# language &amp; compile adapter over F# <c>DashSpecCompiler</c> and <c>UnitProjector</c> (host/surface-blazor/separation-and-contract-testing, phase B4).</summary>
 public sealed class ReportCompiler : IReportCompiler
 {
     public ReportCompileResult Compile(string text, string? specDirectory, DashSpecParseOptions parseOptions) =>

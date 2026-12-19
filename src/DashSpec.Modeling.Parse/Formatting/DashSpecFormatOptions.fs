@@ -1,6 +1,6 @@
 namespace DashSpec.Modeling.Parse.Formatting
 
-/// <summary>EditorConfig + DashSpec formatter options (DASHSPEC-ADR-0053).</summary>
+/// <summary>EditorConfig + DashSpec formatter options (language/formatting/editorconfig-and-document-formatter).</summary>
 [<CLIMutable>]
 type DashSpecFormatOptions =
     { IndentStyle: string

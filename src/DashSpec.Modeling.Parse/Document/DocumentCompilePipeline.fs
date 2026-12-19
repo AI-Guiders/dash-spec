@@ -3,7 +3,7 @@ namespace DashSpec.Modeling.Parse.Document
 open DashSpec.Modeling.Core
 
 /// <summary>
-/// SSOT for document compile after token parse (ADR-0095 / ADR-0096 / ADR-0097).
+/// SSOT for document compile after token parse (language/document/dashboard-shell-wiring-pipeline, presentation/placement/flow, language/document/document-compile-pipeline).
 /// Parsers call <see cref="compileScopeFlows"/> then build <see cref="DashboardDocument"/>; entry points finish via <see cref="completeDocument"/>.
 /// </summary>
 module DocumentCompilePipeline =
@@ -94,7 +94,7 @@ module DocumentCompilePipeline =
     /// <summary>Qualified scope flows only — prefer <see cref="compileReportModule"/> after module parse.</summary>
     let compileScopeFlows (shell: ReportCompileContext) = ScopeFlows.apply shell
 
-    /// <summary>Bind phase: module header imports (ADR-0098).</summary>
+    /// <summary>Bind phase: module header imports (language/document/import-namespaces).</summary>
     let resolveImports (shell: ReportCompileContext) = ModuleImportResolver.resolve shell
 
     /// <summary>Post-parse: imports (stub) → qualified flows → card/shell fields.</summary>

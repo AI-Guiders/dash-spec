@@ -7,7 +7,7 @@ using DashSpec.Modeling.Core;
 namespace DashSpec.Execution.Runtime;
 
 /// <summary>
-/// ADR-0124 / ADR-0141: multi-assembly compiled row types registry.
+/// data/row-types/compiled-by-dsc / data/row-types/modular-typed-rows-in-wiring-graph: multi-assembly compiled row types registry.
 /// Each <c>module types &lt;unit_id&gt;</c> (or <c>module flow &lt;flow_id&gt;</c>) compiles into its own
 /// modular assembly <c>DashSpec.TypedRows.&lt;unit_id&gt;.dll</c>, and its graph origin
 /// (<see cref="RowTypeOrigin"/>: <c>UnitId</c>, <c>Namespace</c>, <c>AssemblyName</c>) is stored

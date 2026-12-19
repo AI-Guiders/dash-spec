@@ -2,7 +2,7 @@ using DashSpec.Modeling.Parse.Layout;
 
 namespace DashSpec.Execution.Runtime;
 
-/// <summary>The side of the primary slot a role slot stands on (dash/presentation/slot-position-by-viewer).</summary>
+/// <summary>The side of the primary slot a role slot stands on (presentation/layout/slot-position-by-viewer).</summary>
 public enum SlotSide
 {
     Left,

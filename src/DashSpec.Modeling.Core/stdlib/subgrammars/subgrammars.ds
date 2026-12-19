@@ -1,5 +1,5 @@
 /// Декларативный реестр специализированных подграмматик внутриблочных контейнеров языка DashSpec
-/// и их привязки к операторной алгебре `Operator.Composite` и узлам `DashSpecAstNode` (DASHSPEC-ADR-0130, 0131, 0132, 0139).
+/// и их привязки к операторной алгебре `Operator.Composite` и узлам `DashSpecAstNode` (language/syntax/unified-graph-pipeline-and-typed-ast, language/construct/pluggable-compiler-microkernel-and-value-types, language/construct/hierarchy-three-tiers, language/syntax/inductive-operator-composition).
 module registry subgrammars
 namespace DashSpec.Stdlib.Subgrammars
 

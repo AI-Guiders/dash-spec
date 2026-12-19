@@ -3,7 +3,7 @@ using FSharpDataFlow = DashSpec.Modeling.Parse.DataFlow;
 
 namespace DashSpec.Execution.Runtime;
 
-/// <summary>Resolves card <c>input</c> against module dashflow for query compile (ADR-0078 P3b).</summary>
+/// <summary>Resolves card <c>input</c> against module dashflow for query compile (data/dataflow/data-plane, phase P3b).</summary>
 public static class FlowCardExecution
 {
     public static CardDefinition ApplyFlowInput(CardDefinition card, DashboardDocument document)
@@ -110,7 +110,7 @@ public static class FlowCardExecution
     {
         if (FSharpDataFlow.CompositeSql.selectBody(flow, source) is { } body)
         {
-            // ADR-0126 slice 3: a composite source materializes as a Sql/Query
+            // data/transform/db-transforms-full-coverage, «SQL-лицо и управляемые артефакты»: a composite source materializes as a Sql/Query
             // datasource whose body is a SELECT over the composed FROM — the
             // F# CompositeSql SSOT (join sides l/r, union derived table u).
             return new DataSourceDefinition

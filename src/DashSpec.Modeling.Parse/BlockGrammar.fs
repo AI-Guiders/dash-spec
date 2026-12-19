@@ -6,7 +6,7 @@ open System.Text
 open DashSpec.Modeling.Core
 open DashSpec.Modeling.Parse.Lexing
 
-/// Composable block containers: `keyword` … `end keyword` and `{ … }` (ADR-0036, ADR-0071).
+/// Composable block containers: `keyword` … `end keyword` and `{ … }` (language/block-grammar/end-blocks-page-toolbar, language/block-grammar/block-and-member-grammar).
 module BlockGrammar =
 
     type StringMapMerge =
@@ -46,7 +46,7 @@ module BlockGrammar =
         sb.ToString()
 
     /// <summary>
-    /// <c>| a | b |</c> TableRow rows until <c>end endKind</c> — GDL-table block body (ADR-0004 deferred step).
+    /// <c>| a | b |</c> TableRow rows until <c>end endKind</c> — GDL-table block body (language/diagram/column-as deferred step).
     /// Separator rows (<c>|---|---|</c>) are left for <see cref="TableLiteral"/> to skip.
     /// </summary>
     let readPipeTableRows (reader: TokenReader) (endKind: string) (blockName: string) : string list =

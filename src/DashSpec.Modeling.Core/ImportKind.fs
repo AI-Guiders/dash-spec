@@ -4,7 +4,7 @@ open System
 open System.IO
 open System.Reflection
 
-/// <summary>Module <c>import &lt;kind&gt; from …</c> partition (ADR-0098). Loaded from <c>stdlib/units/units.ds</c>.</summary>
+/// <summary>Module <c>import &lt;kind&gt; from …</c> partition (language/document/import-namespaces). Loaded from <c>stdlib/units/units.ds</c>.</summary>
 [<RequireQualifiedAccess>]
 type ImportKind =
     | Registries
@@ -25,7 +25,7 @@ type ImportKind =
     | Hotkeys
     | Templates
     | Documentations
-    /// <summary>A kind declared by a plugin or by the language builtins (dash/language/module-kinds-by-plugins).</summary>
+    /// <summary>A kind declared by a plugin or by the language builtins (language/document/module-kinds-by-plugins).</summary>
     | Declared of moduleKeyword: string
 
 [<RequireQualifiedAccess>]

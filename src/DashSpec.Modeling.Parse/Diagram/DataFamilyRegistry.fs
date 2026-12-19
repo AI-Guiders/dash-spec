@@ -4,7 +4,7 @@ open System
 open System.Collections.Concurrent
 open DashSpec.Modeling.Parse
 
-/// <summary>Ids of the families the language ships (dash/language/data-families-by-plugins).</summary>
+/// <summary>Ids of the families the language ships (language/diagram/data-families-by-plugins).</summary>
 module DataFamilyIds =
     [<Literal>]
     let Chart = "chart"
@@ -27,7 +27,7 @@ type DataFamilyDescriptor =
     { Id: string
       Properties: PropertySchemas.PropertySpec list
       FullWidth: bool
-      /// <summary>True when the family's cards write to a data sink (dash/input/input-module): such kinds
+      /// <summary>True when the family's cards write to a data sink (plugins/input/input-module): such kinds
       /// live only in built-in modules, so a report that arrives from outside cannot write to a sink.</summary>
       InputOnly: bool }
 

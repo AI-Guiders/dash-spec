@@ -69,7 +69,7 @@ module FlowLinkParser =
                   ToNode = toNode
                   ToPort = toPortFromBracket }
 
-    /// <summary>ADR-0130 slice 2: project flow links from typed AST members. None when
+    /// <summary>language/syntax/unified-graph-pipeline-and-typed-ast, typed-ast.projectors-read-tree: project flow links from typed AST members. None when
     /// any member is neither a link, trivia, nor a blank — the caller falls back.</summary>
     let tryProjectLinksFromAst (members: DashSpec.Modeling.Parse.Syntax.DashSpecAstNode[]) : FlowLinkDef list option =
         let mutable ok = true

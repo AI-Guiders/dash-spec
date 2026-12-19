@@ -3,7 +3,7 @@ using System.Text.RegularExpressions;
 
 namespace DashSpec.Execution.Runtime;
 
-/// <summary>Interpolates <c>{slot}</c> placeholders in display strings (ADR-0058).</summary>
+/// <summary>Interpolates <c>{slot}</c> placeholders in display strings (presentation/display/bindings).</summary>
 public static partial class DisplayTemplate
 {
     public static bool ContainsSlots(string? template) =>

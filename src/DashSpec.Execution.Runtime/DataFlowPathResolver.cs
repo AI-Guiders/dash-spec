@@ -1,7 +1,7 @@
 
 namespace DashSpec.Execution.Runtime;
 
-/// <summary>Resolve dashflow path from card input back to source (ADR-0078).</summary>
+/// <summary>Resolve dashflow path from card input back to source (data/dataflow/data-plane).</summary>
 public static class DataFlowPathResolver
 {
     public static DataFlowExecutionPath Resolve(DataFlowModuleDefinition flow, CardFlowInputDefinition input)

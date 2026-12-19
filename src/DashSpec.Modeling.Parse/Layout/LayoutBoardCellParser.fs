@@ -3,7 +3,7 @@ namespace DashSpec.Modeling.Parse.Layout
 open System
 open DashSpec.Modeling.Core
 
-/// <summary>Board cell token with optional <c>:weight</c> suffix (ADR-0061).</summary>
+/// <summary>Board cell token with optional <c>:weight</c> suffix (presentation/layout/board-weights-and-filter-place).</summary>
 module LayoutBoardCellParser =
 
     let refToken (cell: string) =
@@ -18,7 +18,7 @@ module LayoutBoardCellParser =
             cell.Substring(0, separator)
 
     /// <summary>
-    /// Parse <c>ref</c>, <c>ref:weight</c>, <c>[]</c> or <c>[]:weight</c> ([ADR-0061], [ADR-0111] §2) —
+    /// Parse <c>ref</c>, <c>ref:weight</c>, <c>[]</c> or <c>[]:weight</c> (presentation/layout/board-weights-and-filter-place; presentation/layout/assembled-slot-plane, slot-plane.cell-model-star-sizing, slot-plane.grid-drawn-with-empty-cells) —
     /// the single cell parser: one notation, the consumer reads the default
     /// (card rows share free space by weight, chrome rows fit content, <c>[]</c> is the empty cell).
     /// </summary>

@@ -195,7 +195,7 @@ type DashSpecLanguageBackend() =
                 let path = req.FilePath
                 let text = readSource req
 
-                // Workspace-first (ADR-0101 agent authoring): `diagram ref <slot> <id>`,
+                // Workspace-first (language/syntax/single-unit-file-type agent authoring): `diagram ref <slot> <id>`,
                 // `use flow <id>`, `import <kind> from <Ns>` resolve across the corpus
                 // to the declaring module file; single-file token index as fallback.
                 // F# view of the C# `DefinitionTarget?`: null-checked, not Option.

@@ -19,7 +19,7 @@ type FilterDefinition =
       ColumnReference: string option
       Label: string option
       Widget: string option
-      /// ADR-0118: selector expression density (inline | collapsed); legacy `widget =`
+      /// presentation/filter/widget-role-contract: selector expression density (inline | collapsed); legacy `widget =`
       /// migrates: combobox/select -> collapsed, chips -> inline.
       Density: string option
       MinValue: int option
@@ -31,7 +31,7 @@ type FilterDefinition =
       GrainLabels: IReadOnlyDictionary<string, string> option
       ApplyMode: string
       Placement: PlacementDefinition option
-      /// dash/filter/filters-as-flow-nodes cascade domains (filters-table `depends` column): this filter's
+      /// presentation/filter/filters-as-flow-nodes cascade domains (filters-table `depends` column): this filter's
       /// option domain is constrained by the referenced filter's current value
       /// (`platform` for a sibling, `report.<id>` for a report-scope filter).
       DependsOn: string option }
@@ -101,7 +101,7 @@ type FiltersChromeDefinition =
     member this.IsStickyCard =
         String.Equals(this.Sticky, "card", StringComparison.OrdinalIgnoreCase)
 
-    /// <summary>Bar toolbar: label row + control row (ADR-0022 inline cells). Off when <c>cells = inline</c>.</summary>
+    /// <summary>Bar toolbar: label row + control row (presentation/layout/toolbar-ref-and-layout-board inline cells). Off when <c>cells = inline</c>.</summary>
     member this.IsToolbarLabeledCells =
         this.IsBarLayout
         && not (String.Equals(this.Cells, "inline", StringComparison.OrdinalIgnoreCase))

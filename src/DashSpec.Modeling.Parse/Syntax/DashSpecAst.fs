@@ -137,7 +137,7 @@ module DashSpecAst =
         | _ -> None
 
     /// Walk all container bodies in `root` and build a map `NodeId -> Markdown doc comment`
-    /// from contiguous `///` doc-comment lines immediately preceding each declaration node (DASHSPEC-ADR-0138).
+    /// from contiguous `///` doc-comment lines immediately preceding each declaration node (language/syntax/doc-comments-and-self-documenting-language).
     let collectLeadingDocs (root: DashSpecAstNode) : System.Collections.Generic.IReadOnlyDictionary<AIGuiders.Platform.Modeling.Core.Identity.NodeId, string> =
         let result = System.Collections.Generic.Dictionary<AIGuiders.Platform.Modeling.Core.Identity.NodeId, string>()
         let rec walkChildren (children: DashSpecAstNode[]) (inheritedPending: ResizeArray<string>) =

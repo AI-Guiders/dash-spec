@@ -40,7 +40,7 @@ public interface IFamilyBuilder
     object? Skeleton(CardDefinition card, SpecLibrary? library);
 }
 
-/// <summary>The builders of data families, by id (dash/language/data-families-by-plugins).</summary>
+/// <summary>The builders of data families, by id (language/diagram/data-families-by-plugins).</summary>
 public static class DataFamilyBuilders
 {
     private sealed class Builder<T>(

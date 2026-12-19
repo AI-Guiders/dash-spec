@@ -2,7 +2,7 @@ using DashSpec.Modeling.Parse.Lexing;
 
 namespace DashSpec.Execution.Parsing;
 
-/// <summary>Dual block syntax facade over F# <see cref="Modeling.Parse.BlockSyntax"/> (ADR-0036).</summary>
+/// <summary>Dual block syntax facade over F# <see cref="Modeling.Parse.BlockSyntax"/> (language/block-grammar/end-blocks-page-toolbar).</summary>
 internal static class BlockSyntax
 {
     public static void BeginBlock(TokenReader reader) =>

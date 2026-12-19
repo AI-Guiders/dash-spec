@@ -1,7 +1,7 @@
 namespace DashSpec.Execution.Runtime;
 
 /// <summary>
-/// SSOT: what re-queries after <c>on click</c>, derived from parsed spec effects (ADR-0028).
+/// SSOT: what re-queries after <c>on click</c>, derived from parsed spec effects (presentation/card-click/bounded-interactions).
 /// Authors declare effects in .dashspec only; Host reads this planner.
 /// </summary>
 public enum CardInteractionRefresh

@@ -66,7 +66,7 @@ type SubgrammarManifestEntry =
       AstNodeName: string }
 
 /// <summary>Declarative registry of language operators (<c>stdlib/subgrammars/operators.ds</c>)
-/// and block-interior subgrammars (<c>stdlib/subgrammars/subgrammars.ds</c>) (DASHSPEC-ADR-0139).</summary>
+/// and block-interior subgrammars (<c>stdlib/subgrammars/subgrammars.ds</c>) (language/syntax/inductive-operator-composition).</summary>
 module SubgrammarRegistry =
 
     let private readPipeRows (resourceName: string) : string[][] =

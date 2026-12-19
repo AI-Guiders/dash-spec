@@ -6,7 +6,7 @@ open DashSpec.Modeling.Core
 open DashSpec.Modeling.Parse
 open DashSpec.Modeling.Parse.Lexing
 
-/// <summary>Parses optional <c>namespace</c> and <c>import</c> / <c>from &lt;Namespace&gt; import { … }</c> directives at the start of module bodies (ADR-0098).</summary>
+/// <summary>Parses optional <c>namespace</c> and <c>import</c> / <c>from &lt;Namespace&gt; import { … }</c> directives at the start of module bodies (language/document/import-namespaces).</summary>
 module ModuleHeaderParser =
 
     let private resolveImportKind (kindKeyword: string) (sourceOffset: int) =

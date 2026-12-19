@@ -18,7 +18,7 @@ module TypeInvariantLaws =
         | DashType.Named name -> String.Equals(name, typeName, StringComparison.OrdinalIgnoreCase)
         | _ -> false
 
-    /// <summary>ADR-0079: <c>DateTime</c> must compose <c>Date Day</c> and <c>Time Clock</c>.</summary>
+    /// <summary>data/types/dashflow-type-system: <c>DateTime</c> must compose <c>Date Day</c> and <c>Time Clock</c>.</summary>
     let validate (definitions: IReadOnlyDictionary<string, RowTypeDef>) =
         match tryGet definitions "DateTime" with
         | None -> []

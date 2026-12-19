@@ -129,7 +129,7 @@ public static class QueryCompiler
             ? ResolveTableLimit(card, filters, filterDefinitions)
             : 0;
 
-        // ADR-0121: a group_by step of the slot's flow path compiles into the query —
+        // data/transform/group-by-branch: a group_by step of the slot's flow path compiles into the query —
         // SELECT by, AGG(value) … GROUP BY by. The step itself is a batch no-op: the
         // rows arrive already grouped. Diagram aggregate branches never mix with it.
         if (groupByStep is not null)
@@ -591,7 +591,7 @@ public static class QueryCompiler
         return BuildDistinctFieldSql(filter, null);
     }
 
-    /// <summary>dash/filter/filters-as-flow-nodes cascade domains: when the filter declares
+    /// <summary>presentation/filter/filters-as-flow-nodes cascade domains: when the filter declares
     /// <c>depends</c>, the option domain is constrained by the depended filter's
     /// current selection — the predicate derived from types (field → equality on
     /// the depended filter's column). An empty selection means "nothing chosen
@@ -781,7 +781,7 @@ public static class QueryCompiler
         RowTypeSchema rowSchema,
         IReadOnlyDictionary<string, FilterDeriveDefinition>? filterDerives)
     {
-        // dash/filter/click-wiring-ssot (click wiring SSOT): the overlay is scoped by its own click binds —
+        // presentation/filter/click-wiring-ssot (click wiring SSOT): the overlay is scoped by its own click binds —
         // it applies even when the filter is not flow-bound to this slot. A missing
         // flow line used to silently drop the overlay and render the drill unfiltered.
         var filterNames = cellDrillOverlay is null || cellDrillOverlay.IsEmpty
@@ -799,7 +799,7 @@ public static class QueryCompiler
                 continue;
             }
 
-            // ADR-0036 derive (usage_date from period_start): derived target filter is a
+            // language/block-grammar/end-blocks-page-toolbar derive (usage_date from period_start): derived target filter is a
             // UI-level alias — when the source row schema lacks the target column, push the
             // clause on the derive SOURCE column with the target's values.
             var sqlDefinition = definition;

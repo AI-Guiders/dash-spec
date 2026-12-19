@@ -4,7 +4,7 @@ open System
 open DashSpec.Modeling.Core
 open DashSpec.Modeling.Parse.Lexing
 
-/// <summary>ADR-0098: <c>import</c> is module-header only; <c>use</c> binds inside blocks.</summary>
+/// <summary>language/document/import-namespaces: <c>import</c> is module-header only; <c>use</c> binds inside blocks.</summary>
 module ModuleImportGuard =
 
     let private isModuleImportPeek (reader: TokenReader) =

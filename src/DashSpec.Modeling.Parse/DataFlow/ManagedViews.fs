@@ -5,7 +5,7 @@ open System.Security.Cryptography
 open System.Text
 open DashSpec.Modeling.Core
 
-/// <summary>ADR-0125 / ADR-0128: the managed-view emission SSOT in Modeling.Parse —
+/// <summary>data/views/managed-views, data/row-types/authored-surface-for-inferred-types: the managed-view emission SSOT in Modeling.Parse —
 /// the deterministic content-addressed name (<c>dashspec_&lt;flow&gt;_&lt;chain&gt;_&lt;sha12&gt;</c>),
 /// the canonical SELECT it is a function of, and the terminal row type, all computed
 /// from the parsed .ds module alone. The reader (<c>DocumentFlowMaterializer</c>) and
@@ -82,7 +82,7 @@ module ManagedViews =
 
             if columns.Length = 0 then "*" else String.Join(", ", columns)
 
-    /// ADR-0126 §2: composite join select list — every column rides a side-qualified
+    /// data/transform/db-transforms-full-coverage, db-coverage.composite-sql-from: composite join select list — every column rides a side-qualified
     /// expression over the l/r aliases; the composite row type is the schema contract.
     let private compositeColumnList (module': DataFlowModule) (source: DataFlowSourceDef) (catalog: TypeCatalog) =
         let compositeDef =
@@ -138,7 +138,7 @@ module ManagedViews =
         | Some value -> not (String.IsNullOrWhiteSpace value)
         | None -> false
 
-    /// iTVF parameters + the WHERE fragment they produce (dash/filter/filters-as-flow-nodes binding, ADR-0125 §3).
+    /// iTVF parameters + the WHERE fragment they produce (presentation/filter/filters-as-flow-nodes binding; data/views/managed-views, managed-views.filter-before-aggregation-needs-itvf).
     /// daterange ports expand into a half-open [from, to) pair — the shape the reader pushes.
     let private parametersOf (bound: DataFlowParamPortDef list) =
         let mutable parameters = []
@@ -165,7 +165,7 @@ module ManagedViews =
 
         (List.rev parameters, String.Join(" AND ", List.rev predicates))
 
-    /// The chain's terminal row type — the inferred (ADR-0127) or declared output
+    /// The chain's terminal row type — the inferred (data/transform/port-type-inference) or declared output
     /// of the last transformer; the source type for raw chains.
     let private chainRowType (source: DataFlowSourceDef) (chain: DataFlowTransformerDef list) =
         match chain with
@@ -196,7 +196,7 @@ module ManagedViews =
             let value = stepParam step "value" |> Option.defaultValue "value"
             $"{agg.ToUpperInvariant()}({value})"
 
-    /// The canonical SELECT of one chain (ADR-0125 §3): database-locality steps
+    /// The canonical SELECT of one chain (data/views/managed-views, managed-views.filter-before-aggregation-needs-itvf): database-locality steps
     /// compile in (summarize → GROUP BY; order is consumed by the reader — a VIEW
     /// cannot carry ORDER BY); unknown database transforms return None — the chain
     /// stays on the reader's graph path. The WHERE rides the innermost SELECT.
@@ -245,7 +245,7 @@ module ManagedViews =
     /// Emit every source-chain of a view-marked module. Sources with no SQL
     /// material (xlsx / sql-file) are skipped; unbound param ports on a chain
     /// are loud — neither a flat VIEW nor an iTVF can carry a runtime filter.
-    /// Composite row types (ADR-0127) synthesized at parse time ride the module —
+    /// Composite row types (data/transform/port-type-inference) synthesized at parse time ride the module —
     /// the emitter resolves them like any declared type (SSOT: the module).
     let emit (module': DataFlowModule) (catalog: TypeCatalog) : ManagedViewEntry list =
         if not module'.EmitViews then
@@ -262,7 +262,7 @@ module ManagedViews =
             [
                 for source in module'.Sources do
                     // A managed union never rides SELECT * — the canonical projection is
-                    // the union row type's field order (ADR-0126 §1).
+                    // the union row type's field order (data/transform/db-transforms-full-coverage, db-coverage.composite-sql-from).
                     let unionColumns =
                         match source.Origin with
                         | SourceOrigin.UnionAll _ ->

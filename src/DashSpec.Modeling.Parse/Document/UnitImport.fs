@@ -24,7 +24,7 @@ module UnitImport =
             state.AssignLayoutBoard(board, "layout (tab board)")
 
     /// <summary>Resolve a <c>use &lt;preset&gt;</c> chain against the registered
-    /// chart chrome presets (ADR-0098 symbol table). The compiler owns resolution:
+    /// chart chrome presets (language/document/import-namespaces symbol table). The compiler owns resolution:
     /// preset chains fold here — in one place, at unit registration — so consumers
     /// (cards, view slots, runtime chrome) receive an effective property bag and
     /// never re-resolve names. Unknown preset or a <c>use</c> cycle is loud.</summary>

@@ -7,10 +7,10 @@ open DashSpec.Modeling.Parse
 open DashSpec.Modeling.Parse.Lexing
 open DashSpec.Modeling.Parse.Syntax
 
-/// Table diagram — `formats` child block via BlockGrammar (ADR-0070) plus
+/// Table diagram — `formats` child block via BlockGrammar (language/block-grammar/table-column-formats-block) plus
 /// `columns` as flat comma-list or GDL-style pipe table
-/// (<c>| id | format | label | size | align | sorting |</c>; ADR-0004 deferred step, ADR-0057 GDL-tables).
-/// ADR-0106: the `columns` table side rides the construct declaration — vocabulary,
+/// (<c>| id | format | label | size | align | sorting |</c>; language/diagram/column-as deferred step, compiler/resolution/registry GDL-tables).
+/// language/construct/multi-form-constructs: the `columns` table side rides the construct declaration — vocabulary,
 /// header/unset semantics and the row loop are kernel-shared.
 module TableDiagramParser =
 

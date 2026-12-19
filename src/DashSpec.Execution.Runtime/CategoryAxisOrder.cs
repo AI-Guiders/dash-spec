@@ -12,7 +12,7 @@ public enum CategoryAxis
     Y,
 }
 
-/// <summary>Category axis sort policy from diagram properties (ADR-0062).</summary>
+/// <summary>Category axis sort policy from diagram properties (presentation/viz-axis/axis-presentation).</summary>
 public readonly record struct CategoryAxisOrder(CategorySortMode SortMode, bool Ascending);
 
 public static class CategoryAxisOrderParser

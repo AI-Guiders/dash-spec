@@ -9,7 +9,7 @@ using Microsoft.CodeAnalysis.Diagnostics;
 
 namespace DashSpec.Analyzers;
 
-/// <summary>ADR-0074: Host shell must not build payloads or format data outside rendering/bootstrap.</summary>
+/// <summary>host/host/shell-composed-view: Host shell must not build payloads or format data outside rendering/bootstrap.</summary>
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed class HostShellLayerAnalyzer : DiagnosticAnalyzer
 {

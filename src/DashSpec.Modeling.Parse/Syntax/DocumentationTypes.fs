@@ -43,7 +43,7 @@ type DashSpecSymbolTag =
 
 /// <summary>
 /// Typed documentation node extracted from <c>///</c> doc comments, AST structure, and <see cref="DashSpecGrammarGraph"/>
-/// during compilation (DASHSPEC-ADR-0138 / DASHSPEC-ADR-0142 / DASHSPEC-ADR-0143).
+/// during compilation (language/syntax/doc-comments-and-self-documenting-language, DASHSPEC-ADR-0142, DASHSPEC-ADR-0143).
 /// </summary>
 [<CLIMutable>]
 type DashSpecSymbolDoc =

@@ -10,7 +10,7 @@ namespace DashSpec.Execution.Session;
 
 /// <summary>
 /// Headless preview session for Studio Report Preview and Host parity tests
-/// (<see href="design/DASHSPEC-ADR-0047-platform-surfaces-viewer-split.md">ADR-0047</see>).
+/// (<see href="design/host/surface-blazor/platform-surfaces-viewer-split.md">host/surface-blazor/platform-surfaces-viewer-split</see>).
 /// </summary>
 public sealed class ReportPreviewSession : IReportPreviewSession
 {

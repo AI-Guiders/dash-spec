@@ -7,9 +7,9 @@ using DashSpec.Compiler.Contract;
 namespace DashSpec.Execution.Compilation;
 
 /// <summary>
-/// CLI-friendly validation entry points (ADR-0030). One engine: the per-file diagnostic
+/// CLI-friendly validation entry points (language/report/scale-pages-gates-and-suites). One engine: the per-file diagnostic
 /// service over the assembled corpus — there is no standalone-parse second path anymore;
-/// legacy flat document formats are retired (ADR-0101 single unit file type).
+/// legacy flat document formats are retired (language/syntax/single-unit-file-type).
 /// </summary>
 public static class DashSpecValidator
 {
@@ -28,7 +28,7 @@ public static class DashSpecValidator
         if (!Path.GetExtension(path).Equals(".ds", StringComparison.OrdinalIgnoreCase))
         {
             throw new DashSpecParseException(
-                $"Not a .ds unit: '{path}'. Single-unit files are the only format (ADR-0101); legacy document formats are retired.");
+                $"Not a .ds unit: '{path}'. Single-unit files are the only format (language/syntax/single-unit-file-type); legacy document formats are retired.");
         }
 
         var directory = specDirectory ?? Path.GetDirectoryName(path)!;

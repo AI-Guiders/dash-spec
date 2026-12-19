@@ -90,11 +90,11 @@ type DashboardDocument =
       DataFlowPath: string option
       DataFlow: DataFlowModule option
       ReportScopeFlow: ScopeFlowDefinition option
-      /// dash/filter/filters-as-flow-nodes: synthesized filter param nodes + data edges routed through
+      /// presentation/filter/filters-as-flow-nodes: synthesized filter param nodes + data edges routed through
       /// them (scope by placement). Additive IR — legacy consumers unaffected.
       FilterFlowPlan: FilterNodeSynthesis.FilterFlowPlan option
       WiringGraph: WiringGraph
-      /// ADR-0138 / ADR-0142: compiled symbol documentation indexed by <see cref="LanguageObjectRef"/>.
+      /// language/syntax/doc-comments-and-self-documenting-language, ADR-0142: compiled symbol documentation indexed by <see cref="LanguageObjectRef"/>.
       Documentation: IReadOnlyDictionary<LanguageObjectRef, DashSpecSymbolDoc> option }
 
 [<RequireQualifiedAccess>]

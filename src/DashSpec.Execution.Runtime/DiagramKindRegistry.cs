@@ -3,7 +3,7 @@ using FsharpDiagramKindRegistry = DashSpec.Modeling.Parse.Diagram.DiagramKindReg
 namespace DashSpec.Execution.Runtime;
 
 /// <summary>
-/// Execution-facing facade over F# <see cref="FsharpDiagramKindRegistry"/> (ADR-0048 M6).
+/// Execution-facing facade over F# <see cref="FsharpDiagramKindRegistry"/> (compiler/modeling-execution/split-fsharp, migration phase M6).
 /// </summary>
 public static class DiagramKindRegistry
 {

@@ -3,7 +3,7 @@ using DashSpec.Modeling.Parse.DataFlow;
 
 namespace DashSpec.Execution.Runtime;
 
-/// <summary>Resolved SQL source plus transformers from source to a card flow input (ADR-0078).</summary>
+/// <summary>Resolved SQL source plus transformers from source to a card flow input (data/dataflow/data-plane).</summary>
 public sealed record DataFlowExecutionPath(
     DataFlowSourceDefinition Source,
     IReadOnlyList<DataFlowTransformerDefinition> Transformers)

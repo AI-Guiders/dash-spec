@@ -5,7 +5,7 @@ using DashSpec.Modeling.Parse.Layout;
 namespace DashSpec.Execution.Runtime;
 
 /// <summary>
-/// Human-readable dump of an assembled <see cref="SlotPlane"/> ([ADR-0111] P0):
+/// Human-readable dump of an assembled <see cref="SlotPlane"/> ([presentation/layout/assembled-slot-plane, implementation phase P0]):
 /// for the eyes and the conformance fixtures — собрал, посмотрел композицию целиком.
 /// </summary>
 public static class SlotPlaneDump

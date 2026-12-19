@@ -73,7 +73,7 @@ public static class ChartDataBuilder
         string? rowsTypeName = null)
     {
         var payload = TablePayloadBuilder.Build(rows, diagram);
-        // ADR-0123: the runtime group transform's organization rides the payload —
+        // data/transform/runtime-grouping: the runtime group transform's organization rides the payload —
         // the renderer draws runs, it does not build them.
         payload = rows.Groups is { Count: > 0 } runs
             ? payload with
@@ -87,7 +87,7 @@ public static class ChartDataBuilder
             return payload;
         }
 
-        // ADR-0124: materialization lives in the conveyor, not the renderer — the payload
+        // data/row-types/compiled-by-dsc: materialization lives in the conveyor, not the renderer — the payload
         // carries ready CLR rows (a typed array, covariantly IReadOnlyList<object>) plus the
         // row's Type for the grid's generic instantiation. The renderer resolves nothing;
         // a row type missing from TypedRows is loud (the pipeline always compiles it).
@@ -136,7 +136,7 @@ public sealed record ChartSeries(
 public sealed record ChartPoint(double X, double Y, double? Size = null);
 
 /// <summary>One column of the table payload: the wire key plus the spec's typed present intent
-/// (header/format/size/align). Kind rides the row schema — types live on the wire (ADR-0079 §3),
+/// (header/format/size/align). Kind rides the row schema — types live on the wire (data/types/dashflow-type-system, Canonical DashSpec types),
 /// the builder consumes them; the vocabulary stays in Modeling.</summary>
 public sealed record TableField(
     string Name,
@@ -150,12 +150,12 @@ public sealed record TableField(
     DashSpec.Modeling.Parse.Syntax.TableColumnAlign? Align = null,
     DashSpec.Modeling.Parse.Syntax.TableColumnAlign? HeaderAlign = null);
 
-/// <summary>Typed table dataset (ADR-0079/0087): DashValue cells + field descriptors. The present
+/// <summary>Typed table dataset (data/types/dashflow-type-system, data/row-types/batch-analyzers): DashValue cells + field descriptors. The present
 /// layer formats via LabelFormat with the report defaults carried on the render result — display
-/// strings no longer cross the payload boundary (ADR-0064: tabular rows, not strings).</summary>
-/// <remarks>Runtime grouping (ADR-0123): <see cref="GroupRuns"/> carries the transform's
+/// strings no longer cross the payload boundary (presentation/card/cell-drill-tabular-payload: tabular rows, not strings).</summary>
+/// <remarks>Runtime grouping (data/transform/runtime-grouping): <see cref="GroupRuns"/> carries the transform's
 /// organization — contiguous runs the renderer only draws.</remarks>
-/// <remarks>ADR-0124: the conveyor materializes the compiled row type — <see cref="RowType"/>
+/// <remarks>data/row-types/compiled-by-dsc: the conveyor materializes the compiled row type — <see cref="RowType"/>
 /// + <see cref="TypedItems"/> (a real TItem[] array) ride the payload; the renderer displays
 /// what it is given and resolves nothing. <see cref="Rows"/> stays the internal DashValue wire
 /// for runtime transforms (to_zone, grouping) and filters.</remarks>

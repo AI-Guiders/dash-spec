@@ -1,7 +1,7 @@
 
 namespace DashSpec.Execution.Runtime;
 
-/// <summary>Resolves <c>filter.property</c> display binding sources (ADR-0058).</summary>
+/// <summary>Resolves <c>filter.property</c> display binding sources (presentation/display/bindings).</summary>
 public static class FilterDisplaySource
 {
     public static string Resolve(string source, FilterDisplayContext context)

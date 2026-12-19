@@ -1,7 +1,7 @@
 
 namespace DashSpec.Execution.Runtime;
 
-/// <summary>Canonical display merge for titles and labels (ADR-0057).</summary>
+/// <summary>Canonical display merge for titles and labels (compiler/resolution/registry).</summary>
 public static class DisplayResolution
 {
     public static ResolutionMode InferMode(string? activeCatalogEntryId, bool catalogLoaded) =>

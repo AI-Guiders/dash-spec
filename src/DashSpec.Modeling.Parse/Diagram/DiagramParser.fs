@@ -13,7 +13,7 @@ module DiagramParser =
         set [ "tooltip"; "tooltip_time"; "tooltip_format"; "tooltip_split"; "tooltip_as" ]
 
     /// <summary>The block's body goes through the syntax parser once; its properties come from the tree
-    /// (dash/language/diagram-block-from-tree). An error keeps its rule and message, and its offset is moved
+    /// (language/block-grammar/diagram-block-from-tree). An error keeps its rule and message, and its offset is moved
     /// into the source the body was cut from.</summary>
     let private projectFromTree
         (reader: TokenReader)

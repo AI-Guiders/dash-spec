@@ -1,7 +1,7 @@
 
 namespace DashSpec.Execution.Runtime;
 
-/// <summary>Card grid placement precedence (ADR-0057 §7, ADR-0020).</summary>
+/// <summary>Card grid placement precedence (compiler/resolution/registry, Registry v1 — layout geometry; presentation/layout/card-ref-and-layout-board).</summary>
 public static class LayoutPlacementResolution
 {
     /// <summary>Explicit <c>place</c> on card overrides layout board placement.</summary>
@@ -36,7 +36,7 @@ public static class LayoutPlacementResolution
         }
     }
 
-    /// <summary>Explicit <c>place</c> on filter overrides toolbar board placement (ADR-0061).</summary>
+    /// <summary>Explicit <c>place</c> on filter overrides toolbar board placement (presentation/layout/board-weights-and-filter-place).</summary>
     public static void ApplyFilterPlacementOverrides(
         IEnumerable<FilterDefinition> filters,
         IDictionary<string, PlacementDefinition> toolbarPlacements)

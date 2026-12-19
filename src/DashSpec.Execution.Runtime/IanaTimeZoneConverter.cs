@@ -1,6 +1,6 @@
 namespace DashSpec.Execution.Runtime;
 
-/// <summary>IANA tz database ids via BCL <see cref="TimeZoneInfo"/> (ADR-0080).</summary>
+/// <summary>IANA tz database ids via BCL <see cref="TimeZoneInfo"/> (data/transform/plugins).</summary>
 public static class IanaTimeZoneConverter
 {
     public static bool TryGetUtcOffsetMinutes(string ianaId, DateTime referenceUtc, out int offsetMinutes, out string? error)

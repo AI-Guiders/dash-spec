@@ -77,7 +77,7 @@ public sealed record TablePresentation(
             columnFilters = rawFilters is "true" or "yes" or "1";
         }
 
-        // Frozen columns (ADR-0115 §2): author intent — keep the first N columns pinned
+        // Frozen columns (presentation/radzen/table-grid-extras, radzen-table.frozen-columns-is-spec-key): author intent — keep the first N columns pinned
         // during horizontal scroll. Radzen honors it; the self-made table ignores it.
         var frozenColumns = 0;
         if (properties.TryGetValue("frozen_columns", out var rawFrozen) &&
@@ -86,7 +86,7 @@ public sealed record TablePresentation(
             frozenColumns = Math.Clamp(parsedFrozen, 0, 8);
         }
 
-        // Interactive grouping (the blocked table-grouping feature, unblocked by ADR-0121's
+        // Interactive grouping (the blocked table-grouping feature, unblocked by data/transform/group-by-branch's
         // carrier): author intent knob — the Radzen grid turns it into AllowGrouping
         // (drag-a-column-to-group, in-memory over the loaded page); the self-made table ignores it.
         var allowGrouping = false;

@@ -5,7 +5,7 @@ open DashSpec.Modeling.Parse.Lexing
 
 module internal GridAndTableLineParsers =
 
-    /// <summary>Grid drawing row (ADR-0111 §2 / ADR-0130 / ADR-0131): `[ ref:weight ] [ ]` —
+    /// <summary>Grid drawing row (presentation/layout/assembled-slot-plane, slot-plane.cell-model-star-sizing; language/syntax/unified-graph-pipeline-and-typed-ast; language/construct/pluggable-compiler-microkernel-and-value-types): `[ ref:weight ] [ ]` —
     /// first-class `GridRowKind` (`RulerRow` vs `BoardRow`) and `GridCellTarget` (`EmptySlot` vs `Slot`).</summary>
     let tryParseGridRowLine (tokens: Token list) : (GridRowKind * GridCellSyntax[] * string[]) option =
         let sigTokens = SurfaceLineHelpers.significantTokens tokens
@@ -76,7 +76,7 @@ module internal GridAndTableLineParsers =
                 None
         | _ -> None
 
-    /// <summary>Table row (ADR-0130): `| a | b |` — one TableRow token, cells extracted by lexer helper.</summary>
+    /// <summary>Table row (language/syntax/unified-graph-pipeline-and-typed-ast): `| a | b |` — one TableRow token, cells extracted by lexer helper.</summary>
     let tryParseTableRowLine (tokens: Token list) : string[] option =
         match tokens |> List.tryFind (fun t -> t.Kind = TokenKind.TableRow) with
         | None -> None

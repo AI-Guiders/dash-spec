@@ -9,7 +9,7 @@ open DashSpec.Modeling.Parse.Filter
 open DashSpec.Modeling.Parse.Transform
 
 /// <summary>
-/// dash/filter/filters-as-flow-nodes compile phase: filters transpile into typed param nodes and the
+/// presentation/filter/filters-as-flow-nodes compile phase: filters transpile into typed param nodes and the
 /// card data edges are re-synthesized through them — scope resolved by
 /// placement (report toolbar → report-scope node, card local → card-scope
 /// node). The plan is additive IR: consumers that ignore it keep the legacy
@@ -133,7 +133,7 @@ module FilterFlowSynthesis =
             match targetCardId link.ToNode with
             | None -> edges.Add(link)
             | Some card ->
-                // dash/filter/filters-as-flow-nodes tail reduce: `series max` sugar becomes a reduce node at
+                // presentation/filter/filters-as-flow-nodes tail reduce: `series max` sugar becomes a reduce node at
                 // the chain's end — options tap before it, the matrix consumes its output.
                 let tailId =
                     match card.SeriesTransform with

@@ -69,7 +69,7 @@ module TransformStepParser =
                 else
                     Some prop.ValueTokens.[0].Text
 
-    /// <summary>ADR-0130: project a `transform use &lt;pluginId&gt; { … }` block directly from
+    /// <summary>language/syntax/unified-graph-pipeline-and-typed-ast: project a `transform use &lt;pluginId&gt; { … }` block directly from
     /// its typed AST `BlockDeclaration` and `PropertyAssignment` members.</summary>
     let projectStepFromAst (transformerId: string) (pluginId: string) (block: BlockDeclarationSyntax) : DataFlowTransformStepDef =
         TransformDeclarationParser.ensureStdlibRegistered ()

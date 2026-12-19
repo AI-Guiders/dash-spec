@@ -2,7 +2,7 @@ using DashSpec.Abstractions.Data;
 
 namespace DashSpec.Execution.Runtime;
 
-/// <summary>Query compile source + optional dashflow transforms for a card (ADR-0078 P3).</summary>
+/// <summary>Query compile source + optional dashflow transforms for a card (data/dataflow/data-plane, phase P3).</summary>
 public static class DataFlowCardDataPipeline
 {
     public static TypedRowBatch ApplyTransforms(

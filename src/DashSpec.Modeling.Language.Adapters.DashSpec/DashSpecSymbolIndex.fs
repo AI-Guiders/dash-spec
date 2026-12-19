@@ -5,7 +5,7 @@ open AIGuiders.Platform.Modeling.Language
 open DashSpec.Modeling.Parse.Lexing
 open DashSpec.Modeling.Parse.Syntax
 
-/// AST & typed-token symbol index for DashSpec LRC navigation (ADR-0048 M8 / ADR-0130).
+/// AST & typed-token symbol index for DashSpec LRC navigation (compiler/modeling-execution/split-fsharp, migration phase M8; language/syntax/unified-graph-pipeline-and-typed-ast).
 module DashSpecSymbolIndex =
 
     type SymbolDefinition =

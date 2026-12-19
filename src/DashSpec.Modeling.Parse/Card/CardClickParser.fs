@@ -135,7 +135,7 @@ module CardClickParser =
             raise (DashSpecMissingMemberException("set", $"Card '{cardId}': drill table requires at least one 'set <filter> from x|y|value'."))
         DrillTableFromCell(binds :> IReadOnlyList<_>, targetSlot)
 
-    // --- Sourced clicks (ADR-0107): the `on click` table form, via Construct (ADR-0106) ---
+    // --- Sourced clicks (presentation/card-click/sourced-clicks): the `on click` table form, via Construct (language/construct/multi-form-constructs) ---
 
     let private validateFieldWord (cardId: string) (raw: string) (field: string) =
         if not (field.Equals("x", StringComparison.OrdinalIgnoreCase)

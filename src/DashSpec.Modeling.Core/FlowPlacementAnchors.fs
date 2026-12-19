@@ -2,7 +2,7 @@ namespace DashSpec.Modeling.Core
 
 open System
 
-/// <summary>Author-facing filter placement anchors (ADR-0096) — shared by parse lint and applicators.</summary>
+/// <summary>Author-facing filter placement anchors (presentation/placement/flow) — shared by parse lint and applicators.</summary>
 module FlowPlacementAnchors =
 
     [<RequireQualifiedAccess>]

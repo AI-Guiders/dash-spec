@@ -2,7 +2,7 @@ namespace DashSpec.Modeling.Parse.Syntax
 
 open System
 
-/// <summary>First-class compilation-unit kinds (ADR-0101 / ADR-0130): all module
+/// <summary>First-class compilation-unit kinds (language/syntax/single-unit-file-type, language/syntax/unified-graph-pipeline-and-typed-ast): all module
 /// kinds of the language are explicit DU cases.</summary>
 [<RequireQualifiedAccess>]
 type DashSpecModuleKind =
@@ -78,7 +78,7 @@ module DashSpecModuleKind =
         | DashSpecModuleKind.Hotkeys -> "hotkeys"
         | DashSpecModuleKind.Custom kw -> kw
 
-/// <summary>First-class kind of a language object addressed in `texts`, `defaults`, `ResolvedDocumentation`, or dotted construct expressions (ADR-0130 / ADR-0142).</summary>
+/// <summary>First-class kind of a language object addressed in `texts`, `defaults`, `ResolvedDocumentation`, or dotted construct expressions (language/syntax/unified-graph-pipeline-and-typed-ast, ADR-0142).</summary>
 [<RequireQualifiedAccess>]
 type LanguageObjectKind =
     | Report

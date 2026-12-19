@@ -3,7 +3,7 @@ namespace DashSpec.Modeling.Parse.Syntax
 open DashSpec.Modeling.Parse.Lexing
 
 /// <summary>
-/// Declarative syntax grammar graph (DASHSPEC-ADR-0134):
+/// Declarative syntax grammar graph (language/syntax/declarative-syntax-grammar-graph):
 /// defines container nesting rules and token-by-token line transitions over the typed <see cref="ParseTree"/>.
 /// </summary>
 module DashSpecGrammarGraph =

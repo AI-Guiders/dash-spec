@@ -3,7 +3,7 @@ using DashSpec.Modeling.Core;
 
 namespace DashSpec.Execution.Runtime;
 
-/// <summary>The <c>sort</c> display transform (ADR-0126): a stable sort of the
+/// <summary>The <c>sort</c> display transform (data/transform/db-transforms-full-coverage): a stable sort of the
 /// arrived rows over a DashValue column — the same wire, a different order (payload→payload,
 /// the to_zone pattern). Sort keys are the values' CLR forms; nulls sort first.</summary>
 public static class OrderByBatchTransform

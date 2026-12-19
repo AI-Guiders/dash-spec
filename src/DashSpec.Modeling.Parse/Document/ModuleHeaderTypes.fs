@@ -4,7 +4,7 @@ open System
 open System.Collections.Generic
 open DashSpec.Modeling.Core
 
-/// <summary>One <c>import &lt;kind&gt; from &lt;namespace&gt; [as alias]</c> line from the module header (ADR-0098).</summary>
+/// <summary>One <c>import &lt;kind&gt; from &lt;namespace&gt; [as alias]</c> line from the module header (language/document/import-namespaces).</summary>
 type ModuleImportDirective =
     { Kind: ImportKind
       Namespace: string

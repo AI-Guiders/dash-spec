@@ -8,7 +8,7 @@ using Microsoft.CodeAnalysis.CSharp;
 namespace DashSpec.Execution.Compilation;
 
 /// <summary>
-/// ADR-0124: compiles spec row types into a real CLR assembly — <c>dsc build types</c>.
+/// data/row-types/compiled-by-dsc: compiles spec row types into a real CLR assembly — <c>dsc build types</c>.
 /// Types-units are parsed by the F# SSOT model; this emits one C# POCO per row type
 /// (field kinds → CLR types, a constructor from the DashValue wire) plus a
 /// <c>RowTypeRegistry</c> (name → factory), and compiles with Roslyn
@@ -21,7 +21,7 @@ public static class TypedRowsCompiler
 
     public record UnitBuildResult(string UnitId, string? Namespace, string AssemblyPath, IReadOnlyList<string> TypeNames);
 
-    /// <summary>Loads all <c>DashSpec.TypedRows*.dll</c> assemblies from a catalog directory (ADR-0141).</summary>
+    /// <summary>Loads all <c>DashSpec.TypedRows*.dll</c> assemblies from a catalog directory (data/row-types/modular-typed-rows-in-wiring-graph).</summary>
     public static void LoadDirectory(string directory)
     {
         if (string.IsNullOrWhiteSpace(directory) || !Directory.Exists(directory))
@@ -37,7 +37,7 @@ public static class TypedRowsCompiler
     }
 
     /// <summary>
-    /// ADR-0141: Compiles row types grouped by their owning <c>module types &lt;unit_id&gt;</c>
+    /// data/row-types/modular-typed-rows-in-wiring-graph: Compiles row types grouped by their owning <c>module types &lt;unit_id&gt;</c>
     /// (or <c>module flow &lt;flow_id&gt;</c>) into separate modular assemblies
     /// <c>DashSpec.TypedRows.&lt;unit_id&gt;.dll</c>.
     /// </summary>
@@ -95,7 +95,7 @@ public static class TypedRowsCompiler
     }
 
     /// <summary>
-    /// ADR-0141: Compiles missing <see cref="RowTypeDef"/> from a loaded document into modular
+    /// data/row-types/modular-typed-rows-in-wiring-graph: Compiles missing <see cref="RowTypeDef"/> from a loaded document into modular
     /// in-memory Roslyn assemblies grouped by their <see cref="RowTypeOrigin"/> in
     /// <c>document.WiringGraph.RowTypes</c>, and registers them in
     /// <see cref="DashSpec.Execution.Runtime.CompiledRowTypes"/>.
@@ -194,7 +194,7 @@ public static class TypedRowsCompiler
 
     /// <summary>Scans a corpus directory for types-units (<c>module types &lt;id&gt;</c>) and
     /// parses them with the F# SSOT parser. Flow units (<c>module flow &lt;id&gt;</c>) ride
-    /// along (ADR-0127): their port type inference may synthesize row types, and those
+    /// along (data/transform/port-type-inference): their port type inference may synthesize row types, and those
     /// compile into the same TypedRows.dll — hand-written and inferred types are
     /// indistinguishable for the runtime.</summary>
     private static RowTypeDef MergeRowTypeDef(RowTypeDef existing, RowTypeDef incoming)
@@ -254,7 +254,7 @@ public static class TypedRowsCompiler
         return definitions.Values.ToList();
     }
 
-    /// <summary>The project marker (*.dsproj, ADR-0101) is the one layout authority.
+    /// <summary>The project marker (*.dsproj, language/syntax/single-unit-file-type) is the one layout authority.
     /// Missing? Create it — root_namespace derived from the first flow unit's own
     /// namespace (Ai.Landscape.Flows → Ai.Landscape) — and reload. One path, no
     /// fallback layout.</summary>
@@ -295,10 +295,10 @@ public static class TypedRowsCompiler
             : throw new InvalidOperationException($"project marker created but not discovered: {marker}");
     }
 
-    /// <summary>dsc generate types (ADR-0128): emit inferred row types as ordinary
+    /// <summary>dsc generate types (data/row-types/authored-surface-for-inferred-types): emit inferred row types as ordinary
     /// .ds types-units. Existing types are updated in-place in whichever types-unit
     /// AST currently declares them; brand-new types default to <c>types/&lt;name&gt;.ds</c>.
-    /// Regeneration merges by name (ADR-0128 §3 step 3); generated units are ordinary
+    /// Regeneration merges by name (data/row-types/authored-surface-for-inferred-types, regeneration step 3); generated units are ordinary
     /// seed-catalog members, so the twin preference carries the author's renames.
     /// The round-trip law guards the printer.</summary>
     public static int GenerateTypesUnit(string directory, string moduleId, string? namespaceName)
@@ -340,7 +340,7 @@ public static class TypedRowsCompiler
 
         var catalog = DashSpec.Modeling.Core.TypeCatalogModule.ofDefinitions(declared.Values);
 
-        // the project marker (*.dsproj, ADR-0101) owns the layout — created when
+        // the project marker (*.dsproj, language/syntax/single-unit-file-type) owns the layout — created when
         // missing; new generated units default to <project>/types/<name>.ds, namespace = root_namespace
         var projectConfig = EnsureProjectConfig(directory, flowFiles);
         var typesDir = Path.Combine(projectConfig.ProjectRoot, "types");
@@ -449,8 +449,8 @@ public static class TypedRowsCompiler
     }
 
     /// <summary>Scans a corpus for view-marked flow units (<c>module flow &lt;id&gt; view</c>,
-    /// ADR-0125) and emits their chains as managed views. Types are loaded first so the
-    /// emitter can render explicit column lists and inference (ADR-0127) can contribute
+    /// data/views/managed-views) and emits their chains as managed views. Types are loaded first so the
+    /// emitter can render explicit column lists and inference (data/transform/port-type-inference) can contribute
     /// synthesized row types.</summary>
     public static IReadOnlyList<Views.ManagedView> LoadCorpusViews(string directory, string dialect = "tsql")
     {
@@ -629,7 +629,7 @@ public static class TypedRowsCompiler
     };
 
     /// <summary>The primitive keyword through the F# SSOT (<c>DashPrimitive.toString</c>);
-    /// non-primitive field types are loud — only primitives compile (ADR-0079).</summary>
+    /// non-primitive field types are loud — only primitives compile (data/types/dashflow-type-system).</summary>
     private static string PrimitiveName(RowFieldDef field)
     {
         if (field.Type is not DashType.Primitive primitive)

@@ -7,7 +7,7 @@ open DashSpec.Modeling.Core
 open DashSpec.Modeling.Parse
 open DashSpec.Modeling.Parse.Syntax
 
-/// <summary>Typed project configuration (<c>*.dsproj</c>, <c>module project &lt;id&gt;</c>) shared by LSP, host bootstrap, and compiler (ADR-0098 / ADR-0101).</summary>
+/// <summary>Typed project configuration (<c>*.dsproj</c>, <c>module project &lt;id&gt;</c>) shared by LSP, host bootstrap, and compiler (language/document/import-namespaces, language/syntax/single-unit-file-type).</summary>
 type DashSpecProjectConfig =
     { ProjectRoot: string
       RootNamespace: string option
@@ -129,7 +129,7 @@ module DashSpecProjectConfig =
 
 module DashSpecProjectLocator =
 
-    /// <summary>Project file = `*.dsproj` (ADR-0101). Walks up parent directories from <paramref name="full"/> until a `.dsproj` is found.</summary>
+    /// <summary>Project file = `*.dsproj` (language/syntax/single-unit-file-type). Walks up parent directories from <paramref name="full"/> until a `.dsproj` is found.</summary>
     let rec private findProjectFile (full: string) =
         if String.IsNullOrWhiteSpace full || not (Directory.Exists full) then
             None
@@ -177,7 +177,7 @@ module DashSpecProjectLocator =
                 |> Option.defaultValue startDir
             | None -> startDir
 
-/// <summary>Phase 2 project membership (ADR-0089): `files` positives minus `exclude` — the linkable universe, lex-sorted and deterministic.</summary>
+/// <summary>Phase 2 project membership (language/document/modules-using-import): `files` positives minus `exclude` — the linkable universe, lex-sorted and deterministic.</summary>
 module DashSpecProjectMembership =
 
     let private isGlob (entry: string) = entry.Contains('*') || entry.Contains('?')

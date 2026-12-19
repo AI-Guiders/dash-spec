@@ -8,7 +8,7 @@ open DashSpec.Modeling.Parse
 open DashSpec.Modeling.Parse.Layout
 open DashSpec.Modeling.Parse.Lexing
 
-/// Filter declaration grammar (ADR-0010 legacy kind-first; ADR-0037 structured id-first bind/show).
+/// Filter declaration grammar (language/toolbar/spec-ergonomics legacy kind-first; presentation/filter/scopes-and-toolbar-grouping structured id-first bind/show).
 module FilterParser =
 
     let private defaultsHint (filterName: string) =
@@ -155,7 +155,7 @@ module FilterParser =
                 raise (DashSpecParseException($"Field filter '{name}' widget must be 'combobox', 'chips', or 'select', got '{w}'."))
             | _ -> ()
 
-            // ADR-0118: density is the selector expression intent (inline | collapsed).
+            // presentation/filter/widget-role-contract: density is the selector expression intent (inline | collapsed).
             match density with
             | Some d when not (d.Equals("inline", StringComparison.OrdinalIgnoreCase)) && not (d.Equals("collapsed", StringComparison.OrdinalIgnoreCase)) ->
                 raise (DashSpecParseException($"Field filter '{name}' density must be 'inline' or 'collapsed', got '{d}'."))
@@ -351,12 +351,12 @@ module FilterParser =
                 | true, value -> Some value
                 | false, _ -> None
             let density =
-                // ADR-0118: expression intent (inline | collapsed); legacy widget words
+                // presentation/filter/widget-role-contract: expression intent (inline | collapsed); legacy widget words
                 // combobox/chips/select migrate transitionally (chips -> inline).
                 match showProps.TryGetValue "density" with
                 | true, value -> Some value
                 | false, _ -> None
-            // legacy `widget` -> density (ADR-0118 transitional): chips -> inline,
+            // legacy `widget` -> density (presentation/filter/widget-role-contract transitional): chips -> inline,
             // combobox/select -> collapsed; explicit density wins.
             let effectiveDensity =
                 match density with
@@ -590,7 +590,7 @@ module FilterParser =
             | false, _ -> None
 
         let singleSelect = resolveSingleSelect widget props
-        // ADR-0118: legacy widget words -> density (chips -> inline, combobox/select -> collapsed).
+        // presentation/filter/widget-role-contract: legacy widget words -> density (chips -> inline, combobox/select -> collapsed).
         let density =
             match widget with
             | Some w when w.Equals("chips", StringComparison.OrdinalIgnoreCase) -> Some "inline"
@@ -629,7 +629,7 @@ module FilterParser =
             parseStructuredIdFirst reader name resolveProperty
 
     /// <summary>Syntax-only skip of one filter declaration for reference scanning:
-    /// same dispatch as <c>parse</c> (ADR-0010 kind-first / ADR-0037 id-first), no semantics.</summary>
+    /// same dispatch as <c>parse</c> (language/toolbar/spec-ergonomics kind-first, presentation/filter/scopes-and-toolbar-grouping id-first), no semantics.</summary>
     let skipDeclaration (reader: TokenReader) =
         let skipLine () =
             while not (reader.IsOnNewline()) && not reader.IsEof do

@@ -7,7 +7,7 @@ using Microsoft.CodeAnalysis.Diagnostics;
 
 namespace DashSpec.Analyzers;
 
-/// <summary>ADR-0085 A1: untyped row bags forbidden outside connector acquisition.</summary>
+/// <summary>quality/analyzers/data-acquisition-boundary, phase A1: untyped row bags forbidden outside connector acquisition.</summary>
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed class UntypedRowBagAnalyzer : DiagnosticAnalyzer
 {
@@ -19,7 +19,7 @@ public sealed class UntypedRowBagAnalyzer : DiagnosticAnalyzer
     private static readonly DiagnosticDescriptor Rule = new(
         UntypedRowBagId,
         "Untyped row dictionaries are forbidden outside connectors",
-        "Use TypedRowBatch / TypedDataRow from DashSpec.Abstractions.Data instead of Dictionary<string, object?> for query rows (ADR-0087)",
+        "Use TypedRowBatch / TypedDataRow from DashSpec.Abstractions.Data instead of Dictionary<string, object?> for query rows (data/row-types/batch-analyzers)",
         "Architecture",
         DiagnosticSeverity.Error,
         isEnabledByDefault: true);

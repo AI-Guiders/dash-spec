@@ -7,7 +7,7 @@ open DashSpec.Modeling.Parse
 open DashSpec.Modeling.Parse.Import
 
 /// <summary>
-/// <c>module roles</c>: the work a card's slot does, by slot name (dash/presentation/slot-position-by-viewer).
+/// <c>module roles</c>: the work a card's slot does, by slot name (presentation/layout/slot-position-by-viewer).
 /// A table <c>| slot | role |</c>; the viewer positions slots by role, never by the author's slot name.
 /// </summary>
 module SlotRoles =

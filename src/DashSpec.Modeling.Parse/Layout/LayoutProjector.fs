@@ -6,7 +6,7 @@ open DashSpec.Modeling.Core
 open DashSpec.Modeling.Parse
 open DashSpec.Modeling.Parse.Syntax
 
-/// <summary>F# AST-first SSOT for <c>module layout &lt;id&gt;</c> units (ADR-0048 / ADR-0130).</summary>
+/// <summary>F# AST-first SSOT for <c>module layout &lt;id&gt;</c> units (compiler/modeling-execution/split-fsharp, language/syntax/unified-graph-pipeline-and-typed-ast).</summary>
 module LayoutProjector =
 
     let private mapScope (scope: LayoutScopeSyntax) =

@@ -1,6 +1,6 @@
 /// Официальное руководство и справочник стандартной библиотеки языка DashSpec (`stdlib`),
 /// автоматически собираемое компилятором из документирующих комментариев `///`, графа грамматики `DashSpecGrammarGraph`
-/// и таблиц локализации `module texts` (DASHSPEC-ADR-0138 / DASHSPEC-ADR-0142).
+/// и таблиц локализации `module texts` (language/syntax/doc-comments-and-self-documenting-language / DASHSPEC-ADR-0142).
 module documentation dashspec_manual
 namespace DashSpec.Std.Documentation
 

@@ -3,7 +3,7 @@ using DashSpec.Modeling.Core;
 
 namespace DashSpec.Execution.Runtime;
 
-/// <summary>The <c>group { by }</c> runtime transform (ADR-0123/0126): grouping, not a
+/// <summary>The <c>group { by }</c> runtime transform (data/transform/runtime-grouping, data/transform/db-transforms-full-coverage): grouping, not a
 /// summary — rows stay rows. The batch is ordered by the group key (stable) and gains
 /// contiguous group runs over that key; the renderer only draws the organization.</summary>
 public static class GroupByBatchTransform
@@ -36,7 +36,7 @@ public static class GroupByBatchTransform
                 $"group: unknown column '{column}' — not in the row schema.");
         }
 
-        // ORDER BY key + один проход по результатам (ADR-0123): stable order, then runs.
+        // ORDER BY key + один проход по результатам (data/transform/runtime-grouping): stable order, then runs.
         var ordered = batch.Rows
             .Select((row, index) => (row, index, key: OrderByBatchTransform.SortKey(row.Get(fieldName))))
             .OrderBy(pair => pair.key, StringComparer.Ordinal)

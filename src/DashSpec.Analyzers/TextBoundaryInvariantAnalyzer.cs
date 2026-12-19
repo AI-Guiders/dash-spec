@@ -8,7 +8,7 @@ using Microsoft.CodeAnalysis.Diagnostics;
 namespace DashSpec.Analyzers;
 
 /// <summary>
-/// ADR-0130 / ADR-0139 / ADR-0142 / ADR-0143:
+/// language/syntax/unified-graph-pipeline-and-typed-ast / language/syntax/inductive-operator-composition / ADR-0142 / ADR-0143:
 /// Enforces the "text only at input (Lexer) and output (Printer/Emitter)" invariant in C# compiler,
 /// portal, admin, and surface code — forbids ad-hoc <c>string.Split</c>, <c>string.Substring</c>,
 /// <c>string.Replace</c>, and <c>System.Text.RegularExpressions.Regex</c> outside explicit Lexer/Printer/Emitter boundaries.

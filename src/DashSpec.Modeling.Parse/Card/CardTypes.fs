@@ -42,7 +42,7 @@ type DrillTarget =
 type CardClickEffect =
     | ShowSelection of ShowPlacement * ShowFormat * ShowSource * bool * string option
     | SetFilterFromField of string * string
-    /// Drill table with click binds and structured target slot/payload (ADR-0107 / ADR-0113).
+    /// Drill table with click binds and structured target slot/payload (presentation/card-click/sourced-clicks / presentation/card-interior/switch-slot-payloads).
     | DrillTableFromCell of IReadOnlyList<string * string> * DrillTarget
     | InvokeHandler of string * IReadOnlyDictionary<string, string>
     | GotoTab of string
@@ -194,7 +194,7 @@ type CardClickBehaviour =
             | ShowSelection(_, _, ShowSource.Tooltip, _, _) -> true
             | _ -> false)
 
-/// One sourced click handler (ADR-0107): the dispatch source → its effects.
+/// One sourced click handler (presentation/card-click/sourced-clicks): the dispatch source → its effects.
 /// The generic `on click` block (no source) stays the fallback via CardClickBehaviour.
 [<CLIMutable>]
 type CardClickHandler =
@@ -238,7 +238,7 @@ type CardChromeDefinition =
 type CardVisibilityMode =
     | WhenEmpty = 0
     | WhenSet = 1
-    /// dash/filter/filters-as-flow-nodes: the option domain of the filter's param node came back empty
+    /// presentation/filter/filters-as-flow-nodes: the option domain of the filter's param node came back empty
     /// (distinct over its input stream returned no rows).
     | WhenNoData = 2
 
@@ -294,7 +294,7 @@ type CardFlowInput =
       NodeId: FlowNodeId
       PortName: PortName }
 
-/// One payload of a switch slot (ADR-0113): `diagram ref <slot>` + `payload <name> <diagram>`.
+/// One payload of a switch slot (presentation/card-interior/switch-slot-payloads): `diagram ref <slot>` + `payload <name> <diagram>`.
 /// The switch slot renders as one cell; the click that fills it picks the active payload.
 [<CLIMutable>]
 type CardSlotPayload =
@@ -316,7 +316,7 @@ type CardDiagramSlot =
       Presentation: PresentationBlock option
       SeriesTransform: SeriesTransformBlock option
       FlowInput: CardFlowInput option
-      /// Switch-slot payloads (ADR-0113); empty = classic single-diagram slot.
+      /// Switch-slot payloads (presentation/card-interior/switch-slot-payloads); empty = classic single-diagram slot.
       Payloads: IReadOnlyList<CardSlotPayload>
       /// Work the slot does for the card (drill, detail); the viewer positions slots by role.
       Role: string option }
@@ -344,9 +344,9 @@ type CardDefinition =
       InteriorBoard: LayoutBoardDefinition option
       DiagramSlotRef: string option
       DiagramSlots: IReadOnlyDictionary<string, CardDiagramSlot>
-      /// Generic fallback click behaviour (legacy `on click`, no source; ADR-0107).
+      /// Generic fallback click behaviour (legacy `on click`, no source; presentation/card-click/sourced-clicks).
       ClickBehaviour: CardClickBehaviour option
-      /// Sourced click handlers (`on <source> click` blocks + the `on click` table; ADR-0107).
+      /// Sourced click handlers (`on <source> click` blocks + the `on click` table; presentation/card-click/sourced-clicks).
       ClickHandlers: IReadOnlyList<CardClickHandler>
       ExtensionBlocks: IReadOnlyList<ExtensionBlockNode>
       LocalFiltersManualApply: bool

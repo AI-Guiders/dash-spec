@@ -3,7 +3,7 @@
     <TargetFramework>net11.0</TargetFramework>
     <RootNamespace>DashSpec.Modeling.Language.Adapters.DashSpec</RootNamespace>
     <AssemblyName>DashSpec.Modeling.Language.Adapters.DashSpec</AssemblyName>
-    <Description>DashSpec planet backend for Language Resolver Center (ADR-0048 M8).</Description>
+    <Description>DashSpec planet backend for Language Resolver Center (compiler/modeling-execution/split-fsharp, migration phase M8).</Description>
     <PackageId>DashSpec.Modeling.Language.Adapters.DashSpec</PackageId>
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
   </PropertyGroup>

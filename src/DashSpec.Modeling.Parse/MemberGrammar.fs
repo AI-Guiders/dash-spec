@@ -5,7 +5,7 @@ open System.Collections.Generic
 open DashSpec.Modeling.Core
 open DashSpec.Modeling.Parse.Lexing
 
-/// Schema-driven `key = value` lines inside blocks (ADR-0071).
+/// Schema-driven `key = value` lines inside blocks (language/block-grammar/block-and-member-grammar).
 module MemberGrammar =
 
     type PropertyValueType = PropertySchemas.PropertyValueType
@@ -19,7 +19,7 @@ module MemberGrammar =
         | PropertyValueType.QualifiedName -> AccessorGrammar.readQualifiedName reader
         | PropertyValueType.CommaList -> reader.ReadCommaSeparatedValues()
         | PropertyValueType.BracketList ->
-            invalidOp "A property list in brackets is read from the syntax tree, not from tokens (dash/language/diagram-block-from-tree)."
+            invalidOp "A property list in brackets is read from the syntax tree, not from tokens (language/block-grammar/diagram-block-from-tree)."
         | PropertyValueType.RestOfLine -> reader.ReadRestOfLine()
         | PropertyValueType.ColumnBinding -> invalidOp "ColumnBinding must be handled separately."
 

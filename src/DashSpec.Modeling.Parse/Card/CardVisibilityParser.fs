@@ -50,7 +50,7 @@ module CardVisibilityParser =
         if String.IsNullOrWhiteSpace filterName then
             raise (DashSpecParseException($"Card '{cardId}': when requires filter name or oversize."))
 
-        // dash/filter/filters-as-flow-nodes: `when <filter>.no_data` — the param node's option domain is empty.
+        // presentation/filter/filters-as-flow-nodes: `when <filter>.no_data` — the param node's option domain is empty.
         if reader.IsAt TokenKind.Dot then
             reader.Advance()
             let state = reader.ReadIdent()
@@ -89,7 +89,7 @@ module CardVisibilityParser =
 
     /// <summary>State words for the when construct (the message states; filter
     /// conditions keep their block form). Constants, not free text — the same
-    /// word-registry discipline as click sources (ADR-0107).</summary>
+    /// word-registry discipline as click sources (presentation/card-click/sourced-clicks).</summary>
     module WhenStates =
         /// <summary>The card's payload came back empty — the author's wording
         /// replaces the generic "no data for the period".</summary>
@@ -99,7 +99,7 @@ module CardVisibilityParser =
         let Oversize = "oversize"
 
     /// <summary>
-    /// The when construct's table surface (ADR-0106: one vocabulary, two surfaces, one
+    /// The when construct's table surface (language/construct/multi-form-constructs: one vocabulary, two surfaces, one
     /// semantics). Rows: <c>| state | message |</c>; the block forms (when oversize,
     /// when &lt;filter&gt;) stay valid and fill the same cells per the family rule.
     /// </summary>

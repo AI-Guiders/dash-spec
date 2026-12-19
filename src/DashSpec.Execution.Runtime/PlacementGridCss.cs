@@ -4,7 +4,7 @@ using DashSpec.Modeling.Parse.Layout;
 namespace DashSpec.Execution.Runtime;
 
 /// <summary>
-/// CSS projection of the slot plane ([ADR-0111] §4/§7): the assembled placements ride to the
+/// CSS projection of the slot plane ([presentation/layout/assembled-slot-plane, slot-plane.assembled-once-per-revision / slot-plane.viewport-class-variants]): the assembled placements ride to the
 /// DOM as custom properties — one whole grid-track value per viewport class — and the stacks'
 /// CSS resolves them per media query. No final grid properties inline: the class switch is a
 /// stylesheet decision, not a style-attribute one.
@@ -12,7 +12,7 @@ namespace DashSpec.Execution.Runtime;
 public static class PlacementGridCss
 {
     /// <summary>
-    /// Grid variables for host/toolbar grids ([ADR-0111] §7: the gap is fluid in CSS —
+    /// Grid variables for host/toolbar grids ([presentation/layout/assembled-slot-plane, slot-plane.viewport-class-variants]: the gap is fluid in CSS —
     /// <c>clamp()</c> — not a fixed pixel here; the track counts are per viewport class).
     /// </summary>
     public static string HostGridVariables(LayoutDefinition layout)
@@ -31,7 +31,7 @@ public static class PlacementGridCss
             _ => InteriorGridVariables(layout.Columns),
         };
 
-    /// <summary>Card filter chrome row: apply slot column shrinks to icon (ADR-0061).
+    /// <summary>Card filter chrome row: apply slot column shrinks to icon (presentation/layout/board-weights-and-filter-place).
     /// Mid keeps the wide row (the controls are small); narrow stacks full width.</summary>
     public static string ChromeGridStyle(
         IReadOnlyDictionary<string, PlacementDefinition> placements,
