@@ -14,28 +14,6 @@ language: ru-RU
 
 | Identity | Title | Status |
 |----------|-------|--------|
-| [dash/control-center/plugin-owned-sections](dash/control-center/plugin-owned-sections.md) | Control Center sections as plugin contributions | accepted |
-| [dash/control-center/witdb-settings](dash/control-center/witdb-settings.md) | Host Control Center + WitDB settings SSOT | accepted |
-| [dash/filter/click-set-target-scope](dash/filter/click-set-target-scope.md) | Click `set` follows the filter's declared scope | accepted |
-| [dash/filter/click-wiring-ssot](dash/filter/click-wiring-ssot.md) | SSOT проводки фильтров клика | accepted |
-| [dash/filter/filters-as-flow-nodes](dash/filter/filters-as-flow-nodes.md) | Фильтры — узлы графа потоков (transform с типизированным параметром) | draft |
-| [dash/filter/options-data-domain](dash/filter/options-data-domain.md) | Опции field-фильтра — из скоупа экземпляра (домен данных владельца) | superseded |
-| [dash/filter/widget-plugins](dash/filter/widget-plugins.md) | Vertical filter widget plugins | accepted |
-| [dash/git-catalog/plugin-owned-module](dash/git-catalog/plugin-owned-module.md) | Git catalog lifecycle as a built-in plugin | accepted |
-| [dash/git-catalog/push-sync](dash/git-catalog/push-sync.md) | Git catalog sync on push (webhook), poll as safety net | accepted |
-| [dash/git-catalog/source](dash/git-catalog/source.md) | Git catalog source | accepted |
-| [dash/input/input-module](dash/input/input-module.md) | `module input`: the report pipeline turned toward writing | proposed |
-| [dash/language/data-families-by-plugins](dash/language/data-families-by-plugins.md) | Data families are declared by plugins; the card pipeline does not switch on a closed list | proposed |
-| [dash/language/diagram-block-from-tree](dash/language/diagram-block-from-tree.md) | Блок диаграммы читается по дереву разбора, а не по токенам | draft |
-| [dash/language/module-kinds-by-plugins](dash/language/module-kinds-by-plugins.md) | Module kinds are declared by plugins; no kind is special-cased by name | accepted |
-| [dash/language/one-language](dash/language/one-language.md) | One language | accepted |
-| [dash/matrix/axis-scroll-sticky](dash/matrix/axis-scroll-sticky.md) | Matrix heatmap — sticky axis scroll | accepted |
-| [dash/presentation/renderer-resolution](dash/presentation/renderer-resolution.md) | One family, one renderer; a kind nobody draws does not exist; SelfMade and Chart.js are removed | proposed |
-| [dash/presentation/slot-position-by-viewer](dash/presentation/slot-position-by-viewer.md) | Зритель выбирает, с какой стороны карточки стоит слот с ролью | draft |
-| [dash/presentation/viewer-local-overrides](dash/presentation/viewer-local-overrides.md) | Локальные предпочтения зрителя перекрывают presentation отчёта | draft |
-| [dash/radzen/heatmap-feedback](dash/radzen/heatmap-feedback.md) | Radzen-тепловая карта — паритет и размеры от контента | accepted |
-| [dash/transform/fill-dates](dash/transform/fill-dates.md) | Transform `fill_dates` — явная достройка пропущенных дат периода | accepted |
-| [dash/transform/fill-dates-database](dash/transform/fill-dates-database.md) | Transform `fill_dates` на стороне БД — отложено | draft |
 | [DASHSPEC-ADR-0001](DASHSPEC-ADR-0001-connectors-as-plugins.md) | Коннекторы как plugins | Accepted |
 | [DASHSPEC-ADR-0002](DASHSPEC-ADR-0002-layout-and-presentation.md) | Layout и presentation в spec | Accepted |
 | [DASHSPEC-ADR-0003](DASHSPEC-ADR-0003-diagram-kinds-registry.md) | Diagram kinds — registry вместо enum | Accepted |
@@ -171,3 +149,25 @@ language: ru-RU
 | [DASHSPEC-ADR-0142](DASHSPEC-ADR-0142-plugin-owned-routes.md) | Маршруты плагина — множество маршрутизируемых сборок как единственный источник истины | Accepted |
 | [DASHSPEC-ADR-0143](DASHSPEC-ADR-0143-release-boundary.md) | Релизная граница — в релиз попадает только платформа, сборка идёт из git-дерева тега | Accepted |
 | [DASHSPEC-ADR-value-resolvers](DASHSPEC-ADR-value-resolvers.md) | Value Resolvers — from_* expressions for external data sources | Proposed |
+| [data/transform/fill-dates](data/transform/fill-dates.md) | Transform `fill_dates` — явная достройка пропущенных дат периода | accepted |
+| [data/transform/fill-dates-database](data/transform/fill-dates-database.md) | Transform `fill_dates` на стороне БД — отложено | draft |
+| [host/control-center/plugin-owned-sections](host/control-center/plugin-owned-sections.md) | Control Center sections as plugin contributions | accepted |
+| [host/control-center/witdb-settings](host/control-center/witdb-settings.md) | Host Control Center + WitDB settings SSOT | accepted |
+| [host/git-catalog/plugin-owned-module](host/git-catalog/plugin-owned-module.md) | Git catalog lifecycle as a built-in plugin | accepted |
+| [host/git-catalog/push-sync](host/git-catalog/push-sync.md) | Git catalog sync on push (webhook), poll as safety net | accepted |
+| [host/git-catalog/source](host/git-catalog/source.md) | Git catalog source | accepted |
+| [language/block-grammar/diagram-block-from-tree](language/block-grammar/diagram-block-from-tree.md) | Блок диаграммы читается по дереву разбора, а не по токенам | draft |
+| [language/diagram/data-families-by-plugins](language/diagram/data-families-by-plugins.md) | Data families are declared by plugins; the card pipeline does not switch on a closed list | proposed |
+| [language/document/module-kinds-by-plugins](language/document/module-kinds-by-plugins.md) | Module kinds are declared by plugins; no kind is special-cased by name | accepted |
+| [language/document/one-language](language/document/one-language.md) | One language | accepted |
+| [plugins/input/input-module](plugins/input/input-module.md) | `module input`: the report pipeline turned toward writing | proposed |
+| [presentation/filter/click-set-target-scope](presentation/filter/click-set-target-scope.md) | Click `set` follows the filter's declared scope | accepted |
+| [presentation/filter/click-wiring-ssot](presentation/filter/click-wiring-ssot.md) | SSOT проводки фильтров клика | accepted |
+| [presentation/filter/filters-as-flow-nodes](presentation/filter/filters-as-flow-nodes.md) | Фильтры — узлы графа потоков (transform с типизированным параметром) | draft |
+| [presentation/filter/options-data-domain](presentation/filter/options-data-domain.md) | Опции field-фильтра — из скоупа экземпляра (домен данных владельца) | superseded |
+| [presentation/filter/widget-plugins](presentation/filter/widget-plugins.md) | Vertical filter widget plugins | accepted |
+| [presentation/layout/slot-position-by-viewer](presentation/layout/slot-position-by-viewer.md) | Зритель выбирает, с какой стороны карточки стоит слот с ролью | draft |
+| [presentation/matrix/axis-scroll-sticky](presentation/matrix/axis-scroll-sticky.md) | Matrix heatmap — sticky axis scroll | accepted |
+| [presentation/radzen/heatmap-feedback](presentation/radzen/heatmap-feedback.md) | Radzen-тепловая карта — паритет и размеры от контента | accepted |
+| [presentation/render-stack/renderer-resolution](presentation/render-stack/renderer-resolution.md) | One family, one renderer; a kind nobody draws does not exist; SelfMade and Chart.js are removed | proposed |
+| [presentation/viewer/local-overrides](presentation/viewer/local-overrides.md) | Локальные предпочтения зрителя перекрывают presentation отчёта | draft |
