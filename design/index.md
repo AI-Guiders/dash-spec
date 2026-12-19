@@ -14,160 +14,160 @@ language: ru-RU
 
 | Identity | Title | Status |
 |----------|-------|--------|
-| [DASHSPEC-ADR-0001](DASHSPEC-ADR-0001-connectors-as-plugins.md) | Коннекторы как plugins | Accepted |
-| [DASHSPEC-ADR-0002](DASHSPEC-ADR-0002-layout-and-presentation.md) | Layout и presentation в spec | Accepted |
-| [DASHSPEC-ADR-0003](DASHSPEC-ADR-0003-diagram-kinds-registry.md) | Diagram kinds — registry вместо enum | Accepted |
-| [DASHSPEC-ADR-0004](DASHSPEC-ADR-0004-diagram-column-as.md) | Column binding — `column as "Label"` | Accepted |
-| [DASHSPEC-ADR-0005](DASHSPEC-ADR-0005-rich-text-creole-subset.md) | Rich text — Creole-subset (не PlantUML engine) | Accepted |
-| [DASHSPEC-ADR-0006](DASHSPEC-ADR-0006-sql-datasource-and-sqldialect.md) | `@sqldialect` и семантика SQL-источников | Accepted |
-| [DASHSPEC-ADR-0007](DASHSPEC-ADR-0007-presentation-transform-diagramlibrary.md) | `presentation`, `transform` и `@diagramlibrary` | Accepted |
-| [DASHSPEC-ADR-0008](DASHSPEC-ADR-0008-viz-render-plugins.md) | Diagram library presets and viz render plugins | Accepted |
-| [DASHSPEC-ADR-0009](DASHSPEC-ADR-0009-bind-only-filters.md) | `bind` — единственный список фильтров карточки | Accepted |
-| [DASHSPEC-ADR-0010](DASHSPEC-ADR-0010-spec-ergonomics.md) | `on`, `toolbar`, `use card.*`, `bind dashboard` | Accepted |
-| [DASHSPEC-ADR-0011](DASHSPEC-ADR-0011-tab-modules.md) | `@tab` modules and `tab … dashspec` | Accepted |
-| [DASHSPEC-ADR-0012](DASHSPEC-ADR-0012-host-presentation-layering.md) | Host presentation layering | Accepted |
-| [DASHSPEC-ADR-0013](DASHSPEC-ADR-0013-host-solid-ports-viz-registry.md) | Host SOLID ports and viz plugin registry | Accepted |
-| [DASHSPEC-ADR-0014](DASHSPEC-ADR-0014-chart-series-colors.md) | Chart series colors in spec | Accepted |
-| [DASHSPEC-ADR-0015](DASHSPEC-ADR-0015-dev-spec-resolve-dashboard-palette.md) | Dev spec resolve, dashboard palette | Accepted |
-| [DASHSPEC-ADR-0016](DASHSPEC-ADR-0016-bar-reference-markers.md) | Bar reference markers (purchased seats / entitlement) | Accepted |
-| [DASHSPEC-ADR-0017](DASHSPEC-ADR-0017-file-includes-and-stdlib.md) | File includes and stdlib (PlantUML-style) | Accepted |
-| [DASHSPEC-ADR-0018](DASHSPEC-ADR-0018-sql-datasource-carriers.md) | `datasource sql` — query и file (без legacy) | Accepted |
-| [DASHSPEC-ADR-0019](DASHSPEC-ADR-0019-runtime-directive.md) | `@runtime` — manifest вне DSL | Accepted |
-| [DASHSPEC-ADR-0020](DASHSPEC-ADR-0020-card-ref-and-layout-board.md) | Card `ref` and tab layout board | Accepted |
-| [DASHSPEC-ADR-0021](DASHSPEC-ADR-0021-dashlayout-include.md) | `.dashlayout` and `include layout` | Accepted |
-| [DASHSPEC-ADR-0022](DASHSPEC-ADR-0022-toolbar-ref-and-layout-board.md) | Filter `ref` and toolbar layout board | Accepted |
-| [DASHSPEC-ADR-0023](DASHSPEC-ADR-0023-dashcatalog.md) | `.dashcatalog` and report catalog | Accepted |
-| [DASHSPEC-ADR-0024](DASHSPEC-ADR-0024-document-authoring-layers.md) | Document grammar — blocks, `.dashinclude`, `report` | Accepted |
-| [DASHSPEC-ADR-0025](DASHSPEC-ADR-0025-card-interior-layout-board.md) | Card interior layout board | Accepted |
-| [DASHSPEC-ADR-0026](DASHSPEC-ADR-0026-layout-module-scope.md) | mandatory `scope` in `.dashlayout` | Accepted |
-| [DASHSPEC-ADR-0027](DASHSPEC-ADR-0027-single-declaration-and-layout-ids.md) | Single declaration and layout by canonical id | Proposed |
-| [DASHSPEC-ADR-0028](DASHSPEC-ADR-0028-bounded-card-click-interactions.md) | Bounded `on click` interactions | Accepted (v1 implemented; amended by ADR-0031) |
-| [DASHSPEC-ADR-0029](DASHSPEC-ADR-0029-inspect-tooltip-presentation-split.md) | Tooltip as entity (content only) | Accepted |
-| [DASHSPEC-ADR-0030](DASHSPEC-ADR-0030-report-scale-pages-gates-and-suites.md) | Report scale — `page`, `gate`, `phase`, catalog `group` | Accepted (partial — P0–P2 implemented; P3 pending) |
-| [DASHSPEC-ADR-0031](DASHSPEC-ADR-0031-display-vocabulary-no-as.md) | Display vocabulary — remove `as` | Proposed |
-| [DASHSPEC-ADR-0032](DASHSPEC-ADR-0032-extension-blocks-and-plugins.md) | Extension blocks and plugins | Accepted |
-| [DASHSPEC-ADR-0033](DASHSPEC-ADR-0033-plugin-families-and-microkernel-host.md) | Plugin families and microkernel host | Accepted |
-| [DASHSPEC-ADR-0034](DASHSPEC-ADR-0034-phrase-templates-and-scopes.md) | Phrase templates and document scopes | Accepted |
-| [DASHSPEC-ADR-0035](DASHSPEC-ADR-0035-chrome-and-filter-widget-families.md) | Card chrome and filter widget families | Accepted |
-| [DASHSPEC-ADR-0036](DASHSPEC-ADR-0036-end-blocks-page-toolbar.md) | End blocks, page toolbar, filter derive, presentation scale | Accepted |
-| [DASHSPEC-ADR-0037](DASHSPEC-ADR-0037-filter-scopes-and-toolbar-grouping.md) | Фильтры — bind, show, видимость и раскладка | Accepted |
-| [DASHSPEC-ADR-0038](DASHSPEC-ADR-0038-structured-card-and-report-composition.md) | Структурированный card и report как composition | Proposed |
-| [DASHSPEC-ADR-0039](DASHSPEC-ADR-0039-chart-chrome-merge.md) | Chart chrome merge (`chrome { use … }`) | Accepted |
-| [DASHSPEC-ADR-0040](DASHSPEC-ADR-0040-chart-recipes-coords-channels.md) | Chart recipes — coords / channels / marks (narrow) | Accepted |
-| [DASHSPEC-ADR-0043](DASHSPEC-ADR-0043-filter-command-palette.md) | Filter command palette (CommandPlane adapter) | Accepted |
-| [DASHSPEC-ADR-0044](DASHSPEC-ADR-0044-date-filter-value-constructor.md) | Date filter value constructor (CCL) | Accepted |
-| [DASHSPEC-ADR-0045](DASHSPEC-ADR-0045-date-filter-grain-constructors.md) | Date filter grain constructors | Accepted |
-| [DASHSPEC-ADR-0046](DASHSPEC-ADR-0046-ccl-locale-typed-value-input.md) | CCL locale typed value input (DashSpec adapter) | Accepted |
-| [DASHSPEC-ADR-0047](DASHSPEC-ADR-0047-platform-surfaces-viewer-split.md) | DashSpec Platform vs surfaces (Web Host = viewer) | Accepted |
-| [DASHSPEC-ADR-0048](DASHSPEC-ADR-0048-model-migration-map.md) | Карта миграции модели (C -> только F#) | Working document |
-| [DASHSPEC-ADR-0048](DASHSPEC-ADR-0048-modeling-execution-split-fsharp.md) | Modeling vs Execution — planet DSL split (F# parse) | Accepted |
-| [DASHSPEC-ADR-0050](DASHSPEC-ADR-0050-category-chart-color-column.md) | Category chart color — column binding | Accepted |
-| [DASHSPEC-ADR-0051](DASHSPEC-ADR-0051-fullscreen-detail-payload.md) | Fullscreen detail payload (без Other) | Accepted |
-| [DASHSPEC-ADR-0051](DASHSPEC-ADR-0051-language-affinity-modeling-execution.md) | Language affinity — Modeling (F#) vs Execution (C#) | Accepted |
-| [DASHSPEC-ADR-0052](DASHSPEC-ADR-0052-catalog-emit-drift-gate.md) | Catalog emit drift gate (W0) | Accepted |
-| [DASHSPEC-ADR-0053](DASHSPEC-ADR-0053-editorconfig-and-document-formatter.md) | EditorConfig floor + DashSpec document formatter (MLP) | Accepted |
-| [DASHSPEC-ADR-0054](DASHSPEC-ADR-0054-dashhost-module.md) | `.dashhost` — planet-content shell Host | Accepted |
-| [DASHSPEC-ADR-0055](DASHSPEC-ADR-0055-gantt-timeline-renderer.md) | Gantt timeline renderer (`gantt-timeline`) | Accepted |
-| [DASHSPEC-ADR-0056](DASHSPEC-ADR-0056-layout-card-groups.md) | Layout card groups (GroupBox) | Accepted |
-| [DASHSPEC-ADR-0057](DASHSPEC-ADR-0057-resolution-registry.md) | Resolution registry — единая точка «кто побеждает» | Accepted |
-| [DASHSPEC-ADR-0058](DASHSPEC-ADR-0058-display-bindings.md) | Display bindings (`bind display`) | Accepted |
-| [DASHSPEC-ADR-0059](DASHSPEC-ADR-0059-vertical-viz-plugins.md) | Vertical viz render plugins | Accepted |
-| [DASHSPEC-ADR-0061](DASHSPEC-ADR-0061-layout-board-weights-and-filter-place.md) | Layout board weights and filter `place` | Accepted |
-| [DASHSPEC-ADR-0062](DASHSPEC-ADR-0062-viz-axis-presentation.md) | Viz axis presentation (diagram-agnostic) | Accepted |
-| [DASHSPEC-ADR-0063](DASHSPEC-ADR-0063-layout-board-nest.md) | Layout board nest (cell as grid) | Accepted |
-| [DASHSPEC-ADR-0064](DASHSPEC-ADR-0064-cell-drill-tabular-payload.md) | Cell drill via table + tabular payload sources | Accepted (pilot; structured carrier — Proposed) |
-| [DASHSPEC-ADR-0065](DASHSPEC-ADR-0065-card-interior-multi-slot.md) | Card interior multi-slot (no legacy host stack) | Accepted |
-| [DASHSPEC-ADR-0066](DASHSPEC-ADR-0066-card-refresh-scopes.md) | Host refresh scopes (implementation of ADR-0028) | Accepted |
-| [DASHSPEC-ADR-0067](DASHSPEC-ADR-0067-card-and-slot-fold-chrome.md) | Card fold chrome (BI viewport) | Accepted (v1: card body fold) |
-| [DASHSPEC-ADR-0068](DASHSPEC-ADR-0068-diagram-designer-discoverability.md) | Diagram Designer — discoverability через VIEW + diagram (не question entity) | Proposed |
-| [DASHSPEC-ADR-0069](DASHSPEC-ADR-0069-report-time-basis-and-work-calendar.md) | Report time basis (calendar vs working) and work calendar v1 | Accepted |
-| [DASHSPEC-ADR-0070](DASHSPEC-ADR-0070-table-column-formats-block.md) | Table column formats — `formats` block | Accepted |
-| [DASHSPEC-ADR-0071](DASHSPEC-ADR-0071-block-and-member-grammar.md) | Block and member grammar (parse spine) | Accepted |
-| [DASHSPEC-ADR-0072](DASHSPEC-ADR-0072-unified-layout-slot-plane.md) | Unified layout slot plane (host grid = card grid) | Accepted |
-| [DASHSPEC-ADR-0073](DASHSPEC-ADR-0073-author-navigation-surface.md) | Author navigation surface — `report` → `section` → `page` → `card` → `view` → `diagram` | Accepted (grammar + composer: planned; Host: align incrementally) |
-| [DASHSPEC-ADR-0074](DASHSPEC-ADR-0074-host-shell-composed-view.md) | Host as shell — composed view, no UI defaults | Accepted (composer contract: normative; Host refactor: incremental) |
-| [DASHSPEC-ADR-0076](DASHSPEC-ADR-0076-architecture-build-guards.md) | Architecture build guards — analyzers + source rules | Accepted |
-| [DASHSPEC-ADR-0077](DASHSPEC-ADR-0077-host-ui-copy-ssot.md) | Host UI copy — SSOT and build-time freeze | Accepted |
-| [DASHSPEC-ADR-0078](DASHSPEC-ADR-0078-dashflow-data-plane.md) | Dashflow — data plane (sources, transformers, card inputs) | Accepted (concept + IR; parser / runtime phased) |
-| [DASHSPEC-ADR-0079](DASHSPEC-ADR-0079-dashflow-type-system.md) | Dashflow type system — strict static, value-only | Accepted (normative for dashflow; phased implementation) |
-| [DASHSPEC-ADR-0080](DASHSPEC-ADR-0080-dataflow-transform-plugins.md) | Dataflow transforms as plugins | Accepted (concept; loader phased) |
-| [DASHSPEC-ADR-0081](DASHSPEC-ADR-0081-type-plugins.md) | Semantic types as plugins | Accepted (concept; loader phased) |
-| [DASHSPEC-ADR-0082](DASHSPEC-ADR-0082-dashspec-sdk.md) | DashSpec SDK (plugin author surface) | Accepted (packaging phased) |
-| [DASHSPEC-ADR-0083](DASHSPEC-ADR-0083-dataflow-engine-cockpit-transport.md) | Dashflow — federation **DataFlow** (separate from Cockpit) | Accepted (architecture; implementation phased) |
-| [DASHSPEC-ADR-0085](DASHSPEC-ADR-0085-data-acquisition-architecture-analyzers.md) | Data Acquisition vs Data Flow — boundaries and DSPEC analyzers | Accepted |
-| [DASHSPEC-ADR-0086](DASHSPEC-ADR-0086-surfaces-as-plugins-bff.md) | Surfaces as plugins — viewer-agnostic platform + BFF | Accepted |
-| [DASHSPEC-ADR-0087](DASHSPEC-ADR-0087-typed-row-batch-analyzers.md) | Typed row batch (`rows R`) — wire model and DSPEC031–034 | Accepted |
-| [DASHSPEC-ADR-0088](DASHSPEC-ADR-0088-flow-composition-subprocess.md) | Composable flows (BPMN-style subprocess) | Accepted (concept + IR contract; parser phased) |
-| [DASHSPEC-ADR-0089](DASHSPEC-ADR-0089-document-modules-using-import.md) | Document modules — `using` / `import` instead of preprocessor `!include` | Accepted (Phase 1 in code; Phase 2 project membership specified) |
-| [DASHSPEC-ADR-0090](DASHSPEC-ADR-0090-card-interior-flow.md) | Card wiring (links only) | Accepted |
-| [DASHSPEC-ADR-0090](DASHSPEC-ADR-0090-report-culture-defaults.md) | Report culture as locale SSOT | Accepted |
-| [DASHSPEC-ADR-0091](DASHSPEC-ADR-0091-unified-graph-flow-and-routing.md) | Unified Graph — one wire syntax | Accepted |
-| [DASHSPEC-ADR-0092](DASHSPEC-ADR-0092-report-scope-routing-and-events.md) | Report-scope routing and events | Accepted |
-| [DASHSPEC-ADR-0093](DASHSPEC-ADR-0093-qualified-flow-graph-kinds.md) | Qualified flow graph kinds | Accepted |
-| [DASHSPEC-ADR-0094](DASHSPEC-ADR-0094-report-page-data-flow.md) | Report/page data flow | Accepted |
-| [DASHSPEC-ADR-0095](DASHSPEC-ADR-0095-dashboard-shell-wiring-pipeline.md) | Dashboard shell wiring pipeline (SSOT) | Accepted |
-| [DASHSPEC-ADR-0096](DASHSPEC-ADR-0096-placement-flow.md) | Placement flow (filter surfaces) | Accepted |
-| [DASHSPEC-ADR-0097](DASHSPEC-ADR-0097-document-compile-pipeline.md) | Document compile pipeline (phase registry) | Accepted |
-| [DASHSPEC-ADR-0098](DASHSPEC-ADR-0098-compiler-import-namespaces.md) | Compiler modules — `namespace` and `import` | Accepted |
-| [DASHSPEC-ADR-0099](DASHSPEC-ADR-0099-surface-blazor-contract-testing.md) | Surface.Blazor — full separation and contract testing | Accepted |
-| [DASHSPEC-ADR-0099-B3](DASHSPEC-ADR-0099-B3-viewer-migration-checklist.md) | viewer migration checklist (Host -> Surface.Blazor) | Accepted |
-| [DASHSPEC-ADR-0100](DASHSPEC-ADR-0100-diagram-kind-catalog.md) | Diagram kind — вертикальная плагинная способность и каталог-композиция (SSOT) | Accepted |
-| [DASHSPEC-ADR-0101](DASHSPEC-ADR-0101-single-unit-file-type.md) | Single compilation-unit file type (`.ds`) and `module <kind> <id>` envelope | Accepted |
-| [DASHSPEC-ADR-0103](DASHSPEC-ADR-0103-surfaces-read-ir-must-not-parse.md) | Surfaces read the F# IR; they must not parse | Accepted |
-| [DASHSPEC-ADR-0104](DASHSPEC-ADR-0104-table-columns-pipe-table.md) | Table columns pipe-table — `id \| format \| label \| sorting` | Accepted |
-| [DASHSPEC-ADR-0105](DASHSPEC-ADR-0105-filters-pipe-table.md) | Filters pipe-table — `filters { \| id \| bind \| … \| }` | Accepted |
-| [DASHSPEC-ADR-0106](DASHSPEC-ADR-0106-multi-form-constructs.md) | Multi-form constructs — `Construct.declare` | Accepted |
-| [DASHSPEC-ADR-0107](DASHSPEC-ADR-0107-sourced-clicks.md) | Sourced clicks — `on <source> click` + the click table | Accepted |
-| [DASHSPEC-ADR-0108](DASHSPEC-ADR-0108-eventsource-handler.md) | EventSource + Handler — the interaction subsystem | Accepted (direction) |
-| [DASHSPEC-ADR-0110](DASHSPEC-ADR-0110-host-shell-slot-plane.md) | Оболочка хоста как слотовая плоскость — nav-плагин и открытые контент-слоты | Accepted |
-| [DASHSPEC-ADR-0111](DASHSPEC-ADR-0111-assembled-slot-plane.md) | Собранная слотовая плоскость — SSOT визуальной композиции | Accepted |
-| [DASHSPEC-ADR-0112](DASHSPEC-ADR-0112-render-stack-and-theme-token.md) | Рендер-стек — выбор визуального фреймворка и тема как токен | Accepted |
-| [DASHSPEC-ADR-0113](DASHSPEC-ADR-0113-property-based-testing.md) | Property-based testing — парсеры и грамматики как исполняемые законы | Proposed |
-| [DASHSPEC-ADR-0114](DASHSPEC-ADR-0114-switch-slot-payloads.md) | Switch slot — multi-payload diagram slot | Accepted |
-| [DASHSPEC-ADR-0115](DASHSPEC-ADR-0115-radzen-table-grid-extras.md) | Radzen-рендер — паритет фич с self-made | Accepted |
-| [DASHSPEC-ADR-0117](DASHSPEC-ADR-0117-dsc-cli-composition-root.md) | dsc — CLI composition root; компилятор — библиотека за контрактом | Accepted |
-| [DASHSPEC-ADR-0118](DASHSPEC-ADR-0118-filter-widget-role-contract.md) | Контракт ролей фильтров — skin уходит стеку, реализации становятся замещаемыми | Accepted |
-| [DASHSPEC-ADR-0122](DASHSPEC-ADR-0122-default-flow-wiring.md) | Default flow wiring — компилятор синтезирует линейные дуги карточек | Accepted |
-| [DASHSPEC-ADR-0123](DASHSPEC-ADR-0123-runtime-grouping.md) | Группировка и порядок — runtime-трансформеры payload→payload; сводка остаётся database group_by | Proposed |
-| [DASHSPEC-ADR-0124](DASHSPEC-ADR-0124-row-types-compiled-by-dsc.md) | Row types компилируются в CLR-типы (dsc build types, Roslyn) — доменный объект доезжает до рендера | Accepted |
-| [DASHSPEC-ADR-0125](DASHSPEC-ADR-0125-dashspec-managed-views.md) | DashSpec-managed views — публикация создаёт view в БД из флоу-графа (dsc build views) | Accepted |
-| [DASHSPEC-ADR-0126](DASHSPEC-ADR-0126-db-transforms-full-coverage.md) | Composite sources — join/union как конструкторы источников, window как линейный db-шаг | Accepted |
-| [DASHSPEC-ADR-0127](DASHSPEC-ADR-0127-transform-port-type-inference.md) | Transform port type inference — компилятор выводит типы портов трансформеров из входных рёбер и алгебры шагов | Accepted |
-| [DASHSPEC-ADR-0128](DASHSPEC-ADR-0128-authored-surface-for-inferred-types.md) | Authored surface для выведенных типов — эмит через AST, статус не различается | Accepted |
-| [DASHSPEC-ADR-0129](DASHSPEC-ADR-0129-sqlite-landing-zone.md) | SQLite landing zone — мульти-источник через локальный файл-БД | Proposed |
-| [DASHSPEC-ADR-0130](DASHSPEC-ADR-0130-unified-graph-pipeline-and-typed-ast.md) | Единый графовый конвейер (parse → graph → IR) и типизированный AST членов | Accepted |
-| [DASHSPEC-ADR-0131](DASHSPEC-ADR-0131-pluggable-compiler-microkernel-and-value-types.md) | Плагинное микроядро компилятора, единая контейнерная грамматика (UnitGrammar / ConstructForm), доменные ValueTypes и самодостаточные правила | Accepted |
-| [DASHSPEC-ADR-0132](DASHSPEC-ADR-0132-construct-hierarchy-three-tiers.md) | Иерархия конструктов — три уровня (ObjectConstruct → CollectionConstruct → MatrixConstruct) с единственными точками входа | Accepted |
-| [DASHSPEC-ADR-0133](DASHSPEC-ADR-0133-dashspec-studio-host-plugin.md) | DashSpec Studio как вертикальный плагин хоста с изолированными авторскими черновиками (Draft Overlay) и Git-публикацией | Accepted |
-| [DASHSPEC-ADR-0134](DASHSPEC-ADR-0134-declarative-syntax-grammar-graph.md) | Декларативный граф грамматики синтаксиса (DashSpecGrammarGraph) — единый автомат вложенности контейнеров и цепочек токенов | Accepted |
-| [DASHSPEC-ADR-0135](DASHSPEC-ADR-0135-language-ds-compiler-plugin-and-stdlib-presets.md) | Плагин компилятора языка (language_ds / IReportCompiler), стандартные презентационные пресеты в stdlib и отказ от нетипизированных дефолтов | Accepted |
-| [DASHSPEC-ADR-0136](DASHSPEC-ADR-0136-precompiled-report-bundles.md) | Предкомпилированные пакеты отчётов (Precompiled Report Bundles) и двухрежимная загрузка в IReportSpecBootstrap | Proposed |
-| [DASHSPEC-ADR-0137](DASHSPEC-ADR-0137-embedded-report-host-and-witdb-self-monitoring.md) | Встраиваемая поверхность отчёта (Embedded Report Surface), коннектор WitDB и самодиагностика хоста (Self-Monitoring & Logs) | Proposed |
-| [DASHSPEC-ADR-0138](DASHSPEC-ADR-0138-doc-comments-and-self-documenting-language.md) | Документирующие комментарии (/// Markdown Doc Comments), i18n через module texts и генератор самодокументируемой спецификации (dsc doc & /help) | Accepted |
-| [DASHSPEC-ADR-0139](DASHSPEC-ADR-0139-inductive-operator-composition.md) | Индуктивная композиция операторов (OperatorAtom и Operator.Composite / Circumfix) в лексере и синтаксическом дереве | Accepted |
-| [DASHSPEC-ADR-0141](DASHSPEC-ADR-0141-modular-typed-rows-in-wiring-graph.md) | Модульные сборки TypedRows и хранение соответствия типов строкам и сборкам прямо в WiringGraph | Accepted |
-| [DASHSPEC-ADR-0142](DASHSPEC-ADR-0142-plugin-owned-routes.md) | Маршруты плагина — множество маршрутизируемых сборок как единственный источник истины | Accepted |
-| [DASHSPEC-ADR-0143](DASHSPEC-ADR-0143-release-boundary.md) | Релизная граница — в релиз попадает только платформа, сборка идёт из git-дерева тега | Accepted |
-| [DASHSPEC-ADR-value-resolvers](DASHSPEC-ADR-value-resolvers.md) | Value Resolvers — from_* expressions for external data sources | Proposed |
+| [compiler/compiler/language-ds-plugin-and-stdlib-presets](compiler/compiler/language-ds-plugin-and-stdlib-presets.md) | Плагин компилятора языка (language_ds / IReportCompiler), стандартные презентационные пресеты в stdlib и отказ от нетипизированных дефолтов | accepted |
+| [compiler/compiler/precompiled-report-bundles](compiler/compiler/precompiled-report-bundles.md) | Предкомпилированные пакеты отчётов (Precompiled Report Bundles) и двухрежимная загрузка в IReportSpecBootstrap | draft |
+| [compiler/modeling-execution/language-affinity](compiler/modeling-execution/language-affinity.md) | Language affinity — Modeling (F#) vs Execution (C#) | accepted |
+| [compiler/modeling-execution/split-fsharp](compiler/modeling-execution/split-fsharp.md) | Modeling vs Execution — product DSL split (F# parse) | accepted |
+| [compiler/resolution/registry](compiler/resolution/registry.md) | Resolution registry — единая точка «кто побеждает» | accepted |
+| [compiler/resolution/report-time-basis-and-work-calendar](compiler/resolution/report-time-basis-and-work-calendar.md) | Report time basis (calendar vs working) and work calendar v1 | accepted |
+| [data/connectors/as-plugins](data/connectors/as-plugins.md) | Коннекторы как плагины | accepted |
+| [data/connectors/sqlite-landing-zone](data/connectors/sqlite-landing-zone.md) | SQLite landing zone — мульти-источник через локальную файл-БД | draft |
+| [data/dataflow/cockpit-separation](data/dataflow/cockpit-separation.md) | Dashflow — federation DataFlow (separate from Cockpit) | accepted |
+| [data/dataflow/data-plane](data/dataflow/data-plane.md) | Dashflow data plane: sources, transformers, card inputs | accepted |
+| [data/dataflow/default-flow-wiring](data/dataflow/default-flow-wiring.md) | Default flow wiring — компилятор синтезирует линейные дуги карточек | accepted |
+| [data/dataflow/flow-composition-subprocess](data/dataflow/flow-composition-subprocess.md) | Composable flows (BPMN-style subprocess) | accepted |
+| [data/dataflow/qualified-flow-graph-kinds](data/dataflow/qualified-flow-graph-kinds.md) | Qualified flow graph kinds | accepted |
+| [data/dataflow/report-page-data-flow](data/dataflow/report-page-data-flow.md) | Report/page data flow | accepted |
+| [data/dataflow/report-scope-routing-and-events](data/dataflow/report-scope-routing-and-events.md) | Report-scope routing and events | accepted |
+| [data/dataflow/unified-graph-flow-and-routing](data/dataflow/unified-graph-flow-and-routing.md) | Unified Graph — one wire syntax | accepted |
+| [data/row-types/authored-surface-for-inferred-types](data/row-types/authored-surface-for-inferred-types.md) | Authored surface для выведенных типов — эмит через AST, статус не различается | accepted |
+| [data/row-types/batch-analyzers](data/row-types/batch-analyzers.md) | Typed row batch (`rows R`): wire model and analyzer rules | accepted |
+| [data/row-types/compiled-by-dsc](data/row-types/compiled-by-dsc.md) | Row types компилируются в CLR-типы (dsc build types, Roslyn) — доменный объект доезжает до рендера | accepted |
+| [data/row-types/modular-typed-rows-in-wiring-graph](data/row-types/modular-typed-rows-in-wiring-graph.md) | Модульные сборки TypedRows и хранение соответствия типов строкам и сборкам прямо в WiringGraph | accepted |
+| [data/sql-dialect/datasource-and-dialect](data/sql-dialect/datasource-and-dialect.md) | `@sqldialect` и семантика SQL-источников | accepted |
+| [data/transform/db-transforms-full-coverage](data/transform/db-transforms-full-coverage.md) | Composite sources — join/union как конструкторы источников, window как линейный db-шаг | accepted |
 | [data/transform/fill-dates](data/transform/fill-dates.md) | Transform `fill_dates` — явная достройка пропущенных дат периода | accepted |
 | [data/transform/fill-dates-database](data/transform/fill-dates-database.md) | Transform `fill_dates` на стороне БД — отложено | draft |
+| [data/transform/group-by-branch](data/transform/group-by-branch.md) | Группировка — ветка графа в отдельный порт карточки (database-transform) | accepted |
+| [data/transform/plugins](data/transform/plugins.md) | Dataflow transforms as plugins | accepted |
+| [data/transform/port-type-inference](data/transform/port-type-inference.md) | Transform port type inference — компилятор выводит типы портов трансформеров из входных рёбер и алгебры шагов | accepted |
+| [data/transform/runtime-grouping](data/transform/runtime-grouping.md) | Группировка и порядок — runtime-трансформеры payload→payload; сводка остаётся database group_by | draft |
+| [data/types/dashflow-type-system](data/types/dashflow-type-system.md) | Dashflow type system — strict static, value-only | accepted |
+| [data/types/plugins](data/types/plugins.md) | Semantic types as plugins | accepted |
+| [data/views/managed-views](data/views/managed-views.md) | DashSpec-managed views — публикация создаёт view в БД из флоу-графа (dsc build views) | accepted |
+| [host/catalog/dashcatalog](host/catalog/dashcatalog.md) | `.dashcatalog` and report catalog | accepted |
 | [host/control-center/plugin-owned-sections](host/control-center/plugin-owned-sections.md) | Control Center sections as plugin contributions | accepted |
 | [host/control-center/witdb-settings](host/control-center/witdb-settings.md) | Host Control Center + WitDB settings SSOT | accepted |
+| [host/dev-spec/resolve-and-dashboard-palette](host/dev-spec/resolve-and-dashboard-palette.md) | Dev spec resolve, dashboard palette | accepted |
 | [host/git-catalog/plugin-owned-module](host/git-catalog/plugin-owned-module.md) | Git catalog lifecycle as a built-in plugin | accepted |
 | [host/git-catalog/push-sync](host/git-catalog/push-sync.md) | Git catalog sync on push (webhook), poll as safety net | accepted |
 | [host/git-catalog/source](host/git-catalog/source.md) | Git catalog source | accepted |
+| [host/host-shell/dashhost-module](host/host-shell/dashhost-module.md) | `.dashhost` — оболочка Host с контентом продукта | accepted |
+| [host/host-telemetry/embedded-report-host-and-witdb-self-monitoring](host/host-telemetry/embedded-report-host-and-witdb-self-monitoring.md) | Встраиваемая поверхность отчёта, коннектор WitDB и самодиагностика хоста | draft |
+| [host/host/card-refresh-scopes](host/host/card-refresh-scopes.md) | Host refresh scopes for click effects | accepted |
+| [host/host/presentation-layering](host/host/presentation-layering.md) | Host presentation layering | accepted |
+| [host/host/shell-composed-view](host/host/shell-composed-view.md) | Host as shell — composed view, no UI defaults | accepted |
+| [host/host/solid-ports-viz-registry](host/host/solid-ports-viz-registry.md) | Host SOLID ports and viz plugin registry | accepted |
+| [host/host/ui-copy-ssot](host/host/ui-copy-ssot.md) | Host UI copy — SSOT and build-time freeze | accepted |
+| [host/release/boundary](host/release/boundary.md) | Релизная граница — в релиз попадает только платформа, сборка идёт из git-дерева тега | accepted |
+| [host/surface-blazor/as-plugins-bff](host/surface-blazor/as-plugins-bff.md) | Surfaces as plugins — viewer-agnostic platform + BFF | accepted |
+| [host/surface-blazor/platform-surfaces-viewer-split](host/surface-blazor/platform-surfaces-viewer-split.md) | DashSpec Platform vs surfaces (Web Host = viewer) | accepted |
+| [host/surface-blazor/separation-and-contract-testing](host/surface-blazor/separation-and-contract-testing.md) | Surface.Blazor — full separation and contract testing | accepted |
+| [language/block-grammar/block-and-member-grammar](language/block-grammar/block-and-member-grammar.md) | Block and member grammar (parse spine) | accepted |
 | [language/block-grammar/diagram-block-from-tree](language/block-grammar/diagram-block-from-tree.md) | Блок диаграммы читается по дереву разбора, а не по токенам | draft |
-| [language/diagram/data-families-by-plugins](language/diagram/data-families-by-plugins.md) | Data families are declared by plugins; the card pipeline does not switch on a closed list | proposed |
+| [language/block-grammar/end-blocks-page-toolbar](language/block-grammar/end-blocks-page-toolbar.md) | End blocks, page toolbar, filter derive, presentation scale | accepted |
+| [language/block-grammar/filters-pipe-table](language/block-grammar/filters-pipe-table.md) | Filters pipe-table — `filters { \| id \| bind \| … \| }` | accepted |
+| [language/block-grammar/table-column-formats-block](language/block-grammar/table-column-formats-block.md) | Table column formats — `formats` block | accepted |
+| [language/block-grammar/table-columns-pipe-table](language/block-grammar/table-columns-pipe-table.md) | Table columns pipe-table — `id \| format \| label \| sorting` | accepted |
+| [language/block-grammar/value-resolvers](language/block-grammar/value-resolvers.md) | Value Resolvers — выражения `from_*` для внешних источников данных | draft |
+| [language/card/bind-only-filters](language/card/bind-only-filters.md) | `bind` — единственный список фильтров карточки | accepted |
+| [language/card/display-vocabulary-no-as](language/card/display-vocabulary-no-as.md) | Display vocabulary — remove `as` | draft |
+| [language/card/structured-card-and-report-composition](language/card/structured-card-and-report-composition.md) | Структурированный card и report как composition | draft |
+| [language/construct/hierarchy-three-tiers](language/construct/hierarchy-three-tiers.md) | Иерархия конструктов — три уровня (ObjectConstruct → CollectionConstruct → MatrixConstruct) с единственными точками входа | accepted |
+| [language/construct/multi-form-constructs](language/construct/multi-form-constructs.md) | Multi-form constructs — `Construct.declare` | accepted |
+| [language/construct/pluggable-compiler-microkernel-and-value-types](language/construct/pluggable-compiler-microkernel-and-value-types.md) | Плагинное микроядро компилятора, единая контейнерная грамматика (UnitGrammar / ConstructForm), доменные ValueTypes и самодостаточные правила | accepted |
+| [language/data-source/sql-datasource-carriers](language/data-source/sql-datasource-carriers.md) | `datasource sql` — носители query и file (без legacy) | accepted |
+| [language/diagram/column-as](language/diagram/column-as.md) | 'Column binding — `column as "Label"`' | accepted |
+| [language/diagram/data-families-by-plugins](language/diagram/data-families-by-plugins.md) | Data families are declared by plugins; the card pipeline does not switch on a closed list | accepted |
+| [language/diagram/kind-catalog](language/diagram/kind-catalog.md) | Diagram kind — вертикальная плагинная способность и каталог-композиция (SSOT) | accepted |
+| [language/diagram/kinds-registry](language/diagram/kinds-registry.md) | Diagram kinds — registry вместо enum | accepted |
+| [language/document/authoring-layers](language/document/authoring-layers.md) | Document grammar — blocks, `.dashinclude`, `report` | accepted |
+| [language/document/dashboard-shell-wiring-pipeline](language/document/dashboard-shell-wiring-pipeline.md) | Dashboard shell wiring pipeline (SSOT) | accepted |
+| [language/document/document-compile-pipeline](language/document/document-compile-pipeline.md) | Document compile pipeline (phase registry) | accepted |
+| [language/document/file-includes-and-stdlib](language/document/file-includes-and-stdlib.md) | File includes and stdlib (PlantUML-style) | accepted |
+| [language/document/import-namespaces](language/document/import-namespaces.md) | Compiler modules — `namespace` and `import` | accepted |
 | [language/document/module-kinds-by-plugins](language/document/module-kinds-by-plugins.md) | Module kinds are declared by plugins; no kind is special-cased by name | accepted |
+| [language/document/modules-using-import](language/document/modules-using-import.md) | Document modules: `using` / `import` instead of preprocessor `!include` | accepted |
 | [language/document/one-language](language/document/one-language.md) | One language | accepted |
-| [plugins/input/input-module](plugins/input/input-module.md) | `module input`: the report pipeline turned toward writing | proposed |
+| [language/document/runtime-directive](language/document/runtime-directive.md) | `@runtime` — manifest вне DSL | accepted |
+| [language/document/tab-modules](language/document/tab-modules.md) | Модули вкладок: `@tab` и ссылка `tab … dashspec` из родительского дашборда | accepted |
+| [language/extension-block/plugins](language/extension-block/plugins.md) | Extension blocks and plugins | accepted |
+| [language/formatting/editorconfig-and-document-formatter](language/formatting/editorconfig-and-document-formatter.md) | EditorConfig floor + DashSpec document formatter (MLP) | accepted |
+| [language/phrase/templates-and-scopes](language/phrase/templates-and-scopes.md) | Phrase templates and document scopes | accepted |
+| [language/report/author-navigation-surface](language/report/author-navigation-surface.md) | Author navigation surface — `report` → `section` → `page` → `card` → `view` → `diagram` | accepted |
+| [language/report/scale-pages-gates-and-suites](language/report/scale-pages-gates-and-suites.md) | Report scale — `page`, `gate`, `phase`, catalog `group` | accepted |
+| [language/rich-text/creole-subset](language/rich-text/creole-subset.md) | Rich text — Creole-subset (не PlantUML engine) | accepted |
+| [language/syntax/declarative-syntax-grammar-graph](language/syntax/declarative-syntax-grammar-graph.md) | Декларативный граф грамматики синтаксиса (DashSpecGrammarGraph): единый автомат вложенности контейнеров и цепочек токенов | accepted |
+| [language/syntax/doc-comments-and-self-documenting-language](language/syntax/doc-comments-and-self-documenting-language.md) | Документирующие комментарии (/// Markdown Doc Comments), i18n через module texts и генератор самодокументируемой спецификации (dsc doc & /help) | accepted |
+| [language/syntax/inductive-operator-composition](language/syntax/inductive-operator-composition.md) | Индуктивная композиция операторов (OperatorAtom и Operator.Composite / Circumfix) в лексере и синтаксическом дереве | accepted |
+| [language/syntax/single-unit-file-type](language/syntax/single-unit-file-type.md) | Single compilation-unit file type (`.ds`) and `module <kind> <id>` envelope | accepted |
+| [language/syntax/unified-graph-pipeline-and-typed-ast](language/syntax/unified-graph-pipeline-and-typed-ast.md) | Единый графовый конвейер (parse → graph → IR) и типизированный AST членов | accepted |
+| [language/toolbar/spec-ergonomics](language/toolbar/spec-ergonomics.md) | `on`, `toolbar`, `use card.*`, `bind dashboard` | accepted |
+| [plugins/abstractions/sdk](plugins/abstractions/sdk.md) | DashSpec SDK (plugin author surface) | accepted |
+| [plugins/command-catalog/emit-drift-gate](plugins/command-catalog/emit-drift-gate.md) | Command catalog emit drift gate | accepted |
+| [plugins/composition/dsc-cli-composition-root](plugins/composition/dsc-cli-composition-root.md) | dsc — CLI composition root; компилятор — библиотека за контрактом | accepted |
+| [plugins/composition/plugin-owned-routes](plugins/composition/plugin-owned-routes.md) | Маршруты плагина — множество маршрутизируемых сборок как единственный источник истины | accepted |
+| [plugins/designer/diagram-discoverability](plugins/designer/diagram-discoverability.md) | Diagram Designer — discoverability через VIEW + diagram (не question entity) | draft |
+| [plugins/input/input-module](plugins/input/input-module.md) | `module input`: the report pipeline turned toward writing | accepted |
+| [plugins/plugin-kernel/families-and-microkernel-host](plugins/plugin-kernel/families-and-microkernel-host.md) | Plugin families and microkernel host | accepted |
+| [plugins/studio/host-plugin](plugins/studio/host-plugin.md) | >- | accepted |
+| [plugins/viz/render-plugins](plugins/viz/render-plugins.md) | Diagram library presets and viz render plugins | accepted |
+| [plugins/viz/vertical-viz-plugins](plugins/viz/vertical-viz-plugins.md) | Vertical viz render plugins | accepted |
+| [presentation/card-click/bounded-interactions](presentation/card-click/bounded-interactions.md) | Bounded `on click` interactions | accepted |
+| [presentation/card-click/eventsource-handler](presentation/card-click/eventsource-handler.md) | EventSource + Handler — the interaction subsystem | accepted |
+| [presentation/card-click/sourced-clicks](presentation/card-click/sourced-clicks.md) | Sourced clicks — `on <source> click` + the click table | accepted |
+| [presentation/card-interior/flow](presentation/card-interior/flow.md) | Card wiring (links only) | accepted |
+| [presentation/card-interior/layout-board](presentation/card-interior/layout-board.md) | Доска раскладки внутренностей карточки | accepted |
+| [presentation/card-interior/multi-slot](presentation/card-interior/multi-slot.md) | Несколько слотов диаграмм в карточке (без legacy-стека хоста) | accepted |
+| [presentation/card-interior/switch-slot-payloads](presentation/card-interior/switch-slot-payloads.md) | Switch slot — one diagram slot with several payloads | accepted |
+| [presentation/card/cell-drill-tabular-payload](presentation/card/cell-drill-tabular-payload.md) | Cell drill via table + tabular payload sources | accepted |
+| [presentation/card/chart-chrome-merge](presentation/card/chart-chrome-merge.md) | Chart chrome merge (`chrome { use … }`) | accepted |
+| [presentation/card/chrome-and-filter-widget-families](presentation/card/chrome-and-filter-widget-families.md) | Card chrome and filter widget families | accepted |
+| [presentation/card/fold-chrome](presentation/card/fold-chrome.md) | Card fold chrome (BI viewport) | accepted |
+| [presentation/card/fullscreen-detail-payload](presentation/card/fullscreen-detail-payload.md) | Fullscreen detail payload (без Other) | accepted |
+| [presentation/card/transform-diagramlibrary](presentation/card/transform-diagramlibrary.md) | `presentation`, `transform` и `@diagramlibrary` | accepted |
+| [presentation/category-chart/bar-reference-markers](presentation/category-chart/bar-reference-markers.md) | Bar reference markers (purchased seats / entitlement) | accepted |
+| [presentation/category-chart/color-column](presentation/category-chart/color-column.md) | Category chart color — column binding | accepted |
+| [presentation/charts/recipes-coords-channels](presentation/charts/recipes-coords-channels.md) | Chart recipes — coords / channels / marks (narrow) | accepted |
+| [presentation/charts/series-colors](presentation/charts/series-colors.md) | Цвета серий диаграмм в спеке | accepted |
+| [presentation/commands/ccl-locale-typed-value-input](presentation/commands/ccl-locale-typed-value-input.md) | CCL locale typed value input (DashSpec adapter) | accepted |
+| [presentation/commands/date-filter-grain-constructors](presentation/commands/date-filter-grain-constructors.md) | Date filter grain constructors | accepted |
+| [presentation/commands/date-filter-value-constructor](presentation/commands/date-filter-value-constructor.md) | Date filter value constructor (CCL) | accepted |
+| [presentation/commands/filter-command-palette](presentation/commands/filter-command-palette.md) | Палитра команд фильтров (адаптер к CommandPlane) | accepted |
+| [presentation/display/bindings](presentation/display/bindings.md) | Display bindings (`bind display`) | accepted |
 | [presentation/filter/click-set-target-scope](presentation/filter/click-set-target-scope.md) | Click `set` follows the filter's declared scope | accepted |
 | [presentation/filter/click-wiring-ssot](presentation/filter/click-wiring-ssot.md) | SSOT проводки фильтров клика | accepted |
 | [presentation/filter/filters-as-flow-nodes](presentation/filter/filters-as-flow-nodes.md) | Фильтры — узлы графа потоков (transform с типизированным параметром) | draft |
 | [presentation/filter/options-data-domain](presentation/filter/options-data-domain.md) | Опции field-фильтра — из скоупа экземпляра (домен данных владельца) | superseded |
+| [presentation/filter/scopes-and-toolbar-grouping](presentation/filter/scopes-and-toolbar-grouping.md) | Фильтры — bind, show, видимость и раскладка | accepted |
 | [presentation/filter/widget-plugins](presentation/filter/widget-plugins.md) | Vertical filter widget plugins | accepted |
+| [presentation/filter/widget-role-contract](presentation/filter/widget-role-contract.md) | Контракт ролей фильтров — skin уходит стеку, реализации становятся замещаемыми | accepted |
+| [presentation/gantt/timeline-renderer](presentation/gantt/timeline-renderer.md) | Gantt timeline renderer (`gantt-timeline`) | accepted |
+| [presentation/layout/assembled-slot-plane](presentation/layout/assembled-slot-plane.md) | Собранная слотовая плоскость — SSOT визуальной композиции | accepted |
+| [presentation/layout/board-nest](presentation/layout/board-nest.md) | Layout board nest (cell as grid) | accepted |
+| [presentation/layout/board-weights-and-filter-place](presentation/layout/board-weights-and-filter-place.md) | Layout board weights and filter `place` | accepted |
+| [presentation/layout/card-groups](presentation/layout/card-groups.md) | Layout card groups (GroupBox) | accepted |
+| [presentation/layout/card-ref-and-layout-board](presentation/layout/card-ref-and-layout-board.md) | Card `ref` and tab layout board | accepted |
+| [presentation/layout/dashlayout-include](presentation/layout/dashlayout-include.md) | `.dashlayout` и `include layout` | accepted |
+| [presentation/layout/grid-and-presentation](presentation/layout/grid-and-presentation.md) | Layout и presentation в spec | accepted |
+| [presentation/layout/host-shell-slot-plane](presentation/layout/host-shell-slot-plane.md) | Оболочка хоста как слотовая плоскость — nav-плагин и открытые контент-слоты | accepted |
+| [presentation/layout/module-scope](presentation/layout/module-scope.md) | mandatory `scope` in `.dashlayout` | accepted |
+| [presentation/layout/single-declaration-and-layout-ids](presentation/layout/single-declaration-and-layout-ids.md) | Single declaration and layout by canonical id | draft |
+| [presentation/layout/slot-fill-and-fixed-frame](presentation/layout/slot-fill-and-fixed-frame.md) | Слот подробностей занимает высоту карточки, таблица берёт строки по высоте, диаграмма может стоять в фиксированной рамке | draft |
 | [presentation/layout/slot-position-by-viewer](presentation/layout/slot-position-by-viewer.md) | Зритель выбирает, с какой стороны карточки стоит слот с ролью | draft |
+| [presentation/layout/toolbar-ref-and-layout-board](presentation/layout/toolbar-ref-and-layout-board.md) | Filter `ref` and toolbar layout board | accepted |
+| [presentation/layout/unified-slot-plane](presentation/layout/unified-slot-plane.md) | Unified layout slot plane (host grid = card grid) | accepted |
+| [presentation/localization/report-culture-defaults](presentation/localization/report-culture-defaults.md) | Report culture as locale SSOT | accepted |
 | [presentation/matrix/axis-scroll-sticky](presentation/matrix/axis-scroll-sticky.md) | Matrix heatmap — sticky axis scroll | accepted |
+| [presentation/placement/flow](presentation/placement/flow.md) | Поток размещения (поверхности фильтров) | accepted |
 | [presentation/radzen/heatmap-feedback](presentation/radzen/heatmap-feedback.md) | Radzen-тепловая карта — паритет и размеры от контента | accepted |
-| [presentation/render-stack/renderer-resolution](presentation/render-stack/renderer-resolution.md) | One family, one renderer; a kind nobody draws does not exist; SelfMade and Chart.js are removed | proposed |
+| [presentation/radzen/table-grid-extras](presentation/radzen/table-grid-extras.md) | Radzen-рендер — паритет фич с self-made | accepted |
+| [presentation/render-stack/renderer-resolution](presentation/render-stack/renderer-resolution.md) | One family, one renderer; a kind nobody draws does not exist; SelfMade and Chart.js are removed | accepted |
+| [presentation/render-stack/stack-choice-and-theme-token](presentation/render-stack/stack-choice-and-theme-token.md) | Рендер-стек — выбор визуального фреймворка и тема как токен | accepted |
+| [presentation/tooltip/inspect-tooltip-presentation-split](presentation/tooltip/inspect-tooltip-presentation-split.md) | Tooltip as entity (content only) | accepted |
 | [presentation/viewer/local-overrides](presentation/viewer/local-overrides.md) | Локальные предпочтения зрителя перекрывают presentation отчёта | draft |
+| [presentation/viz-axis/axis-presentation](presentation/viz-axis/axis-presentation.md) | Viz axis presentation (diagram-agnostic) | accepted |
+| [quality/analyzers/data-acquisition-boundary](quality/analyzers/data-acquisition-boundary.md) | Data Acquisition и Data Flow — границы и анализаторы DSPEC | accepted |
+| [quality/architecture-tests/build-guards](quality/architecture-tests/build-guards.md) | Architecture build guards — analyzers + source rules | accepted |
+| [quality/architecture-tests/surfaces-read-ir-must-not-parse](quality/architecture-tests/surfaces-read-ir-must-not-parse.md) | Surfaces read the F# IR; they must not parse | accepted |
+| [quality/block-grammar/property-based-testing](quality/block-grammar/property-based-testing.md) | Property-based testing — парсеры и грамматики как исполняемые законы | draft |
