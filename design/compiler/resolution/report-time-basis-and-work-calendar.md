@@ -8,15 +8,21 @@ description: >-
   SQL (`time_apply = clip`).
 status: accepted
 implementation: >-
-  Implemented for TSQL only: `WorkWindowSql.TryBuildWorkClipPredicate` returns no predicate for
-  any other dialect. `time_apply` values `measure` and `both` are parsed and stored
-  (`ReportTimePolicyParser.ParseApply`); no SQL measure path was found. The work calendar is
-  read from the spec `configuration` (`ReportTimePolicyParser`), from the optional Host TOML
-  section `[report_time]` (`ReportTimeTomlSection`) and from the `report_time` section of the
-  Host settings (`HostSettingsSections.SectionReportTime`). Tests: `QueryCompilerTests`
+  Implemented for TSQL only: `WorkWindowSql.TryBuildWorkClipPredicate`, called from
+  `QueryCompiler.Compile` and `QueryCompiler.TryCompileCardFieldDomainQuery`, returns no predicate
+  for any other dialect — and also none when `work_time_column` or the work calendar is missing.
+  `time_apply` values `measure` and `both` are parsed and stored (`ReportTimePolicyParser.ParseApply`);
+  no SQL measure path exists. The work calendar is read from the spec `configuration`
+  (`ReportTimePolicyParser`), from the optional Host TOML section `[report_time]`
+  (`ReportTimeTomlSection`) and from the `report_time` section of the Host settings
+  (`HostSettingsSections.SectionReportTime`). Defaults used by the predicate builder: `work_start`
+  `09:00`, `work_end` `18:00`, `work_days` `mon,tue,wed,thu,fri`; `time_basis` accepts `working`
+  and the alias `work` (`ReportTimePolicyParser.ParseBasis`). Tests: `QueryCompilerTests`
   (`Compile_working_time_basis_appends_work_window_predicate`,
   `Parse_configuration_reads_time_basis_and_work_column`,
-  `Parse_tab_configuration_accepts_work_time_column`).
+  `Parse_tab_configuration_accepts_work_time_column`) and the F# test
+  `ModelBehaviorTests` (`working time clips only when the apply mode and time column require it`).
+  The host overlay and the non-TSQL no-op have no dedicated tests.
 language: en-US
 tags: [dashspec, adr, resolution]
 
@@ -157,8 +163,8 @@ Inline in the spec `configuration` and/or in the host `report_time` settings (Wi
 | Key | Meaning |
 |-----|---------|
 | `work_timezone` | IANA or Windows TZ id for the local work window |
-| `work_start` / `work_end` | `HH:mm` local inclusive start, exclusive end |
-| `work_days` | `mon,tue,wed,thu,fri` (ISO weekday names) |
+| `work_start` / `work_end` | `HH:mm` local inclusive start, exclusive end (defaults `09:00` / `18:00`) |
+| `work_days` | `mon,tue,wed,thu,fri` (ISO weekday names; this list is the default) |
 | `work_time_column` | SQL column/expression (UTC `datetime2`) evaluated for work clipping |
 
 ## `time_basis` and `time_apply`

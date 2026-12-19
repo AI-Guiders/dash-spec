@@ -7,19 +7,29 @@ description: >-
   validation); C# DashSpec.Execution packages keep the mechanics and only consume the IR.
 status: accepted
 implementation: >-
-  Verified at migration. Present: DashSpec.Modeling.Core and DashSpec.Modeling.Parse (F#),
-  DashSpec.Execution.Core / .Runtime / .Compilation (C#), the facade DashSpecParser.Parse,
-  DashboardComposer, DashboardValidationBridge, SpecResolver, QueryCompiler,
-  MatrixPayloadBuilder, the language backend DashSpecLanguageBackend with LanguageIds.Dashspec.
-  The migration phases M0–M8 of the original (scaffold, Modeling.Core, parse pilot,
-  Execution.Core extraction, `.dashspec` port, fragment roots, C# parser removal, validation,
-  language backend) are recorded as complete in it. Drift: the DashSpec.Core shim is removed
-  (no project file, no tracked sources); DashSpec.Execution.Catalog and
-  DashSpec.Modeling.Validation are not in the tree; no type named DashSpecDocument was found —
-  the document type is DashboardDocument in Modeling.Parse with a C# alias in
-  DashSpec.Compiler.Contract; DocumentModelMapper, DocumentParseBridge, DashSpecExecutionPipeline,
-  ModuleParseRegistration, DocumentModuleParser, DashboardShellParser, SpecIncludeResolver,
-  LanguagePathRules and CdpLanguageResolverHost are not in the tree.
+  Implemented. F# `DashSpec.Modeling.Core`, `DashSpec.Modeling.Parse` and
+  `DashSpec.Modeling.Language.Adapters.DashSpec` (backend `DashSpecLanguageBackend`,
+  `LanguageIds.Dashspec`); C# `DashSpec.Execution.Core` / `.Runtime` / `.Compilation`. The facade
+  `DashSpecParser` is in `src/DashSpec.Execution.Core/Parsing/`: `Parse(text, specDirectory,
+  parseOptions)` calls `DashboardComposer.parse` and returns the `[<CLIMutable>]` F# record
+  `DashboardDocument` (`src/DashSpec.Modeling.Parse/Document/DocumentTypes.fs`; the C# alias is in
+  `src/DashSpec.Compiler.Contract/ModelAliases.cs`). Present: `DashboardComposer`,
+  `DashboardValidationBridge`, `SpecResolver`, `QueryCompiler`, `MatrixPayloadBuilder`,
+  `DashSpecProject` (`src/DashSpec.Execution.Core/Authoring/`); `DashSpecWorkspaceIndex` lives in
+  `DashSpec.Execution.Compilation`. `DashSpecDiagnostic`, `DashSpecDiagnosticSeverity` and
+  `SourceSpan` are in `src/DashSpec.Modeling.Core/Diagnostics.fs`; the module kinds are the DU
+  `DashSpecModuleKind` (`Syntax/LanguageObjectRef.fs`) and `UnitKind<'T>`
+  (`Document/UnitProjector.fs`). The `DashSpec.Core` shim is removed (no project file, no tracked
+  sources). Not built: `DashSpec.Execution.Catalog` and the optional `DashSpec.Modeling.Validation`
+  — validation lives in `DashSpec.Modeling.Parse` (`Document/DashboardValidator.fs`,
+  `Layout/LayoutModuleScopeValidator.fs`, `DataSource/SqlReadOnlyValidator.fs`,
+  `Syntax/DashSpecRuleChecks.fs`). No test checks the dependency rule or the single parse entry
+  (both stay manual); F# tests live in `tests/DashSpec.Modeling.Parse.Tests` (for example
+  `TabEmbeddedDashboardMergeTests`).
+  Types named in the original that are not in the tree: `DashSpecDocument` (the document type is
+  `DashboardDocument`), `DocumentModelMapper`, `DocumentParseBridge`, `DashSpecExecutionPipeline`,
+  `ModuleParseRegistration`, `DocumentModuleParser`, `DashboardShellParser`, `SpecIncludeResolver`,
+  `LanguagePathRules`, `CdpLanguageResolverHost`.
 language: en-US
 tags: [dashspec, adr, compiler, modeling, execution, fsharp]
 
@@ -78,7 +88,9 @@ decision:
     reference, not a merge: no dependency on the federation block kit, no copied `GdlFragment`,
     no adoption of federation quarry names. Public API: v0 consumers (`DashSpecParser.Parse`,
     `DashboardDocument`) stay on the `DashSpec.Execution.Core` facade; the C# `DashboardDocument`
-    is a projection or `[<CLIMutable>]` export, not a second SSOT. Interop: F# types cross to
+    is a projection or `[<CLIMutable>]` export, not a second SSOT (in code it is the
+    `[<CLIMutable>]` export; the Host reaches it through the port `IReportCompiler` —
+    compiler/compiler/language-ds-plugin-and-stdlib-presets). Interop: F# types cross to
     C# as `[<CLIMutable>]` records or through an explicit mapper module in Execution.Core; F#
     tests own the conformance vectors; C# integration tests stay on Execution facades.
     Migration is non-big-bang: new grammar lands in F# Modeling from the pilot phase on, C#
@@ -110,7 +122,8 @@ invariants:
   - id: modeling-execution.facade-stable-for-consumers
     rule: >-
       v0 consumers (`DashSpecParser.Parse`, `DashboardDocument`) stay on the
-      `DashSpec.Execution.Core` facade; the C# `DashboardDocument` is not a second SSOT.
+      `DashSpec.Execution.Core` facade; the C# `DashboardDocument` is not a second SSOT (it is
+      the `[<CLIMutable>]` export of the F# record).
     enforcement: manual
   - id: modeling-execution.fs-tests-own-conformance
     rule: >-
@@ -131,6 +144,10 @@ related:
   - target: language/document/authoring-layers
     kind: complements
   - target: language/block-grammar/end-blocks-page-toolbar
+    kind: complements
+  - target: compiler/compiler/language-ds-plugin-and-stdlib-presets
+    kind: complements
+  - target: language/syntax/single-unit-file-type
     kind: complements
 
 code_correspondence:
@@ -213,6 +230,10 @@ dash-spec repo (product platform)
 └── src/DashSpec.LanguageServer         C#  LSP host → calls Modeling.Parse + Execution.Core
 ```
 
+Now: `DashSpec.Execution.Catalog` is not in the tree; `IReportSession` lives in
+`src/DashSpec.Viz/Platform/IReportSession.cs`; `DashSpecWorkspaceIndex` is in
+`src/DashSpec.Execution.Compilation`.
+
 The parsers of Modeling.Parse follow the file roots of
 `language/document/file-includes-and-stdlib`.
 
@@ -224,12 +245,20 @@ The parsers of Modeling.Parse follow the file roots of
 | `DashSpec.Modeling.Parse` | All `Parsing/*`, `Lexing/*`, include graph at parse boundary | ~8.5k LOC C# parsers |
 | `DashSpec.Modeling.Validation` (optional v2) | Cross-file rules, layout scope, SQL-readonly lint at declare-time | `Validation/*`, parts of `Analysis/` |
 
+Now: `DashSpec.Modeling.Validation` is not built; cross-file rules, layout scope and the
+SQL-readonly lint live in `DashSpec.Modeling.Parse` (`Document/DashboardValidator.fs`,
+`Layout/LayoutModuleScopeValidator.fs`, `DataSource/SqlReadOnlyValidator.fs`,
+`Syntax/DashSpecRuleChecks.fs`).
+
 File roots:
 
 ```text
 .dashspec · .dashdiagram · .dashlayout · .dashpalette · .dashpresentation
 .dashtransform · .dashinclude · .dashcatalog · .dashtooltip · …
 ```
+
+The list is in the form at decision time; the current file form (`.ds`, kind from the
+`module <kind> <id>` envelope) is in `language/syntax/single-unit-file-type`.
 
 One Modeling parse entry per root kind; product-owned lexer + token layer (`@` roots,
 `end kind id`, `end on click`, same-line properties) — richer than the federation GDL
@@ -244,6 +273,10 @@ One Modeling parse entry per root kind; product-owned lexer + token layer (`@` r
 | `DashSpec.Execution.Compilation` | `QueryCompiler`, parameterized SQL | Integrates with connectors |
 | `DashSpec.Connectors.*` | SqlServer, … | Unchanged |
 | `DashSpec.Host` / Studio | Surfaces | `host/surface-blazor/platform-surfaces-viewer-split` |
+
+Now: `DashSpecWorkspaceIndex` is in `DashSpec.Execution.Compilation`; the connector projects are
+`connectors/DashSpec.Connector.SqlServer`, `DashSpec.Connector.Postgres` and
+`DashSpec.Connector.WitDb`.
 
 ## Federation boundary (reference, not merge)
 
@@ -270,6 +303,11 @@ public static class DashSpecParser
 }
 ```
 
+Now: `Parse(text, specDirectory, parseOptions)` calls `DashboardComposer.parse` directly and
+returns the `[<CLIMutable>]` F# record `DashboardDocument`; `DashSpecExecutionPipeline` is not in
+the tree, and the Host reads `.ds` through the port `IReportCompiler`
+(`DashSpec.Compiler.Contract`; compiler/compiler/language-ds-plugin-and-stdlib-presets).
+
 Internal flow:
 
 ```text
@@ -281,6 +319,9 @@ text ──► Modeling.Parse ──► DashSpecDocument (F#)
                ▼
         Execution.Runtime / session
 ```
+
+Now: `text → Modeling.Parse → DashboardDocument ([<CLIMutable>] F# record) → Execution / session`;
+there is no separate C# `DashboardDocument` record and no `DashSpecDocument` type.
 
 ## External references
 

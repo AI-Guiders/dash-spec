@@ -7,12 +7,14 @@ description: >-
   нормализаций, десугара; инфраструктура — FsCheck 3.6.0.
 status: draft
 implementation: >-
-  Предложено; на момент переезда в репозитории есть инфраструктура (пины FsCheck 3.6.0 и FsCheck.Xunit в
-  `Directory.Packages.props`, ссылки в `DashSpec.Core.Tests`) и один набор свойств —
-  `PlacementVariantsPlanningTests` (свойства раскладки, а не грамматик). Свойств парсеров (totality,
-  round-trip, whitespace-инвариантность, десугар) не найдено; round-trip диагностик сделан вручную
-  фиксированным примером (`DiagnosticsTests.Round_trip_preserves_legacy_diagnostic_fields`). Карта старта —
-  в теле документа.
+  Не внедрено: решение предложено (draft). В репозитории есть только инфраструктура — пины FsCheck 3.6.0 и
+  FsCheck.Xunit 3.6.0 в `Directory.Packages.props` и ссылки в `DashSpec.Core.Tests` — и один набор свойств,
+  `PlacementVariantsPlanningTests` (пять `[Property]`-тестов раскладки, не грамматик). Свойств парсеров
+  (totality, round-trip, whitespace-инвариантность, десугар) в `tests` нет: FsCheck подключён только к
+  `DashSpec.Core.Tests`, а `DashSpec.Modeling.Parse.Tests`, `DashSpec.Modeling.Core.Tests` и
+  `DashSpec.Modeling.Language.Adapters.DashSpec.Tests` его не используют. Round-trip диагностик сделан
+  вручную фиксированным примером (`DiagnosticsTests.Round_trip_preserves_legacy_diagnostic_fields`). Карта
+  старта — в теле документа.
 language: ru-RU
 tags: [dashspec, adr, quality]
 

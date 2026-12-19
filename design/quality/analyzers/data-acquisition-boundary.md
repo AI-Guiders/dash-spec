@@ -7,15 +7,17 @@ description: >-
     логическим путям репозитория, без regex-гвардов в JSON.
 status: accepted
 implementation: >-
-    Проверено: `DSPEC020`/`DSPEC021` — `DataAcquisitionIoBoundaryAnalyzer`, `DSPEC030` —
+    Внедрено: `DSPEC020`/`DSPEC021` — `DataAcquisitionIoBoundaryAnalyzer`, `DSPEC030` —
     `UntypedRowBagAnalyzer`, `DSPEC031–034` — `TypedRowWireAnalyzer`, `DSCHOST001–003` —
     `HostShellLayerAnalyzer`; все с серьёзностью Error. Анализатор подключён как `Analyzer` из Host,
-    Execution.Core, Execution.Runtime, Execution.Compilation и Surface.Blazor — проекта
-    `DashSpec.Core` больше нет, ссылку из коннекторов не проверял. Поведенческих тестов на сами
-    правила (срабатывание `DSPEC020`/`DSPEC021`/`DSPEC030`) в `tests` не нашёл: есть тесты
-    классификации путей (`DashSpecLayerPathsTests`, `LogicalPathCompatTests`) и архитектурный тест на
-    отсутствие `Microsoft.Data.SqlClient` у Execution.Runtime. `FlowGraphValidation` (фаза A2) в
-    дереве не найден.
+    Execution.Core, Execution.Runtime, Execution.Compilation, Surface.Blazor, коннекторов (Postgres,
+    SqlServer, WitDb) и `DashSpec.Publishing.SqlServer`. Слой acquisition в коде — `connectors/**` и
+    `publishing/**` (`DashSpecLayerPaths.IsConnectorAcquisitionLayer`). Тесты: классификация путей
+    (`DashSpecLayerPathsTests`, `LogicalPathCompatTests`) и сборочная проверка
+    `LayerDependencyTests.Execution_Runtime_must_not_reference_SqlClient`; тестов, запускающих сами
+    анализаторы (срабатывание `DSPEC020`/`DSPEC021`/`DSPEC030`), нет. Не внедрено: фаза A2 —
+    `FlowGraphValidation` в дереве не найден; ни один проект не ссылается на пакет Paths, и
+    `PathBoundary.ToLogical` в репозитории не используется.
 language: ru-RU
 tags: [dashspec, adr, analyzers]
 
@@ -52,42 +54,49 @@ boundaries:
 
 decision:
   what: >-
-    Слои разделены и защищены анализаторами. Data Acquisition — `connectors/**`: `IDataSourceConnector`,
-    SqlClient/Npgsql, таймауты, `max_rows`. Data Flow — трансформации `src/DashSpec.Execution.*` и
-    `FlowGraph` моделирования: типизированные порты, без новых SQL-соединений. Present — рендеринг
-    хоста и полезные нагрузки viz: потребляют батчи, без SQL. Префиксы слоёв — логические пути
-    относительно репозитория (`connectors/`, `src/DashSpec.Execution.Runtime/`, …), сопоставляемые
-    по тем же правилам нормализации, что `LogicalPath`; `DashSpec.Analyzers` поставляет
+    Слои разделены и защищены анализаторами. Data Acquisition — слой acquisition: `connectors/**`
+    (`IDataSourceConnector`, SqlClient/Npgsql, таймауты, `max_rows`) и `publishing/**` (DDL делает
+    публикация, не хост — data/views/managed-views). Data Flow — трансформации
+    `src/DashSpec.Execution.*` и `FlowGraph` моделирования: типизированные порты, без новых
+    SQL-соединений. Present — рендеринг хоста и полезные нагрузки viz: потребляют батчи, без SQL.
+    Префиксы слоёв — логические пути относительно репозитория (`connectors/`, `publishing/`,
+    `src/DashSpec.Execution.Runtime/`, …), сопоставляемые по тем же правилам нормализации, что
+    `LogicalPath`; `DashSpec.Analyzers` поставляет
     `LogicalPathCompat` (netstandard2.0, RS1041/RS1035 — без ссылки на
     `AIGuiders.Platform.Modeling.Paths`), а рантайм-инструменты и тесты должны использовать
     `PathBoundary.ToLogical` из пакета Paths там, где позволяет целевая платформа. Regex-гварды
     путей для правил acquisition не заводятся. Правила Roslyn (`DashSpec.Analyzers`, серьёзность
     Error): `DSPEC020` — типы SQL-клиентов (`SqlConnection`, `NpgsqlConnection`, …) запрещены вне
-    `connectors/**`; `DSPEC021` — `File` / `Directory` / `Process` / `HttpClient` запрещены под
+    слоя acquisition (`connectors/**`, `publishing/**`); `DSPEC021` — `File` / `Directory` /
+    `FileInfo` / `DirectoryInfo` / `Process` / `HttpClient` запрещены под
     `src/DashSpec.Execution.Runtime/**`; `DSPEC030` — `Dictionary<string, object?>` /
-    `IReadOnlyDictionary<string, object?>` запрещены вне `connectors/**`; `DSPEC031–034` —
-    типизированный перенос строк (data/row-types/batch-analyzers); `DSCHOST001–003` — без изменений
-    (quality/architecture-tests/build-guards). Сборочная защита: в `DashSpec.Architecture.Tests`
-    Execution.Runtime не зависит от `Microsoft.Data.SqlClient`. Легаси-эвристики
-    `host-source-guards.json` для acquisition не расширяются — новые правила идут в Roslyn `DSPEC*`
-    или NetArchTest.
+    `IReadOnlyDictionary<string, object?>` запрещены в data plane и `DashSpec.Abstractions`, кроме
+    материализации acquisition (область правила уточнена решением data/row-types/batch-analyzers);
+    `DSPEC031–034` — типизированный перенос строк (data/row-types/batch-analyzers);
+    `DSCHOST001–003` — без изменений (quality/architecture-tests/build-guards). Сборочная защита: в
+    `DashSpec.Architecture.Tests` Execution.Runtime не зависит от `Microsoft.Data.SqlClient`.
+    Легаси-эвристики `host-source-guards.json` для acquisition не расширяются — новые правила идут в
+    Roslyn `DSPEC*` или NetArchTest.
   trade_off: ""
 
 alternatives: []
 
 invariants:
   - id: acquisition.sql-clients-in-connectors
-    rule: Типы SQL-клиентов запрещены вне `connectors/**` (DSPEC020).
+    rule: >-
+      Типы SQL-клиентов запрещены вне слоя acquisition — `connectors/**`, `publishing/**`
+      (DSPEC020; публикация добавлена решением data/views/managed-views).
     enforcement: static-analysis
   - id: acquisition.no-external-io-in-execution-runtime
     rule: >-
-      `File` / `Directory` / `Process` / `HttpClient` запрещены под
+      `File` / `Directory` / `FileInfo` / `DirectoryInfo` / `Process` / `HttpClient` запрещены под
       `src/DashSpec.Execution.Runtime/**` (DSPEC021).
     enforcement: static-analysis
   - id: acquisition.no-untyped-row-bags-outside-connectors
     rule: >-
-      `Dictionary<string, object?>` / `IReadOnlyDictionary<string, object?>` запрещены вне
-      `connectors/**` (DSPEC030).
+      `Dictionary<string, object?>` / `IReadOnlyDictionary<string, object?>` запрещены в data plane
+      и `DashSpec.Abstractions`, кроме материализации acquisition (DSPEC030; область правила
+      уточнена решением data/row-types/batch-analyzers).
     enforcement: static-analysis
   - id: acquisition.logical-paths-not-regex
     rule: >-
@@ -118,6 +127,8 @@ related:
   - target: data/connectors/as-plugins
     kind: complements
   - target: data/row-types/batch-analyzers
+    kind: complements
+  - target: data/views/managed-views
     kind: complements
 
 code_correspondence:
@@ -175,20 +186,21 @@ code_correspondence:
 
 | Слой | Место в репозитории (логический путь) | Роль |
 |------|---------------------------------------|------|
-| **Data Acquisition** | `connectors/**` | `IDataSourceConnector`, SqlClient/Npgsql, таймауты, `max_rows` |
+| **Data Acquisition** | `connectors/**`, `publishing/**` | чтение: `IDataSourceConnector`, SqlClient/Npgsql, таймауты, `max_rows`; DDL публикации (data/views/managed-views) |
 | **Data Flow** (будущее) | трансформации `src/DashSpec.Execution.*`, `FlowGraph` моделирования | типизированные порты, без новых SQL-соединений |
 | **Present** | рендеринг хоста, полезные нагрузки viz | потребляют батчи; без SQL |
 
 ## Анализаторы Roslyn (`DashSpec.Analyzers`)
 
-Анализатор подключается как `Analyzer` из Host, Core, Execution.Runtime, Execution.Compilation и
-проектов коннекторов. Серьёзность — Error.
+Анализатор подключается как `Analyzer` из Host, Execution.Core, Execution.Runtime, Execution.Compilation,
+Surface.Blazor, коннекторов (Postgres, SqlServer, WitDb) и `DashSpec.Publishing.SqlServer`.
+Серьёзность — Error.
 
 | Id | Правило |
 |----|---------|
-| **DSPEC020** | типы SQL-клиентов (`SqlConnection`, `NpgsqlConnection`, …) запрещены вне `connectors/**` |
-| **DSPEC021** | `File` / `Directory` / `Process` / `HttpClient` запрещены под `src/DashSpec.Execution.Runtime/**` |
-| **DSPEC030** | `Dictionary<string, object?>` / `IReadOnlyDictionary<string, object?>` запрещены вне `connectors/**` |
+| **DSPEC020** | типы SQL-клиентов (`SqlConnection`, `NpgsqlConnection`, …) запрещены вне слоя acquisition (`connectors/**`, `publishing/**`) |
+| **DSPEC021** | `File` / `Directory` / `FileInfo` / `DirectoryInfo` / `Process` / `HttpClient` запрещены под `src/DashSpec.Execution.Runtime/**` |
+| **DSPEC030** | `Dictionary<string, object?>` / `IReadOnlyDictionary<string, object?>` запрещены в data plane и `DashSpec.Abstractions`, кроме материализации acquisition |
 | **DSPEC031–034** | типизированный перенос строк — data/row-types/batch-analyzers |
 | **DSCHOST001–003** | без изменений — quality/architecture-tests/build-guards |
 

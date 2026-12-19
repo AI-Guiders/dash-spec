@@ -7,13 +7,17 @@ description: >-
   таблицами и по одному модулю кода на область, а не политика, размазанная по решениям.
 status: accepted
 implementation: >-
-  Все фазы оригинала отмечены как выполненные. На момент переезда модули лежат не в `DashSpec.Core`,
-  а в слоях исполнения: `DisplayResolution`, `LayoutPlacementResolution`, `CompositionResolution`,
+  Внедрено; все фазы оригинала отмечены как выполненные. Модули лежат не в `DashSpec.Core`, а в
+  слоях исполнения: `DisplayResolution`, `LayoutPlacementResolution`, `CompositionResolution`,
   `ResolutionLint` — `src/DashSpec.Execution.Runtime/`; `HostOpsResolution`,
   `DashSpecDiagnosticService` — `src/DashSpec.Execution.Compilation/`; `ImportMergePolicy` —
   `src/DashSpec.Execution.Core/Parsing/`; `DisplayResolutionHost` —
-  `src/DashSpec.Surface.Blazor/Services/Presentation/`. Каждый модуль закрыт тестами (см.
-  code_correspondence).
+  `src/DashSpec.Surface.Blazor/Services/Presentation/`. Тесты в `tests/DashSpec.Core.Tests`:
+  `DisplayResolutionTests` (режимы `catalog.prod`, `dashboard.embed`, `soak.dev`; заголовок отчёта,
+  подпись вкладки и страницы, chrome карточки и группы, подпись фильтра, сообщение гейта),
+  `HostOpsResolutionTests`, `LayoutPlacementResolutionTests`, `ImportMergePolicyTests`,
+  `ResolutionLintTests`, `DashSpecDiagnosticServiceTests`. Прямых тестов на `CompositionResolution`
+  и `DisplayResolutionHost` нет.
 language: ru-RU
 tags: [dashspec, adr, resolution]
 
@@ -129,6 +133,10 @@ related:
     kind: complements
   - target: language/document/runtime-directive
     kind: complements
+  - target: language/syntax/single-unit-file-type
+    kind: complements
+  - target: language/document/one-language
+    kind: complements
 
 code_correspondence:
   anchors:
@@ -208,6 +216,10 @@ slot <dotted.name>
 - **`omit`** / **`suppress chrome`** — хост не рисует surface, значение в IR может оставаться.
 
 Новый источник в authoring → **одна строка в chain** + parse hook; не новый абзац в пяти решениях.
+
+Примеры ниже — в синтаксисе на момент решения (`@tab`, `@dashboard`, `.dashcatalog`, `.dashspec`,
+`.dashlayout`); действующая форма — см. `language/syntax/single-unit-file-type` и
+`language/document/one-language`.
 
 ## Режимы (mode)
 

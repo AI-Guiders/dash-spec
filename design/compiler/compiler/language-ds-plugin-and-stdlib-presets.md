@@ -8,21 +8,27 @@ description: >-
   stdlib-пресетах `.ds`, а `use <preset>` и блочные ключевые слова — явные кейсы DU, не строки.
 status: accepted
 implementation: >-
-  Реализован в `DashSpec.Compiler.Contract` (`IReportCompiler`), `DashSpecLanguageBuiltinPlugin`
-  (id `language_ds`; сам реализует `IReportCompiler`), `DashSpecContributorRegistry`
-  (авто-обнаружение встроенных `stdlib/**/*.ds` из плагинов), `DashSpecParseOptionsProvider`
-  (ключи презентаций из AST), `stdlib/presentation/table_compact.ds` и `table_detail.ds`
-  (namespace DashSpec.Std), `ClauseKind.UsePresetClause` и типизированных DU `TableColumnSize`
-  / `TableColumnAlign` / `TableSortDirection` / `DashSpecBlockKeyword`; защищено архитектурным
-  тестом `LayerDependencyTests.Host_must_not_parse_or_compile_dashspec`. Состав `IReportCompiler`
-  в коде отличается от списка в решении: есть `Compile` (две перегрузки), `ReadRuntimePath`,
-  `ParseHost`, `ParseHostFile`, `ParseCatalog`, `ParseCatalogFile`, `ParseRuntime`, `ParseLayout`,
-  `TryDiscoverHostSpecPath`, `ReadEmbeddedUnit`; методов `Parse`, `Validate`,
-  `TryLoadHostConfiguration`, `ParseRuntimeFile`, `ResolveRuntimeConfigPath` в контракте нет.
-  `ClauseKind.UsePresetClause` объявлен в `Syntax/SurfaceValueSyntax.fs`, а не в
-  `DashSpecAstNodes.fs`. Файлы `table_compact.ds` и `table_detail.ds` лежат в двух местах —
-  `src/DashSpec.Execution.Core/stdlib/presentation/` и
-  `plugins/DashSpec.Plugin.Viz.Radzen/stdlib/presentation/`.
+  Внедрено: `IReportCompiler` в `src/DashSpec.Compiler.Contract`; встроенный плагин
+  `DashSpecLanguageBuiltinPlugin` (id `language_ds`, сам реализует `IReportCompiler`) в
+  `src/DashSpec.Composition/Plugins/Builtins/`; `DashSpecContributorRegistry` собирает встроенные
+  ресурсы `stdlib/**/*.ds` из сборок зарегистрированных плагинов; `DashSpecParseOptionsProvider`
+  извлекает ключи презентаций из AST встроенных модулей; `ClauseKind.UsePresetClause` объявлен в
+  `src/DashSpec.Modeling.Parse/Syntax/SurfaceValueSyntax.fs`; DU `DashSpecBlockKeyword`,
+  `DashSpecKeyword`, `TableColumnSize`, `TableColumnAlign`, `TableSortDirection` — в файлах
+  `Syntax/DashSpecBlockKeyword.fs` и `Syntax/TableSyntaxTypes.fs`. Правило для хоста проверяет
+  `LayerDependencyTests.Host_must_not_parse_or_compile_dashspec`. Состав `IReportCompiler` в коде:
+  `Compile` (две перегрузки), `ReadRuntimePath`, `ParseHost`, `ParseHostFile`, `ParseCatalog`,
+  `ParseCatalogFile`, `ParseRuntime`, `ParseLayout`, `TryDiscoverHostSpecPath`, `ReadEmbeddedUnit`;
+  планировавшихся `Parse`, `Validate`, `ReadCatalog`, `TryLoadHostConfiguration`,
+  `ParseRuntimeFile`, `ResolveRuntimeConfigPath` в контракте нет. Табличные пресеты
+  `table_compact` и `table_detail` лежат в `src/DashSpec.Execution.Core/stdlib/presentation/` и
+  повторены в `plugins/DashSpec.Plugin.Viz.Radzen/stdlib/presentation/`; рядом 13 пресетов
+  диаграмм того же `namespace DashSpec.Std` (`bar_vertical_360`, `kpi_compact`, …), решением не
+  описанных. Тестов на пресеты, каскад свойств и извлечение ключей из AST нет. Расхождение с
+  инвариантом `language-plugin.presentation-keys-from-ast`: плагин `EChartsVizDashSpecPlugin`
+  объявляет свои ключи строковым списком в C# (`PresentationProperties` → `x_axis_placement`,
+  `y_axis_placement`, `align`) через контракт `IDashSpecPlugin.PresentationProperties`, и
+  `DashSpecParseOptionsProvider` добавляет их к ключам из AST; решения корпуса об этом нет.
 language: ru-RU
 tags: [dashspec, adr, compiler]
 
@@ -65,19 +71,26 @@ decision:
     В `DashSpec.Compiler.Contract` вводится единый порт компиляции и чтения модулей спецификации
     `IReportCompiler`; его реализация вынесена во встроенный плагин `DashSpecLanguageBuiltinPlugin`
     (`id = "language_ds"`), регистрирующий `IReportCompiler` в DI-контейнере. Архитектурный тест
-    `LayerDependencyTests.Host_must_not_parse_or_compile_dashspec` запрещает любое прямое
-    обращение к `DashSpecParser`, `CatalogReader`, `HostModuleParser` и `RuntimeModuleParser` из
-    `DashSpec.Host`. `DashSpecContributorRegistry` автоматически обнаруживает встроенные ресурсы
+    `LayerDependencyTests.Host_must_not_parse_or_compile_dashspec` запрещает из `DashSpec.Host`
+    прямое обращение к фасадам `DashSpec.Execution.Parsing.DashSpecParser`,
+    `DashSpec.Execution.Parsing.CatalogReader` и к точкам разбора `DashSpec.Modeling.Parse`
+    (`UnitProjector`, `Lexing`, `Syntax`, `Document.DashSpecCompiler`, `Document.DashboardComposer`,
+    `Document.DashboardParser`, `Document.DocumentProjector`, `Document.TabParser`,
+    `Catalog.CatalogParser`; при решении список назывался `DashSpecParser`, `CatalogReader`,
+    `HostModuleParser`, `RuntimeModuleParser` — двух последних в коде нет).
+    `DashSpecContributorRegistry` автоматически обнаруживает встроенные ресурсы
     `stdlib/**/*.ds` во всех зарегистрированных сборках плагинов. `DashSpecParseOptionsProvider`
     извлекает допустимые ключи свойств презентации напрямую из AST
-    (`DashSpecAstNode.PropertyAssignment`) встроенных модулей `stdlib/presentation/*.ds` через
+    (`DashSpecAstNode.PropertyAssignment`) встроенных модулей stdlib (сейчас — всех
+    `stdlib/**/*.ds` из сборок плагинов, не только `stdlib/presentation/*.ds`) через
     `DashSpecSurfaceSyntax.parse` — без зашитых в C# строковых списков. В
     `stdlib/presentation/` (`namespace DashSpec.Std`) добавлены стандартные табличные пресеты
-    `table_compact` и `table_detail`; прикладные презентации наследуют их через
+    `table_compact` и `table_detail` (сейчас там же 13 стандартных пресетов диаграмм —
+    `bar_vertical_360`, `kpi_compact` и другие); прикладные презентации наследуют их через
     `use table_compact` / `use table_detail` и переопределяют только отличия; каскад разрешения
     свойств строго детерминирован: пресет stdlib → презентация проекта (`.ds`) →
     `columns { … }` diagram. В AST строковые фолбэки заменены явными кейсами DU:
-    `ClauseKind.UsePresetClause of presetId: string`, `DashSpecBlockKeyword.When | Table |
+    `ClauseKind.UsePresetClause of target: string`, `DashSpecBlockKeyword.When | Table |
     Columns | Entry | ImportBlock`, `DashSpecKeyword.Use`; для таблиц введены доменные DU
     `TableColumnSize = Content | Header | Cells | Fill`,
     `TableColumnAlign = Left | Center | Right | Justify`, `TableSortDirection = Asc | Desc`.
@@ -93,9 +106,11 @@ alternatives: []
 invariants:
   - id: language-plugin.host-only-through-ireportcompiler
     rule: >-
-      `DashSpec.Host` не обращается к `DashSpecParser`, `CatalogReader`, `HostModuleParser` и
-      `RuntimeModuleParser` напрямую — только через `IReportCompiler`.
-    enforcement: static-analysis
+      `DashSpec.Host` не обращается напрямую к фасадам `DashSpec.Execution.Parsing.DashSpecParser`,
+      `DashSpec.Execution.Parsing.CatalogReader` и к точкам разбора `DashSpec.Modeling.Parse` из
+      списка теста `Host_must_not_parse_or_compile_dashspec` (при решении — `DashSpecParser`,
+      `CatalogReader`, `HostModuleParser`, `RuntimeModuleParser`) — только через `IReportCompiler`.
+    enforcement: test
   - id: language-plugin.stdlib-discovered-from-plugins
     rule: >-
       `DashSpecContributorRegistry` автоматически обнаруживает встроенные `stdlib/**/*.ds` во
@@ -103,8 +118,9 @@ invariants:
     enforcement: manual
   - id: language-plugin.presentation-keys-from-ast
     rule: >-
-      Допустимые ключи презентаций извлекаются из AST модулей `stdlib/presentation/*.ds`; в C#
-      нет зашитого строкового списка ключей.
+      Допустимые ключи презентаций извлекаются из AST встроенных модулей stdlib (сейчас — всех
+      `stdlib/**/*.ds`, не только `stdlib/presentation/*.ds`); в C# нет зашитого строкового
+      списка ключей.
     enforcement: manual
   - id: language-plugin.defaults-declared-in-stdlib-ds
     rule: >-
@@ -204,20 +220,38 @@ code_correspondence:
 
 ## Контракт `IReportCompiler`
 
-- `Compile(string text, string? specDirectory, DashSpecParseOptions? options)`
-- `Parse(string text, DashSpecParseOptions? options)`
-- `Validate(string text, string? specDirectory, DashSpecParseOptions? options)`
-- `ReadCatalog(string catalogFilePath)` / `ParseCatalog(string text, string? directory)`
-- `TryLoadHostConfiguration(string? specDirectory, out HostModuleConfiguration config)`
-- `ReadRuntimePath(string text)` / `ParseRuntimeFile(string runtimeFilePath)` /
-  `ResolveRuntimeConfigPath(...)`
+Состав в коде (`src/DashSpec.Compiler.Contract/IReportCompiler.cs`):
+
+- `Compile(string text, string? specDirectory, DashSpecParseOptions parseOptions)` /
+  `Compile(string text, string? specDirectory)`
+- `ReadRuntimePath(string text)`
+- `ParseHost(string text, string? specDirectory = null)` / `ParseHostFile(string path)`
+- `ParseCatalog(string text)` / `ParseCatalogFile(string path)`
+- `ParseRuntime(string text)`
+- `ParseLayout(string text)`
+- `TryDiscoverHostSpecPath(string directory, bool skipLocalConfig = false)`
+- `ReadEmbeddedUnit(string logicalPath)`
+
+Не внедрены (входили в планировавшийся контракт): `Parse`, `Validate`, `ReadCatalog`,
+`TryLoadHostConfiguration`, `ParseRuntimeFile`, `ResolveRuntimeConfigPath`.
 
 ## Стандартные табличные пресеты
 
+Значения в коде (`src/DashSpec.Execution.Core/stdlib/presentation/`); при решении свойств
+`density` и `column_filters` не было, а `page_size` у `table_compact` был `0`:
+
 - **`table_compact.ds`**: `size = content`, `column_size = content`, `align = left`,
-  `visible_rows = 8`, `page_size = 0`, `frozen_columns = 0`, `grouping = off`.
+  `density = compact`, `column_filters = true`, `visible_rows = 8`, `page_size = 15`,
+  `frozen_columns = 0`, `grouping = off`.
 - **`table_detail.ds`**: `size = content`, `column_size = content`, `align = left`,
-  `visible_rows = 15`, `page_size = 15`, `frozen_columns = 0`, `grouping = off`.
+  `density = comfortable`, `column_filters = true`, `visible_rows = 15`, `page_size = 15`,
+  `frozen_columns = 0`, `grouping = off`.
+
+В той же папке 13 стандартных пресетов диаграмм (`area_bottom_320`, `bar_bottom_320`,
+`bar_horizontal_360`, `bar_stacked_360`, `bar_vertical_360`, `donut_right_360`,
+`gantt_timeline`, `heatmap_tall`, `histogram_320`, `kpi_compact`, `pie_right_360`,
+`scatter_360`, `sparkline_64`). Оба табличных пресета повторены в
+`plugins/DashSpec.Plugin.Viz.Radzen/stdlib/presentation/`.
 
 Каскад разрешения свойств строго детерминирован:
 
@@ -227,13 +261,15 @@ stdlib preset (DashSpec.Std)  →  project presentation (.ds)  →  diagram colu
 
 ## Строгая типизация AST и доменных свойств таблиц
 
-В `DashSpecAstNodes.fs` и `DashSpecBlockKeyword.fs` строковые фолбэки заменены на явные кейсы DU:
+Строковые фолбэки заменены на явные кейсы DU (сейчас `ClauseKind` объявлен в
+`Syntax/SurfaceValueSyntax.fs`, `DashSpecBlockKeyword` и `DashSpecKeyword` — в
+`Syntax/DashSpecBlockKeyword.fs`):
 
-- `ClauseKind.UsePresetClause of presetId: string`
+- `ClauseKind.UsePresetClause of target: string`
 - `DashSpecBlockKeyword.When | Table | Columns | Entry | ImportBlock`
 - `DashSpecKeyword.Use`
 
-Доменные DU для размера и выравнивания таблиц и столбцов:
+Доменные DU для размера и выравнивания таблиц и столбцов (`Syntax/TableSyntaxTypes.fs`):
 
 - `TableColumnSize = Content | Header | Cells | Fill`
 - `TableColumnAlign = Left | Center | Right | Justify`

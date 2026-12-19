@@ -7,15 +7,32 @@ description: >-
   conformance) goes to F#, mechanics (orchestration, session, SQL, UI, connectors, deploy) to C#.
 status: accepted
 implementation: >-
-  Checked at conversion time. `DashSpec.Core` is dissolved; the tree has F# `DashSpec.Modeling.Parse`,
+  State at conversion. `DashSpec.Core` is dissolved; the tree has F# `DashSpec.Modeling.Parse`,
   `DashSpec.Modeling.Core` and `DashSpec.Modeling.Language.Adapters.DashSpec`, and C#
-  `DashSpec.Execution.*` and `DashSpec.Presentation`; `DashSpecParser.Parse` stays on Execution.
-  Differences from the text: there is no `DashSpec.Modeling.Validation` project (the symptom table
-  names it); the command catalog in code is the `DashCatalog` class in the Commands plugin and the
-  embedded `dash.commands.ds` module read by the native AST (`DashCatalogEmitDriftTests` works with
-  `DashSpec.Generated`), not the `dash.catalog.gdl` shape the text describes — how the generated part
-  is produced was not checked; the CommandPlane packages are referenced by the Commands plugin only
-  (architecture test). The federation emit tooling and the Phase I–III sequence were not re-verified.
+  `DashSpec.Execution.*` and `DashSpec.Presentation`. The facade `DashSpecParser.Parse` lives in
+  `DashSpec.Execution.Core` and calls `DashboardComposer.parse`; for the Host the entry is the
+  port `IReportCompiler` (a direct reference to `DashSpecParser` from `DashSpec.Host` is
+  forbidden by the architecture test). There is no `DashSpec.Modeling.Validation` project:
+  cross-file validation lives in `DashSpec.Modeling.Parse` (`Document/DashboardValidator.fs`,
+  `Document/DashboardValidationBridge.fs`, `Layout/LayoutModuleScopeValidator.fs`,
+  `DataSource/SqlReadOnlyValidator.fs`, `Syntax/DashSpecRuleChecks.fs`). The federation command
+  path differs from the decision (see Changed by the code in the body): `dash.catalog.gdl`, `dashspec-studio.deck.gdl`,
+  `DeckIds.g.cs`, any `*.g.cs` emit and the MSBuild regen are not in the tree. The command catalog
+  is the embedded `plugins/DashSpec.Plugin.Commands/Resources/dash.commands.ds` parsed through
+  the native AST by the hand-written class `DashCatalog` (namespace `DashSpec.Generated`,
+  `plugins/DashSpec.Plugin.Commands/Catalog/DashCatalog.Host.cs`; its comment says it replaces the
+  external gdl emit). The same class holds hand-maintained tables: `PhraseSlotCommands` repeats
+  the aliases and phrase literals of the embedded module together with wire ids, `WireCommandIds`
+  maps the aliases to wire ids that the module does not define, `PhraseSlotLabels` holds slot
+  labels — parallel constants that the decision rejected; the code keeps them (see Changed by
+  the code in the body).
+  `DashCatalogEmitDriftTests` keeps the name but only checks that the embedded catalog parses
+  (`plugins/command-catalog/emit-drift-gate` is deprecated). The CommandPlane packages are
+  referenced by `DashSpec.Plugin.Commands` only
+  (`LayerDependencyTests.Surface_Blazor_and_Host_must_not_reference_CommandPlane`). The
+  `validate` CLI exists (`DashSpec.Cli`); there is no Studio application project in the tree
+  (Studio is the plugin `plugins/DashSpec.Plugin.Studio`). The federation emit tooling and the
+  Phase I–III sequence were not re-verified.
 language: en-US
 tags: [dashspec, adr, modeling-execution]
 
@@ -70,11 +87,16 @@ decision:
     Language Server, the `validate` CLI, content repos); there are no Modeling applications —
     Modeling ships as libraries. Slash commands, channels, phrase slots, keyboard grammars and the
     CommandPlane registry, execute and completion come from the federation GDL and
-    `Platform.Execution.*`: the product ships `.catalog.gdl` / `.deck.gdl` meaning and thin C# glue
-    (context expanders, executors) and does not reimplement the mechanics stack. The stable consumer
-    surface stays on Execution: `DashSpecParser.Parse(text, specDirectory, …)`. Surfaces and product
-    apps ship only after the platform infrastructure slices are green. Federation and DashSpec share
-    the language affinity, not a shared parse library.
+    `Platform.Execution.*`: the product ships its command meaning as the embedded module
+    `dash.commands.ds` (read through the native AST) and thin C# glue (context expanders,
+    executors) and does not reimplement the mechanics stack. The stable consumer
+    surface stays on Execution: `DashSpecParser.Parse(text, specDirectory, …)`; for the Host the
+    entry is now the port `IReportCompiler` (`DashSpec.Compiler.Contract`, built-in plugin
+    `language_ds`), and a direct reference to `DashSpecParser` from `DashSpec.Host` is forbidden by
+    the architecture test (compiler/compiler/language-ds-plugin-and-stdlib-presets,
+    quality/architecture-tests/surfaces-read-ir-must-not-parse). Surfaces and product apps ship
+    only after the platform infrastructure slices are green. Federation and DashSpec share the
+    language affinity, not a shared parse library.
   trade_off: ""
 
 alternatives: []
@@ -100,9 +122,11 @@ invariants:
   - id: affinity.platform-command-mechanics
     rule: >-
       Slash, CommandPlane, catalog and deck mechanics come from the federation GDL and
-      `Platform.Execution.*`; the product adds its `.gdl` meaning and thin C# glue. Reimplementing
-      CommandPlane, slash completion or phrase-slot algebra, and hand-maintained catalog constants
-      parallel to the catalog SSOT, are rejected in review.
+      `Platform.Execution.*`; the product adds its meaning as the embedded command module
+      `dash.commands.ds` and thin C# glue. Reimplementing CommandPlane, slash completion or
+      phrase-slot algebra is rejected in review. Hand-maintained tables for wire command ids,
+      phrase-slot bindings and slot labels next to the embedded module (`DashCatalog.Host.cs`)
+      are accepted.
     enforcement: manual
   - id: affinity.no-shared-parse-library
     rule: >-
@@ -117,6 +141,12 @@ related:
   - target: compiler/modeling-execution/split-fsharp
     kind: complements
   - target: host/surface-blazor/platform-surfaces-viewer-split
+    kind: complements
+  - target: quality/architecture-tests/surfaces-read-ir-must-not-parse
+    kind: complements
+  - target: compiler/compiler/language-ds-plugin-and-stdlib-presets
+    kind: complements
+  - target: plugins/command-catalog/emit-drift-gate
     kind: complements
 
 code_correspondence:
@@ -176,6 +206,8 @@ mechanics consumed by the product (next section).
 | Product repos (demo, product) | `.dashspec` content + deploy | **No** — content only; platform NuGet for runtime |
 
 There are **no Modeling applications**. Modeling ships as **libraries** referenced by Execution.
+Now: the CLI is the project `DashSpec.Cli` (it has a `validate` command); there is no Studio
+application project in the tree — Studio is the plugin `plugins/DashSpec.Plugin.Studio`.
 Studio deck `.gdl` chrome is federation surface authoring
 ([GUIDERS-ADR-0055](https://github.com/AI-Guiders/guiders-platform/blob/main/docs/adr/GUIDERS-ADR-0055-surface-wpf-guild-deck-authoring.md))
 — not DashSpec grammar; still not a Modeling deployable.
@@ -208,6 +240,17 @@ Emit tooling at decision time (transitional, not a unified `gdlc` yet):
 | `.catalog` | `authoring emit` ([authoring-toolchain](https://github.com/AI-Guiders/authoring-toolchain)) | `CatalogCatalogEmitter` |
 | `.deck` | `deck emit` ([DeckEmit](https://github.com/AI-Guiders/guiders-assist)) | `Surface.Wpf.CodeGen` |
 
+**Changed by the code (no separate decision).** Was: the product ships its meaning through
+`dash.catalog.gdl` / `dashspec-studio.deck.gdl`, the emit produces `*.g.cs`, and hand-maintained
+constants next to the source are rejected in review. Now: none of the `.gdl` files, `DeckIds.g.cs`
+or any `*.g.cs` emit is in the tree. The command catalog is the embedded
+`plugins/DashSpec.Plugin.Commands/Resources/dash.commands.ds`, parsed through the native AST by the
+hand-written class `DashCatalog` (`plugins/DashSpec.Plugin.Commands/Catalog/DashCatalog.Host.cs`;
+its comment says it replaces the external `dash.catalog.gdl` / `gdlc emit` codegen); the emit gate
+(`plugins/command-catalog/emit-drift-gate`) is deprecated. The same class holds hand-maintained
+tables — `WireCommandIds`, `PhraseSlotCommands`, `PhraseSlotLabels` — the kind of constants the
+decision rejected.
+
 A unified `gdlc` is an infrastructure follow-up, not a gate for the product Execution split.
 **Gate:** MSBuild/CI regen for `.catalog.gdl` → `*.g.cs` and elimination of hand-duplicated catalog
 partials (`DashboardCatalogFlavor`, binding constants) that drift from the GDL.
@@ -224,18 +267,22 @@ Default placement when adding or extending DashSpec code:
 |----------------------|------------|
 | New keyword / block / `@` root / `end kind id` | `DashSpec.Modeling.Parse` (F#) |
 | New card/tab/filter **shape** in IR | `DashSpec.Modeling.Core` (F#) |
-| Cross-file scope / include cycle / layout law | `DashSpec.Modeling.Validation` (F#) |
+| Cross-file scope / include cycle / layout law | `DashSpec.Modeling.Parse` (F#) — `Document/DashboardValidator.fs`, `Layout/LayoutModuleScopeValidator.fs`, `DataSource/SqlReadOnlyValidator.fs`, `Syntax/DashSpecRuleChecks.fs`; there is no `DashSpec.Modeling.Validation` project |
 | Effective merge orchestration, file watcher, workspace index IO | `DashSpec.Execution.Core` (C#) |
 | Filter bind, matrix payload, chart plugin pick | `DashSpec.Execution.Runtime` (C#) |
 | Blazor component, WPF zone, WebView2 host wiring | `DashSpec.Execution.*` or `DashSpec.Presentation` (C#) |
-| New slash command / phrase / channel / binding row | `Catalog/*.catalog.gdl` (GDL SSOT) — **not** new C# registry tables |
+| New slash command / phrase / channel / binding row | the embedded module `plugins/DashSpec.Plugin.Commands/Resources/dash.commands.ds` — **not** new C# registry tables; its wire ids and slot labels — the tables in `Catalog/DashCatalog.Host.cs` |
 | Command executor / runtime context expansion | product C# partial + `Platform.Execution.CommandPlane` |
-| Deck zone / preset id | `*.deck.gdl` + `deck emit` — **not** hardcoded string constants |
+| Deck zone / preset id | at decision time `*.deck.gdl` + `deck emit`; no deck gdl or deck code is in the tree (Studio is the plugin `plugins/DashSpec.Plugin.Studio`) |
 
 - **Anti-pattern (reject in review):** growing `DashSpec.Core/Parsing/*` or nullable record fields
-  for new grammar — that extends hard model in the wrong language.
-- **Anti-pattern (reject in review):** hand-maintained catalog constants parallel to
-  `dash.catalog.gdl` — use emit or runtime parse from GDL, not both drifting.
+  for new grammar — that extends hard model in the wrong language. Now the C# parser facade lives
+  in `src/DashSpec.Execution.Core/Parsing/*`.
+- **Anti-pattern (reject in review):** hand-maintained catalog constants parallel to the catalog
+  source. At decision time the source was `dash.catalog.gdl` (emit or runtime parse from GDL);
+  now it is the embedded `dash.commands.ds`, and the tables `WireCommandIds`,
+  `PhraseSlotCommands`, `PhraseSlotLabels` in `DashCatalog.Host.cs` are the exception the code
+  keeps (see *Changed by the code* above).
 - **Transitional:** until phase M6 of the split
   (compiler/modeling-execution/split-fsharp), bugfix-only touch of C# parsers; new grammar lands in
   F# Modeling from M2 onward.
@@ -286,6 +333,9 @@ suffice.
 // Host, Studio, tests, LSP — C# only
 DashSpecParser.Parse(text, specDirectory, …);
 ```
+
+Now: `DashSpec.Host` does not reference `DashSpecParser` — it reads `.ds` through the port
+`IReportCompiler` (`DashSpec.Compiler.Contract`; compiler/compiler/language-ds-plugin-and-stdlib-presets).
 
 Internal path: `text → Modeling.Parse → F# IR → Execution maps → session/runtime`.
 
