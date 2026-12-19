@@ -7,10 +7,19 @@ description: >-
   virtual picker sub-modes backed by value constructors, replacing static enum presets in CCL.
 status: accepted
 implementation: >-
-  Implemented in the commands plugin (`DateFilterPresets`, `DateConstructorCatalog`,
-  `DateConstructorSegmentProvider`, `DashboardCommandCatalogBuilder`); the command catalog tail
-  line matches the text. The tests named in the original (month-week bounds, constructor emit →
-  execute) were not found in the repository: the plugin has no test project.
+  Implemented in the commands plugin. `DateFilterPresets.TryResolve` resolves the grain tokens,
+  `DateConstructorCatalog.Register` registers the grain leaves and composites, and the arg tail
+  `picker+constructor:+date_today+date_week+date_month_week+date_month+date_quarter+date_range` with
+  its six `ArgConstructorBinding` rows is built by `DashboardCommandCatalogExpander.DateFilter`
+  (`DateConstructorBindings`). `date_today` is an instant entry without a constructor definition:
+  `DashboardFilterCommandAcceptance.TryAcceptItem` writes `today` straight into the line. Next to the
+  grain tokens `TryResolve` accepts a wire day `YYYY-MM-DD`, a locale-typed day or range
+  (`LocaleDateParser`, culture profile from the context) and a dashed day-month-year typo
+  (`DateValueCodec.TryParseDashedDayMonthYear`). The month-week number is limited by the days of the
+  month (4 or 5 weeks). Display patterns of the leaves are set in the catalog. The plugin has no test
+  project: the month-week bounds and the constructor emit → execute path have no test; only the
+  `from..to` branch is covered, through `DateDefaultRangeTests` (`DateDefaultRange.Resolve`). Every
+  invariant is manual.
 language: en-US
 tags: [dashspec, adr, commands]
 
@@ -46,8 +55,10 @@ decision:
   what: >-
     Wire grammar: `today` → single day; `YYYY-Www` → ISO week Mon..Sun (`ISOWeek`), week of year;
     `Www` → ISO week in the current year; `YYYY-MM-Mn` → n-th 7-day block of the month from day 1
-    (n = 1..5); `YYYY-MM` → full calendar month; `YYYY-Qn` / `Qn` → calendar quarter; `from..to` →
-    explicit day range. `last-week` / `last-month` remain for script compatibility only. In CCL
+    (n = 1..5, limited by the days of the month); `YYYY-MM` → full calendar month; `YYYY-Qn` / `Qn` →
+    calendar quarter; `from..to` → explicit day range; a single wire day `YYYY-MM-DD` and a
+    locale-typed day or range (`LocaleDateParser`) are accepted as well. `last-week` / `last-month`
+    remain for script compatibility only. In CCL
     every grain is a virtual picker sub-mode: its own `ArgConstructorBinding` row (`date_today`,
     `date_week`, `date_month_week`, `date_month`, `date_quarter`, `date_range`) that enters a
     dedicated composite/leaf catalog id — leaf ids `week_grain`, `month_week_grain`, `month_grain`,
@@ -62,8 +73,8 @@ invariants:
   - id: date-grain.wire-grammar
     rule: >-
       The date filter resolves `today`, `YYYY-Www` (ISO week of year), `Www` (ISO week of the current
-      year), `YYYY-MM-Mn` (n-th 7-day block of the month), `YYYY-MM`, `YYYY-Qn` / `Qn` and
-      `from..to`.
+      year), `YYYY-MM-Mn` (n-th 7-day block of the month), `YYYY-MM`, `YYYY-Qn` / `Qn`, `from..to`,
+      a single wire day `YYYY-MM-DD` and a locale-typed day or range.
     enforcement: manual
   - id: date-grain.month-week-is-seven-day-block
     rule: >-
@@ -134,9 +145,13 @@ code_correspondence:
 | `YYYY-MM-Mn` | **n-th 7-day block of month** from day 1 (`n`=1..5) |
 | `YYYY-MM` | full calendar month |
 | `YYYY-Qn` / `Qn` | calendar quarter |
-| `from..to` | explicit day range |
+| `from..to` | explicit day range (`DateDefaultRange.Resolve`) |
+| `YYYY-MM-DD` | single wire day (`DateValueCodec.TryParseWireDay`) |
+| locale day / range | typed in the request culture (`LocaleDateParser`, `TryResolveFlexibleDayToken`) |
+| `03-08-2026` | dashed day-month-year typo, read as a single day (`TryParseDashedDayMonthYear`) |
 
-Month-week rule (v1): week 1 = days 1–7, week 2 = 8–14, … last week truncated to month end.
+Month-week rule (v1): week 1 = days 1–7, week 2 = 8–14, … last week truncated to month end. The
+resolver accepts week 1 up to the number of 7-day blocks the month has (4 or 5).
 
 `last-week` / `last-month` remain for script compat only.
 
@@ -160,13 +175,13 @@ catalog id. Platform unchanged ([slash value constructors, §6](https://github.c
 
 ## Leaf defs
 
-| Leaf | Segments | Wire |
-|------|----------|------|
-| `week_grain` | year, week | `{year}-W{week}` |
-| `month_week_grain` | year, month, month_week | `{year}-{month}-M{month_week}` |
-| `month_grain` | year, month | `{year}-{month}` |
-| `quarter_grain` | year, quarter | `{year}-{quarter}` |
-| `date` | year, month, day | `{year}-{month}-{day}` |
+| Leaf | Segments | Wire | Display |
+|------|----------|------|---------|
+| `week_grain` | year, week | `{year}-W{week}` | `W{week} {year}` |
+| `month_week_grain` | year, month, month_week | `{year}-{month}-M{month_week}` | `{month_week}-я нед. {month}.{year}` |
+| `month_grain` | year, month | `{year}-{month}` | `{month}.{year}` |
+| `quarter_grain` | year, quarter | `{year}-{quarter}` | `{quarter} {year}` |
+| `date` | year, month, day | `{year}-{month}-{day}` | `{day}.{month}.{year}` |
 
 ## Future virtual sub-modes (not v1)
 

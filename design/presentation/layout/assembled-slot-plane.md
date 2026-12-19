@@ -7,18 +7,32 @@ description: >-
   рендер только читает его срезы; сессия — оверлей поверх неизменяемой плоскости.
 status: accepted
 implementation: >-
-  Реализовано: `SlotPlaneBuilder` собирает плоскость (записи `Slot`, `BoardRoute`, `VisualRoute`,
-  `PlacementProvenance`, `SlotPlane` — F# `Modeling.Parse/Layout`); сборку вызывают
-  `DashboardSessionService` и сборка предскомпилированного отчёта; есть headless-тесты без Blazor
-  (см. code_correspondence). Расхождения с текстом на момент переезда: `LayoutSlotDescriptor` и
-  `LayoutSlotContentKind` остались в C# `Execution.Runtime` — в F# переехали только scope, провенанс
-  и записи плоскости; поле `Placement` слота несёт варианты по классу вьюпорта (`PlacementVariants`),
-  а не одну запись `PlacementDefinition`, и у слота есть поле `Inner`; тулбары ключуются по маршруту
-  доски (`Toolbars`), а не по id страницы; `LayoutParser.defaultGrid` в коде —
-  `LayoutProjector.defaultGrid`. По-рендерного планирования интерьеров в дереве нет, но эвристики
-  контроллера страницы (`ToolbarFilterVisibility`, `RecomputeToolbarPlacements`,
-  `ResetActivePageForTab`, `ResolveLayoutCardRef`) на месте — переключение потребителей по одному
-  месту вызова не закончено. Номера строк и хеши отклонённых коммитов оригинала не переносились.
+  Внедрены P0 и основная часть P1. Плоскость собирает `SlotPlaneBuilder.Build`
+  (src/DashSpec.Execution.Runtime/SlotPlaneBuilder.cs): `Boards` и `Toolbars` — срез на маршрут
+  (`BoardRoute`: вкладка + страница), `CardInteriors` и `CardFilterChrome` — по id карточки,
+  `InitialRoute`. Записи `Slot`, `SlotContainer`, `BoardRoute`, `VisualRoute`, `ViewportClass`,
+  `PlacementVariants`, `PlacementProvenance`, `LayoutSlotScope` лежат в F#
+  `src/DashSpec.Modeling.Parse/Layout/SlotPlane.fs`; `LayoutSlotDescriptor` и
+  `LayoutSlotContentKind` остались в C# `Execution.Runtime` — это выход планировщиков
+  (`LayoutSlotEngine`), из которого сборка делает слоты. `Slot.Placement` — варианты по классу
+  вьюпорта (`Wide` / `Mid` / `Narrow`), составной слот (карточка, группа, nest) несёт `Inner`.
+  Сборку вызывает `PrecompiledReportBundle` (src/DashSpec.Execution.Compilation/Compiler) при
+  компиляции отчёта; `DashboardSessionService` хранит плоскость в `SlotPlane` и вызывает
+  `SlotPlaneBuilder.PlanInterior` для интерьера, переставленного зрителем. Плоскость читают
+  `DashboardPageController` (`HostTabBoardSlots`, `RecomputeTabPlacements`,
+  `RecomputeToolbarPlacements`, `InteriorSlotsFor`, `FilterChromeSlotsFor`, начальная вкладка и
+  страница из `InitialRoute`) и `DashboardFiltersSection` (`ToolbarSlots`). Дефолт сетки —
+  `LayoutProjector.defaultGrid` через `GridDefaultBridge`. Оболочка в плоскость не входит: её слоты
+  собирает `ShellBoardSlotResolver` (presentation/layout/host-shell-slot-plane). Не внедрено:
+  список toolbar-фильтров по-прежнему режется пересечением с картами
+  (`ToolbarFilterVisibility.ResolveVisibleFilters`, вызов в
+  `DashboardPageController.VisibleToolbarFilterNames`), флага `Bound` и disabled-отрисовки нет; в
+  `Home.razor` остался gate `Tabs.Count > 1`, в `DashboardCatalogPicker.razor` — `Entries.Count > 1`;
+  подпись вкладки считает `DisplayResolution.ResolveTabLabel`; в каталоге без `default` остаётся
+  fallback «первая запись» (`CatalogParser.parseEnvelope`). Тесты —
+  `tests/DashSpec.Core.Tests/SlotPlaneBuilderTests.cs`,
+  `tests/DashSpec.Core.Tests/ShellBoardSlotResolverTests.cs`,
+  `tests/DashSpec.Core.Tests/DashboardParseTests.cs` (`Parse_layout_and_place`).
 language: ru-RU
 tags: [dashspec, adr, layout]
 
@@ -58,9 +72,12 @@ boundaries:
       - src/DashSpec.Modeling.Parse/Layout/LayoutTypes.fs
       - src/DashSpec.Surface.Blazor/Services/Presentation/LayoutSlotRendererRegistry.cs
       - src/DashSpec.Surface.Blazor/Services/Presentation/DashboardPageController.cs
+      - src/DashSpec.Execution.Runtime/ToolbarFilterVisibility.cs
       - src/DashSpec.Host/Configuration/HostShellBootstrap.cs
       - src/DashSpec.Modeling.Parse/Catalog/CatalogParser.fs
       - tests/DashSpec.Core.Tests/SlotPlaneBuilderTests.cs
+      - tests/DashSpec.Core.Tests/ShellBoardSlotResolverTests.cs
+      - tests/DashSpec.Core.Tests/DashboardParseTests.cs
     exclude: []
 
 decision:
@@ -80,7 +97,8 @@ decision:
     не синтез в коде. Модель клетки — star-sizing как в WPF Grid, запись одна для всех борд, дефолт
     читает потребитель. Сетка рисуется пустышками `[]`; `columns = N` и `gap = N` мертвы и громки.
     Слот `content`, не объявленный в борде, неявно занимает следующую строку; неизвестный слот в
-    борде — громкая ошибка. Catalog entry получает `page <pageId>` симметрично `tab <tabId>`.
+    борде — громкая ошибка. Catalog entry получает `page <pageId>` рядом с `section <tabId>` (в
+    модели — `InitialPageId` и `InitialTabId`; слово вкладки в записи каталога — `section`).
     Плоскость собирается вариантами по классу вьюпорта (`wide | mid | narrow`), браузер переключает
     вариант медиа-запросом.
   trade_off: >-
@@ -162,8 +180,8 @@ invariants:
     enforcement: manual
   - id: slot-plane.cell-model-star-sizing
     rule: >-
-      Клетка борды — три состояния (`имя` — Auto, `имя:вес` — доля свободного места, `.` — резинка);
-      запись одна для всех борд; спан — числом, не повторением имени.
+      Клетка борды — три состояния (`имя` — Auto, `имя:вес` — доля свободного места, `[]` — резинка,
+      с весом `[]:вес`); запись одна для всех борд; спан — числом, не повторением имени.
     enforcement: manual
   - id: slot-plane.grid-drawn-with-empty-cells
     rule: >-
@@ -284,11 +302,23 @@ code_correspondence:
     - anchor:
         family: code
         file: src/DashSpec.Surface.Blazor/Services/Presentation/DashboardPageController.cs
-        member: DashboardPageController.ToolbarFilterVisibility
+        member: DashboardPageController.HostTabBoardSlots
       role: subject
       invariants:
-        - slot-plane.toolbar-filters-not-hidden-by-intersection
+        - slot-plane.assembled-once-per-revision
         - slot-plane.session-is-overlay
+    - anchor:
+        family: code
+        file: src/DashSpec.Execution.Runtime/ToolbarFilterVisibility.cs
+        member: ToolbarFilterVisibility.ResolveVisibleFilters
+      role: exception
+      invariants: [slot-plane.toolbar-filters-not-hidden-by-intersection]
+    - anchor:
+        family: code
+        file: tests/DashSpec.Core.Tests/ShellBoardSlotResolverTests.cs
+        member: Unknown_slot_fails_loud_with_token_and_row
+      role: enforces
+      invariants: [slot-plane.shell-is-a-grid-from-host-module]
     - anchor:
         family: code
         file: tests/DashSpec.Core.Tests/SlotPlaneBuilderTests.cs
@@ -308,9 +338,13 @@ code_correspondence:
         file: tests/DashSpec.Core.Tests/SlotPlaneBuilderTests.cs
         member: Layout_module_supports_nested_vstack_hstack_and_explicit_wide_mid_narrow_boards
       role: enforces
-      invariants:
-        - slot-plane.grid-drawn-with-empty-cells
-        - slot-plane.viewport-class-variants
+      invariants: [slot-plane.viewport-class-variants]
+    - anchor:
+        family: code
+        file: tests/DashSpec.Core.Tests/DashboardParseTests.cs
+        member: Parse_layout_and_place
+      role: enforces
+      invariants: [slot-plane.grid-drawn-with-empty-cells]
 ---
 
 ## Доска на маршрут, жилец — узел графа
@@ -331,6 +365,8 @@ code_correspondence:
 - Открытое ребро (честно): у графа документа нет узлов `Nest` / `Group` — это структурные
   контейнеры; их слот-рамки решаются при P0 по живому инстансу (либо структурные узлы входят в
   граф, либо рамка группы держит ссылку на свою декларацию) — не предрешается здесь.
+- Сейчас узлы `Nest` и `Group` в графе есть (`DocumentWiringGraphBuilder`, `WiringNodeKind`); их
+  внутренние доски собирает `SlotPlaneBuilder.PlanNestedBoards` в `Slot.Inner`.
 
 ## Оболочка — из host-модуля
 
@@ -351,6 +387,9 @@ code_correspondence:
   presentation/layout/board-weights-and-filter-place; вес — положительное целое, дефолт 1);
 - `.` — пустая N* (резинка: свободное место — растяжка, `.:вес` — пропорция между резинками).
 
+Сейчас резинка записывается `[]` (с весом — `[]:вес`): `LayoutBoardCellParser.parseCell` понимает
+`[]` и `[]:вес`, точка-резинка не используется — см. раздел «Сетка рисуется пустышками».
+
 **Запись одна для всех борд, дефолт читает потребитель**: карточные ряды —
 `LayoutBoardRowPlacer.PlaceRow` (вес = доля ряда, одна клетка — вся ширина, последняя — остаток);
 хром-ряды — `ShellBoardSlotResolver` (имя без веса = Auto, кнопка — своей ширины; `content` —
@@ -365,7 +404,7 @@ code_correspondence:
 jagged-формы вальны). Пустышка — одна сущность везде: и в рисунке сетки, и пустая клетка в борде
 (точка-резинка умерла, `[]` вместо неё). Дефолт сетки живёт в ds, не в коде: хост регистрирует
 рисунок из встроенного `host.ds` (тот же файл, что несёт shell-борду) как умолчание для документов
-без своей сетки (`GridDefaultBridge`, `LayoutParser.defaultGrid`); нигде нет — громко. В
+без своей сетки (`GridDefaultBridge`, `LayoutProjector.defaultGrid`); нигде нет — громко. В
 юнит-тестах тот же стенд регистрируется явно (ModuleInitializer где C#, `do ensure ()` где F# — F#
 ModuleInitializer не умеет). Layout-модули несут опциональный одиночный `grid`-блок перед бордой
 (`LayoutBoardDefinition.GridColumns`, 0 = не нарисован). Зазоры похоронены: `GapPx` мёртв — зазор —
@@ -402,6 +441,10 @@ presentation/card-click/eventsource-handler): компакция, спаны и 
 | Label-эвристика `Tabs.Count > 1` (`DisplayResolution.ResolveTabLabel`) | Label в артефакте, Host читает готовое |
 | `ToolbarFilterVisibility` (пересечение с картами) | Спек-объявленные слоты + флаг `Bound`; рендер рисует disabled, не прячет (host/host/shell-composed-view) |
 | Fallback-ряд тулбара / `RecomputeToolbarPlacements` | Умолчание, записанное при сборке |
+
+Сейчас срезы называются `SlotPlane.Boards[route]`, `SlotPlane.Toolbars[route]` (ключ `BoardRoute` —
+вкладка + страница) и `SlotPlane.CardInteriors[cardId]`; контроллер читает их в `HostTabBoardSlots`,
+`RecomputeTabPlacements` и `RecomputeToolbarPlacements`.
 
 ## Migration (ломающая, авторы — только мы)
 

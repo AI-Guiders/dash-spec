@@ -9,11 +9,19 @@ status: accepted
 implementation: >-
   Implemented: `LayoutBoardDefinition.Entries` (`CardRow` / `GroupRow` / `NestRow`),
   `LayoutBoardGroupDefinition`, placement by `TabLayoutPlanner.Plan`; the parser test
-  `Parse_tab_layout_module_with_card_group` (class `LayoutProjectorTests` in `LayoutModuleParserTests.fs`)
-  and the planner test in `LayoutBoardTests.cs`. Differences from the text: the board entry also has a third case, `NestRow`,
-  added later by presentation/layout/board-nest; the `TabLayoutPlan` consumer is now
-  `DashSpecEmbeddedReport.razor` and `DashboardPageController` — `Home.razor` no longer mentions
-  `TabLayoutPlan` or `VisibleCards`.
+  `Parse_tab_layout_module_with_card_group` (class `LayoutProjectorTests` in
+  `LayoutModuleParserTests.fs`) and the planner test
+  `TabLayoutPlanner_places_group_inner_cards_and_top_level_rows` (`LayoutBoardTests.cs`). The third
+  entry case, `NestRow`, was added later by presentation/layout/board-nest. The host no longer
+  consumes `TabLayoutPlan`: the assembled plane carries a group as a `Slot` with
+  `Node.Kind = Group` and an `Inner` container (`SlotPlaneBuilder.PlanNestedBoards`,
+  presentation/layout/assembled-slot-plane); `DashboardPageController.HostTabBoardSlots` reads the
+  board slice, `DashboardTabBoard` / `HostTabBoardSlot.razor` render it as `section.card-group`
+  with the outer row `1 / -1` (`PlacementGridCss.GroupOuterStyle`); the flat `VisibleCards()` list
+  of the controller is no longer a board fallback. In a layout module a group takes
+  `title = "…"` (a string literal) and rows / stacks only; any other property is a parse error. Not
+  implemented: a `group` nested inside a `group` is dropped silently by the projector instead of
+  being reported.
 language: en-US
 tags: [dashspec, adr, layout]
 
@@ -30,8 +38,8 @@ boundaries:
     (language/report/scale-pages-gates-and-suites) and toolbar `group` groups filters
     (presentation/filter/scopes-and-toolbar-grouping) — neither wraps dashboard cards.
   when: >-
-    Applies to tab and page layout boards: `.dashlayout` files with `scope tab|page` and inline
-    `layout board`. Not in scope: nested groups, group-level filters, collapse, toolbar and card
+    Applies to tab and page layout boards: `.ds` layout units with `scope section` / `scope page`
+    and inline `layout board`. Not in scope: nested groups, group-level filters, collapse, toolbar and card
     interior groups.
   where:
     include:
@@ -56,9 +64,9 @@ decision:
     (`LayoutBoardGroupDefinition { Id, Title?, Rows }`); for backward compatibility `Rows` projects
     only top-level `CardRow` cells, so toolbar and host are unchanged. Placement: `TabLayoutPlanner`
     sends a top-level `CardRow` to the main grid (unchanged) and a `GroupRow` to an outer row
-    `grid-column: 1 / -1`, with a nested grid for the inner board. The host renders `TabLayoutPlan`
-    when a layout board exists and falls back to the flat `VisibleCards()` list when there is no
-    board.
+    `grid-column: 1 / -1`, with a nested grid for the inner board. The host renders the board slice
+    of the assembled slot plane, where a group is a `Slot` with `Node.Kind = Group` and an `Inner`
+    container (`LayoutSlotEngine.PlanHostTabBoard`, presentation/layout/assembled-slot-plane).
   trade_off: ""
 
 alternatives: []
@@ -67,8 +75,8 @@ invariants:
   - id: card-groups.block-in-tab-page-board
     rule: >-
       `group <id> { … }` with an optional `title = "…"` is allowed in tab and page layout boards
-      (`.dashlayout` with `scope tab|page`, inline `layout board`); inner `[ … ]` rows follow the tab
-      board rules.
+      (`.ds` layout unit with `scope section` / `scope page`, inline `layout board`); inner `[ … ]`
+      rows follow the tab board rules.
     enforcement: test
   - id: card-groups.one-outer-row
     rule: >-
@@ -134,9 +142,14 @@ code_correspondence:
 
 ## Syntax
 
+The example uses the current module form; it is pinned by the parser test
+`Parse_tab_layout_module_with_card_group` and the planner test
+`TabLayoutPlanner_places_group_inner_cards_and_top_level_rows`.
+
 ```text
-@layout product_overview
-scope tab
+module layout product_overview
+namespace Demo.Layouts
+scope section
 
 group launches_distribution {
   title = "Распределение запусков утилит"

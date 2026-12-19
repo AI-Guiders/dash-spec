@@ -8,17 +8,24 @@ description: >-
   поверх уровня N−1.
 status: accepted
 implementation: >-
-  Из оригинала: реализован — `Construct.normalizeObjectTableCells` (уровень 1),
-  `Construct.projectAstWithLines` + `Declaration<'Row>` (уровень 2), AST-проекция доски, сетки и
-  строк таблицы + `SlotContainer` (уровень 3); потоковые `LayoutParser` и `LayoutBracketRowParser`
-  удалены — все раскладки и сетки идут через единую AST-проекцию уровня 3. Проверено при переезде:
-  оба потоковых парсера в дереве не найдены. Имена разошлись с текстом: функции уровня 3
-  (`projectBoardFromAst`, `projectGridFromAst`, `projectTableRowsToLayoutRows`,
-  `expandCardRoleTokens`) теперь лежат в `LayoutProjector` — файла `LayoutModuleParser` нет;
-  строчную поверхность типа строки в `projectAstWithLines` передаёт `TypeProjector`
-  (`tryProjectFieldLine`), а не `TypeModuleParser`. Тестов, которые ссылаются на `Construct`
-  напрямую, в `tests` не нашёл; форма «таблица / блок / dotted / импортированный юнит» закрыта
-  тестом блока `commands`.
+  Реализовано. Уровень 1 — `Construct.normalizeObjectTableCells` (src/DashSpec.Modeling.Parse/Construct.fs);
+  потребители делегируют ему: `Construct.fromAstBlock`, `BlockGrammar.applySchemaTableRows`,
+  `PropertyBlockParser.projectPropertiesFromAst`. Уровень 2 — `Construct.Declaration<'Row>` и входы
+  `Construct.apply` / `projectAst` / `projectAstWithLines` / `applyTableRows` / `createTableConsumer`;
+  четыре формы `TableForm | BlockForm | DottedForm | LineForm`. Уровень 3 — AST-проекция доски, сетки и
+  строк таблицы в `LayoutProjector` (`projectBoardFromAst`, `projectGridFromAst`,
+  `projectTableRowsToLayoutRows`, `expandCardRoleTokens`;
+  src/DashSpec.Modeling.Parse/Layout/LayoutProjector.fs), `LayoutBoardEntry`
+  (src/DashSpec.Modeling.Parse/Layout/LayoutTypes.fs), `Slot` / `SlotContainer`
+  (src/DashSpec.Modeling.Parse/Layout/SlotPlane.fs) и `SlotPlaneBuilder.Build`
+  (src/DashSpec.Execution.Runtime/SlotPlaneBuilder.cs); отдельных потоковых парсеров раскладок в
+  дереве нет. Строчную поверхность типа строки в `projectAstWithLines` передаёт `TypeProjector`
+  (src/DashSpec.Modeling.Parse/Types/TypeProjector.fs). Тесты: пять поверхностей раскладки,
+  табличная запись блока свойств и разворот `@filters` / `@primary` —
+  `SlotPlaneBuilderTests.Layout_supports_all_five_universal_surface_forms_and_named_card_presets_with_role_tokens`;
+  строки доски в скобках — `LayoutProjectorTests` (tests/DashSpec.Modeling.Parse.Tests/LayoutModuleParserTests.fs);
+  формы конструкта `commands` (таблица в импортированном юните, блок) — `CommandAliasesParserTests`;
+  dotted-формы в теле этого теста нет. Тестов, которые ссылаются на `Construct` напрямую, в `tests` нет.
 language: ru-RU
 tags: [dashspec, adr, construct]
 
@@ -55,6 +62,7 @@ boundaries:
       - src/DashSpec.Modeling.Parse/BlockGrammar.fs
       - src/DashSpec.Modeling.Parse/PropertyBlockParser.fs
       - src/DashSpec.Modeling.Parse/Layout/LayoutProjector.fs
+      - src/DashSpec.Modeling.Parse/Layout/LayoutTypes.fs
       - src/DashSpec.Modeling.Parse/Layout/SlotPlane.fs
       - src/DashSpec.Modeling.Parse/Types/TypeProjector.fs
       - src/DashSpec.Execution.Runtime/SlotPlaneBuilder.cs
@@ -68,7 +76,7 @@ decision:
     Многоформенность языка раскладывается в три уровня, и каждый уровень имеет ровно одну точку
     входа. Уровень 3, `MatrixConstruct`, — рекурсивная 2D-плоскость слотов `Rows × Columns`: ячейка —
     имя слота с весом (`name:4`) или пустая (`[]`), вложенная плоскость выражается данными (`Slot.Inner
-    : SlotContainer option`); вход — AST-проекция доски (`LayoutModuleParser`) и `SlotPlaneBuilder`.
+    : SlotContainer option`); вход — AST-проекция доски (`LayoutProjector`) и `SlotPlaneBuilder`.
     Уровень 2, `CollectionConstruct<'Row>`, — набор однотипных объектов: один `Declaration<'Row>`
     (`Name`, `Vocabulary`, `CellsToRow`, `ConstructRow`) описывает конструкт, все поверхности
     (`TableForm | BlockForm | DottedForm | LineForm`) нормализуются в карту атрибутов и проходят
@@ -97,12 +105,12 @@ invariants:
     rule: >-
       Новый блок свойств получает табличную запись бесплатно через `SchemaProperties` и уровень 1;
       отдельный код разбора таблицы в блоке — дефект.
-    enforcement: manual
+    enforcement: test
   - id: construct-tiers.single-layout-normalizer
     rule: >-
       Новая раскладка описывается через `LayoutBoardEntry` / `SlotContainer`; второй параллельный
       парсер раскладок — дефект.
-    enforcement: manual
+    enforcement: test
   - id: construct-tiers.shared-normalization
     rule: >-
       Одна и та же поверхность не даёт разных результатов в разных местах: нормализация уровней
@@ -113,7 +121,7 @@ invariants:
     rule: >-
       Роль (`@filters`, `@primary`) существует только на входе уровня 3 и не протекает в
       `SlotPlane`.
-    enforcement: manual
+    enforcement: test
 
 supersedes: []
 superseded_by: []
@@ -188,6 +196,15 @@ code_correspondence:
         member: Parse_commands_block_supports_table_block_dotted_and_imported_commands_unit
       role: enforces
       invariants: [construct-tiers.declaration-not-surface-parser]
+    - anchor:
+        family: code
+        file: tests/DashSpec.Core.Tests/SlotPlaneBuilderTests.cs
+        member: Layout_supports_all_five_universal_surface_forms_and_named_card_presets_with_role_tokens
+      role: enforces
+      invariants:
+        - construct-tiers.single-layout-normalizer
+        - construct-tiers.property-table-for-free
+        - construct-tiers.role-tokens-expanded-at-entry
 ---
 
 ## Три уровня
@@ -196,7 +213,7 @@ code_correspondence:
 Tier 3  MatrixConstruct   — рекурсивная 2D-плоскость слотов
         Rows × Columns, ячейка = имя слота [:вес] | [] (пустая ячейка)
         Slot.Inner : SlotContainer option — вложенная плоскость
-        вход: LayoutModuleParser (AST-проекция board) / SlotPlaneBuilder
+        вход: LayoutProjector (AST-проекция board) / SlotPlaneBuilder
 
 Tier 2  CollectionConstruct<'Row> — набор однотипных объектов
         вход: Construct.Declaration<'Row> + Construct.apply / projectAst / projectAstWithLines / applyTableRows
@@ -212,10 +229,14 @@ Tier 1  ObjectConstruct — атрибуты одного объекта
 Единственный нормализатор «таблица одной записи → список пар `key * value`». Распознаёт две
 раскладки таблицы:
 
-- **вертикальная** — шапка `| key | value |` (или `| property | val |`), далее по паре на строку;
+- **вертикальная** — шапка `| key | value |` (в первой колонке `key` / `property` / `prop` / `name` /
+  `field`, во второй `value` / `val`), далее по паре на строку;
 - **горизонтальная** — ровно две строки, где первая — имена ключей, вторая — значения; шапка
   распознаётся либо по длине больше 2, либо по тому, что все ячейки первой строки входят в известный
   словарь ключей (`isKnownKey`).
+
+Строки без распознанной шапки читаются как вертикальная таблица: каждая строка из не менее чем двух
+ячеек даёт пару (первая ячейка, вторая ячейка).
 
 Потребители уровня 1 делегируют, а не повторяют разбор: `Construct.fromAstBlock`,
 `BlockGrammar.applySchemaTableRows`, `PropertyBlockParser.projectPropertiesFromAst`.
@@ -236,8 +257,8 @@ Tier 1  ObjectConstruct — атрибуты одного объекта
 `Construct.createTableConsumer`.
 
 `projectAstWithLines` существует затем, чтобы доменный парсер мог добавить свою строчную поверхность
-без заведения второй ветки разбора: парсер типа строки (`TypeModuleParser` в тексте решения) передаёт
-туда один `tryProjectFieldLine`, а не три `match`-ветки.
+без заведения второй ветки разбора: парсер типа строки (`TypeProjector`) передаёт туда один
+`tryProjectFieldLine`, а не три `match`-ветки.
 
 ## Уровень 3 — `MatrixConstruct`
 
@@ -251,5 +272,5 @@ Tier 1  ObjectConstruct — атрибуты одного объекта
 `vstack`/`hstack`/`group`/`nest`/`wide`/`mid`/`narrow` — синтаксис, а не отдельные рантайм-примитивы.
 
 Ролевые токены (`@filters`, `@primary`) — тоже уровень 3: они разворачиваются в конкретные имена
-слотов до раскладки (`LayoutModuleParser.expandCardRoleTokens`), поэтому дальше по конвейеру роль уже
+слотов до раскладки (`LayoutProjector.expandCardRoleTokens`), поэтому дальше по конвейеру роль уже
 не встречается.

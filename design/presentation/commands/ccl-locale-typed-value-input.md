@@ -8,10 +8,21 @@ description: >-
   `DateFilterPresets` at execute time.
 status: accepted
 implementation: >-
-  Implemented in the commands plugin and the Blazor surface. No test of the culture ambient, the segment
-  provider or the constructor host was found under `tests/`. `SlashCompletionOptions` and `ReadyWire` are
-  used but not declared under `src/` or `plugins/` (they appear to come from a package — not checked). The
-  source decision has no context section; the boundary fields restate what its decision says.
+  Implemented in the commands plugin and the Blazor surface. `DashboardCultureAmbient` takes the culture
+  from the request (`IRequestCultureFeature`) and falls back to `CultureInfo.CurrentCulture`.
+  `DashboardSlashConstructorHost.CreateCompletionOptions` hands the registry, the segment provider, the
+  culture ambient, the anchor date and the locale prefix-arm profile (`LocaleDatePrefixArmProfile` over
+  `CommandPlaneCultureAdapter`) to the platform completion. `DateConstructorSegmentProvider` takes only
+  month names from the ambient culture; week, month-week and quarter labels are Russian literals. Tab (or
+  Ctrl+Space) accepts a completion (`DashboardFilterCommandKeys.IsAcceptCompletion`). `ReadyWire` is a
+  property of the platform guidance; the palette and the command bar commit it on Enter
+  (`DashboardCommandPalette.razor`, `DashboardFilterCommandBar.razor`). `SlashCompletionOptions`,
+  `ReadyWire`, `ValueConstructorRegistry`, `ValueConstructorNavigator` and `ArgConstructorSession` come
+  from the NuGet packages `AIGuiders.Platform.Execution.CommandPlane.*` 0.32.4 referenced by the plugin;
+  they are not declared in this repository. At execute time `DateFilterPresets.TryResolve` also accepts
+  a locale-typed day or range next to the wire tokens. No test of the culture ambient, the segment
+  provider or the constructor host exists under `tests/`. The source decision has no context section;
+  the boundary fields restate what its decision says.
 language: en-US
 tags: [dashspec, adr, presentation]
 
@@ -31,6 +42,7 @@ boundaries:
   where:
     include:
       - plugins/DashSpec.Plugin.Commands/Commands/Constructors/DashboardSlashConstructorHost.cs
+      - plugins/DashSpec.Plugin.Commands/Commands/CommandPlaneCultureAdapter.cs
       - plugins/DashSpec.Plugin.Commands/Commands/Constructors/DateConstructorSegmentProvider.cs
       - plugins/DashSpec.Plugin.Commands/Commands/DateFilterPresets.cs
       - plugins/DashSpec.Plugin.Commands/Components/DashboardCommandPalette.razor

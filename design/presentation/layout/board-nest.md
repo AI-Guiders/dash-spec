@@ -7,14 +7,23 @@ description: >-
   or page layout board and is placed with the same placer, weights and card refs as cards.
 status: accepted
 implementation: >-
-  Implemented. The parser keyword `nest`, `LayoutBoardNestDefinition` with the
-  `LayoutBoardEntry.NestRow` case, `LayoutBoardPlacer` / `LayoutBoardRowPlacer`,
-  `LayoutBoardRefResolver`, `TabLayoutPlan.Nests` and the `.card-nest` container of the Host tab
-  board exist; a planner test places a nest in a bracket cell with inner rows, and a duplicate
-  nest id is an error in the planner and in the resolution lint. The name `LayoutBoardNestRow` is
-  not in the code (the entry is the `NestRow` case); `LayoutNestPlacement` exists. Added later,
-  beyond this decision: `vstack` / `hstack` blocks are projected into synthesized nest rows.
-  Whether a card / nest id clash is reported was not checked.
+  Implemented. The parser keyword `nest` (`LayoutProjector.projectBoardEntriesFromAstWithNests`),
+  `LayoutBoardNestDefinition` with the `LayoutBoardEntry.NestRow` case,
+  `LayoutBoardPlacer` / `LayoutBoardRowPlacer`, `LayoutBoardRefResolver`, `TabLayoutPlanner.Plan`,
+  `TabLayoutPlan.Nests` (`LayoutNestPlacement`) and the `.card-nest` container of
+  `HostTabBoardSlot.razor` exist. The assembled plane carries a nest as a `Slot` whose `Node.Kind`
+  is `Nest` and whose `Inner` container holds the inner slots (`SlotPlaneBuilder.PlanNestedBoards`,
+  presentation/layout/assembled-slot-plane). Tests: `TabLayoutPlanner_places_nest_in_bracket_cell_with_inner_rows`
+  (planner, `tests/DashSpec.Core.Tests/LayoutBoardTests.cs`) and `Parse_tab_layout_module_with_nest`
+  (parser, `tests/DashSpec.Modeling.Parse.Tests/LayoutModuleParserTests.fs`). A duplicate nest id
+  is an error in the planner (`TabLayoutPlanner.CollectNests`) and in the resolution lint
+  (`ResolutionLint`); `title` inside a nest is a parse error (unknown property). Not implemented:
+  no explicit check for a card / nest id clash — the token resolves to the nest
+  (`LayoutBoardRefResolver.Resolve`). A `nest` written inside a `nest` or a `group` is not rejected
+  by the parser: it is lifted into the list of top-level nests, and a reference to it from the
+  inner rows fails as an unknown card ref (`CardLayoutRefResolver.resolve`). Added later, beyond
+  this decision: `vstack` / `hstack` blocks are projected into rows and into synthesized nest rows
+  (`__stack_N`).
 language: en-US
 tags: [dashspec, adr, layout]
 
@@ -30,7 +39,8 @@ boundaries:
     row with optional GroupBox chrome. Authors need a nested board inside one cell of a bracket
     row — same placer, weights and card refs — without new card or filter mechanics.
   when: >-
-    Applies to tab and page layout boards (`.dashlayout`, inline `layout board`). Not covered:
+    Applies to tab and page layout boards (`.ds` layout units with `scope section` / `scope page`,
+    inline `layout board`). Not covered:
     toolbar, card interior board, catalog / toolbar groups. Non-goals for v1: `nest` inside
     `nest` or inside `group`; per-nest `columns` (a nest inherits the dashboard `layout grid`);
     `title` on a nest (use `group` when chrome is needed).
@@ -58,7 +68,7 @@ decision:
     no chrome; unlike a group it is one cell in a `CardRow`, and there is no nested `nest` in v1.
     `TabLayoutPlanner` resolves the nest's outer placement and the inner placements through
     `LayoutBoardPlacer`; the Host renders `.card-nest` at the outer placement, and children use
-    the same `PlacementGridStyle` as tab cards.
+    the same `PlacementSlot` component as tab cards.
   trade_off: ""
 
 alternatives: []
@@ -135,6 +145,12 @@ code_correspondence:
         member: TabLayoutPlanner_places_nest_in_bracket_cell_with_inner_rows
       role: enforces
       invariants: [board-nest.occupies-one-cell]
+    - anchor:
+        family: code
+        file: tests/DashSpec.Modeling.Parse.Tests/LayoutModuleParserTests.fs
+        member: Parse_tab_layout_module_with_nest
+      role: enforces
+      invariants: [board-nest.occupies-one-cell]
 ---
 
 ## Syntax
@@ -169,5 +185,5 @@ clash → parse/lint error.
 
 - `TabLayoutPlanner` resolves the nest's outer `PlacementDefinition` and the inner placements via
   `LayoutBoardPlacer`.
-- Host renders `.card-nest` at the outer placement; children use the same `PlacementGridStyle` as
-  tab cards.
+- Host renders `.card-nest` at the outer placement; children go through the same `PlacementSlot`
+  component as tab cards (`HostTabBoardSlot.razor`).

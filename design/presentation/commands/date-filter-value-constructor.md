@@ -8,20 +8,25 @@ description: >-
   unchanged.
 status: accepted
 implementation: >-
-  Implemented in `plugins/DashSpec.Plugin.Commands`. On migration day the code is wider than the
-  text: the date arg tail is
+  Implemented in `plugins/DashSpec.Plugin.Commands`. The descriptor with the tail
   `picker+constructor:+date_today+date_week+date_month_week+date_month+date_quarter+date_range`
-  (the decision names `date_preset+date_range` only), the catalog also ships grain leaves
-  `week_grain` / `month_grain` / `quarter_grain` / `month_week_grain`, `date_month` exists while
-  `date_year` and `date_single` do not, and the navigator and session come from the platform
-  constructor host (`DashboardSlashConstructorHost`) — no DashSpec `DateConstructorNavigator` or
-  `DateRangeValueConstructor` type exists. Delivery waves of the text (platform W1, then
-  constructor + composite tail + CCL integration, then tests, then grain-aware leaves) are partly
-  done: the tail and the integration are there, no test in `tests/` covers the constructor (the
-  commands plugin has no test project), so every invariant is manual. The display format
-  `dd.MM.yyyy` is not hard-coded in the plugin; where it comes from was not verified. By the text
-  the work depends on the platform's first wave (constructor types + session): DashSpec implements
-  the constructors after that lift, with an optional local spike beforehand.
+  and its `ArgConstructorBinding` rows is built by `DashboardCommandCatalogExpander.DateFilter`. The
+  catalog nodes are registered in `DateConstructorCatalog.Register`: leaf `date`; leaves
+  `week_grain`, `month_week_grain`, `month_grain`, `quarter_grain` and composites `date_week`,
+  `date_month_week`, `date_month`, `date_quarter` (added by
+  `presentation/commands/date-filter-grain-constructors`); composite `date_range`. `date_today` is
+  an instant entry without a definition. The navigator and the session are platform types
+  (`ValueConstructorNavigator`, `ArgConstructorSession`) created in `DashboardSlashConstructorHost`;
+  no DashSpec `DateConstructorNavigator` or `DateRangeValueConstructor` exists. The display format
+  is the `DisplayPattern` of each leaf in the catalog (`{day}.{month}.{year}` for `date`). Not
+  implemented: `date_single` (optional), `date_year` (v1.1), and the `date_preset` enum with the
+  preset rows `last-week` / `last-month` in CCL — they left CCL with the grain decision and stay
+  resolvable only in `DateFilterPresets.TryResolve`. The commands plugin has no test project: no
+  test in `tests/` covers the constructor, so every invariant is manual. Waves: the tail and the CCL
+  integration are done (`DashboardFilterCommandAcceptance`); the test wave (W2a) is not; of W3 only
+  `date_month` exists. By the text the work depends on the platform's first wave (constructor types +
+  session): DashSpec implements the constructors after that lift, with an optional local spike
+  beforehand.
 language: en-US
 tags: [dashspec, adr, commands]
 
@@ -54,13 +59,16 @@ boundaries:
 
 decision:
   what: >-
-    Composite arg tail on date filter descriptors: `argTail = picker+constructor:date_preset+date_range`
-    replaces `picker:enum:date_preset`; entries `today`, `last-week`, `last-month` stay presets with
-    an immediate wire token, constructor rows `date_single` (optional; single day → `YYYY-MM-DD`)
-    and `date_range` (period → `YYYY-MM-DD..YYYY-MM-DD`) appear in the same suggestion table as
-    presets (`presentation/commands/filter-command-palette`). Display vs wire (Russian locale
-    default): the user sees `31.08.2026 .. 15.09.2026` (display format `dd.MM.yyyy`, Host chrome
-    default), the wire is `yyyy-MM-dd..yyyy-MM-dd` — matching existing `DateFilterPresets.TryResolve`
+    Composite arg tail on date filter descriptors: `argTail = picker+constructor:…` replaces
+    `picker:enum:date_preset`. Since `presentation/commands/date-filter-grain-constructors` the tail
+    is `picker+constructor:+date_today+date_week+date_month_week+date_month+date_quarter+date_range`:
+    `today` is an instant entry with an immediate wire token, the grain rows and `date_range` (period →
+    `YYYY-MM-DD..YYYY-MM-DD`) are constructor rows in the same suggestion table
+    (`presentation/commands/filter-command-palette`); the preset rows `last-week` / `last-month` are
+    no longer offered in CCL. Display vs wire (Russian locale default): the user sees
+    `31.08.2026 .. 15.09.2026` (display format `dd.MM.yyyy` — the `DisplayPattern` of the `date` leaf
+    in `DateConstructorCatalog`), the wire is `yyyy-MM-dd..yyyy-MM-dd` — matching existing
+    `DateFilterPresets.TryResolve`
     and `DateDefaultRange`. The constructor MUST NOT add a second parser: the emitted wire MUST
     pass `SelectDateFilterCommand` unchanged. The constructor hierarchy is a tree of reusable
     constructors, not flat steps: `date` is a leaf (segments year → month → day, wire
@@ -95,8 +103,9 @@ alternatives:
 invariants:
   - id: date-constructor.composite-arg-tail
     rule: >-
-      Date filter descriptors carry a composite arg tail (`picker+constructor:…`); presets keep
-      their immediate wire tokens and constructor rows appear in the same suggestion table.
+      Date filter descriptors carry a composite arg tail (`picker+constructor:…`); `date_today` keeps
+      its immediate wire token and constructor rows appear in the same suggestion table — the grain
+      rows were added by `presentation/commands/date-filter-grain-constructors`.
     enforcement: manual
   - id: date-constructor.wire-matches-presets
     rule: >-
@@ -120,6 +129,8 @@ superseded_by: []
 depends_on: []
 related:
   - target: presentation/commands/filter-command-palette
+    kind: complements
+  - target: presentation/commands/date-filter-grain-constructors
     kind: complements
 
 code_correspondence:
@@ -153,7 +164,7 @@ code_correspondence:
     - anchor:
         family: code
         file: plugins/DashSpec.Plugin.Commands/Commands/DashboardCommandCatalogExpander.cs
-        member: DashboardCommandCatalogExpander.FieldFilter
+        member: DashboardCommandCatalogExpander.DateFilter
       role: enforces
       invariants: [date-constructor.composite-arg-tail]
     - anchor:
@@ -213,6 +224,11 @@ argTail = picker+constructor:date_preset+date_range
 Virtual constructor rows appear in the same suggestion table as presets
 (`presentation/commands/filter-command-palette`).
 
+Now: `presentation/commands/date-filter-grain-constructors` replaced this tail with
+`picker+constructor:+date_today+date_week+date_month_week+date_month+date_quarter+date_range`;
+`date_preset`, `date_single` and the preset rows `last-week` / `last-month` are not in the catalog
+(`DashboardCommandCatalogExpander.DateFilter`).
+
 ## Display vs wire (Russian locale default)
 
 | Phase | User sees | Wire (ArgTail) |
@@ -225,6 +241,10 @@ Virtual constructor rows appear in the same suggestion table as presets
 Display format: **`dd.MM.yyyy`** (Host chrome default; overridable later via spec chrome block —
 non-goal v1). Wire format: **`yyyy-MM-dd..yyyy-MM-dd`** — matches existing `DateFilterPresets.TryResolve`
 and `DateDefaultRange`.
+
+Now: the display format is the `DisplayPattern` of the `date` leaf in `DateConstructorCatalog.Register`
+(`plugins/DashSpec.Plugin.Commands/Commands/Constructors/DateConstructorCatalog.cs`); the grain
+leaves carry their own display patterns.
 
 ## Constructor hierarchy (not flat steps)
 
