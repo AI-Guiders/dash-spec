@@ -53,10 +53,10 @@ boundaries:
     SQL views as primary ETL; a general-purpose ETL language (Airflow/dbt) in the spec; parser
     changes in the same change as the decision; dynamic typing or reference types in the flow graph
     (`data/types/dashflow-type-system`); a compat layer that auto-compiles a card `datasource` into
-    anonymous `FlowGraph` nodes. A `datasource view|sql|xlsx` declared on a card still parses
-    (`language/data-source/sql-datasource-carriers`); that path does not populate `FlowGraph` and is
-    not synthesized into anonymous sources — migration is to author a named `source` in the flow
-    unit (`module flow <id>`) and wire the card with `data flow`.
+    anonymous `FlowGraph` nodes. In the card grammar there is no `datasource` keyword (`CardParser`
+    does not handle it; `DataSourceParser` exists but is called only by its own tests) — a slot's data
+    source comes from a card preset (`use <card-preset>`) or from the flow; migration is to author a
+    named `source` in the flow unit (`module flow <id>`) and wire the card with `data flow`.
   where:
     include:
       - src/DashSpec.Modeling.Core/DataFlowGraph.fs
@@ -83,8 +83,8 @@ decision:
     (`data/types/dashflow-type-system`) and an optional param surface with filter types; authoring
     keyword `source <id>`. A transformer has N inputs → M outputs and declarative steps (including
     time/TZ/grain). A card declares its input from `node.port` in a `data flow` block and then only
-    diagram / present; a `datasource view|sql|xlsx` declared directly on the card is compiled outside
-    `FlowGraph` (`language/data-source/sql-datasource-carriers`). The modeling SSOT is one
+    diagram / present; a card preset (`use <card-preset>`) brings its own data source outside
+    `FlowGraph`. The modeling SSOT is one
     `FlowGraph` per flow unit (`module flow <id>` in `.ds`); the unit's text and the Studio matrix
     compile to the same `FlowGraph`.
     Transform steps are plugins (`data/transform/plugins`): builtins ship with Host, heavy logic is
@@ -122,12 +122,11 @@ invariants:
       Execution resolves a single `FlowGraph` per flow unit (`module flow <id>`); declarative text
       and the Studio matrix compile to the same IR.
     enforcement: manual
-  - id: data-plane.card-input-or-datasource
+  - id: data-plane.card-input-or-preset-source
     rule: >-
-      A card declares its input from `node.port` in a `data flow` block, or its slot declares a
-      `datasource view|sql|xlsx` that is compiled outside `FlowGraph`
-      (`language/data-source/sql-datasource-carriers`); on a slot that has a `datasource` the flow
-      input is not applied (`DocumentFlowBinder.MaterializeCard`).
+      A card declares its input from `node.port` in a `data flow` block, or takes the data source of a
+      card preset (`use <card-preset>`) compiled outside `FlowGraph`; on a card that has a preset data
+      source the flow input is not applied (`DocumentFlowBinder.MaterializeCard`).
     enforcement: manual
   - id: data-plane.provider-declaration-required
     rule: >-
@@ -166,7 +165,7 @@ invariants:
   - id: data-plane.no-anonymous-source-synthesis
     rule: >-
       A card `datasource` of a pre-dashflow spec is not synthesized into anonymous source nodes;
-      migration is a named `source` in `.dashflow`.
+      migration is a named `source` in the flow unit (`module flow <id>`).
     enforcement: manual
   - id: data-plane.no-hidden-post-sql-statics
     rule: >-
@@ -275,13 +274,13 @@ code_correspondence:
         file: src/DashSpec.Execution.Runtime/FlowCardExecution.cs
         member: FlowCardExecution
       role: enforces
-      invariants: [data-plane.card-input-or-datasource]
+      invariants: [data-plane.card-input-or-preset-source]
     - anchor:
         family: code
         file: src/DashSpec.Execution.Runtime/DocumentFlowBinder.cs
         member: DocumentFlowBinder.MaterializeCard
       role: enforces
-      invariants: [data-plane.card-input-or-datasource]
+      invariants: [data-plane.card-input-or-preset-source]
     - anchor:
         family: code
         file: src/DashSpec.Execution.Runtime/DocumentFlowBinder.cs

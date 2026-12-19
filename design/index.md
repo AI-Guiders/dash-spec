@@ -75,7 +75,7 @@ language: ru-RU
 | [language/block-grammar/value-resolvers](language/block-grammar/value-resolvers.md) | Value Resolvers — выражения `from_*` для внешних источников данных | draft |
 | [language/card/bind-only-filters](language/card/bind-only-filters.md) | `bind` — единственный список фильтров карточки | accepted |
 | [language/card/display-vocabulary-no-as](language/card/display-vocabulary-no-as.md) | Display vocabulary — remove `as` | draft |
-| [language/card/structured-card-and-report-composition](language/card/structured-card-and-report-composition.md) | Структурированный card и report как composition | draft |
+| [language/card/structured-card-and-report-composition](language/card/structured-card-and-report-composition.md) | Структурированный card и report как composition | accepted |
 | [language/construct/hierarchy-three-tiers](language/construct/hierarchy-three-tiers.md) | Иерархия конструктов — три уровня (ObjectConstruct → CollectionConstruct → MatrixConstruct) с единственными точками входа | accepted |
 | [language/construct/multi-form-constructs](language/construct/multi-form-constructs.md) | Multi-form constructs — `Construct.declare` | accepted |
 | [language/construct/pluggable-compiler-microkernel-and-value-types](language/construct/pluggable-compiler-microkernel-and-value-types.md) | Плагинное микроядро компилятора, единая контейнерная грамматика (UnitGrammar / ConstructForm), доменные ValueTypes и самодостаточные правила | accepted |

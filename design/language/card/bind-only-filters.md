@@ -12,10 +12,12 @@ implementation: >-
   (tests/DashSpec.Core.Tests/DashboardParseTests.cs); `QueryCompiler.AppendBoundFilters` собирает
   условия из `bind` (date — параметры `@<name>_from` / `@<name>_to`, с `grain` — `@<name>_anchor`; field —
   `=` или `IN (…)`; top уходит в лимит SELECT, а не в WHERE); `CardDefinition.WhereTemplate` в коде нет.
-  Список `filters { … }` на card удалён: фильтр только этой карточки объявляется проводкой
-  `filter -> card.<id>` в `placement flow` (`presentation/placement/flow`); `filters dashboard { … }`
-  остаётся. Примеры ниже — в фигурной форме `card … { }` на момент решения; сейчас карточка
-  записывается `card … end card` (`language/block-grammar/labeled-end-closers`).
+  Встроенный список фильтров на card удалён (`CardParser`: «inline filters list removed; use flow:
+  filter -> [toolbar] chrome.card.<id>»); блок `filters` на card остаётся только для `layout` и
+  `apply = manual`; фильтр только этой карточки объявляется проводкой `filter -> card.<id>` в
+  `placement flow` (`presentation/placement/flow`); `filters dashboard { … }` остаётся. Примеры ниже —
+  в фигурной форме `card … { }` на момент решения; сейчас карточка записывается `card … end card`
+  (`language/block-grammar/labeled-end-closers`).
 language: ru-RU
 tags: [dashspec, adr, card]
 
@@ -166,8 +168,9 @@ card events_detail as "Events" {
 - `filters { activity_day }` на card — виджет только на этой карточке
 - `bind` — какие из них участвуют в запросе и chips
 
-Сейчас: список `filters { … }` на card удалён — `CardParser` отвечает «inline filters list removed; use
-flow: filter -> [toolbar] chrome.card.<id>»; фильтр только этой карточки записывается проводкой
+Сейчас: встроенный список фильтров на card удалён — `CardParser` отвечает «inline filters list removed; use
+flow: filter -> [toolbar] chrome.card.<id>»; блок `filters` на card остаётся только для `layout` и
+`apply = manual`; фильтр только этой карточки записывается проводкой
 `filter -> card.<id>` в `placement flow` (`presentation/placement/flow`).
 
 Документация: [FILTERS_RU.md](../../../docs/FILTERS_RU.md).

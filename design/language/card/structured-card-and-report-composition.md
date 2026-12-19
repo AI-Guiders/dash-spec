@@ -3,17 +3,22 @@ type: ADR
 schema_version: 2
 title: "Структурированный card и report как composition"
 description: >-
-  Цельность модуля достигается структурой внутри `card` (подблоки `data` / `view` / `layout` /
-  `chrome`) и ролью `report` как сцены, без новых корневых блоков и без нового IR-типа.
-status: draft
+  Цельность модуля достигается структурой внутри `card` (подблоки `view` / `layout` / `chrome`, данные —
+  проводкой `data flow`) и ролью `report` как сцены, без новых корневых блоков и без нового IR-типа.
+status: accepted
 implementation: >-
-  В старом документе статус Proposed. На момент переезда реализованы подблоки `view`, `layout`
-  (с `place`), `chrome`, а также `override for <diagram_id>` и `overrides` (`CardParser`,
-  `CardDiagramOverrideParser`); тест `Parse_structured_card_with_override_for`. Подблок
-  `data … end data` с `datasource` и `bind` не найден: в `CardParser` нет ключа `datasource`,
-  `bind` — sibling на уровне card, а `data` в коде — проводка потока (`data flow { … }`).
-  Плоский card остаётся рабочим синтаксисом; lint «deprecated → error» для него не найден.
-  Миграция demo-спек на structured card задумана по мере правок.
+  Реализовано частично. В `CardParser` (src/DashSpec.Modeling.Parse/Card/CardParser.fs) есть подблоки
+  `view` (только `diagram [ref <slot>] …` и `legend`), `layout` (`place`, `use = <пресет раскладки
+  карточки>` или доска в скобках) и `chrome` (`CardChromeParser`), а также `override for <diagram_id>`
+  и `overrides` (`CardDiagramOverrideParser`): цель `for` обязана совпасть с diagram из `view`, иначе
+  парс-ошибка «override for '…' does not match view diagram '…'». Тест —
+  `Parse_structured_card_with_override_for` (tests/DashSpec.Core.Tests/StructuredSyntaxTests.cs).
+  Подблока `data` с `datasource` и `bind` нет: `bind` — sibling на уровне card, ключа `datasource` в
+  грамматике карточки нет, строки карточка берёт из проводки `data flow` или из карточного пресета
+  (`use <card-preset>`). Обязательны заголовок (`title =` или `card.<id>` в текстах модуля), diagram
+  (или пресет) и проводка данных. Плоская форма card — рабочий синтаксис, lint «deprecated → error»
+  для него не найден; `transform series` на card по-прежнему разбирается. Отличия от черновика —
+  абзац «Изменено по коду» в теле.
 language: ru-RU
 tags: [dashspec, adr, language]
 
@@ -40,26 +45,26 @@ boundaries:
 
 decision:
   what: >-
-    Три слоя модуля без новых корней: конверт (`runtime`, `configuration`, `wiring`,
-    `!include` — инфра, diagram и layout как файлы), реестр filter (`filters` —
-    `presentation/filter/scopes-and-toolbar-grouping`), сцена (`report`: toolbar, pages,
-    cards). `report` и есть composition; отдельный keyword не нужен. Канонический card —
-    вложенные подблоки, не плоский список директив: `data` (`datasource`, `bind` — id из
-    `filters`), `view` (`diagram <id>`; `legend`, если не в diagram), `layout` (`place` на page
-    grid; bracket board для filter↔diagram внутри card), `chrome` (`bound_filters`, extension
-    blocks). Обязательны `data` и `view`; `layout` и `chrome` опциональны. `transform series`
-    не в `view`: лимит серий (`max`, `other`) — свойство diagram (блок `series` в
-    `.dashdiagram`), дефолт для всех card с этим chart; на card в `view` только ссылка; card
-    `transform series` (legacy) — редкий override, deprecated → `override for <diagram_id>`.
-    Card меняет только дельту с явным id цели: «для кого» = id diagram preset / include, не имя
-    фрагмента (`series`, `legend` — это что меняем внутри). Два равноправных способа: inline у
-    ссылки (`diagram <id>` + body) и отдельный блок `overrides` / `override for <id>`; merge:
-    diagram file → inline `diagram <id>` body → `override for <id>`. Поведение — siblings
-    внутри `card`: `when`, `on click`, `filters` (видимость локальных filter), `limits`,
-    `overrides` / `override for <id>`. Один паттерн для filter · diagram · card: что → как
-    выглядит → (для chart) лимит серий → где на сцене. Legacy-плоский card парсится в
-    migration window с lint «deprecated → error» и desugar в тот же `CardDefinition`. Keyword
-    `panel` не вводится.
+    Три слоя модуля без новых корней: конверт (`runtime`, `configuration`, `connect` — инфраструктура;
+    diagram и layout как импортированные юниты), реестр filter (`filters` —
+    `presentation/filter/scopes-and-toolbar-grouping`), сцена (`report`: toolbar, pages, cards).
+    `report` и есть composition; отдельный keyword не нужен. Канонический card — вложенные подблоки,
+    не плоский список директив: `view` (`diagram [ref <slot>] <id>` с телом или `legend`), `layout`
+    (`place`, `use = <пресет раскладки карточки>` или доска в скобках), `chrome` (`bound_filters`,
+    extension-блоки). Данные card задаёт проводка `data flow` или карточный пресет
+    (`use <card-preset>`), `bind` стоит на уровне card. Обязательны заголовок, `view` (или пресет) и
+    проводка данных; `layout` и `chrome` опциональны. `transform series` не в `view`: лимит серий
+    (`max`, `other`) — свойство diagram, дефолт для всех card с этим chart; на card в `view` только
+    ссылка; card `transform series` (legacy) — редкий override, которому соответствует
+    `override for <diagram_id>`. Card меняет только дельту с явным id цели: «для кого» = id diagram
+    preset / include, не имя фрагмента (`series`, `legend` — это что меняем внутри). Два равноправных
+    способа: inline у ссылки (`diagram <id>` + body) и отдельный блок `overrides` /
+    `override for <id>`; merge: diagram file → inline `diagram <id>` body → `override for <id>`.
+    Поведение — siblings внутри `card`: `when`, `on click`, `limits`, `overrides` /
+    `override for <id>`; видимость фильтров card задаётся проводкой потока. Один паттерн для
+    filter · diagram · card: что → как выглядит → (для chart) лимит серий → где на сцене. Плоский card
+    остаётся рабочим синтаксисом и разбирается в тот же `CardDefinition`. Keyword `panel` не
+    вводится.
   trade_off: >-
     На время миграции в языке живут две формы card: структурированный канон и плоский legacy-вид,
     который разбирается в migration window (lint «deprecated → error») и раскладывается в тот же
@@ -79,10 +84,11 @@ invariants:
       Корневых `definitions { }` и `composition { }` нет; composition — это `report`; keyword
       `panel` не вводится.
     enforcement: manual
-  - id: structured-card.sub-blocks-data-view-required
+  - id: structured-card.sub-blocks-view-required
     rule: >-
-      Канонический card состоит из подблоков `data`, `view`, `layout`, `chrome`; обязательны
-      `data` и `view`, `layout` и `chrome` опциональны.
+      Канонический card состоит из подблоков `view`, `layout`, `chrome`; обязательны заголовок, `view`
+      (или карточный пресет) и проводка данных (`data flow` или пресет), `layout` и `chrome`
+      опциональны; отдельного подблока `data` нет.
     enforcement: manual
   - id: structured-card.same-card-definition
     rule: >-
@@ -113,6 +119,8 @@ related:
     kind: complements
   - target: presentation/filter/scopes-and-toolbar-grouping
     kind: complements
+  - target: data/dataflow/report-page-data-flow
+    kind: complements
 
 code_correspondence:
   anchors:
@@ -123,7 +131,7 @@ code_correspondence:
       role: enforces
       invariants:
         - structured-card.no-new-root-blocks
-        - structured-card.sub-blocks-data-view-required
+        - structured-card.sub-blocks-view-required
     - anchor:
         family: code
         file: src/DashSpec.Modeling.Parse/Card/CardTypes.fs
@@ -135,7 +143,7 @@ code_correspondence:
         file: src/DashSpec.Modeling.Parse/Card/CardChromeParser.fs
         member: CardChromeParser
       role: subject
-      invariants: [structured-card.sub-blocks-data-view-required]
+      invariants: [structured-card.sub-blocks-view-required]
     - anchor:
         family: code
         file: src/DashSpec.Modeling.Parse/Card/CardDiagramOverrideParser.fs
@@ -161,6 +169,17 @@ code_correspondence:
 ---
 
 ## Канонический `card`
+
+**Изменено по коду (отдельного решения нет).** Было: канонический card обязан иметь подблок `data` с
+`datasource` и `bind` рядом с `view`, `layout`, `chrome`; плоский card разбирается только в migration
+window с lint «deprecated → error». Стало: подблока три — `view`, `layout`, `chrome`; подблока `data`
+нет — `bind` стоит на уровне card, ключа `datasource` в грамматике карточки нет, строки card берёт из
+проводки `data flow` или из карточного пресета `use <card-preset>` (`CardParser`,
+src/DashSpec.Modeling.Parse/Card/CardParser.fs); обязательны заголовок, diagram (или пресет) и
+проводка данных; плоская форма card — рабочий синтаксис без lint; `transform series` на card
+по-прежнему разбирается. Пример ниже показывает форму черновика (подблок `data` в коде не реализован);
+запись `view` / `layout` / `chrome` и `override for <id>` проверена тестом
+`Parse_structured_card_with_override_for` (tests/DashSpec.Core.Tests/StructuredSyntaxTests.cs).
 
 ```text
 card stakeholder_peak_by_app

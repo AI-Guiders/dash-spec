@@ -20,8 +20,8 @@ implementation: >-
   node to card slot`). The flow unit is `module flow <id>` in `.ds`, connected by
   `import flows from <Namespace> as <alias>` and `connect` / `use flow <alias>`
   (src/DashSpec.Modeling.Parse/Document/DataFlowDocumentResolver.fs). Card forms today: `data flow`
-  … `end data flow` and `datasource view|sql|xlsx`
-  (src/DashSpec.Modeling.Parse/DataSource/DataSourceParser.fs); `CardParser.fs` has no handling for
+  … `end data flow` (there is no `datasource` keyword in the card grammar — `DataSourceParser.fs`
+  exists but is called only by its own tests); `CardParser.fs` has no handling for
   `data { }`, `data for`, `input` / `input for` — by `language/document/one-language` an unknown
   keyword gives one generic error with its position; no test asserts their rejection (not run).
 language: en-US
@@ -58,8 +58,8 @@ decision:
     report/page use `card.<cardId>.<slotRef>` (not bare slot names). A card may still use
     `data flow` with bare slot ids for filter → slot and optional local module → slot links;
     report/page is preferred for module → card fan-out. Removed from cards: `data { }`, `data for`,
-    `input` / `input for` (`language/document/one-language`); `datasource view|sql|xlsx` remains a
-    card form compiled outside `FlowGraph` (`language/data-source/sql-datasource-carriers`).
+    `input` / `input for` (`language/document/one-language`); `datasource` is not a card keyword —
+    rows come from the flow or from a card preset (`use <card-preset>`).
     The module graph stays in the imported flow unit.
   trade_off: >-
     Breaking for card-local wiring: the removed forms stop parsing. Flow can be declared on the
@@ -86,8 +86,8 @@ invariants:
   - id: report-data-flow.legacy-card-forms-removed
     rule: >-
       `data { }`, `data for`, `input` / `input for` are removed from cards and do not parse
-      (`language/document/one-language`); `datasource view|sql|xlsx` remains a card form
-      (`language/data-source/sql-datasource-carriers`).
+      (`language/document/one-language`); `datasource` is not a card keyword either — a card takes
+      rows from the flow or from a card preset (`use <card-preset>`).
     enforcement: manual
 
 supersedes: []

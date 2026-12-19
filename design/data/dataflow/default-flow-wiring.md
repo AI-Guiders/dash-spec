@@ -9,8 +9,7 @@ status: accepted
 implementation: >-
   Реализовано: `ReportScopeDataFlowApplicator.synthesizeDefaultWiring` (private,
   src/DashSpec.Modeling.Parse/Document/ReportScopeDataFlowApplicator.fs) — кандидат: нет пресета
-  (`use <card-preset>`), нет входа потока на карточке и на единственном слоте, на слоте нет
-  `datasource` и payload-строк; ровно один источник в подключённом потоке → вход слота
+  (`use <card-preset>`), нет входа потока на карточке и на единственном слоте, на слоте нет источника данных карточного пресета и payload-строк; ровно один источник в подключённом потоке → вход слота
   `(NodeId = id источника, PortName = DefaultOutputPort источника или его OutputPort)`; иначе
   (ноль или несколько источников) — `DashSpecParseException` «default flow wiring is ambiguous — the
   connected flow has N sources (…)» со списком источников; слот кандидата без проводки — ошибка
@@ -63,7 +62,7 @@ decision:
     компиляции (как `FilterFlowSynthesis`), дефолтная дуга материализуется в тот же граф, и
     отдельной «неявной» модели не возникает. Правило синтеза однозначное: вход слота
     синтезируется, когда одновременно карточка не объявляет свою проводку (нет входа потока на
-    карточке и на слоте, нет `datasource` на слоте) и не наследует карточный пресет; в подключённом
+    карточке и на слоте, нет источника данных карточного пресета на слоте) и не наследует карточный пресет; в подключённом
     потоке ровно один источник; у карточки ровно один diagram-слот без payload-строк. Вход
     синтезируется как `(id источника, default output порт источника)` — порт по умолчанию или
     единственный output. Неоднозначность — loud, не угадывание: ноль или несколько источников —
@@ -97,7 +96,7 @@ invariants:
   - id: default-flow.single-unambiguous-rule
     rule: >-
       Вход слота синтезируется, когда у карточки нет своей проводки и пресета, в подключённом потоке
-      ровно один источник и ровно один diagram-слот без payload-строк и без `datasource`; вход —
+      ровно один источник и ровно один diagram-слот без payload-строк и без источника данных карточного пресета; вход —
       `(id источника, default output порт источника либо его единственный output)`.
     enforcement: test
   - id: default-flow.ambiguity-is-loud
@@ -175,7 +174,7 @@ code_correspondence:
 Стало: `ReportScopeDataFlowApplicator.synthesizeDefaultWiring`
 (src/DashSpec.Modeling.Parse/Document/ReportScopeDataFlowApplicator.fs) проверяет только условия
 кандидата (нет пресета, нет входа потока на карточке и слоте, один слот без payload-строк и без
-`datasource`) и число источников; тип строки не проверяет, порт берёт из `DefaultOutputPort` /
+источника данных карточного пресета) и число источников; тип строки не проверяет, порт берёт из `DefaultOutputPort` /
 `OutputPort` источника. Ноль или несколько источников — ошибка «default flow wiring is ambiguous —
 the connected flow has N sources (…)» со списком источников. Карточка с двумя слотами или со слотом,
 где payload без входов, кандидатом не становится и получает от `validateCards` общую ошибку
