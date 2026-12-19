@@ -7,21 +7,20 @@ description: >-
   `connect`, `report`) вместо смешанных в одном файле manifest, includes, wiring и report DSL.
 status: accepted
 implementation: >-
-  Блочный скелет модуля и тело `report` реализованы (`runtime { }`, `configuration { }`,
-  `connect { }`, `standalone { }`, `filters { }`, `card`); tab-модуль с standalone, filters и
-  ссылкой на диаграмму закрыт тестом (см. code_correspondence). На момент переезда код разошёлся с
-  текстом в трёх местах. (1) Корень модуля — не `@kind id { }`: модуль и фрагменты читаются как
-  unit-файлы с заголовком `module <kind> <id>` и необязательными `namespace` / `import`
-  (`language/document/import-namespaces`, `language/syntax/single-unit-file-type`); строковые
-  литералы корней `@dashboard` / `@tab` / `@diagram` / `@layout` / `@palette` в
-  `DashSpec.Modeling.Parse` не найдены, упоминания легаси-расширений остались в
-  `CardDiagramResolver.cs`, `CardResolver.cs`, `SpecLibraryLoader.cs`, `SpecLibrary.cs`,
-  `Help.razor`. (2) Слой include — `.dashinclude`, glob и `!include` — удалён 2026-10-15;
-  `IncludeExpander` и `TabModuleParser` в дереве отсутствуют, `!include` встречается только в
-  тестах и в `DashSpecGraphRenderService.cs`. (3) Целевая структура Core из текста (`DocumentSectionsParser`,
-  `BlockParsers/`, `FragmentParsers/`, `DashboardComposer` как чистый composer) под такими именами
-  не возникла: разбор ведут `DocumentProjector` (общий диспетчер блоков), `DashboardParser`,
-  `TabParser`, `ReportBodyParser`; `DashboardComposer` существует, но занят merge tab-модулей.
+  Блочный скелет модуля и тело `report` реализованы: корень — `module <kind> <id>` с заголовком
+  (`namespace`, `import`), секции `runtime { }`, `configuration { }`, `connect { }`, `report` (у
+  вкладки — `standalone`, `filters`, `card`). Разбор ведут `UnitProjector`, `DocumentProjector` (общий
+  диспетчер блоков), `DashboardParser`, `TabParser`, `ReportBodyParser`; `DashboardComposer` занят
+  merge модулей вкладок (`DashboardComposer.parse`, `mergeTabModules`). Целевая структура из текста
+  (`DocumentSectionsParser`, `BlockParsers/`, `FragmentParsers/`, `DashboardComposer` как чистый
+  composer) под такими именами не возникла. Слоя include нет: `!include`, glob и `.dashinclude`
+  удалены 2026-10-15 (`language/document/import-namespaces`); `@`-корни (`@dashboard`, `@tab`,
+  `@diagram`, `@layout`, `@palette`) в `DashSpec.Modeling.Parse` не найдены; единичные упоминания
+  легаси-расширений (`.dashspec`, `.dashdiagram`, `.dashlayout`, `.dashinclude`) остались в
+  `DashSpecLexer.fs`, `TokenReader.fs`, `LayoutTypes.fs`, `DateDefaultRange.fs`, `HostPathResolver.cs`,
+  `DevSpecFileWatcherService.cs`, `DashSpecHostApplicationBuilderExtensions.cs`,
+  `CardClickRefreshPlanner.cs`, `Spec.razor`, `Help.razor`, `dashspec-studio.js`; `IncludeExpander` и
+  `TabModuleParser` в дереве отсутствуют.
   Открытые follow-up из текста без отдельного решения: polish drill-down у `on click`;
   `dashspec lint` / extract helper. По тексту решение breaking для 0.x, шаблоны — канон.
 language: ru-RU
@@ -40,7 +39,8 @@ boundaries:
   when: >-
     Применяется к модулю (tab module, root dashboard) и его телу — named-блокам в `{ }`.
     Разбиение по файлам опционально (профили monolith / hybrid / modular); блочный DSL обязателен.
-    `@start` / `@end` не вводятся. Multi-root file (несколько `@kind id { }` подряд) — follow-up.
+    `@start` / `@end` не вводятся. Multi-root file не появился: один файл — один юнит
+    `module <kind> <id>` (`language/syntax/single-unit-file-type`).
   where:
     include:
       - src/DashSpec.Modeling.Parse/Document/**
@@ -52,32 +52,37 @@ boundaries:
 
 decision:
   what: >-
-    Модульный корень — `@kind id { }`; `@start` / `@end` не вводим: `@` — только корень файла (тип +
-    id), содержимое — keyword-блоки в `{ }`. Скелет модуля — `@<moduleKind> <id> { runtime { … }
-    configuration { … } !include "…" connect { … } report ["Title"] { … } }`, порядок секций strict —
-    иначе parse error. `title` — необязательная строка только на `report "Title" { }` (root
+    Модульный корень — `module <kind> <id>` (в тексте решения — `@kind id { }`; замена —
+    `language/syntax/single-unit-file-type`); `@start` / `@end` не вводим: содержимое модуля —
+    keyword-блоки. Скелет модуля — `module <kind> <id>`, заголовок (`namespace`, `import`), затем
+    `runtime { … } configuration { … } connect { … } report { … }`, порядок секций strict — иначе
+    parse error. `title` — необязательная строка только на `report "Title" { }` (root
     dashboard / standalone tab entry); иначе title из `entry … as "Title"` каталога
     (`host/catalog/dashcatalog`). Layer 0 — `runtime` (manifest) и `configuration` (например,
     `sqldialect`, `palette`); секреты и connection strings — только в TOML из `manifest`
-    (`language/document/runtime-directive`). Layer 2 — includes: `.dashinclude`-бандл (explicit
+    (`language/document/runtime-directive`). Layer 2 — includes (слой удалён: `!include`, glob и
+    `.dashinclude` больше не существуют — `language/document/import-namespaces`; ниже — как было в
+    решении): `.dashinclude`-бандл (explicit
     bundle из layout и именованных диаграмм) и glob в `!include` (база путей — каталог корневого
     `.dashspec`; `*` — один уровень; порядок expand — lexicographic по full path; пустой glob →
     warning в lint, missing diagram на card → error при resolve; duplicate `@diagram` id после
     expand → error; glob всегда явный, auto-discovery без директивы не делается; `!include`
     повторяем, порядок строк = порядок merge registry; explicit и glob комбинируются). Layer 3 —
     `connect` (`use palette …`, `flow …`, `layout grid { … }`); `use provider` — не в `connect`,
-    только на `source` в `.dashflow` (`data/dataflow/data-plane`); legacy card `datasource` — то же
-    намерение (`datasource { infer … }`). Layer 4 — `report { }`: у root `@dashboard` фильтры,
-    toolbar и `tab … dashspec "…"` пишутся напрямую (без `standalone` / `filters`); в tab module —
+    только на `source` в юните потока `module flow <id>` — или `provider = …` на уровне потока
+    (`data/dataflow/data-plane`); ключа `datasource` на card больше нет. Layer 4 — `report { }`: у
+    root `module dashboard` фильтры, toolbar и `section <id> as "…"` пишутся напрямую (без
+    `standalone` / `filters`); в tab module —
     `standalone { }` (filters + toolbar модуля; при embed игнорируется), `filters { }` (добавляется
     к filter set; при embed merge в parent) и `card` (merge); inner `tab id as "…" { filter … }`
     внутри tab module удалён. На карточке — либо `diagram <id>`, либо inline `diagram <kind> { … }`,
-    не оба; parse → один IR. В файле `.dashdiagram` корень `@diagram <id>` уже задаёт тип и registry
+    не оба; parse → один IR. В файле диаграммы (юнит `module diagram <id>`) корень уже задаёт тип и registry
     id, поэтому тело — без второго `diagram` (канон как у `@layout`); один `ParseKindBlock(kind)`
     вызывается после keyword `diagram` на card и напрямую как top-level statement в теле
     `@diagram`-файла; `@diagram id { diagram heatmap { } }` удалён. Уникальность `@diagram` id —
     scope один resolved dashboard: duplicate → error, last-wins запрещён; inline diagram на card без
-    `@diagram` id коллизий не даёт. Authoring profiles — monolith (прототип, 1–3 card, один файл),
+    `@diagram` id коллизий не даёт. Authoring profiles (на момент решения; сейчас один файл — один
+    юнит, сборка — `import`) — monolith (прототип, 1–3 card, один файл),
     hybrid (spec + `diagrams/<tab>/*`, `diagram <id>` + glob) и modular (+ `.dashinclude`, reuse
     диаграмм между tab) — способы упаковки по файлам одного блочного DSL, parser → один IR;
     extract monolith → hybrid = вынести inline diagram в файл, на card `diagram <id>`, в module одна
@@ -102,17 +107,18 @@ alternatives: []
 invariants:
   - id: document.module-skeleton-strict-order
     rule: >-
-      Порядок секций модуля strict (`runtime`, `configuration`, `!include`, `connect`, `report`);
-      иное — parse error.
+      Порядок секций модуля strict (заголовок `namespace` / `import`, `runtime`, `configuration`,
+      `connect`, `report`); иное — parse error.
     enforcement: manual
   - id: document.at-only-file-root
     rule: >-
-      `@start` / `@end` не вводятся; `@` — только корень файла (тип + id).
+      `@start` / `@end` не вводятся; корень файла — заголовок `module <kind> <id>`, `@`-корней в языке
+      нет (`language/syntax/single-unit-file-type`).
     enforcement: manual
   - id: document.title-on-report-only
     rule: >-
-      `title` — необязательная строка только на `report "Title" { }`; иначе title берётся из
-      `entry … as "Title"` каталога.
+      `title` — необязательная строка только на `report "Title" { }` (сейчас — `title = "…"` внутри
+      `report`); иначе title берётся из записи каталога (`title` или `entry … as "Title"`).
     enforcement: manual
   - id: document.secrets-only-in-manifest-toml
     rule: >-
@@ -121,7 +127,8 @@ invariants:
     enforcement: manual
   - id: document.provider-on-flow-source-only
     rule: >-
-      `use provider` — не в `connect`, только на `source` в `.dashflow`.
+      `use provider` — не в `connect`, только на `source` в юните потока `module flow <id>` (или
+      `provider = …` на уровне потока).
     enforcement: manual
   - id: document.tab-report-standalone-filters-card
     rule: >-
@@ -242,6 +249,14 @@ code_correspondence:
       invariants: [document.tab-report-standalone-filters-card]
 ---
 
+Ниже — текст на момент решения: корни `@kind id { }`, `!include`, `.dashinclude`, расширения `.dash*`.
+Действующая форма: один файл — один юнит `module <kind> <id>`
+(`language/syntax/single-unit-file-type`); сборка модулей — `namespace` / `import`
+(`language/document/import-namespaces`); вкладки — `module section <id>`
+(`language/document/tab-modules`); секции конверта — `runtime { }`, `configuration { }`,
+`connect { }` (блока `wiring` больше нет); тело отчёта — `report … end report`. Проверенный образец —
+`samples/demo/demo-soak.ds`.
+
 ## Модульный корень: `@kind id { }`
 
 ```text
@@ -289,6 +304,9 @@ configuration {
 ```
 
 ## Layer 2: includes — `.dashinclude` и glob
+
+Сейчас слой удалён: `!include`, glob и `.dashinclude` больше не существуют, модули собираются через
+`namespace` / `import` (`language/document/import-namespaces`).
 
 **Explicit bundle** (layout + named diagrams, порядок важен):
 
