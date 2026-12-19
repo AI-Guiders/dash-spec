@@ -1,7 +1,7 @@
 ---
 type: Index
 title: "ADR index — dash-spec"
-description: "Автоматический индекс ADR (161 решений); генерируется scripts/gen-adr-index.py — не редактировать руками."
+description: "Автоматический индекс ADR (162 решений); генерируется scripts/gen-adr-index.py — не редактировать руками."
 tags: [adr, index, dashspec]
 language: ru-RU
 ---
@@ -78,6 +78,7 @@ language: ru-RU
 | [language/construct/multi-form-constructs](language/construct/multi-form-constructs.md) | Multi-form constructs — `Construct.declare` | accepted |
 | [language/construct/pluggable-compiler-microkernel-and-value-types](language/construct/pluggable-compiler-microkernel-and-value-types.md) | Плагинное микроядро компилятора, единая контейнерная грамматика (UnitGrammar / ConstructForm), доменные ValueTypes и самодостаточные правила | accepted |
 | [language/data-source/sql-datasource-carriers](language/data-source/sql-datasource-carriers.md) | `datasource sql` — носители query и file (без legacy) | accepted |
+| [language/data-source/structured-sources](language/data-source/structured-sources.md) | Structured tabular sources: file, inline column and static carriers | draft |
 | [language/diagram/column-as](language/diagram/column-as.md) | 'Column binding — `column as "Label"`' | accepted |
 | [language/diagram/data-families-by-plugins](language/diagram/data-families-by-plugins.md) | Data families are declared by plugins; the card pipeline does not switch on a closed list | accepted |
 | [language/diagram/kind-catalog](language/diagram/kind-catalog.md) | Diagram kind — вертикальная плагинная способность и каталог-композиция (SSOT) | accepted |

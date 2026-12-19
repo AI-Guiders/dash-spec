@@ -7,15 +7,14 @@ description: >-
   families consume tabular rows, and a string tooltip is a hover transport, not a drill database.
 status: accepted
 implementation: >-
-  Pilot. The structured carrier (section “Structured sources”) is proposed, not accepted; it is a second
-  decision kept in the body of this document. In the tree: cell click → filter state is resolved in
+  Pilot. In the tree: cell click → filter state is resolved in
   Execution (`HeatmapCellFilterResolver`, `CardCellDrillOverlay`), session state in `CardCellDrillState`;
   `CardSelectionPresenter` and `CardSelectionDetail.razor` still exist in the Host. The follow-up named
-  `CellDrillContext` is not found by that name. The structured carrier is not found under `src/`
-  (`datasource file`, `format json|csv`, `ITabularSource`). `show below` still parses and additionally
+  `CellDrillContext` is not found by that name. `show below` still parses and additionally
   accepts `from cell`. Planned in the source and not checked here: demo SQL views for cell drill and phases
-  in the overview spec (another repository); parser/lint for `datasource file` + `format` after the pilot;
-  tests click → filter state → table row count and a golden table payload from a JSON fixture.
+  in the overview spec (another repository); tests click → filter state → table row count and a golden
+  table payload from a JSON fixture. The structured carrier is a separate draft,
+  `language/data-source/structured-sources`; nothing of it is in the tree.
 language: en-US
 tags: [dashspec, adr, presentation]
 
@@ -30,13 +29,10 @@ boundaries:
     string for hover, and the Host parsing that string (`split`, newline → «пик в …»), building Russian
     headlines (`CardSelectionPresenter`) and rendering `<ul>` outside the viz plugin stack. This duplicates
     what table diagrams already do (detail tab, stakeholder phases) and keeps product semantics in the Host
-    instead of spec + Execution. Separately, authors asked whether drill/detail could be fed from prepared
-    structured data (JSON, CSV) so the Host only decodes and hands rows to a diagram — same as SQL, without
-    a second presentation path.
+    instead of spec + Execution.
   when: >-
     Applies to cell drill of heatmap / matrix cards («список пар host:user (и метаданные ячейки)») and to what
-    diagram families consume. Non-goals of the structured-source extension (v1): arbitrary nested JSON →
-    multiple diagrams without schema; Host interpreting demo-specific `host:user` text formats.
+    diagram families consume.
   where:
     include:
       - src/DashSpec.Execution.Runtime/HeatmapCellFilterResolver.cs
@@ -104,6 +100,8 @@ related:
   - target: presentation/layout/board-nest
     kind: complements
   - target: presentation/display/bindings
+    kind: complements
+  - target: language/data-source/structured-sources
     kind: complements
 
 code_correspondence:
@@ -194,31 +192,6 @@ Spec (phase, table columns, bind filters)
   → TablePayloadBuilder
   → Viz plugin (table)
 ```
-
-## Structured sources (extension) — Proposed v1
-
-A second decision inside this document; its status is proposed. It introduces a **tabular carrier** parallel
-to the SQL view/file (`language/data-source/sql-datasource-carriers`):
-
-| Carrier | Authoring (sketch) | Host / connector |
-|---------|-------------------|------------------|
-| **sql view / query** | today | connector SQL → rows |
-| **file csv / json** | `datasource file "drill/peaks.json" format json` | read + schema map → rows |
-| **inline column** | parent row column `drill_json` | parse JSON array → rows for child card (selection-scoped) |
-| **static inline** | rare demos / tests | embedded in spec or resource |
-
-**Host duty:** decode → validate column names → pass rows to the **same** `BuildTable` / viz path. **No**
-CSV/JSON-specific UI in Host — only connector + Execution.
-
-JSON shape (illustrative, not final grammar):
-
-```json
-[
-  { "host_name": "WS-001", "user_sam": "user01" }
-]
-```
-
-Column names must match `table` diagram bindings.
 
 ## Pilot checklist
 
