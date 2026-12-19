@@ -9,11 +9,12 @@ description: >-
 status: accepted
 implementation: >-
   Implemented in F# under `src/DashSpec.Modeling.Parse/Document/`: `DocumentCompilePipeline`
-  (`ScopeFlows`, `compileScopeFlows`) and the alias module `ReportScopeFlowPipeline`; the scope flows
-  are covered by parse tests (see code_correspondence). Names from the original that are not in the
-  tree: `DashboardShellWiringPipeline`, `DocumentModuleParser`, `TabModuleParser`, and the include
-  expander with its linking entry point (tab and report bodies are parsed by `TabParser` and
-  `ReportBodyParser`).
+  (`ScopeFlows`, `compileScopeFlows`; `compileReportModule` runs `resolveImports` and then the scope
+  flows) and the facade module `ReportScopeFlowPipeline`. The scope flows are covered by parse tests
+  (see code_correspondence). Names from the original that are not in the tree:
+  `DashboardShellWiringPipeline`, `DocumentModuleParser`, `TabModuleParser`, and the include expander
+  with its linking entry point (tab and report bodies are parsed by `TabParser` and `ReportBodyParser`;
+  imports are resolved by `ModuleImportResolver.resolve`).
 language: en-US
 tags: [dashspec, adr, document]
 
@@ -31,8 +32,8 @@ boundaries:
   when: >-
     Applies after the report body is parsed, on every entry point that builds a report: scope flows
     are applied once, through the pipeline. Not covered (v1): single-pass parse interleaving cards
-    and report `data flow` (still two-phase — parse the shell, then wire); merging the include
-    expander and the wiring pipeline into one type (same pattern, separate concerns).
+    and report `data flow` (still two-phase — parse the shell, then wire); merging import
+    resolution and the wiring pipeline into one type (same pattern, separate concerns).
   where:
     include:
       - src/DashSpec.Modeling.Parse/Document/DocumentCompilePipeline.fs
@@ -55,7 +56,7 @@ decision:
     `ScopePlacementFlow` (`placement flow` → report / page / card toolbars), then `ScopeRouteFlow`
     (show / wire / action → chrome, host, events). Entry points call
     `DocumentCompilePipeline.compileScopeFlows` once after the report body is parsed — one
-    orchestrator, not scattered calls, the same lifecycle idea as include linking
+    orchestrator, not scattered calls, the same lifecycle idea as import binding
     (language/document/document-compile-pipeline). New applicators for scope flows register a phase
     in `DocumentCompilePipeline.ScopeFlows.definitions`; parsers do not call them.
   trade_off: >-
@@ -161,6 +162,12 @@ code_correspondence:
         member: "placement flow wires filters to report and card"
       role: enforces
       invariants: [scope-flows.placement-flow-wires-toolbars]
+    - anchor:
+        family: code
+        file: tests/DashSpec.Modeling.Parse.Tests/DefaultFlowWiringTests.fs
+        member: card without wiring and without a connected flow stays loud
+      role: enforces
+      invariants: [scope-flows.every-slot-wired]
 ---
 
 ## Parse vs wire
@@ -168,7 +175,7 @@ code_correspondence:
 | Stage | Responsibility |
 |-------|----------------|
 | Token parse (`CardParser`, `parseReportBlock`, …) | Collect AST; card slots may use **deferred** data placeholders until wiring runs. |
-| `IncludeExpander` / `connect` | Register external units (diagram, dashflow, layout, …). |
+| `IncludeExpander` / `connect` | Register external units (diagram, dashflow, layout, …). Now: `DocumentCompilePipeline.resolveImports` (`ModuleImportResolver.resolve`) / `connect`. |
 | **`DocumentCompilePipeline.compileScopeFlows`** | Resolve all scope **flow** sections onto cards. |
 | `DocumentFlowMaterializer.materialize` | Resolve dashflow node → `DataSource` on cards (document level). |
 | `DocumentWiringGraphBuilder.build` | Export unified graph for Studio. |

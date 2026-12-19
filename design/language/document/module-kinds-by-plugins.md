@@ -7,6 +7,14 @@ description: >-
   роль в сборке, проектор и словарь для подсказок. Результат проекции доходит до потребителей.
   Код компилятора не знает имён видов: `commands` идёт тем же путём, что и любой вид плагина.
 status: accepted
+implementation: >-
+  Реализовано: `UnitKind<'T>` / `UnitKey<'T>` и `UnitProjector.declare`
+  (src/DashSpec.Modeling.Parse/Document/UnitProjector.fs), открытый `ImportKind` (вариант `Declared`),
+  хранение результатов `ModuleImportState` (`RegisterUnit` / `TryGetUnits`), словарь подсказок из
+  дескриптора, `commands` объявлен тем же путём (`CommandAliasesParser.unitKind`). Нетипизированный
+  `AddUnitKind` удалён. Тесты: tests/DashSpec.Modeling.Parse.Tests/ModuleKindPluginTests.fs,
+  tests/DashSpec.Architecture.Tests/ModuleKindRegistrationTests.cs. Блок `commands` внутри отчёта
+  не входит.
 language: ru-RU
 tags: [dashspec, adr, language, plugins, compiler]
 
@@ -26,10 +34,10 @@ boundaries:
     `ReportBodyParser`, `ReferenceScanSkip` (блок `commands` внутри отчёта), `DashSpecBlockKeyword`,
     `DashSpecKeywords`, `CommandAliasesParser`. Каждый такой вид сегодня требует правки ядра.
   when: >-
-    Применяется ко всем видам модулей, которых нет в закрытом списке ядра (`project`, `registry`,
-    `defaults`, `texts`, `runtime`, `dashboard`, `section`, `diagram`, `layout`, `types`, `flow`,
-    `presentation`, `tooltip`, `palette`, `catalog`, `host`, `transform`, `template`, `documentation`,
-    `hotkeys`), и к `commands`. Виды ядра остаются как есть.
+    Применяется ко всем видам модулей, которых нет в закрытом списке ядра (`ImportKind`: `registry`,
+    `defaults`, `texts`, `runtime`, `diagram`, `layout`, `presentation`, `tooltip`, `types`, `flow`,
+    `palette`, `transform`, `section`, `dashboard`, `catalog`, `hotkeys`, `template`, `documentation`),
+    и к `commands`. Виды ядра остаются как есть.
   where:
     include:
       - src/DashSpec.Abstractions/Plugins/**
@@ -127,12 +135,6 @@ related:
     kind: extends
   - target: language/syntax/declarative-syntax-grammar-graph
     kind: extends
-
-implementation: >-
-  Реализовано: UnitKind<'T> / UnitKey<'T> и UnitProjector.declare, открытый ImportKind (Declared),
-  ModuleImportState.RegisterUnit/TryGetUnits, словарь подсказок из дескриптора, commands объявлен тем же
-  путём (CommandAliasesParser.unitKind). Нетипизированный AddUnitKind удалён. Тесты:
-  ModuleKindPluginTests, ModuleKindRegistrationTests. Блок commands внутри отчёта не входит.
 
 code_correspondence:
   anchors:

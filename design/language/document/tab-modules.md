@@ -7,13 +7,18 @@ description: >-
   `tab … dashspec` и сливает фильтры и карточки модуля во вкладку — shell больше не дублируется.
 status: accepted
 implementation: >-
-  Проверено на момент переезда. Слияние делает `DashboardComposer.mergeTabModules`; повтор фильтра
-  или карточки даёт ошибку; без каталога спеки разбор вкладки с модулем падает. Код расходится с
-  текстом решения: сообщение парсера требует от модуля вкладки блочный формат (`module tab <id> … end
-  tab`) и разрешает модуль через import — принимает ли парсер запись `@tab id { … }` из примеров
-  решения, не проверял; эквивалентно переобъявленный фильтр ошибки не даёт; слияние переносит больше
-  сущностей, чем таблица решения (страницы, диаграммы, пресеты хрома, тултипы, типы строк,
-  документацию, defaults форматов, политику времени, dashflow).
+  Реализовано. Модуль вкладки — юнит `module section <id>` (samples/demo/demo-analytics.ds);
+  родитель импортирует его (`from <Namespace> import sections`) и объявляет во `report` строку
+  `section <id> as "Заголовок"` (samples/demo/demo-soak.ds); слияние делает
+  `DashboardComposer.mergeTabModules` (src/DashSpec.Modeling.Parse/Document/DashboardComposer.fs),
+  встроенный модуль разбирает `DocumentProjector.parseTabEmbedded`. Вкладка без карточек и без
+  импортированного модуля — ошибка «declare cards or import tabs from a namespace»; модуль должен быть
+  в блочном формате (сообщение парсера ещё говорит `module tab <id> with end tab`); нужен каталог спеки.
+  Эквивалентно переобъявленный фильтр ошибки не даёт, иное переобъявление фильтра и повтор id карточки —
+  ошибки. Слияние переносит больше сущностей, чем таблица решения: страницы, диаграммы, пресеты хрома,
+  тултипы, типы строк, документацию, defaults форматов, политику времени, dashflow. Тесты —
+  tests/DashSpec.Modeling.Parse.Tests/TabEmbeddedDashboardMergeTests.fs. Отличие по повтору фильтра —
+  абзац «Изменено по коду» в разделе «Правила слияния».
 language: ru-RU
 tags: [dashspec, adr, document]
 
@@ -42,13 +47,13 @@ boundaries:
 
 decision:
   what: >-
-    Вкладка выносится в отдельный модуль — файл `@tab <id> { … }`, а родительский дашборд подключает
-    его внутри `report { }` строкой `tab <id> as "Заголовок" dashspec "<файл>.dashspec"`; путь
-    считается относительно каталога корневого `.dashspec`, ядро сливает модуль во вкладку. При
-    встраивании `runtime`, `configuration`, `wiring` и `report.standalone { }` модуля игнорируются
+    Вкладка выносится в отдельный модуль — файл `module section <id>`, а родительский дашборд
+    подключает его импортом `from <Namespace> import sections` и строкой
+    `section <id> as "Заголовок"` внутри `report`; ядро сливает модуль во вкладку. При
+    встраивании `runtime`, `configuration`, `connect` и `report.standalone { }` модуля игнорируются
     (shell — родительский), а `report.filters { }` и `card` из `report` сливаются с родительскими.
-    Файл `@tab` без родителя — самостоятельная запись каталога: хост собирает дашборд с одной
-    вкладкой.
+    Файл `module section` без родителя — самостоятельная запись каталога: хост собирает дашборд с
+    одной вкладкой.
   trade_off: ""
 
 alternatives: []
@@ -61,22 +66,23 @@ invariants:
     enforcement: manual
   - id: tab-module.embed-ignores-shell
     rule: >-
-      При встраивании `runtime`, `configuration`, `wiring` и `report.standalone { }` модуля
+      При встраивании `runtime`, `configuration`, `connect` и `report.standalone { }` модуля
       игнорируются; во вкладку попадают только `filters { }` и `card` из `report`.
     enforcement: test
   - id: tab-module.union-with-duplicate-error
     rule: >-
-      Фильтры и карточки модуля сливаются с родительскими как объединение; повтор имени фильтра или
-      id карточки — ошибка.
+      Фильтры и карточки модуля сливаются с родительскими как объединение; повтор id карточки —
+      ошибка; фильтр с тем же именем, видом и колонкой считается тем же фильтром и ошибки не даёт,
+      иное переобъявление — ошибка.
     enforcement: manual
   - id: tab-module.card-order-and-label
     rule: >-
       Порядок карточек вкладки — порядок `card` в `report` модуля; заголовок вкладки — `as "…"` у
-      родительской строки `tab`, иначе заголовок записи каталога.
+      родительской строки `section`, иначе заголовок записи каталога.
     enforcement: manual
   - id: tab-module.standalone-entry
     rule: >-
-      Модуль `@tab` без родителя собирается в дашборд с одной вкладкой: `standalone` и `filters`
+      Модуль `module section` без родителя собирается в дашборд с одной вкладкой: `standalone` и `filters`
       объединяются в набор фильтров документа, карточки идут в единственную вкладку.
     enforcement: manual
   - id: tab-module.inner-tab-not-parsed
@@ -136,6 +142,23 @@ code_correspondence:
       role: enforces
       invariants: [tab-module.union-with-duplicate-error]
 ---
+
+Действующая форма (сэмплы `samples/demo`): модуль вкладки — юнит `module section analytics` с
+`namespace Demo.Analytics` (samples/demo/demo-analytics.ds); родитель импортирует его в заголовке
+(`from Demo.Analytics import sections`) и объявляет во `report` (samples/demo/demo-soak.ds):
+
+```text
+section overview as "Overview"
+    cards
+        peak_concurrent_kpi
+        peak_concurrent_proxy
+        …
+    end cards
+end section
+```
+
+Примеры ниже — в синтаксисе на момент решения (`@tab … { }`, `tab … dashspec "…"`); действующая
+форма — см. `language/document/import-namespaces` и `language/syntax/single-unit-file-type`.
 
 ## Синтаксис
 
@@ -221,3 +244,10 @@ tab stakeholder as "Сводка" dashspec "demo-stakeholder.dashspec"
 | `card` | union; дубликат по `id` → ошибка |
 | `tab.CardIds` | порядок `card` в `report` модуля |
 | Заголовок вкладки | `tab … as "…"` у родителя; иначе заголовок записи каталога |
+
+**Изменено по коду (отдельного решения нет).** Было: повтор имени фильтра или id карточки — ошибка;
+заголовок вкладки — `as "…"` у родительской строки `tab`. Стало: повтор id карточки — ошибка («Tab
+module '…' redeclares card '…' already on parent dashboard»); фильтр с тем же именем, видом и колонкой
+считается тем же фильтром и ошибки не даёт (`DashboardComposer.filterDeclarationEquivalent`), иное
+переобъявление — «redeclares filter '…'»; заголовок — `as "…"` у строки `section`
+(src/DashSpec.Modeling.Parse/Document/DashboardComposer.fs).

@@ -8,21 +8,16 @@ description: >-
   includes.
 status: superseded
 implementation: >-
-  Phase 1 was in code and Phase 2 (project membership) was specified when the decision was
-  accepted. Migration plan of the source: Phase 0 — documentation and a lint warning on glob
-  `!include` / `import`; Phase 1 — dual mode (legacy eager expand and a closure built from
-  `using`); Phase 2 — new semantics by default, `*.dashproject` owns membership and a lint error on
-  envelope glob; Phase 3 — removal of the preprocessor. At migration none of the named
-  implementation points is found: no DocumentModuleParser, IncludeExpander, IncludeMembership,
-  TryModuleInclude, ModuleIncludeState, ModuleLinker, EnvelopeAst or LinkOnlyReferencedDiagramUnits,
-  no `DS-USE*` rule, no `.dashproject` file. The repository moved to the unit model of
-  language/document/one-language and language/document/import-namespaces: a file is
-  `module <kind> <id>`, imports are `import <kind> from <Namespace>`, `!include` and `@`-roots are
-  removed. What remains of the idea: consumption is scanned by ReportReferenceScanner
-  (scanReportBody, scanModuleText) and imports are resolved by ModuleImportResolver and UnitImport;
-  DashboardComposer and DashboardDocument keep the resolved dictionaries. The planned file split
-  (IncludeExpander → ModuleLinker, using directives in DocumentModuleParser) and the sample and
-  test plan of the source are not carried into the body.
+  Заменено решением `language/document/import-namespaces`; имён из плана здесь в коде нет:
+  DocumentModuleParser (осталось только имя класса теста `DocumentModuleParserTests`), IncludeExpander,
+  IncludeMembership, TryModuleInclude, ModuleIncludeState, ModuleLinker, EnvelopeAst,
+  LinkOnlyReferencedDiagramUnits, правил `DS-USE*`, файла `.dashproject`. Репозиторий живёт в модели
+  юнитов (`language/document/one-language`, `language/document/import-namespaces`): файл —
+  `module <kind> <id>`, импорт — `import <kind> from <Namespace>`, `!include` и корни `@` удалены.
+  От идеи осталось: потребление сканирует `ReportReferenceScanner` (`scanReportBody`, `scanModuleText`),
+  импорты разрешают `ModuleImportResolver` и `UnitImport`, разрешённые словари хранят
+  `DashboardComposer` и `DashboardDocument`. Плановое разбиение файлов и план сэмплов и тестов в код
+  не перенесены.
 language: en-US
 tags: [dashspec, adr, document]
 
@@ -181,6 +176,8 @@ code_correspondence:
       role: subject
       invariants: [module-import.consumption-closure-of-use-sites]
 ---
+
+Решение заменено (`language/document/import-namespaces`); ниже — текст на момент решения.
 
 ## Vocabulary
 

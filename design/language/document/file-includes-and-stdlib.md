@@ -9,14 +9,14 @@ status: superseded
 implementation: >-
   Решение было реализовано, затем его механизм удалён 2026-10-15 в пользу `namespace` / `import`
   (`language/document/import-namespaces`): в дереве нет `SpecIncludeResolver`, `IncludeExpander` и
-  `.dashinclude`; директива `!include` встречается только в тестах и в
-  `DashSpecGraphRenderService.cs`. Stdlib теперь встроена в `DashSpec.Execution.Core` как embedded-ресурсы
-  (`src/DashSpec.Execution.Core/stdlib/`, пространство имён `DashSpec.Std`) и не копируется в
-  выходной каталог. Имя `DashIncludeParser` (из последствий оригинала) в дереве отсутствует. В
-  истории файла (до перевода в YAML-шапку) статус был записан как «Accepted · v0.5 · superseded»
-  со ссылкой на `language/document/import-namespaces` и `language/syntax/single-unit-file-type`;
-  шапка исходника содержит только `Accepted`, поэтому статус перенесён как `accepted`, а вопрос о
-  переводе в `superseded` вынесен в отчёт о переезде.
+  `.dashinclude`; директива `!include` осталась только в тестах и в
+  `plugins/DashSpec.Plugin.GraphRender/Services/DashSpecGraphRenderService.cs`. Stdlib встроена в
+  сборки как embedded-ресурсы — `src/DashSpec.Execution.Core/stdlib/` (documentation, hotkeys,
+  layouts, monitoring, presentation, roles, templates, types) и
+  `src/DashSpec.Modeling.Parse/stdlib/transforms/` (словарь трансформов); пространство имён
+  `DashSpec.Std`; в выходной каталог она не копируется. Имя `DashIncludeParser` в дереве отсутствует.
+  Статус `superseded`: заменено решениями `language/document/import-namespaces` и
+  `language/syntax/single-unit-file-type`.
 language: ru-RU
 tags: [dashspec, adr, document]
 

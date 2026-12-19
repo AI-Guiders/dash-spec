@@ -7,9 +7,16 @@ description: >-
   compatibility branches.
 status: accepted
 implementation: >-
-  Implemented — the guard functions (`rejectLegacyCardData`, `rejectLegacyFlow`,
-  `rejectLegacyTooltipProperties` and similar) are absent from the source together with the code
-  they guarded.
+  Implemented. A unit file starts with `module <kind> <id>` (`UnitGrammar`, `ModuleHeaderParser`,
+  `UnitProjector`; the kind is looked up in `ImportKindRegistry`), imports are
+  `import <kind> from <Namespace> [as alias]` (`ModuleImportResolver`); `!include`, `@`-roots and the
+  `LegacySequential` link mode are absent from `DashSpec.Modeling.Parse`, and there are no
+  `rejectLegacy*` guard functions — an unknown keyword gets `TokenReader.Unexpected` with its position.
+  Brace blocks are still accepted by `BlockSyntax` at the grammar level; some bodies reject them
+  (`FilterParser`: "brace bodies removed", `CardParser`: "brace diagram blocks removed"). In `card`
+  there is no `datasource` keyword: rows come from `data flow` or from a card preset
+  (`data/dataflow/report-page-data-flow`). Tests: tests/DashSpec.Modeling.Parse.Tests/ModuleHeaderParserTests.fs
+  (module header and imports), DataFlowModuleParserTests.fs (`rejects dataflow and bare flow roots`).
 language: en-US
 tags: [dashspec, adr, language]
 
@@ -42,11 +49,14 @@ decision:
     DashSpec has one language, and legacy forms are removed rather than kept behind
     compatibility branches. A file is one unit: `module <kind> <id>` followed by block sections;
     `<kind>` is looked up in `ImportKindRegistry` and an unknown kind is an error. Inside `card`
-    only the new forms exist — `data flow { … }` and `datasource sql` — while `data { }`,
-    `datasource` without `sql`, `input` and inline flow are removed. Imports are
+    only the new form exists — `data flow { … }` (`data/dataflow/report-page-data-flow`) — while
+    `data { }`,
+    `datasource`, `input` and inline flow are removed. Imports are
     `import <kind> from <Namespace> [as alias]`; namespaces are found by scanning `namespace`
-    headers under the source roots, with no index tables. `!include`, `@`-roots, brace blocks and
-    the `LegacySequential` link mode are removed. An unknown keyword produces one generic error
+    headers under the source roots, with no index tables. `!include`, `@`-roots and the
+    `LegacySequential` link mode are removed; brace blocks stay valid at the grammar level
+    (`language/block-grammar/labeled-end-closers`), though some bodies reject them. An unknown
+    keyword produces one generic error
     with the position; there are no per-construct `rejectLegacy*` guards.
   trade_off: >-
     Sources that use legacy forms stop loading; `samples/demo` and product specs are migrated in
@@ -68,7 +78,8 @@ invariants:
     enforcement: test
   - id: one-language.card-only-new-forms
     rule: >-
-      Inside `card` only the new forms exist — `data flow { … }` and `datasource sql`.
+      Inside `card` only the new form exists — `data flow { … }` (`data/dataflow/report-page-data-flow`);
+      otherwise the rows come from a card preset (`use <card-preset>`).
     enforcement: manual
   - id: one-language.legacy-roots-rejected
     rule: >-
@@ -90,6 +101,10 @@ related:
     kind: complements
   - target: language/syntax/single-unit-file-type
     kind: extends
+  - target: data/dataflow/report-page-data-flow
+    kind: complements
+  - target: language/block-grammar/labeled-end-closers
+    kind: complements
 
 code_correspondence:
   anchors:

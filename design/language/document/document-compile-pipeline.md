@@ -9,11 +9,14 @@ description: >-
 status: accepted
 implementation: >-
   Implemented in src/DashSpec.Modeling.Parse/Document/DocumentCompilePipeline.fs: the registries
-  `ScopeFlows` and `Document` and the entry points `compileScopeFlows`,
-  `attachWiringGraphAndValidate` and `completeDocument`; DashboardComposer finishes the merged
-  document via `completeDocument`. ReportScopeFlowPipeline.fs keeps the old name as a thin alias.
-  `IncludeExpander` is not in the tree — import resolution (ModuleImportResolver) is a separate
-  stage. No test that references the pipeline directly was found under tests/.
+  `ScopeFlows` (data → placement → route) and `Document` (materialize → filter_flow → wiring_graph →
+  validate) and the entry points `compileReportModule` (imports, then scope flows), `resolveImports`
+  (`ModuleImportResolver.resolve`), `compileScopeFlows`, `attachWiringGraph`,
+  `attachWiringGraphAndValidate`, `attachFilterFlowWiringAndValidate` and `completeDocument`;
+  DashboardComposer finishes the merged document via `completeDocument`. ReportScopeFlowPipeline.fs is
+  a facade over `ScopeFlows` (the old name kept for cross-references). `IncludeExpander` is not in the
+  tree — import resolution is a separate bind stage. No test that references the pipeline directly
+  was found under tests/.
 language: en-US
 tags: [dashspec, adr, document]
 
@@ -33,7 +36,7 @@ boundaries:
   when: >-
     Applies to post-parse compile of a document, from the parsed report body to the validated
     document. Not in scope: nested classes with implementations (F# modules and registries are
-    used); merging include expansion into this pipeline — parse / include is a separate stage.
+    used); merging import resolution into the phase registries — imports are a separate bind stage.
   where:
     include:
       - src/DashSpec.Modeling.Parse/Document/DocumentCompilePipeline.fs
@@ -52,7 +55,7 @@ decision:
   what: >-
     `DocumentCompilePipeline` is the single orchestrator for post-parse compile with two phase
     registries: `ScopeFlows` — data → placement → route, targeting `ReportCompileContext`; and
-    `Document` — materialize → wiring_graph → validate, targeting `DashboardDocument`. Applicators
+    `Document` — materialize → filter_flow → wiring_graph → validate, targeting `DashboardDocument`. Applicators
     (`ReportScopeDataFlowApplicator`, …), `DocumentFlowMaterializer`, `DocumentWiringGraphBuilder`
     and `DashboardValidator` stay separate modules; new behaviour registers a phase, and parsers do
     not call applicators directly. `ReportScopeFlowPipeline` remains a thin alias for references to
@@ -74,7 +77,9 @@ invariants:
     enforcement: manual
   - id: compile-pipeline.include-is-a-separate-stage
     rule: >-
-      Include expansion is not merged into the pipeline: parse / include is a separate stage.
+      Import resolution is not merged into the phase registries: it is a separate bind stage
+      (`resolveImports` → `ModuleImportResolver.resolve`) that runs before the scope flows
+      (`language/document/import-namespaces`).
     enforcement: manual
 
 supersedes: []
@@ -151,11 +156,16 @@ code_correspondence:
 | Registry | Phases | Target |
 |----------|--------|--------|
 | **`ScopeFlows`** | data → placement → route | `ReportCompileContext` |
-| **`Document`** | materialize → wiring_graph → validate | `DashboardDocument` |
+| **`Document`** | materialize → filter_flow → wiring_graph → validate | `DashboardDocument` |
 
 ## Public API
 
+- `compileReportModule` — after the module header is parsed: `resolveImports` (bind phase,
+  `ModuleImportResolver`), then `compileScopeFlows`.
 - `compileScopeFlows` — after the report body is parsed; runs the `ScopeFlows` registry.
 - `attachWiringGraphAndValidate` — the document is assembled from `ReportCompileContext`; dashflow
   is not materialized yet.
-- `completeDocument` — full document registry (used by `DashboardComposer` and standalone `@tab`).
+- `attachFilterFlowWiringAndValidate` — dashboard parse-time finish: filter flow synthesis + wiring +
+  validation.
+- `completeDocument` — full document registry (used by `DashboardComposer` and a standalone
+  `module section`).
