@@ -101,7 +101,7 @@ supersedes: []
 superseded_by: []
 depends_on: []
 related:
-  - target: presentation/layout/grid-and-presentation
+  - target: presentation/charts/declared-presentation-properties
     kind: complements
   - target: data/connectors/as-plugins
     kind: complements

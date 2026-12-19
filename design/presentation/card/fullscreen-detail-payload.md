@@ -95,7 +95,7 @@ depends_on: []
 related:
   - target: presentation/card/transform-diagramlibrary
     kind: complements
-  - target: presentation/layout/grid-and-presentation
+  - target: presentation/charts/declared-presentation-properties
     kind: complements
 
 code_correspondence:

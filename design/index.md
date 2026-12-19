@@ -1,7 +1,7 @@
 ---
 type: Index
 title: "ADR index — dash-spec"
-description: "Автоматический индекс ADR (159 решений); генерируется scripts/gen-adr-index.py — не редактировать руками."
+description: "Автоматический индекс ADR (160 решений); генерируется scripts/gen-adr-index.py — не редактировать руками."
 tags: [adr, index, dashspec]
 language: ru-RU
 ---
@@ -130,6 +130,7 @@ language: ru-RU
 | [presentation/card/transform-diagramlibrary](presentation/card/transform-diagramlibrary.md) | `presentation`, `transform` и `@diagramlibrary` | accepted |
 | [presentation/category-chart/bar-reference-markers](presentation/category-chart/bar-reference-markers.md) | Bar reference markers (purchased seats / entitlement) | accepted |
 | [presentation/category-chart/color-column](presentation/category-chart/color-column.md) | Category chart color — column binding | accepted |
+| [presentation/charts/declared-presentation-properties](presentation/charts/declared-presentation-properties.md) | Оформление диаграммы объявляется в spec, а не в host | accepted |
 | [presentation/charts/recipes-coords-channels](presentation/charts/recipes-coords-channels.md) | Chart recipes — coords / channels / marks (narrow) | superseded |
 | [presentation/charts/series-colors](presentation/charts/series-colors.md) | Цвета серий диаграмм в спеке | accepted |
 | [presentation/commands/ccl-locale-typed-value-input](presentation/commands/ccl-locale-typed-value-input.md) | CCL locale typed value input (DashSpec adapter) | accepted |
@@ -151,7 +152,7 @@ language: ru-RU
 | [presentation/layout/card-groups](presentation/layout/card-groups.md) | Layout card groups (GroupBox) | accepted |
 | [presentation/layout/card-ref-and-layout-board](presentation/layout/card-ref-and-layout-board.md) | Card `ref` and tab layout board | accepted |
 | [presentation/layout/dashlayout-include](presentation/layout/dashlayout-include.md) | `.dashlayout` и `include layout` | accepted |
-| [presentation/layout/grid-and-presentation](presentation/layout/grid-and-presentation.md) | Layout и presentation в spec | accepted |
+| [presentation/layout/explicit-grid-placement](presentation/layout/explicit-grid-placement.md) | Расположение карточки задаётся явной сеткой | accepted |
 | [presentation/layout/host-shell-slot-plane](presentation/layout/host-shell-slot-plane.md) | Оболочка хоста как слотовая плоскость — nav-плагин и открытые контент-слоты | accepted |
 | [presentation/layout/module-scope](presentation/layout/module-scope.md) | mandatory `scope` in `.dashlayout` | accepted |
 | [presentation/layout/single-declaration-and-layout-ids](presentation/layout/single-declaration-and-layout-ids.md) | Single declaration and layout by canonical id | draft |

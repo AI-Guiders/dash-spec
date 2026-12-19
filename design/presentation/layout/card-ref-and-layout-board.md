@@ -23,7 +23,7 @@ boundaries:
   why: >-
     Длинные `card stakeholder_peak_by_app` неудобны в layout. Metabase-стиль ASCII-сетки (`[Q E] / [T F]`)
     читается в git лучше, чем только `place { row col span }` на каждой карточке. `layout grid` (dashboard) и
-    `place` (card) уже введены (presentation/layout/grid-and-presentation); нужен компактный tab-level layout
+    `place` (card) уже введены (presentation/layout/explicit-grid-placement); нужен компактный tab-level layout
     без PlantUML-решателя.
   when: >-
     Применяется к раскладке карточек вкладки: board допустим внутри `tab … { }`, в том числе в `@tab`-модуле.
@@ -64,7 +64,7 @@ alternatives:
   - id: plantuml-left-of
     option: "PlantUML `left of`"
     why: >-
-      Отклонено так же, как и для `layout grid`: причины — в presentation/layout/grid-and-presentation.
+      Отклонено так же, как и для `layout grid`: причины — в presentation/layout/explicit-grid-placement.
 
 invariants:
   - id: layout-board.ref-unique-per-tab
@@ -98,7 +98,7 @@ supersedes: []
 superseded_by: []
 depends_on: []
 related:
-  - target: presentation/layout/grid-and-presentation
+  - target: presentation/layout/explicit-grid-placement
     kind: extends
   - target: language/document/tab-modules
     kind: complements

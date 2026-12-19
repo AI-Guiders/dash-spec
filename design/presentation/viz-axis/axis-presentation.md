@@ -113,7 +113,7 @@ depends_on: []
 related:
   - target: plugins/viz/vertical-viz-plugins
     kind: complements
-  - target: presentation/layout/grid-and-presentation
+  - target: presentation/charts/declared-presentation-properties
     kind: complements
   - target: language/diagram/kinds-registry
     kind: complements

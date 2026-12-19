@@ -25,7 +25,7 @@ boundaries:
   why: >-
     Bracket layout rows divide width equally (`columns / N`). Toolbar and tab boards need unequal
     columns (e.g. narrow date + wide combobox). Cards already support explicit
-    `place { row col span }` overriding the board (`presentation/layout/grid-and-presentation`);
+    `place { row col span }` overriding the board (`presentation/layout/explicit-grid-placement`);
     filters did not — it was a non-goal of `presentation/layout/toolbar-ref-and-layout-board`.
   when: >-
     Applies to `[ … ]` rows of the toolbar, tab/page boards and group inner rows — for cards and
@@ -48,7 +48,7 @@ decision:
     integer, default 1). On `columns = 12`, weights 1 and 3 give spans 3 and 9. Single-cell rows
     stay full width; unweighted cells behave as before (equal split). The lexer adds `:` as a token
     inside board rows only (parser). A filter gets the same `place` grammar as a card
-    (`presentation/layout/grid-and-presentation`): `row`, `col`, `span` (`full` / `half` / `third`
+    (`presentation/layout/explicit-grid-placement`): `row`, `col`, `span` (`full` / `half` / `third`
     or integer), written on the filter line or inside the structured filter. Precedence: explicit
     `place` on a filter overrides toolbar/tab board placement for that filter (mirrors cards).
     `LayoutBoardPlacer` centralizes weighted row placement; `TabLayoutPlanner` and
@@ -90,7 +90,7 @@ related:
     kind: extends
   - target: presentation/layout/toolbar-ref-and-layout-board
     kind: extends
-  - target: presentation/layout/grid-and-presentation
+  - target: presentation/layout/explicit-grid-placement
     kind: extends
 
 code_correspondence:
