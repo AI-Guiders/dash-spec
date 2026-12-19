@@ -59,7 +59,21 @@ language = "ru-RU"
 | detail.position.right | Справа |
 | detail.position.top | Сверху |
 | detail.position.bottom | Снизу |
-| chart.frame_width | Ширина рамки (клеток, 0 — по размеру) |
-| chart.frame_height | Высота рамки (клеток, 0 — по размеру) |
-| heatmap.frame_width | Ширина рамки (клеток, 0 — по размеру) |
-| heatmap.frame_height | Высота рамки (клеток, 0 — по размеру) |
+| chart.frame_width | Ширина рамки |
+| chart.frame_height | Высота рамки |
+| heatmap.frame_width | Ширина рамки |
+| heatmap.frame_height | Высота рамки |
+| heatmap.height.unit | пикс. |
+| chart.height.unit | пикс. |
+| table.height.unit | пикс. |
+| gantt.height.unit | пикс. |
+| heatmap.cell_size.unit | пикс. |
+| table.max_height.unit | пикс. |
+| heatmap.visible_rows.unit | строк |
+| gantt.visible_rows.unit | строк |
+| table.page_size.unit | строк |
+| table.frozen_columns.unit | колонок |
+| chart.frame_width.unit | клеток |
+| chart.frame_height.unit | клеток |
+| heatmap.frame_width.unit | клеток |
+| heatmap.frame_height.unit | клеток |

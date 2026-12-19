@@ -11,13 +11,18 @@
 }
 
 .iform--table .iform-field {
-  grid-template-columns: minmax(8rem, 1fr) minmax(9rem, 12rem);
+  grid-template-columns: minmax(8rem, 1fr) minmax(9rem, 12rem) 4.5rem;
   align-items: center;
   column-gap: 0.75rem;
 }
 
 .iform--table .iform-rejected {
   grid-column: 1 / -1;
+}
+
+.iform-unit {
+  font-size: 0.85rem;
+  opacity: 0.7;
 }
 
 .iform-caption {

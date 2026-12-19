@@ -58,7 +58,21 @@ language = "en-US"
 | detail.position.right | Right |
 | detail.position.top | Top |
 | detail.position.bottom | Bottom |
-| chart.frame_width | Frame width (cells, 0 = fit) |
-| chart.frame_height | Frame height (cells, 0 = fit) |
-| heatmap.frame_width | Frame width (cells, 0 = fit) |
-| heatmap.frame_height | Frame height (cells, 0 = fit) |
+| chart.frame_width | Frame width |
+| chart.frame_height | Frame height |
+| heatmap.frame_width | Frame width |
+| heatmap.frame_height | Frame height |
+| heatmap.height.unit | px |
+| chart.height.unit | px |
+| table.height.unit | px |
+| gantt.height.unit | px |
+| heatmap.cell_size.unit | px |
+| table.max_height.unit | px |
+| heatmap.visible_rows.unit | rows |
+| gantt.visible_rows.unit | rows |
+| table.page_size.unit | rows |
+| table.frozen_columns.unit | columns |
+| chart.frame_width.unit | cells |
+| chart.frame_height.unit | cells |
+| heatmap.frame_width.unit | cells |
+| heatmap.frame_height.unit | cells |

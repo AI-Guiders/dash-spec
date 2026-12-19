@@ -19,6 +19,10 @@
             <DynamicComponent Type="ControlFor(field)"
                               Parameters="ParametersFor(field)"
                               @key="(field.Key, field.Property, _rejected.ContainsKey(field))" />
+            @if (Shape == FormShape.Table)
+            {
+                <span class="iform-unit">@field.Unit</span>
+            }
             @if (_rejected.TryGetValue(field, out var reason))
             {
                 <p class="iform-rejected" role="alert">@reason</p>
