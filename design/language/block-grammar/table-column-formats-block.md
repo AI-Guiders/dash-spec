@@ -10,7 +10,11 @@ implementation: >-
   Реализовано: `TableDiagramParser` разбирает вложенный блок `formats` через
   `BlockGrammar.ChildKeywordMerge` и сериализует его в свойство `column_formats`
   (`BlockGrammar.serializeColumnFormatMap`); инлайн-форма `column_formats = …` отвергается
-  ошибкой разбора. Lint «ключи `formats` ⊆ `columns`» в коде не найден.
+  ошибкой разбора (тесты `Parse_table_diagram_formats_block_serializes_column_formats` и
+  `Parse_table_diagram_rejects_inline_column_formats` в `DemoSpecsSyntaxTests.cs`). Той же дорогой
+  читается таблица колонок с `size` и выравниванием
+  (`TableDiagramParser.parseWithColumns`, language/block-grammar/table-columns-pipe-table).
+  Lint «ключи `formats` ⊆ `columns`» в коде не найден.
 language: ru-RU
 tags: [dashspec, adr, language]
 
@@ -164,7 +168,7 @@ table
     bucket_start_utc = datetime.short
     peak_bucket_start_utc = datetime.short
   end formats
-  order_by = host_name ASC, user_sam ASC
+  sort = host_name ASC, user_sam ASC
 end table
 ```
 

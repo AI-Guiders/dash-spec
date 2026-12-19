@@ -7,16 +7,21 @@ description: >-
   desugars it into the existing IR properties, and every conflicting declaration is a parse error.
 status: accepted
 implementation: >-
-  Parser side is implemented and closed by tests in `tests/DashSpec.Core.Tests/DemoSpecsSyntaxTests.cs`
-  (desugaring of all attributes, subset header, skipped separator rows, conflict errors); the
-  runtime side (`ColumnLabelMap.Parse`, `TablePayloadBuilder`) is covered by
-  `tests/DashSpec.Core.Tests/ChartDataBuilderTests.cs`. Deviations found at migration:
-  `TablePayload.HeaderTexts` no longer exists — labels are read in `TablePayloadBuilder.Build`
-  through `ColumnLabelMap.Parse` and the payload carries fields and rows; the `TableHtmlCardViz`
-  component is gone (tables are rendered by the Radzen stack,
-  `plugins/viz/DashSpec.Plugin.Viz.Radzen/Components/RadzenCardViz.razor`), so the
-  `HeaderTexts[i] ?? Columns[i]` rendering contract has no code counterpart that was found; the
-  shared lint of `format` presets and `id` against the data source schema is still absent.
+  Implemented. Parser side: `TableDiagramParser.parseWithColumns` (the table side rides the
+  construct declaration, language/construct/multi-form-constructs), covered by
+  `tests/DashSpec.Core.Tests/DemoSpecsSyntaxTests.cs` (desugaring of all attributes, alignment
+  maps, subset header, skipped separator rows, conflict errors). Runtime side:
+  `TablePayloadBuilder.Build`, covered by `tests/DashSpec.Core.Tests/ChartDataBuilderTests.cs`
+  (`BuildTable_applies_column_labels_to_header_texts`,
+  `BuildTable_partial_labels_fall_back_to_column_names`). State of the code: `sorting` desugars
+  into the diagram property `sort` (renamed from `order_by`, `PropertySchemas.tableDiagram`); the
+  vocabulary is wider than the decision — `size`, `align` / `alignment`, `header_align` /
+  `header_alignment` (IR `column_alignments`, `column_header_alignments`); typed rows reach the
+  runtime through `TableColumnsBridge` (`ColumnRowSyntax` → `TableField`). `TablePayload.HeaderTexts`
+  and the `TableHtmlCardViz` component no longer exist: header texts are `TableField.Header` of
+  `TablePayload.Fields`, drawn by the Radzen grid `TypedTableGrid`
+  (`plugins/viz/DashSpec.Plugin.Viz.Radzen/Components/TypedTableGrid.razor`). The shared lint of
+  `format` presets and `id` against the data source schema was not found.
 language: en-US
 tags: [dashspec, adr, block-grammar]
 
@@ -61,20 +66,26 @@ decision:
     `| id | format | label | sorting |`. `columns` is a scalar or a block: the flat form stays the
     short form without metadata, the pipe table is the full form, and both parse paths live in one
     `KeywordScalarOrBlock` member. The header row declares which attributes are present; vocabulary
-    today: `id` (required, unique, row order = column order), `format` (same presets as `formats`),
-    `label` (display text), `sorting` (`ASC`/`DESC`). Unset cells are `-` or empty; separator rows
+    in code: `id` (required, unique, row order = column order), `format` (same presets as `formats`),
+    `label` (display text), `sorting` (`ASC`/`DESC`), `size` (`content`, `header`, `cells`, `fill`),
+    `align` (also written `alignment`) and `header_align` (also `header_alignment`)
+    (`left`/`center`/`right`/`justify`). Unset cells are `-` or empty; separator rows
     `|---|---|` are skipped. Desugar (parser → diagram IR properties): `id` (row order) →
     `columns` as a comma-list (unchanged consumers: `QueryCompiler` SELECT, `TablePayloadBuilder`);
     `format` → `column_formats` (`serializeColumnFormatMap`, `k:v, k:v` — same IR as the `formats`
     block); `label` → `column_labels` as newline `id = label` lines — comma-safe (labels may
-    contain commas); `sorting` (row order) → `order_by` (`id ASC, id DESC` joined). Conflicts are
-    parse errors, never silent: flat `columns =` and the pipe table; flat `order_by` and `sorting`;
+    contain commas); `sorting` (row order) → `sort` (`id ASC, id DESC` joined); `align` →
+    `column_alignments`, `header_align` → `column_header_alignments` (`k:v, k:v`); the typed rows
+    (`ColumnRowSyntax`) ride the diagram through `TableColumnsBridge`. Conflicts are
+    parse errors, never silent: flat `columns =` and the pipe table; flat `sort` and `sorting`;
     `formats` block and the `format` attribute; unknown attribute, duplicate `id`, empty `id` cell,
-    sorting other than ASC/DESC. Runtime / render: `ColumnLabelMap.Parse` (mirror of the F#
-    serializer) feeds the table header texts (`null` when no labels) — `HeaderTexts[i] ?? Columns[i]`
-    in `thead`; column ids stay internal (per-column search/filter binds by id; export keeps ids).
-    Future per-column attributes (width, visibility, export preset) extend the header vocabulary —
-    no new mechanics.
+    sorting other than ASC/DESC, unknown alignment. Runtime / render: `TablePayloadBuilder.Build`
+    writes each column's header into `TableField.Header` — the typed row's label, else
+    `ColumnLabelMap.Parse` (mirror of the F# serializer) of `column_labels`, else the row schema's
+    field label, else the column name; the Radzen grid `TypedTableGrid` binds a column by
+    `TableField.Name` and shows `Header`; column ids stay internal (per-column search/filter binds
+    by id; export keeps ids). Future per-column attributes (width, visibility, export preset)
+    extend the header vocabulary — no new mechanics.
   trade_off: ""
 
 alternatives: []
@@ -88,13 +99,14 @@ invariants:
   - id: table-columns.desugar-to-ir-properties
     rule: >-
       Header attributes desugar into IR properties: `id`→`columns`, `format`→`column_formats`,
-      `label`→`column_labels` (newline map), `sorting`→`order_by`.
+      `label`→`column_labels` (newline map), `sorting`→`sort`, `align`→`column_alignments`,
+      `header_align`→`column_header_alignments`.
     enforcement: test
   - id: table-columns.conflicts-are-parse-errors
     rule: >-
-      Conflicting declarations are parse errors: flat `columns` + pipe table, flat `order_by` +
+      Conflicting declarations are parse errors: flat `columns` + pipe table, flat `sort` +
       `sorting`, `formats` block + `format` attribute, unknown attribute, duplicate `id`, empty
-      `id` cell, sorting other than ASC/DESC.
+      `id` cell, sorting other than ASC/DESC, unknown alignment value.
     enforcement: test
   - id: table-columns.separator-rows-skipped
     rule: >-
@@ -188,6 +200,24 @@ code_correspondence:
     - anchor:
         family: code
         file: tests/DashSpec.Core.Tests/DemoSpecsSyntaxTests.cs
+        member: Parse_table_diagram_columns_alignment_desugars_maps
+      role: enforces
+      invariants: [table-columns.desugar-to-ir-properties]
+    - anchor:
+        family: code
+        file: tests/DashSpec.Core.Tests/DemoSpecsSyntaxTests.cs
+        member: Parse_table_diagram_columns_pipe_table_requires_id_cell
+      role: enforces
+      invariants: [table-columns.conflicts-are-parse-errors]
+    - anchor:
+        family: code
+        file: tests/DashSpec.Core.Tests/DemoSpecsSyntaxTests.cs
+        member: Parse_table_diagram_columns_rejects_unknown_alignment
+      role: enforces
+      invariants: [table-columns.conflicts-are-parse-errors]
+    - anchor:
+        family: code
+        file: tests/DashSpec.Core.Tests/DemoSpecsSyntaxTests.cs
         member: Parse_table_diagram_columns_pipe_table_accepts_subset_header_and_skips_separator_rows
       role: enforces
       invariants: [table-columns.separator-rows-skipped]
@@ -255,4 +285,7 @@ end table
 | `id` (row order) | `columns` | comma-list (unchanged consumers: `QueryCompiler` SELECT, `TablePayloadBuilder`) |
 | `format` | `column_formats` | `serializeColumnFormatMap` (`k:v, k:v`) — same IR as the `formats` block |
 | `label` | `column_labels` | newline `id = label` lines — **comma-safe** (labels may contain commas) |
-| `sorting` (row order) | `order_by` | `id ASC, id DESC` joined |
+| `sorting` (row order) | `sort` | `id ASC, id DESC` joined |
+| `align` / `alignment` | `column_alignments` | `serializeColumnFormatMap` (`k:v, k:v`) |
+| `header_align` / `header_alignment` | `column_header_alignments` | `serializeColumnFormatMap` (`k:v, k:v`) |
+| `size` | typed row only (`ColumnRowSyntax.Size` → `TableField.Size`) | `content`, `header`, `cells`, `fill` |

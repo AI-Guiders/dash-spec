@@ -8,17 +8,19 @@ description: >-
   `MemberGrammar`, and nested blocks are declared as container members, not copied loops.
 status: accepted
 implementation: >-
-  Verified at migration. Present in F# DashSpec.Modeling.Parse: BlockGrammar.parseKeywordContainer
-  and parseBracketContainer, BlockGrammar.ContainerMember with SchemaProperties,
-  ChildKeywordMerge (+ StringMapMerge), ChildKeyword and KeywordScalarOrBlock;
-  MemberGrammar.readPropertyEntry, parseIdentMapBlock, parseStringMapBody; PropertySchemas;
-  PropertyBlockParser, TableDiagramParser, FiltersChromeParser, FilterParser.parseStructuredBindBlock,
-  CardChromeParser, CardsChromeParser, CommandAliasesParser, DisplayBindingParser. Drift:
-  RepeatingBracketRows, LayoutBracketRowParser, LayoutParser, HostModuleParser.parseLink and
-  TooltipModuleParser are not in the tree by these names — the layout side now has
-  LayoutProjector and LayoutBoardCellParser (refToken, parseCell); the string buffer
-  TableRowRows is removed (replaced by BlockGrammar.TableConstruct); PropertyBlockParser is F#,
-  not the unchanged C# parser the decision expected.
+  Verified against the code. Present in F# DashSpec.Modeling.Parse: BlockGrammar.parseKeywordContainer,
+  parseBracketContainer, ContainerMember (SchemaProperties, ChildKeywordMerge, ChildKeyword,
+  KeywordScalarOrBlock, TableConstruct) with StringMapMerge, readPipeTableRows and
+  applySchemaTableRows; MemberGrammar.readPropertyEntry, parseIdentMapBlock, parseStringMapBlock,
+  parseStringMapBody; PropertySchemas; PropertyBlockParser, TableDiagramParser, FiltersChromeParser,
+  FilterParser.parseStructuredBindBlock, CardChromeParser, CardsChromeParser, CommandAliasesParser,
+  DisplayBindingParser. Differences from the text at decision time: there is no RepeatingBracketRows,
+  LayoutBracketRowParser, LayoutParser or TableRowRows — layout boards are read by
+  LayoutProjector.parseBoard / parseBoardRows with cells from LayoutBoardCellParser, and typed
+  pipe-table rows ride BlockGrammar.TableConstruct (language/construct/multi-form-constructs);
+  ChildKeywordMerge takes a readValue delegate next to the merge; PropertyBlockParser is F#, not C#.
+  HostModuleParser and TooltipModuleParser do not exist in src: host links are a construct table or
+  `link <id>` blocks (UnitProjector), tooltip bodies are sliced by TokenReaderTooltip.readBodySource.
 language: en-US
 tags: [dashspec, adr, language, block-grammar, parser]
 
@@ -65,16 +67,19 @@ decision:
     `RestOfLine`, `ColumnBinding`, …). Context-bound syntax — surface that reuses tokens but has
     different semantics (e.g. `ident:value` as layout cell weight, `col:preset` in the formats
     IR, GDL wire literals) — must not live on generic `MemberGrammar`: such parsers live in the
-    domain module (e.g. `LayoutBracketRowParser`) and are wired through `BlockGrammar` members
+    domain module (e.g. `LayoutProjector.parseBoardRows` with cells from `LayoutBoardCellParser`)
+    and are wired through `BlockGrammar` members
     that take an explicit `parseRow` / `readValue` delegate; `MemberGrammar` stays
     context-free (`key = value`, string maps with an injected value reader, ident maps).
     Container members are declared, not copied: `SchemaProperties(schema, allowExtension,
     allowQuotedKeys)` — zero or more `key = value` on one line, repeated per line;
-    `ChildKeywordMerge(keyword, endKind, blockName, merge)` — a nested `keyword` …
-    `end keyword` whose body is an `ident = <rest-of-line>` map, merged into the parent IR via
-    `StringMapMerge` (table `formats` → `column_formats`). New nested blocks are declared as
-    `ChildKeywordMerge` (or `ChildKeyword` for arbitrary child parsers), not copy-pasted `while`
-    loops. `parseKeywordContainer` accepts an optional `endId` for `end link <id>`-style closes.
+    `ChildKeywordMerge(keyword, endKind, blockName, readValue, merge)` — a nested `keyword` …
+    `end keyword` whose body is an `ident = <value>` map read by the injected `readValue`, merged
+    into the parent IR via `StringMapMerge` (table `formats` → `column_formats`).
+    `TableConstruct(consumer)` — pipe-table rows of a typed construct, each row handed to the
+    consumer as it is read (language/construct/multi-form-constructs). New nested blocks are
+    declared as `ChildKeywordMerge` (or `ChildKeyword` for arbitrary child parsers), not copy-pasted
+    `while` loops. `parseKeywordContainer` accepts an optional `endId` for `end link <id>`-style closes.
     Legacy rule: there is no alternate surface for the same IR when a child block exists (e.g.
     no inline `column_formats = …` on table; `language/block-grammar/table-column-formats-block`
     was updated accordingly). `PropertyBlockParser.parse` delegates to `BlockGrammar` with a
@@ -191,7 +196,10 @@ code_correspondence:
 | `ChildKeywordMerge` | Nested `keyword` … `end keyword` string map → serialized IR property (table `formats`) |
 | `ChildKeyword` | Nested block or keyword line with custom parser (`filter bind labels`, reject `default`) |
 | `KeywordScalarOrBlock` | `keyword = scalar` or `keyword` … `end keyword` (`filters chrome apply`) |
-| `RepeatingBracketRows(rows, parseRow)` | Repeated `[ … ]` rows; **`parseRow` is context-specific** (layout: `LayoutBracketRowParser.parse`) |
+| `TableConstruct(consumer)` | Pipe-table rows of a typed construct, each row handed to the consumer as it is read (filters table, `columns`); replaces the `RepeatingBracketRows` buffer named at decision time |
+
+A `SchemaProperties` body may also carry one single-object pipe table (`| key | value |`); it is
+applied by `BlockGrammar.applySchemaTableRows`.
 
 ## Surfaces migrated to BlockGrammar / MemberGrammar (as recorded by the decision)
 
@@ -201,10 +209,10 @@ code_correspondence:
 | Table `formats` | `TableDiagramParser` |
 | `filters chrome` | `FiltersChromeParser` |
 | `filter` bind (schema + `labels`) | `FilterParser.parseStructuredBindBlock` |
-| Host `link` | `HostModuleParser.parseLink` |
+| Host `link` | `HostModuleParser.parseLink` — now a `links` construct table or `link <id>` blocks in `UnitProjector` |
 | Card / cards `chrome` | `CardChromeParser`, `CardsChromeParser` |
-| Toolbar `commands` | `CommandAliasesParser` → `parseIdentMapBlock` |
-| Tooltip `variables` | `TooltipModuleParser` |
+| Toolbar `commands` | `CommandAliasesParser` — now projected from the syntax tree (`projectFromAst`, `parse`) |
+| Tooltip `variables` | `TooltipModuleParser` — now skipped by `TokenReaderTooltip.readBodySource` |
 | Display `bind` slots | `DisplayBindingParser` → `parseStringMapBody` |
-| Layout `group` / `nest` bodies | `LayoutParser` → `RepeatingBracketRows` + `layoutGroup` schema |
-| Layout board rows `[ … ]` | `LayoutBracketRowParser` (cell `ref:weight` only inside `[ ]`) |
+| Layout `group` / `nest` bodies | `LayoutParser` → `RepeatingBracketRows` + `layoutGroup` schema — now `LayoutProjector.parseBoard` / `parseBoardRows` |
+| Layout board rows `[ … ]` | `LayoutBracketRowParser` — now `LayoutProjector.parseBoardRows`; cells by `LayoutBoardCellParser.parseCell` |

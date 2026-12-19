@@ -8,14 +8,16 @@ description: >-
   path.
 status: accepted
 implementation: >-
-  Implemented under other names than the text. `parseFiltersBlock` is a private function of
-  `DocumentProjector.fs` (the text names `DocumentModuleParser`) and consolidates onto
-  `BlockGrammar.parseKeywordContainer`; rows are read by the private module `FilterTableParser`,
-  call `FilterParser.validateSemantics` and desugar into `FilterDefinition`. `BlockGrammar.TableRowRows`
-  from the text is not in the code: the table side now rides the construct declaration
-  (language/construct/multi-form-constructs). The nested `filter <id>` block form still parses
-  in `FilterParser`. The tests cover the `depends` column of the table; a dedicated test of the
-  table-form vocabulary was not found.
+  Implemented. `parseFiltersBlock` is a private function of `DocumentProjector.fs`: the container
+  is `BlockGrammar.parseKeywordContainer` with `ChildKeyword` members `defaults`, `default`,
+  `filter` (the nested form, `FilterParser.parse`) and a `TableConstruct` member fed by the private
+  module `FilterTableParser` (`declaration`). A row calls `FilterParser.validateSemantics` and
+  desugars straight into `FilterDefinition`; the table side rides the construct declaration
+  (language/construct/multi-form-constructs) — `BlockGrammar.TableRowRows` does not exist. The
+  vocabulary in code is wider than the decision: `density` (presentation/filter/widget-role-contract)
+  and `depends` (presentation/filter/filters-as-flow-nodes). A repeated `id` is not an error — the
+  declaration parsed first wins (`addFilter`). Tests: `FilterTableDependsTests` (one test, the
+  `depends` column); a dedicated test of the table-form vocabulary was not found.
 language: en-US
 tags: [dashspec, adr, block-grammar]
 
@@ -49,8 +51,9 @@ decision:
   what: >-
     The canonical syntax is a pipe table. The header row declares the attributes present (subset
     headers are valid; `-` / empty means unset; separator rows are skipped). Vocabulary: `id`
-    (required, unique), `bind` (date / field / top, required), `column`, `label`, `widget`, `ref`,
-    `single` (true/false), `grain`, `min`, `max`, `bind_scope`, `range`, `limit`. Filter values
+    (required, unique), `bind` (date / field / top, required), `column`, `label`, `widget`, `density`,
+    `ref`, `single` (true/false), `grain`, `min`, `max`, `bind_scope`, `range`, `limit`, `depends`
+    (cascade domain: a sibling id or `report.<id>`). Filter values
     ride the platform's own words — `range` (date) and `limit` (top), the same words the bind
     block and the defaults blocks use; the word `default` stays rejected by design, and values
     resolve scope-defaults-first in the same order as the nested form. One semantics path: rows
@@ -146,7 +149,9 @@ end filters
   separator rows skipped (semantics of
   [language/block-grammar/table-columns-pipe-table](table-columns-pipe-table.md)).
 - Vocabulary: `id` (required, unique), `bind` (date/field/top, required), `column`, `label`,
-  `widget`, `ref`, `single` (true/false), `grain`, `min`, `max`, `bind_scope`, `range`, `limit`.
+  `widget`, `density`, `ref`, `single` (true/false), `grain`, `min`, `max`, `bind_scope`, `range`,
+  `limit`, `depends` (cascade domain — presentation/filter/filters-as-flow-nodes; `density` —
+  presentation/filter/widget-role-contract).
 - **Filter values ride the platform's own words**: `range` (date) and `limit` (top) — the same
   words the bind block and defaults blocks use. The word `default` stays rejected by design; the
   table columns use the platform vocabulary instead. Values resolve scope-defaults-first (same

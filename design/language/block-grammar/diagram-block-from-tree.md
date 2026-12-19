@@ -7,6 +7,14 @@ description: >-
   этого блока прекращается. Первым следствием становится свойство-список в скобках, которым язык уже
   пишет цвета.
 status: draft
+implementation: >-
+  Реализовано: `DiagramParser` вырезает тело блока по смещениям токенов (`BlockSyntax.takeBlockSource`),
+  разбирает его единым синтаксическим парсером (`DashSpecSurfaceSyntax.parse`) и проецирует свойства из
+  дерева (`PropertyBlockParser.projectPropertiesFromAst`); в `PropertySchemas` есть тип `BracketList`,
+  чтен токенов для него не используется (`MemberGrammar.readTypedValue` на `BracketList` падает). Вид
+  `table` остаётся на дороге по токенам (`TableDiagramParser.parseWithColumns`). Все пять инвариантов
+  закреплены тестами `tests/DashSpec.Modeling.Parse.Tests/DiagramBlockTests.fs`, включая сверку с чтеном
+  токенов по корпусу. Несоответствий тексту решения в коде не найдено.
 language: ru-RU
 tags: [dashspec, adr, dash, language, parse]
 

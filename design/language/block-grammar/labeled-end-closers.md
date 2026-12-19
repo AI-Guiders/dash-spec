@@ -7,10 +7,17 @@ description: >-
   optional, and the legacy `{ … }` blocks stay valid.
 status: accepted
 implementation: >-
-  Verified at migration. Present: BlockSyntax (F#); the end syntax is covered by a parse test (see
-  code_correspondence). Drift: the pieces the decision assigns to "Core" now live in
-  DashSpec.Modeling.Parse (F#); `demo-stakeholder.dashspec` (the pilot spec migrated to the end
-  syntax) is not in the tree.
+  Verified against the code. `BlockSyntax` (F#, `src/DashSpec.Modeling.Parse/BlockSyntax.fs`) opens
+  a block as either `{ … }` or `… end <kind>` (`beginBlock`) and matches the closer with an
+  optional id (`tryMatchEnd`, `isBlockEnd`, `expectBlockEnd`); `tests/DashSpec.Core.Tests/EndSyntaxTests.cs`
+  covers `card … end card`, `page … end page` and `report … end report`. Differences from the text:
+  the pieces the decision assigns to "Core" live in DashSpec.Modeling.Parse (F#); the tab unit is
+  now `module section <id>` / `module dashboard <id>` … `end` (`TabParser`, `UnitProjector`;
+  language/syntax/single-unit-file-type); the envelope block `wiring` is removed in favour of
+  `connect` (`DocumentProjector.fs`); braces stay valid at the grammar level, but some bodies reject
+  them — filter bodies (`FilterParser`: "brace bodies removed") and card diagram blocks
+  (`CardParser`: "brace diagram blocks removed"); `demo-stakeholder.dashspec` (the pilot spec) is
+  not in the tree — the samples are `*.ds`.
 language: en-US
 tags: [dashspec, adr, language, block-grammar, syntax]
 
@@ -34,9 +41,10 @@ boundaries:
 decision:
   what: >-
     Block syntax: containers close with a labeled `end <kind>`, not a bare `end`; the id is
-    optional (`end card peak_by_app`). Kinds: `tab`, `dashboard`, `report`, `standalone`,
-    `filters`, `page`, `phase`, `card`, `click` (`on click` … `end click`), `chrome`, `runtime`,
-    `configuration`, `wiring`, `chrome` (toolbar chrome). Legacy `{ … }` remains valid.
+    optional (`end card peak_by_app`). Kinds: `section` / `dashboard` (unit modules; `tab` at
+    decision time), `report`, `standalone`, `filters`, `page`, `phase`, `card`, `click`
+    (`on click` … `end click`), `chrome`, `runtime`, `configuration`, `connect` (replaced the
+    `wiring` envelope), `chrome` (toolbar chrome). Legacy `{ … }` remains valid.
   trade_off: ""
 
 alternatives: []

@@ -110,6 +110,9 @@ code_correspondence:
 
 ## Синтаксис
 
+Примеры ниже — предложение на момент решения (синтаксис не внедрён); действующая форма блоков — см.
+`language/block-grammar/labeled-end-closers`.
+
 ```ds
 runtime
   provider sql
