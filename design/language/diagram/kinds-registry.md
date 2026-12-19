@@ -1,0 +1,177 @@
+---
+type: ADR
+schema_version: 2
+title: "Diagram kinds — registry вместо enum"
+description: >-
+  Вид диаграммы в спеке остаётся строковым kind в заголовке блока, а каждый kind описан один раз —
+  записью в `DiagramKindRegistry`; потребители ветвятся по семейству данных, а не по enum.
+status: accepted
+implementation: >-
+  Реализовано в F# (`DiagramKindRegistry`): встроенных kinds больше, чем четыре значения старого
+  enum (line, area, bar, pie, donut, doughnut, scatter, histogram, table, number, heatmap, gantt);
+  `register` и `registerPluginKind` добавляют kinds от плагинов; enum вида диаграммы в дереве
+  отсутствует. Расхождения с текстом решения: `DataFamily` в записи — строковый id семейства,
+  объявленного в `DataFamilyRegistry` (пять семейств вместо четырёх: добавлено gantt); запись
+  несёт обязательные роли (`RequiredRoles`), которые в тексте упомянуты только для heatmap.
+language: ru-RU
+tags: [dashspec, adr, diagram]
+
+dod:
+  domain: language
+  object: diagram
+  decision: kinds-registry
+
+boundaries:
+  why: >-
+    Enum вида диаграммы (`Line`, `Bar`, `Table`, `Number`) заставлял при каждом новом виде править
+    enum и парсер, разводить `switch` в ядре, хосте и компиляторе запросов и дублировать схему
+    свойств (одна на все типы). Heatmap нужен для матричных отчётов (user × day, app × utilization)
+    — это не «ещё один case», а отдельное семейство с другими обязательными полями (`x`, `y`,
+    `value`). Коннекторы уже вынесены в плагины (data/connectors/as-plugins); viz-плагины —
+    следующий шаг, и до них нужен декларативный registry в ядре.
+  when: >-
+    Применяется к блоку `diagram <kind> { props }` и ко всему, что выбирает поведение по виду
+    диаграммы: хост и компилятор смотрят на семейство данных. Не покрывает рендер вида — новый kind
+    это запись в registry плюс builder и, при необходимости, UI/JS; и не требует правки registry
+    для нового presentation-свойства (`tooltip_format`, `color_scale`, …) на `chart`, `bar`,
+    `heatmap` — там меняются только spec и Host.
+  where:
+    include:
+      - src/DashSpec.Modeling.Parse/Diagram/**
+      - src/DashSpec.Modeling.Parse/PropertySchemas.fs
+      - src/DashSpec.Modeling.Parse/PropertyBlockParser.fs
+      - src/DashSpec.Execution.Core/Parsing/SpecLibraryLoader.cs
+      - tests/DashSpec.Modeling.Parse.Tests/DiagramBlockTests.fs
+      - tests/DashSpec.Modeling.Parse.Tests/DataFamilyTests.fs
+    exclude: []
+
+decision:
+  what: >-
+    Каждый kind описывается один раз — записью в `DiagramKindRegistry` с полями `Id`, `DataFamily`
+    (семейство данных для хоста и компилятора — без switch по каждому kind), `Properties` (допустимые
+    свойства блока) и `SupportsTopLimit` (`filter top` на карточке). Парсер: `DiagramKindRegistry`
+    резолвит kind → схема → `PropertyBlockParser`. Enum вида диаграммы удаляется; ломает только
+    C# API хоста и тестов, не `.dashspec`. Heatmap: spec + registry + валидация — сразу; рендер —
+    matrix payload (`xLabels`, `yLabels`, `cells[][]`) и JS; запрос — тот же
+    `SELECT x, y, value …`, компилятор не меняется.
+  trade_off: >-
+    Registry снимает правку enum, парсера и switch'ей, но новый kind — это запись плюс builder и,
+    при необходимости, UI/JS. Удаление enum ломает C# API хоста и тестов (не `.dashspec`).
+
+alternatives:
+  - id: extend-enum
+    option: Расширять enum.
+    why: >-
+      Линейный рост switch; heatmap ≠ line.
+  - id: free-string-without-registry
+    option: Свободный string без registry.
+    why: >-
+      Опечатки (`heamap`), нет проверки `x` / `y` / `value`.
+  - id: viz-plugins-from-v0-2
+    option: Viz-плагины с v0.2.
+    why: >-
+      Тяжелее loader + JS bundle; registry закрывает 90 %.
+  - id: type-property-inside-block
+    option: "`diagram { type = heatmap … }`"
+    why: >-
+      Лишний уровень; kind в заголовке блока читаемее.
+
+invariants:
+  - id: diagram-kinds.kind-is-string-in-header
+    rule: >-
+      В спеке вид диаграммы — строковый kind в заголовке блока (`diagram <kind> { props }`); при
+      добавлении вида синтаксис не меняется.
+    enforcement: test
+  - id: diagram-kinds.one-record-per-kind
+    rule: >-
+      Каждый kind описан одной записью registry (id, семейство данных, допустимые свойства,
+      поддержка top-limit); enum вида диаграммы не заводится.
+    enforcement: test
+  - id: diagram-kinds.consumers-branch-by-data-family
+    rule: >-
+      Хост и компилятор смотрят на семейство данных (`DataFamily`), а не на enum всех видов.
+    enforcement: manual
+  - id: diagram-kinds.presentation-properties-outside-registry
+    rule: >-
+      Новое presentation-свойство на `chart`, `bar`, `heatmap` меняет только spec и Host; registry
+      не трогается (`AllowExtensionProperties`).
+    enforcement: test
+
+supersedes: []
+superseded_by: []
+depends_on: []
+related:
+  - target: presentation/layout/grid-and-presentation
+    kind: complements
+  - target: data/connectors/as-plugins
+    kind: complements
+
+code_correspondence:
+  anchors:
+    - anchor:
+        family: code
+        file: src/DashSpec.Modeling.Parse/Diagram/DiagramKindRegistry.fs
+        member: DiagramKindRegistry.tryResolve
+      role: enforces
+      invariants:
+        - diagram-kinds.one-record-per-kind
+        - diagram-kinds.consumers-branch-by-data-family
+    - anchor:
+        family: code
+        file: src/DashSpec.Modeling.Parse/Diagram/DiagramKindRegistry.fs
+        member: DiagramKindRegistry.allowExtensionProperties
+      role: enforces
+      invariants: [diagram-kinds.presentation-properties-outside-registry]
+    - anchor:
+        family: code
+        file: src/DashSpec.Modeling.Parse/Diagram/DataFamilyRegistry.fs
+        member: DataFamilyIds
+      role: subject
+      invariants: [diagram-kinds.consumers-branch-by-data-family]
+    - anchor:
+        family: code
+        file: src/DashSpec.Modeling.Parse/PropertyBlockParser.fs
+        member: PropertyBlockParser.parse
+      role: enforces
+      invariants: [diagram-kinds.kind-is-string-in-header]
+    - anchor:
+        family: code
+        file: tests/DashSpec.Modeling.Parse.Tests/DiagramBlockTests.fs
+        member: "a diagram block reads bindings, aliases, scalars and comments from the tree"
+      role: enforces
+      invariants:
+        - diagram-kinds.kind-is-string-in-header
+        - diagram-kinds.presentation-properties-outside-registry
+    - anchor:
+        family: code
+        file: tests/DashSpec.Modeling.Parse.Tests/DataFamilyTests.fs
+        member: "the five builtin families are declared through the same registry"
+      role: enforces
+      invariants: [diagram-kinds.one-record-per-kind]
+---
+
+## Синтаксис — строковый kind (как в DSL)
+
+```text
+diagram heatmap {
+  x = usage_date
+  y = user_name
+  value = peak_concurrent_apps
+  height = 360
+}
+```
+
+Синтаксис не меняется: `diagram <kind> { props }`.
+
+## Поля записи kind в `DiagramKindRegistry`
+
+Каждый kind описывается один раз:
+
+| Поле | Смысл |
+|------|--------|
+| `Id` | `line`, `bar`, `pie`, `donut`/`doughnut`, `table`, `number`, `heatmap` |
+| `DataFamily` | `Chart`, `Table`, `Scalar`, `Matrix` — для host/compiler без switch по каждому kind |
+| `Properties` | допустимые свойства блока (как `PropertySchemas.FilterDate`) |
+| `SupportsTopLimit` | `filter top` на карточке |
+
+Host и compiler смотрят на **`DataFamily`**, не на enum всех будущих chart-типов.
