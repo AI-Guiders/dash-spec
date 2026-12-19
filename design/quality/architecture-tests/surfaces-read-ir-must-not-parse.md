@@ -15,7 +15,7 @@ implementation: >-
   `.Document.DashboardParser`, `.Document.DocumentProjector`, `.Document.TabParser`,
   `.Catalog.CatalogParser`. Это не тот набор, что записан в решении: `DocumentModuleParser` в коде
   нет; добавлены `UnitProjector`, `DocumentProjector`, `CatalogParser` и два C#-фасада из
-  `DashSpec.Execution.Core` (решение compiler/compiler/language-ds-plugin-and-stdlib-presets).
+  `DashSpec.Execution.Core` (решение compiler/compiler/report-compiler-port).
   Второй тест
   `Modeling_Parse_must_have_zero_ModuleParser_types_and_UI_layers_must_not_reference_parsers`
   распространяет правило на `DashSpec.Surface.Blazor`, `DashSpec.Presentation`, `DashSpec.Viz` и
@@ -74,7 +74,7 @@ decision:
     `.DataFlow`, `.Catalog`, `.Host`, `.Tooltip`, `.Palette`, `.Presentation`, `.Types`, `.Import`) —
     это SSOT модели. Разбор и компиляция доступны поверхностям только через фасады платформы;
     сейчас это порт `IReportCompiler` (`DashSpec.Compiler.Contract`, встроенный плагин
-    `language_ds` — compiler/compiler/language-ds-plugin-and-stdlib-presets), а прямые вызовы
+    `language_ds` — compiler/compiler/report-compiler-port), а прямые вызовы
     `DashSpec.Execution.Parsing.DashSpecParser` и `DashSpec.Execution.Parsing.CatalogReader` из
     `DashSpec.Host` тем же тестом запрещены. Правило остаётся проверяемым сборкой (NetArchTest),
     но проверяет поведение, а не сборку; новые точки разбора, добавленные в `Modeling.Parse`,
@@ -112,7 +112,7 @@ invariants:
       Разбор и компиляция доступны поверхностям только через фасады платформы; сейчас это порт
       `IReportCompiler` (`DashSpec.Compiler.Contract`, встроенный плагин `language_ds`), а прямые
       вызовы `DashSpec.Execution.Parsing.DashSpecParser` и `CatalogReader` из `DashSpec.Host`
-      запрещены (compiler/compiler/language-ds-plugin-and-stdlib-presets).
+      запрещены (compiler/compiler/report-compiler-port).
     enforcement: manual
   - id: surface-ir.forbidden-list-maintained
     rule: >-
@@ -131,7 +131,7 @@ related:
     kind: complements
   - target: language/document/one-language
     kind: complements
-  - target: compiler/compiler/language-ds-plugin-and-stdlib-presets
+  - target: compiler/compiler/report-compiler-port
     kind: complements
 
 code_correspondence:
@@ -183,7 +183,7 @@ DashSpec.Modeling.Parse.Catalog.CatalogParser
 ```
 
 При решении в списке был `DashSpec.Modeling.Parse.Document.DocumentModuleParser` — в коде его нет;
-два первых входа добавлены решением `compiler/compiler/language-ds-plugin-and-stdlib-presets`.
+два первых входа добавлены решением `compiler/compiler/report-compiler-port`.
 
 ## Разрешено: читать типы IR
 

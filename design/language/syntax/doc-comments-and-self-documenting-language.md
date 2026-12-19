@@ -155,7 +155,7 @@ related:
     kind: complements
   - target: language/syntax/declarative-syntax-grammar-graph
     kind: complements
-  - target: compiler/compiler/language-ds-plugin-and-stdlib-presets
+  - target: compiler/stdlib/presentation-presets
     kind: complements
 
 code_correspondence:

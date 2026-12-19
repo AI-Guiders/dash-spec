@@ -93,7 +93,7 @@ decision:
     surface stays on Execution: `DashSpecParser.Parse(text, specDirectory, …)`; for the Host the
     entry is now the port `IReportCompiler` (`DashSpec.Compiler.Contract`, built-in plugin
     `language_ds`), and a direct reference to `DashSpecParser` from `DashSpec.Host` is forbidden by
-    the architecture test (compiler/compiler/language-ds-plugin-and-stdlib-presets,
+    the architecture test (compiler/compiler/report-compiler-port,
     quality/architecture-tests/surfaces-read-ir-must-not-parse). Surfaces and product apps ship
     only after the platform infrastructure slices are green. Federation and DashSpec share the
     language affinity, not a shared parse library.
@@ -144,7 +144,7 @@ related:
     kind: complements
   - target: quality/architecture-tests/surfaces-read-ir-must-not-parse
     kind: complements
-  - target: compiler/compiler/language-ds-plugin-and-stdlib-presets
+  - target: compiler/compiler/report-compiler-port
     kind: complements
   - target: plugins/command-catalog/emit-drift-gate
     kind: complements
@@ -335,7 +335,7 @@ DashSpecParser.Parse(text, specDirectory, …);
 ```
 
 Now: `DashSpec.Host` does not reference `DashSpecParser` — it reads `.ds` through the port
-`IReportCompiler` (`DashSpec.Compiler.Contract`; compiler/compiler/language-ds-plugin-and-stdlib-presets).
+`IReportCompiler` (`DashSpec.Compiler.Contract`; compiler/compiler/report-compiler-port).
 
 Internal path: `text → Modeling.Parse → F# IR → Execution maps → session/runtime`.
 

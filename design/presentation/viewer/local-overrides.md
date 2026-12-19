@@ -183,11 +183,11 @@ superseded_by: []
 depends_on: []
 implementation_after:
   - presentation/render-stack/stack-choice-and-theme-token
-  - compiler/compiler/language-ds-plugin-and-stdlib-presets
+  - compiler/stdlib/presentation-presets
 related:
   - target: presentation/render-stack/stack-choice-and-theme-token
     kind: extends
-  - target: compiler/compiler/language-ds-plugin-and-stdlib-presets
+  - target: compiler/stdlib/presentation-presets
     kind: extends
   - target: quality/analyzers/data-acquisition-boundary
     kind: constrains

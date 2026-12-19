@@ -92,7 +92,7 @@ related:
     kind: extends
   - target: language/construct/hierarchy-three-tiers
     kind: complements
-  - target: compiler/compiler/language-ds-plugin-and-stdlib-presets
+  - target: language/syntax/typed-clause-and-block-keywords
     kind: complements
 
 code_correspondence:

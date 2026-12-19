@@ -90,7 +90,7 @@ decision:
     `DashboardDocument`) stay on the `DashSpec.Execution.Core` facade; the C# `DashboardDocument`
     is a projection or `[<CLIMutable>]` export, not a second SSOT (in code it is the
     `[<CLIMutable>]` export; the Host reaches it through the port `IReportCompiler` —
-    compiler/compiler/language-ds-plugin-and-stdlib-presets). Interop: F# types cross to
+    compiler/compiler/report-compiler-port). Interop: F# types cross to
     C# as `[<CLIMutable>]` records or through an explicit mapper module in Execution.Core; F#
     tests own the conformance vectors; C# integration tests stay on Execution facades.
     Migration is non-big-bang: new grammar lands in F# Modeling from the pilot phase on, C#
@@ -145,7 +145,7 @@ related:
     kind: complements
   - target: language/block-grammar/end-blocks-page-toolbar
     kind: complements
-  - target: compiler/compiler/language-ds-plugin-and-stdlib-presets
+  - target: compiler/compiler/report-compiler-port
     kind: complements
   - target: language/syntax/single-unit-file-type
     kind: complements
@@ -306,7 +306,7 @@ public static class DashSpecParser
 Now: `Parse(text, specDirectory, parseOptions)` calls `DashboardComposer.parse` directly and
 returns the `[<CLIMutable>]` F# record `DashboardDocument`; `DashSpecExecutionPipeline` is not in
 the tree, and the Host reads `.ds` through the port `IReportCompiler`
-(`DashSpec.Compiler.Contract`; compiler/compiler/language-ds-plugin-and-stdlib-presets).
+(`DashSpec.Compiler.Contract`; compiler/compiler/report-compiler-port).
 
 Internal flow:
 

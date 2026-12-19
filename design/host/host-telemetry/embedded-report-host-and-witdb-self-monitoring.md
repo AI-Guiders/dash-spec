@@ -143,7 +143,7 @@ related:
     kind: complements
   - target: plugins/studio/host-plugin
     kind: complements
-  - target: compiler/compiler/language-ds-plugin-and-stdlib-presets
+  - target: compiler/compiler/report-compiler-port
     kind: complements
 
 code_correspondence:

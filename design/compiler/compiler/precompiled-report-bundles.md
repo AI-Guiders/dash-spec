@@ -39,7 +39,7 @@ boundaries:
     <corpus-dir>` компилирует `module types` в `catalogs/DashSpec.TypedRows.dll`
     (`data/row-types/compiled-by-dsc`), а весь фронтенд парсинга `.ds` изолирован за контрактом
     `IReportCompiler` в плагине `language_ds`
-    (`compiler/compiler/language-ds-plugin-and-stdlib-presets`). У Authoring-контура (Dev / Studio) и
+    (`compiler/compiler/report-compiler-port`). У Authoring-контура (Dev / Studio) и
     Production-контура (Viewer / Forge Release) разные требования: в контуре зрителя (`/`) опубликованный
     каталог неизменен между коммитами — повторно парсить десятки `.ds`-файлов на каждом холодном старте или
     переключении отчёта избыточно; в корпоративных поставках (и при выкладке через Forge) востребован режим,
@@ -132,7 +132,7 @@ related:
     kind: extends
   - target: plugins/studio/host-plugin
     kind: complements
-  - target: compiler/compiler/language-ds-plugin-and-stdlib-presets
+  - target: compiler/compiler/report-compiler-port
     kind: complements
 
 code_correspondence:

@@ -1,7 +1,7 @@
 ---
 type: Index
 title: "ADR index — dash-spec"
-description: "Автоматический индекс ADR (157 решений); генерируется scripts/gen-adr-index.py — не редактировать руками."
+description: "Автоматический индекс ADR (159 решений); генерируется scripts/gen-adr-index.py — не редактировать руками."
 tags: [adr, index, dashspec]
 language: ru-RU
 ---
@@ -14,12 +14,13 @@ language: ru-RU
 
 | Identity | Title | Status |
 |----------|-------|--------|
-| [compiler/compiler/language-ds-plugin-and-stdlib-presets](compiler/compiler/language-ds-plugin-and-stdlib-presets.md) | Плагин компилятора языка (language_ds / IReportCompiler), стандартные презентационные пресеты в stdlib и отказ от нетипизированных дефолтов | accepted |
 | [compiler/compiler/precompiled-report-bundles](compiler/compiler/precompiled-report-bundles.md) | Предкомпилированные пакеты отчётов (Precompiled Report Bundles) и двухрежимная загрузка в IReportSpecBootstrap | draft |
+| [compiler/compiler/report-compiler-port](compiler/compiler/report-compiler-port.md) | Порт компилятора языка: хост читает .ds только через IReportCompiler | accepted |
 | [compiler/modeling-execution/language-affinity](compiler/modeling-execution/language-affinity.md) | Language affinity — Modeling (F#) vs Execution (C#) | accepted |
 | [compiler/modeling-execution/split-fsharp](compiler/modeling-execution/split-fsharp.md) | Modeling vs Execution — product DSL split (F# parse) | accepted |
 | [compiler/resolution/registry](compiler/resolution/registry.md) | Resolution registry — единая точка «кто побеждает» | accepted |
 | [compiler/resolution/report-time-basis-and-work-calendar](compiler/resolution/report-time-basis-and-work-calendar.md) | Report time basis (calendar vs working) and work calendar v1 | accepted |
+| [compiler/stdlib/presentation-presets](compiler/stdlib/presentation-presets.md) | Презентационные умолчания — декларативные пресеты stdlib | accepted |
 | [data/connectors/as-plugins](data/connectors/as-plugins.md) | Коннекторы как плагины | accepted |
 | [data/connectors/sqlite-landing-zone](data/connectors/sqlite-landing-zone.md) | SQLite landing zone — мульти-источник через локальную файл-БД | draft |
 | [data/dataflow/cockpit-separation](data/dataflow/cockpit-separation.md) | Dashflow — federation DataFlow (separate from Cockpit) | accepted |
@@ -101,6 +102,7 @@ language: ru-RU
 | [language/syntax/doc-comments-and-self-documenting-language](language/syntax/doc-comments-and-self-documenting-language.md) | Документирующие комментарии (/// Markdown Doc Comments), i18n через module texts и генератор самодокументируемой спецификации (dsc doc & /help) | accepted |
 | [language/syntax/inductive-operator-composition](language/syntax/inductive-operator-composition.md) | Индуктивная композиция операторов (OperatorAtom и Operator.Composite / Circumfix) в лексере и синтаксическом дереве | accepted |
 | [language/syntax/single-unit-file-type](language/syntax/single-unit-file-type.md) | Single compilation-unit file type (`.ds`) and `module <kind> <id>` envelope | accepted |
+| [language/syntax/typed-clause-and-block-keywords](language/syntax/typed-clause-and-block-keywords.md) | Строго типизированные AST и доменные свойства таблиц | accepted |
 | [language/syntax/unified-graph-pipeline-and-typed-ast](language/syntax/unified-graph-pipeline-and-typed-ast.md) | Единый графовый конвейер (parse → graph → IR) и типизированный AST членов | accepted |
 | [language/toolbar/spec-ergonomics](language/toolbar/spec-ergonomics.md) | `on`, `toolbar`, `use card.*`, `bind dashboard` | accepted |
 | [plugins/abstractions/sdk](plugins/abstractions/sdk.md) | DashSpec SDK (plugin author surface) | accepted |
