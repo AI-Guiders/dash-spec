@@ -9,8 +9,11 @@ language: ru-RU
 
 Один файл — одно решение. Адрес документа — `design/<domain>/<object>/<decision>.md`;
 `domain`, `object` и `decision` совпадают со значениями в `dod`.
-`domain` и `object` берутся из словаря DOI команд DashSpec, когда это применимо.
-Старые числовые имена и поля `id` / `aliases` не переносятся.
+`domain` — область, к которой относится изменение: одна из семи областей, названных по главам
+`docs/ARCHITECTURE_RU.md` (`language`, `compiler`, `data`, `presentation`, `plugins`, `host`,
+`quality`). `object` — объект кода, который меняется из-за решения, названный как в коде.
+Это адреса решений (DOD); словарь команд (DOI: Domain / Object / Intent) к ним не применяется.
+Поля `id` / `aliases` не добавляются, старые числовые имена не используются.
 
 ```yaml
 ---

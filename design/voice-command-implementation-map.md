@@ -6,7 +6,7 @@ date: 2026-12-15
 tags: [dashspec, voice, commands, implementation, plan]
 language: ru
 relates:
-  - DASHSPEC-ADR-0043
+  - presentation/commands/filter-command-palette
 ---
 # DashSpec — план реализации голосового управления
 
@@ -20,7 +20,7 @@ relates:
 
 ## Что уже есть в коде
 
-- ADR-0043 задаёт CommandPlane как общий механизм: строка команд, палитра и другие поверхности используют тот же каталог и исполнитель (`design/DASHSPEC-ADR-0043-filter-command-palette.md`).
+- Решение presentation/commands/filter-command-palette задаёт CommandPlane как общий механизм: строка команд, палитра и другие поверхности используют тот же каталог и исполнитель (`design/presentation/commands/filter-command-palette.md`).
 - Командная строка и палитра находятся в `plugins/DashSpec.Plugin.Commands/Components/`.
 - `DashboardFilterCommandService` собирает каталог, проверяет и исполняет командную строку (`plugins/DashSpec.Plugin.Commands/Commands/DashboardFilterCommandService.cs`).
 - `HostCommandBar.CommitAsync` после исполнения применяет отложенные переходы и UI-действия через `ApplyCommandDirectivesAsync` (`plugins/DashSpec.Plugin.Commands/Components/HostCommandBar.razor`). Голосовой ввод должен завершаться в этом же пути.

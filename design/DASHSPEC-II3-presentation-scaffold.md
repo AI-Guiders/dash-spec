@@ -4,8 +4,8 @@
 |---|---|
 | **Status** | Active |
 | **Date** | 2026-09-14 |
-| **Phase** | II3 ([ADR-0051](DASHSPEC-ADR-0051-language-affinity-modeling-execution.md) §4b) |
-| **Relates to** | [ADR-0047](DASHSPEC-ADR-0047-platform-surfaces-viewer-split.md) §6 · [STUDIO-WAVE-A-CDP-HANDOFF](https://github.com/AI-Guiders/dash-spec-studio/blob/main/design/STUDIO-WAVE-A-CDP-HANDOFF.md) Track B |
+| **Phase** | II3 ([compiler/modeling-execution/language-affinity](compiler/modeling-execution/language-affinity.md)) |
+| **Relates to** | [host/surface-blazor/platform-surfaces-viewer-split](host/surface-blazor/platform-surfaces-viewer-split.md) · [STUDIO-WAVE-A-CDP-HANDOFF](https://github.com/AI-Guiders/dash-spec-studio/blob/main/design/STUDIO-WAVE-A-CDP-HANDOFF.md) Track B |
 
 ## Goal
 
@@ -19,7 +19,7 @@ Create `DashSpec.Presentation` as the shared UI home for Host + Studio before co
 | `DashSpec.slnx` | project wired |
 | `IReportPreviewSession` | Abstractions port stub for Report Preview + parity fingerprint |
 | Package README | consumer map + ADR pointers |
-| `RichTextView.razor` | Creole-subset inline markup ([ADR-0005](DASHSPEC-ADR-0005-rich-text-creole-subset.md)); extracted from Host |
+| `RichTextView.razor` | Creole-subset inline markup ([language/rich-text/creole-subset](language/rich-text/creole-subset.md)); extracted from Host |
 | `DashSpec.Host` → `DashSpec.Presentation` | `ProjectReference`; card titles + heatmap/matrix axis/legend labels use shared component |
 
 ## Deferred (follow-up slices)
@@ -29,7 +29,7 @@ Create `DashSpec.Presentation` as the shared UI home for Host + Studio before co
 | `IReportSession` full port | `IDashboardSession` still Host-local; move with Execution.Runtime session extract (II1) |
 | Chart/card/filter extract | Requires Host slimming + Studio v0 wiring (Phase III) |
 | Studio project reference | Track A (gdlc/deck) merges before Presentation refs |
-| WebView2 → Host URL | Explicit anti-pattern per ADR-0047 |
+| WebView2 → Host URL | Explicit anti-pattern per host/surface-blazor/platform-surfaces-viewer-split |
 
 ## Dependency rule
 

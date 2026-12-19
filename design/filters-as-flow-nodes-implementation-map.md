@@ -5,10 +5,10 @@ status: "living"
 tags: [dashspec, filters, dashflow, implementation, plan]
 language: ru
 relates:
-  - dash/filter/filters-as-flow-nodes
+  - presentation/filter/filters-as-flow-nodes
 ---
 
-# Карта имплементации `dash/filter/filters-as-flow-nodes`
+# Карта имплементации `presentation/filter/filters-as-flow-nodes`
 
 ## Точки входа (разведка 2026-11-07)
 
@@ -17,13 +17,13 @@ relates:
 | IR узлов | `src/DashSpec.Modeling.Parse/DataFlow/DashflowTypes.fs` | `DashflowSourceDef` (порты, row type), `DashflowTransformerDef` (Inputs/Outputs/Steps), `FlowLinkDef` (FromPort/ToPort — **опциональны**, парсер `FlowLinkParser.tryReadBracketPortSameLine` возвращает None без `[`; резолвер падает на `DefaultOutputPort` — голые рёбра уже поддержаны), `DashflowModule` |
 | IR фильтров | `src/DashSpec.Modeling.Parse/Filter/FilterTypes.fs` | `FilterKind` (Date/Field/Top), `FilterDefinition` (ColumnReference, DefaultExpression, Widget/Density/Grain…) — презентационная часть останется как show, данные уходят в узлы |
 | Компиляция запроса | `src/DashSpec.Execution.Compilation/QueryCompiler.cs` | `BuildDistinctFieldSql`, `CanLoadDistinctFieldOptions` — текущая сборка WHERE; сюда ложится source-локальность (param → WHERE) |
-| Опции | `src/DashSpec.Execution.Compilation/Bootstrap/ReportFieldOptionsLoader.cs` | бутстрап-distinct по словарю (ADR-0099); в новой модели — transform на входном потоке узла, лениво per-card |
+| Опции | `src/DashSpec.Execution.Compilation/Bootstrap/ReportFieldOptionsLoader.cs` | бутстрап-distinct по словарю (host/surface-blazor/separation-and-contract-testing); в новой модели — transform на входном потоке узла, лениво per-card |
 | Сессия значений | `src/DashSpec.Execution.Runtime/FilterState.cs`, `CardQueryFilterState.cs`, `FilterValueTypes.cs` | состояние значений — станет per-instance параметрами узлов |
 | Options cache | `IReportFieldOptionsCache` (там же) | кэш-ключ `{runtime}:{connector}:{sql}` → `{узел}:{от потока}:{период}` |
 
 ## Порядок работ
 
-1. **IR**: `DashflowParamPortDef { Name; DashType; Default }` + параметрический узел (`DashflowParamNodeDef`); типы скаляров — из ADR-0079.
+1. **IR**: `DashflowParamPortDef { Name; DashType; Default }` + параметрический узел (`DashflowParamNodeDef`); типы скаляров — из data/types/dashflow-type-system.
 2. **Скоуп**: резолв по размещению узла (report `data flow` / card `data flow`) — контекст уже знает владельца.
 3. **Session**: значения параметров per-instance keyed by узел+скоуп; инертный выбор (stale) — универсально.
 4. **Компилятор**: source-локальность — значения param-узлов сворачиваются в WHERE compiled-запроса; линт runtime-before-source.
