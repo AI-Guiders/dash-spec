@@ -53,7 +53,7 @@ language: ru-RU
 | [host/git-catalog/push-sync](host/git-catalog/push-sync.md) | Git catalog sync on push (webhook), poll as safety net | accepted |
 | [host/git-catalog/source](host/git-catalog/source.md) | Git catalog source | accepted |
 | [host/host-shell/dashhost-module](host/host-shell/dashhost-module.md) | `.dashhost` — оболочка Host с контентом продукта | accepted |
-| [host/host-telemetry/embedded-report-host-and-witdb-self-monitoring](host/host-telemetry/embedded-report-host-and-witdb-self-monitoring.md) | Встраиваемая поверхность отчёта, коннектор WitDB и самодиагностика хоста | draft |
+| [host/host-telemetry/embedded-report-host-and-witdb-self-monitoring](host/host-telemetry/embedded-report-host-and-witdb-self-monitoring.md) | Встраиваемая поверхность отчёта, коннектор WitDB и самодиагностика хоста | accepted |
 | [host/host/card-refresh-scopes](host/host/card-refresh-scopes.md) | Host refresh scopes for click effects | accepted |
 | [host/host/presentation-layering](host/host/presentation-layering.md) | Host presentation layering | accepted |
 | [host/host/shell-composed-view](host/host/shell-composed-view.md) | Host as shell — composed view, no UI defaults | accepted |
@@ -84,10 +84,10 @@ language: ru-RU
 | [language/document/authoring-layers](language/document/authoring-layers.md) | Document grammar — blocks, `.dashinclude`, `report` | accepted |
 | [language/document/dashboard-shell-wiring-pipeline](language/document/dashboard-shell-wiring-pipeline.md) | Dashboard shell wiring pipeline (SSOT) | accepted |
 | [language/document/document-compile-pipeline](language/document/document-compile-pipeline.md) | Document compile pipeline (phase registry) | accepted |
-| [language/document/file-includes-and-stdlib](language/document/file-includes-and-stdlib.md) | File includes and stdlib (PlantUML-style) | accepted |
+| [language/document/file-includes-and-stdlib](language/document/file-includes-and-stdlib.md) | File includes and stdlib (PlantUML-style) | superseded |
 | [language/document/import-namespaces](language/document/import-namespaces.md) | Compiler modules — `namespace` and `import` | accepted |
 | [language/document/module-kinds-by-plugins](language/document/module-kinds-by-plugins.md) | Module kinds are declared by plugins; no kind is special-cased by name | accepted |
-| [language/document/modules-using-import](language/document/modules-using-import.md) | Document modules: `using` / `import` instead of preprocessor `!include` | accepted |
+| [language/document/modules-using-import](language/document/modules-using-import.md) | Document modules: `using` / `import` instead of preprocessor `!include` | superseded |
 | [language/document/one-language](language/document/one-language.md) | One language | accepted |
 | [language/document/runtime-directive](language/document/runtime-directive.md) | `@runtime` — manifest вне DSL | accepted |
 | [language/document/tab-modules](language/document/tab-modules.md) | Модули вкладок: `@tab` и ссылка `tab … dashspec` из родительского дашборда | accepted |
@@ -104,14 +104,14 @@ language: ru-RU
 | [language/syntax/unified-graph-pipeline-and-typed-ast](language/syntax/unified-graph-pipeline-and-typed-ast.md) | Единый графовый конвейер (parse → graph → IR) и типизированный AST членов | accepted |
 | [language/toolbar/spec-ergonomics](language/toolbar/spec-ergonomics.md) | `on`, `toolbar`, `use card.*`, `bind dashboard` | accepted |
 | [plugins/abstractions/sdk](plugins/abstractions/sdk.md) | DashSpec SDK (plugin author surface) | accepted |
-| [plugins/command-catalog/emit-drift-gate](plugins/command-catalog/emit-drift-gate.md) | Command catalog emit drift gate | accepted |
+| [plugins/command-catalog/emit-drift-gate](plugins/command-catalog/emit-drift-gate.md) | Command catalog emit drift gate | deprecated |
 | [plugins/composition/dsc-cli-composition-root](plugins/composition/dsc-cli-composition-root.md) | dsc — CLI composition root; компилятор — библиотека за контрактом | accepted |
 | [plugins/composition/plugin-owned-routes](plugins/composition/plugin-owned-routes.md) | Маршруты плагина — множество маршрутизируемых сборок как единственный источник истины | accepted |
 | [plugins/designer/diagram-discoverability](plugins/designer/diagram-discoverability.md) | Diagram Designer — discoverability через VIEW + diagram (не question entity) | draft |
 | [plugins/input/input-module](plugins/input/input-module.md) | `module input`: the report pipeline turned toward writing | accepted |
 | [plugins/plugin-kernel/families-and-microkernel-host](plugins/plugin-kernel/families-and-microkernel-host.md) | Plugin families and microkernel host | accepted |
 | [plugins/studio/host-plugin](plugins/studio/host-plugin.md) | >- | accepted |
-| [plugins/viz/render-plugins](plugins/viz/render-plugins.md) | Diagram library presets and viz render plugins | accepted |
+| [plugins/viz/render-plugins](plugins/viz/render-plugins.md) | Diagram library presets and viz render plugins | superseded |
 | [plugins/viz/vertical-viz-plugins](plugins/viz/vertical-viz-plugins.md) | Vertical viz render plugins | accepted |
 | [presentation/card-click/bounded-interactions](presentation/card-click/bounded-interactions.md) | Bounded `on click` interactions | accepted |
 | [presentation/card-click/eventsource-handler](presentation/card-click/eventsource-handler.md) | EventSource + Handler — the interaction subsystem | accepted |
@@ -128,7 +128,7 @@ language: ru-RU
 | [presentation/card/transform-diagramlibrary](presentation/card/transform-diagramlibrary.md) | `presentation`, `transform` и `@diagramlibrary` | accepted |
 | [presentation/category-chart/bar-reference-markers](presentation/category-chart/bar-reference-markers.md) | Bar reference markers (purchased seats / entitlement) | accepted |
 | [presentation/category-chart/color-column](presentation/category-chart/color-column.md) | Category chart color — column binding | accepted |
-| [presentation/charts/recipes-coords-channels](presentation/charts/recipes-coords-channels.md) | Chart recipes — coords / channels / marks (narrow) | accepted |
+| [presentation/charts/recipes-coords-channels](presentation/charts/recipes-coords-channels.md) | Chart recipes — coords / channels / marks (narrow) | superseded |
 | [presentation/charts/series-colors](presentation/charts/series-colors.md) | Цвета серий диаграмм в спеке | accepted |
 | [presentation/commands/ccl-locale-typed-value-input](presentation/commands/ccl-locale-typed-value-input.md) | CCL locale typed value input (DashSpec adapter) | accepted |
 | [presentation/commands/date-filter-grain-constructors](presentation/commands/date-filter-grain-constructors.md) | Date filter grain constructors | accepted |
