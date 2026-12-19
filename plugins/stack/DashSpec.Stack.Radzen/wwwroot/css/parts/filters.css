@@ -447,10 +447,18 @@
 }
 
 /* In a multi-slot card (e.g. [ heatmap:3 drill:1 ]), a matrix slot sizes to its own
-   fit-content width so there is no dead gap between the matrix and the drill table. */
+   fit-content width so there is no dead gap between the matrix and the drill table.
+   It never takes more than the row minus the floor of its neighbour, so the neighbour
+   (the drill slot) stays beside it instead of wrapping underneath. */
 .card-interior-grid > .card-diagram-slot--matrix {
   flex: 0 1 auto;
   max-width: 100%;
+}
+
+@media (min-width: 769px) {
+  .card-interior-grid > .card-diagram-slot--matrix {
+    max-width: max(380px, calc(100% - 380px - 0.75rem));
+  }
 }
 
 .card-interior-filter-slot {
