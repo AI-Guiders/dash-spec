@@ -7,15 +7,18 @@ description: >-
   отдельной фразы `show` — размещение строки задаёт блок, а не ключевое слово.
 status: draft
 implementation: >-
-  Предложено, внедрено частично, не принято. На момент переезда: `title` парсится у карточки и у
-  записи каталога, `label` — у фильтра; `as` по-прежнему принимается (`CardParser.fs`,
-  `FilterParser.fs` — в том числе `column as "…"` у field-фильтров, — и `CatalogParser.fs`); в IR
-  подписи bindings хранятся с суффиксом `_as`, переименования в `{key}_label` нет; у `on click`
-  парсится только легаси-форма `show below as list|plain|kv from tooltip|cell` (размещение
-  `below`), целевая грамматика `show below list data from tooltip` не реализована; ключ `message`
-  у `gate` в парсере не найден. Существующий тест `Parse_filter_column_as_label` закрепляет
-  легаси-форму `column as "label"`. Механическая переписка демо `docs/dashspec/` задумана отдельным
-  PR после парсера.
+  Предложение, принято частично. В коде: `title` парсится у карточки (`title = "…"`, причём карточка
+  обязана иметь заголовок — `CardParser`: «Card requires title (title = "…" or card.<id> in module
+  texts)») и у записи каталога (`CatalogParser`); `label` — у фильтра. `as` по-прежнему принимается
+  (`CardParser.fs`, `FilterParser.fs` — в том числе `column as "…"` у field-фильтров, — и
+  `CatalogParser.fs`); в IR подписи bindings хранятся с суффиксом `_as` (`tooltip_as` в
+  `DiagramParser.fs`), переименования в `{key}_label` нет; у `on click` парсится только легаси-форма
+  `show below as list|plain|kv from tooltip|cell` (`CardClickParser.parseShowEffect`: размещение только
+  `below`), целевая грамматика `show below list data from tooltip` не реализована; ключ `message` у
+  `gate` в парсере не найден. Тест `Parse_filter_column_as_label`
+  (tests/DashSpec.Core.Tests/FilterParserTests.cs) закрепляет легаси-форму `column as "label"`.
+  Механическая переписка демо `docs/dashspec/` задумана отдельным PR после парсера. Текст ниже —
+  предложение; чем оно отличается от кода, сказано в этом поле.
 language: ru-RU
 tags: [dashspec, adr, card]
 
@@ -178,6 +181,9 @@ code_correspondence:
       role: exception
       invariants: [display-vocabulary.no-as-keyword]
 ---
+
+Ниже — предложение целиком (статус `draft`); что из него уже есть в коде, перечислено в поле
+`implementation` в шапке.
 
 ## Vocabulary (3 property keys + show phrase)
 

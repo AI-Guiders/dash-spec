@@ -7,11 +7,15 @@ description: >-
   условия запроса из `bind` по виду фильтра.
 status: accepted
 implementation: >-
-  Реализовано. Парсер отклоняет `where` на card ошибкой с объяснением замены, `QueryCompiler`
-  собирает условия из `bind` (у top-фильтра нет условия в WHERE, у date — параметры `_from` и
-  `_to`), тест на отказ legacy-синтаксиса есть; `CardDefinition.WhereTemplate` в коде отсутствует,
-  как и требует решение. Примеры ниже оставлены в исходной фигурной форме `card … { }`; в текущих
-  тестах карточка записывается `card … end card`.
+  Реализовано. `CardParser` отклоняет `where` на card ошибкой «'where' is no longer used — list filters
+  in bind …» (src/DashSpec.Modeling.Parse/Card/CardParser.fs), тест `Parse_rejects_legacy_where_block`
+  (tests/DashSpec.Core.Tests/DashboardParseTests.cs); `QueryCompiler.AppendBoundFilters` собирает
+  условия из `bind` (date — параметры `@<name>_from` / `@<name>_to`, с `grain` — `@<name>_anchor`; field —
+  `=` или `IN (…)`; top уходит в лимит SELECT, а не в WHERE); `CardDefinition.WhereTemplate` в коде нет.
+  Список `filters { … }` на card удалён: фильтр только этой карточки объявляется проводкой
+  `filter -> card.<id>` в `placement flow` (`presentation/placement/flow`); `filters dashboard { … }`
+  остаётся. Примеры ниже — в фигурной форме `card … { }` на момент решения; сейчас карточка
+  записывается `card … end card` (`language/block-grammar/labeled-end-closers`).
 language: ru-RU
 tags: [dashspec, adr, card]
 
@@ -28,8 +32,9 @@ boundaries:
     операторы жили в `filter …`, не в `where`.
   when: >-
     Применяется к карточке и к списку фильтров, участвующих в её запросе и chips. Объявление
-    фильтров не меняется: `filters dashboard { … }` — фильтры в toolbar, `filters { activity_day }`
-    на card — виджет только на этой карточке, `bind` — какие из них участвуют в запросе и chips.
+    фильтров не меняется: `filters dashboard { … }` — фильтры в toolbar; виджет только на одной
+    карточке — проводка `filter -> card.<id>` в `placement flow` (`presentation/placement/flow`);
+    `bind` — какие из них участвуют в запросе и chips.
   where:
     include:
       - src/DashSpec.Modeling.Parse/Card/CardParser.fs
@@ -78,6 +83,8 @@ depends_on: []
 related:
   - target: data/sql-dialect/datasource-and-dialect
     kind: complements
+  - target: presentation/placement/flow
+    kind: complements
 
 code_correspondence:
   anchors:
@@ -108,6 +115,9 @@ code_correspondence:
 ---
 
 ## Синтаксис
+
+Примеры ниже — в синтаксисе на момент решения (фигурные скобки, `card peak as "Peak"`); действующая
+форма — см. `language/block-grammar/labeled-end-closers`.
 
 Удалённая форма:
 
@@ -141,7 +151,8 @@ card events_detail as "Events" {
 
 | `FilterKind` | Действие |
 |--------------|----------|
-| `date` | `AND col >= @name_from AND col < upper(@name_to)` |
+| `date` | `AND col >= @name_from AND col < upper(@name_to)` (верхняя граница — средствами диалекта, `ISqlDialectBackend.FormatDateRangeUpperExclusive`) |
+| `date` с `grain` | `AND col = @name_anchor` (период-якорь по зерну `grain`: `PeriodAnchorResolver.ResolveAnchor`) |
 | `field` | `AND col = @…` или `IN (…)` |
 | `top` | `TOP` / `LIMIT` на `SELECT`, **не** в `WHERE` |
 
@@ -149,10 +160,14 @@ card events_detail as "Events" {
 
 ## Card-local и dashboard filters
 
-Без изменений:
+Без изменений (кроме записи карточного виджета — строка «Сейчас» ниже):
 
 - `filters dashboard { … }` — фильтры в toolbar
 - `filters { activity_day }` на card — виджет только на этой карточке
 - `bind` — какие из них участвуют в запросе и chips
+
+Сейчас: список `filters { … }` на card удалён — `CardParser` отвечает «inline filters list removed; use
+flow: filter -> [toolbar] chrome.card.<id>»; фильтр только этой карточки записывается проводкой
+`filter -> card.<id>` в `placement flow` (`presentation/placement/flow`).
 
 Документация: [FILTERS_RU.md](../../../docs/FILTERS_RU.md).

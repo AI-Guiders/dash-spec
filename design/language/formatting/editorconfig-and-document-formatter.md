@@ -8,14 +8,18 @@ description: >-
   classification.
 status: accepted
 implementation: >-
-  Implemented. The public API lives in `DashSpec.Execution.Core/Authoring` (the text names
-  `DashSpec.Core.Authoring`): `EditorConfigResolver.ResolveForFile`, `DashSpecDocumentPipeline.Format`
-  and `PrepareForSave`, all five `dashspec_*` keys and `DashSpecSyntaxPipeline.Parse` / `Classify`
-  exist, with tests for the resolver, the formatter and the syntax tree. `DocumentFormatBridge`,
-  named in the text, is not in the code. The LSP formatting handler calls `DashSpecBlockFormatter`
-  directly rather than the document pipeline. The demo soak spec in the tree is
-  `samples/demo/demo-soak.ds` (the text names `demo-soak.dashspec`). The Studio verification step
-  (save + Ctrl+Shift+F) was not checked.
+  Implemented. The public API lives in `DashSpec.Execution.Core/Authoring` (namespace
+  `DashSpec.Execution.Authoring`; the text names `DashSpec.Core.Authoring`): `EditorConfigResolver.ResolveForFile`,
+  `DashSpecDocumentPipeline.Format` and `PrepareForSave`, the five `dashspec_*` keys (defaults in
+  `EditorConfigOptions.Default`) and `DashSpecSyntaxPipeline.Parse` / `Classify`; tests — `EditorConfigResolverTests`,
+  `DashSpecBlockFormatterTests` (tests/DashSpec.Core.Tests/EditorConfigAndFormatterTests.cs),
+  `BlockFormatterTests.fs`, `SyntaxTreeTests.fs`. `.editorconfig` lists the indent floor and the
+  `dashspec_*` keys only for the legacy extensions (`*.dashspec`, `*.dashlibrary`, …); a `*.ds` file falls
+  under `[*]` alone and takes the formatter defaults. `DocumentFormatBridge`, named in the text, is not in
+  the code; `DashSpecDocumentPipeline` has no caller outside tests; the LSP formatting handler calls
+  `DashSpecBlockFormatter.format` directly. The demo soak spec in the tree is `samples/demo/demo-soak.ds`
+  (the text names `demo-soak.dashspec`). The Studio verification step (save + Ctrl+Shift+F) was not
+  checked.
 language: en-US
 tags: [dashspec, adr, formatting]
 
@@ -34,6 +38,8 @@ boundaries:
     Applies to the document surfaces (`*.dashspec`, `*.dashlibrary`, `*.dashlayout`,
     `*.dashdiagram`, `*.dashpalette`, `*.dashcatalog`, `*.dashtooltip`) and the Studio siblings
     (`*.sql`, `*.toml`) for the universal keys, and to the `dashspec_*` keys of the formatter.
+    Now every compilation unit is a `.ds` file (`language/syntax/single-unit-file-type`); the
+    `.editorconfig` section with the `dashspec_*` keys still names the legacy extensions.
     Not covered: semantic reorder (cards, filters); `max_line_length` wrap; the Roslyn `csharp_*`
     keys (C# uses the federation source of truth when LanguageIntelligence ships); a custom
     `dashspec_align_closing_brace` key. LSP `textDocument/formatting` should call the same
@@ -162,6 +168,9 @@ code_correspondence:
 | **Universal floor** | `.editorconfig` | `indent_*`, `end_of_line`, `trim_trailing_whitespace`, `insert_final_newline` |
 | **DashSpec opinion** | `DashSpecBlockFormatter` in `DashSpec.Modeling.Parse` (bridge via `DocumentFormatBridge`) | Block-aware reindent + blank-line policy |
 
+Now: the `DocumentFormatBridge` named here is not in the code — callers use `DashSpecBlockFormatter.format`
+directly (the LSP handler) or `DashSpecDocumentPipeline.Format` (no caller outside tests).
+
 No custom brace-alignment keys — DashSpec is not brace-primary (`end` syntax:
 [language/block-grammar/labeled-end-closers](../block-grammar/labeled-end-closers.md)).
 
@@ -177,11 +186,15 @@ No custom brace-alignment keys — DashSpec is not brace-primary (`end` syntax:
 
 ## Public API (`DashSpec.Core.Authoring`)
 
+Now: `DashSpec.Execution.Authoring` (src/DashSpec.Execution.Core/Authoring).
+
 - `EditorConfigResolver.ResolveForFile(absolutePath, searchRoot?)`
 - `DashSpecDocumentPipeline.Format(text, absolutePath, searchRoot?)`
 - `DashSpecDocumentPipeline.PrepareForSave(text, absolutePath, searchRoot?)`
 
-LSP `textDocument/formatting` should call the same pipeline (thin glue, non-goal this leaf).
+LSP `textDocument/formatting` should call the same pipeline (thin glue, non-goal this leaf). Now:
+`DashSpecFormattingHandler` (src/DashSpec.LanguageServer/Handlers) calls `DashSpecBlockFormatter.format`
+directly.
 
 ## Block layout (canonical)
 
