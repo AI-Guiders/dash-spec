@@ -1,7 +1,7 @@
 ---
 type: Index
 title: "ADR index — dash-spec"
-description: "Автоматический индекс ADR (168 решений); генерируется scripts/gen-adr-index.py — не редактировать руками."
+description: "Автоматический индекс ADR (169 решений); генерируется scripts/gen-adr-index.py — не редактировать руками."
 tags: [adr, index, dashspec]
 language: ru-RU
 ---
@@ -119,7 +119,7 @@ language: ru-RU
 | [plugins/viz/render-plugins](plugins/viz/render-plugins.md) | Diagram library presets and viz render plugins | superseded |
 | [plugins/viz/vertical-viz-plugins](plugins/viz/vertical-viz-plugins.md) | Vertical viz render plugins | accepted |
 | [presentation/card-click/bounded-interactions](presentation/card-click/bounded-interactions.md) | Bounded `on click` interactions | accepted |
-| [presentation/card-click/eventsource-handler](presentation/card-click/eventsource-handler.md) | EventSource + Handler — the interaction subsystem | accepted |
+| [presentation/card-click/eventsource-handler](presentation/card-click/eventsource-handler.md) | EventSource + Handler — the interaction subsystem | draft |
 | [presentation/card-click/sourced-clicks](presentation/card-click/sourced-clicks.md) | Sourced clicks — `on <source> click` + the click table | accepted |
 | [presentation/card-interior/flow](presentation/card-interior/flow.md) | Card wiring (links only) | accepted |
 | [presentation/card-interior/layout-board](presentation/card-interior/layout-board.md) | Доска раскладки внутренностей карточки | accepted |
@@ -161,11 +161,12 @@ language: ru-RU
 | [presentation/layout/card-ref-and-layout-board](presentation/layout/card-ref-and-layout-board.md) | Card `ref` and tab layout board | accepted |
 | [presentation/layout/dashlayout-include](presentation/layout/dashlayout-include.md) | `.dashlayout` и `include layout` | accepted |
 | [presentation/layout/explicit-grid-placement](presentation/layout/explicit-grid-placement.md) | Расположение карточки задаётся явной сеткой | accepted |
+| [presentation/layout/form-field-slots](presentation/layout/form-field-slots.md) | Двухколоночная сетка настроек `shape = table` на слотах стека и доски секций My view | accepted |
 | [presentation/layout/host-shell-slot-plane](presentation/layout/host-shell-slot-plane.md) | Оболочка хоста как слотовая плоскость — nav-плагин и открытые контент-слоты | accepted |
 | [presentation/layout/module-scope](presentation/layout/module-scope.md) | mandatory `scope` in `.dashlayout` | accepted |
 | [presentation/layout/single-declaration-and-layout-ids](presentation/layout/single-declaration-and-layout-ids.md) | Single declaration and layout by canonical id | draft |
 | [presentation/layout/slot-fill-and-fixed-frame](presentation/layout/slot-fill-and-fixed-frame.md) | Слот подробностей занимает высоту карточки, таблица берёт строки по высоте, диаграмма может стоять в фиксированной рамке | draft |
-| [presentation/layout/slot-position-by-viewer](presentation/layout/slot-position-by-viewer.md) | Зритель выбирает, с какой стороны карточки стоит слот с ролью | draft |
+| [presentation/layout/slot-position-by-viewer](presentation/layout/slot-position-by-viewer.md) | Зритель выбирает, с какой стороны карточки стоит слот с ролью | accepted |
 | [presentation/layout/toolbar-ref-and-layout-board](presentation/layout/toolbar-ref-and-layout-board.md) | Filter `ref` and toolbar layout board | accepted |
 | [presentation/layout/unified-slot-plane](presentation/layout/unified-slot-plane.md) | Unified layout slot plane (host grid = card grid) | accepted |
 | [presentation/localization/report-culture-defaults](presentation/localization/report-culture-defaults.md) | Report culture as locale SSOT | accepted |
@@ -176,7 +177,7 @@ language: ru-RU
 | [presentation/render-stack/renderer-resolution](presentation/render-stack/renderer-resolution.md) | One family, one renderer; a kind nobody draws does not exist; SelfMade and Chart.js are removed | accepted |
 | [presentation/render-stack/stack-choice-and-theme-token](presentation/render-stack/stack-choice-and-theme-token.md) | Рендер-стек — выбор визуального фреймворка и тема как токен | accepted |
 | [presentation/tooltip/inspect-tooltip-presentation-split](presentation/tooltip/inspect-tooltip-presentation-split.md) | Tooltip as entity (content only) | accepted |
-| [presentation/viewer/local-overrides](presentation/viewer/local-overrides.md) | Локальные предпочтения зрителя перекрывают presentation отчёта | draft |
+| [presentation/viewer/local-overrides](presentation/viewer/local-overrides.md) | Локальные предпочтения зрителя перекрывают presentation отчёта | accepted |
 | [presentation/viz-axis/axis-presentation](presentation/viz-axis/axis-presentation.md) | Viz axis presentation (diagram-agnostic) | accepted |
 | [quality/analyzers/data-acquisition-boundary](quality/analyzers/data-acquisition-boundary.md) | Data Acquisition и Data Flow — границы и анализаторы DSPEC | accepted |
 | [quality/architecture-tests/build-guards](quality/architecture-tests/build-guards.md) | Architecture build guards — analyzers + source rules | accepted |

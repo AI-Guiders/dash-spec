@@ -63,6 +63,11 @@ public static class LayoutSlotEngine
                     foreach (var token in cardRow.Item)
                     {
                         var refId = LayoutBoardCellParser.refToken(token);
+                        if (refId == "[]")
+                        {
+                            continue;
+                        }
+
                         if (plan.Nests.TryGetValue(refId, out var nest))
                         {
                             slots.Add(new LayoutSlotDescriptor(
@@ -73,7 +78,7 @@ public static class LayoutSlotEngine
                             continue;
                         }
 
-                        var cardId = resolveCardRef(token);
+                        var cardId = resolveCardRef(refId);
                         if (plan.TopLevelPlacements.TryGetValue(cardId, out var placement))
                         {
                             slots.Add(new LayoutSlotDescriptor(

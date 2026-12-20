@@ -85,6 +85,15 @@ public static class PlacementGridCss
         "--gc-mid:1 / -1;--gr-mid:auto;" +
         "--gc-narrow:1 / -1;--gr-narrow:auto;";
 
+    /// <summary>Two-column form grid (presentation/layout/form-field-slots): wide and mid keep the
+    /// 12-track proportional row; narrow (and narrow card containers) stack to 1 track.</summary>
+    public static string FormGridStyle(int columnCount = FormRowSlotPlan.GridColumns)
+    {
+        var cols = Math.Max(columnCount, 1);
+        var wide = $"repeat({cols}, minmax(0,1fr))";
+        return $"--grid-columns:{cols};--tracks:{wide};--tracks-mid:{wide};--tracks-narrow:repeat(1, minmax(0,1fr));";
+    }
+
     static string ColumnValue(PlacementDefinition placement) =>
         placement.Col > 0
             ? $"{placement.Col} / span {Math.Max(placement.Span, 1)}"

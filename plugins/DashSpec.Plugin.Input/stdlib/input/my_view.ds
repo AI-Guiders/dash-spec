@@ -19,6 +19,13 @@ report "My view"
       bar_settings
       bar_preview
     end cards
+    layout
+      [ bar_settings:5 bar_preview:7 ]
+      mid
+        [ bar_settings ]
+        [ bar_preview ]
+      end mid
+    end layout
   end section
 
   section line
@@ -26,6 +33,13 @@ report "My view"
       line_settings
       line_preview
     end cards
+    layout
+      [ line_settings:5 line_preview:7 ]
+      mid
+        [ line_settings ]
+        [ line_preview ]
+      end mid
+    end layout
   end section
 
   section pie
@@ -33,6 +47,13 @@ report "My view"
       pie_settings
       pie_preview
     end cards
+    layout
+      [ pie_settings:5 pie_preview:7 ]
+      mid
+        [ pie_settings ]
+        [ pie_preview ]
+      end mid
+    end layout
   end section
 
   section area
@@ -40,6 +61,13 @@ report "My view"
       area_settings
       area_preview
     end cards
+    layout
+      [ area_settings:5 area_preview:7 ]
+      mid
+        [ area_settings ]
+        [ area_preview ]
+      end mid
+    end layout
   end section
 
   section scatter
@@ -47,6 +75,13 @@ report "My view"
       scatter_settings
       scatter_preview
     end cards
+    layout
+      [ scatter_settings:5 scatter_preview:7 ]
+      mid
+        [ scatter_settings ]
+        [ scatter_preview ]
+      end mid
+    end layout
   end section
 
   section histogram
@@ -54,6 +89,13 @@ report "My view"
       histogram_settings
       histogram_preview
     end cards
+    layout
+      [ histogram_settings:5 histogram_preview:7 ]
+      mid
+        [ histogram_settings ]
+        [ histogram_preview ]
+      end mid
+    end layout
   end section
 
   section heatmap
@@ -61,6 +103,13 @@ report "My view"
       heatmap_settings
       heatmap_preview
     end cards
+    layout
+      [ heatmap_settings:5 heatmap_preview:7 ]
+      mid
+        [ heatmap_settings ]
+        [ heatmap_preview ]
+      end mid
+    end layout
   end section
 
   section table
@@ -68,6 +117,13 @@ report "My view"
       table_settings
       table_preview
     end cards
+    layout
+      [ table_settings:5 table_preview:7 ]
+      mid
+        [ table_settings ]
+        [ table_preview ]
+      end mid
+    end layout
   end section
 
   section slots
@@ -75,16 +131,16 @@ report "My view"
       drill_settings
       detail_settings
     end cards
+    layout
+      [ drill_settings detail_settings ]
+      mid
+        [ drill_settings ]
+        [ detail_settings ]
+      end mid
+    end layout
   end section
 
   card bar_settings
-    layout
-      place
-        row = 1
-        col = 1
-        span = 4
-      end place
-    end layout
     chrome
       slot_expand = off
     end chrome
@@ -97,13 +153,6 @@ report "My view"
   end card
 
   card bar_preview
-    layout
-      place
-        row = 1
-        col = 5
-        span = 8
-      end place
-    end layout
     chrome
       title = hidden
       slot_expand = off
@@ -118,13 +167,6 @@ report "My view"
   end card
 
   card line_settings
-    layout
-      place
-        row = 1
-        col = 1
-        span = 4
-      end place
-    end layout
     chrome
       slot_expand = off
     end chrome
@@ -137,13 +179,6 @@ report "My view"
   end card
 
   card line_preview
-    layout
-      place
-        row = 1
-        col = 5
-        span = 8
-      end place
-    end layout
     chrome
       title = hidden
       slot_expand = off
@@ -158,13 +193,6 @@ report "My view"
   end card
 
   card pie_settings
-    layout
-      place
-        row = 1
-        col = 1
-        span = 4
-      end place
-    end layout
     chrome
       slot_expand = off
     end chrome
@@ -177,13 +205,6 @@ report "My view"
   end card
 
   card pie_preview
-    layout
-      place
-        row = 1
-        col = 5
-        span = 8
-      end place
-    end layout
     chrome
       title = hidden
       slot_expand = off
@@ -198,13 +219,6 @@ report "My view"
   end card
 
   card area_settings
-    layout
-      place
-        row = 1
-        col = 1
-        span = 4
-      end place
-    end layout
     chrome
       slot_expand = off
     end chrome
@@ -217,13 +231,6 @@ report "My view"
   end card
 
   card area_preview
-    layout
-      place
-        row = 1
-        col = 5
-        span = 8
-      end place
-    end layout
     chrome
       title = hidden
       slot_expand = off
@@ -238,13 +245,6 @@ report "My view"
   end card
 
   card scatter_settings
-    layout
-      place
-        row = 1
-        col = 1
-        span = 4
-      end place
-    end layout
     chrome
       slot_expand = off
     end chrome
@@ -257,13 +257,6 @@ report "My view"
   end card
 
   card scatter_preview
-    layout
-      place
-        row = 1
-        col = 5
-        span = 8
-      end place
-    end layout
     chrome
       title = hidden
       slot_expand = off
@@ -278,13 +271,6 @@ report "My view"
   end card
 
   card histogram_settings
-    layout
-      place
-        row = 1
-        col = 1
-        span = 4
-      end place
-    end layout
     chrome
       slot_expand = off
     end chrome
@@ -297,13 +283,6 @@ report "My view"
   end card
 
   card histogram_preview
-    layout
-      place
-        row = 1
-        col = 5
-        span = 8
-      end place
-    end layout
     chrome
       title = hidden
       slot_expand = off
@@ -318,13 +297,6 @@ report "My view"
   end card
 
   card heatmap_settings
-    layout
-      place
-        row = 1
-        col = 1
-        span = 4
-      end place
-    end layout
     chrome
       slot_expand = off
     end chrome
@@ -337,13 +309,6 @@ report "My view"
   end card
 
   card heatmap_preview
-    layout
-      place
-        row = 1
-        col = 5
-        span = 8
-      end place
-    end layout
     chrome
       title = hidden
       slot_expand = off
@@ -358,13 +323,6 @@ report "My view"
   end card
 
   card table_settings
-    layout
-      place
-        row = 1
-        col = 1
-        span = 4
-      end place
-    end layout
     chrome
       slot_expand = off
     end chrome
@@ -377,13 +335,6 @@ report "My view"
   end card
 
   card table_preview
-    layout
-      place
-        row = 1
-        col = 5
-        span = 8
-      end place
-    end layout
     chrome
       title = hidden
       slot_expand = off
@@ -396,14 +347,8 @@ report "My view"
       kind = [table]
     end preview
   end card
+
   card drill_settings
-    layout
-      place
-        row = 1
-        col = 1
-        span = 6
-      end place
-    end layout
     chrome
       slot_expand = off
     end chrome
@@ -416,13 +361,6 @@ report "My view"
   end card
 
   card detail_settings
-    layout
-      place
-        row = 1
-        col = 1
-        span = 6
-      end place
-    end layout
     chrome
       slot_expand = off
     end chrome

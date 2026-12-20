@@ -557,6 +557,65 @@ public sealed class InputPluginTests
         Assert.Same(NoDataConnector.Instance, connector);
     }
 
+    [Fact]
+    public void My_view_sections_lay_cards_out_with_boards_and_full_width_mid_rows()
+    {
+        var (_, registry, _) = Compose();
+        var section = Assert.Single(registry.ControlCenterSections);
+        var path = Assert.IsType<string>(section.ModuleLogicalPath);
+        var units = registry.EmbeddedUnits.ToDictionary(u => u.LogicalPath, u => u.Content, StringComparer.Ordinal);
+
+        DashSpec.Composition.Shell.DashSpecDefaultShell.RegisterGridDefault();
+        var dir = NewDir();
+        try
+        {
+            Assert.True(PrecompiledReportBundle.TryGetOrCompile(
+                units[path],
+                path,
+                dir,
+                new ReportCompiler(),
+                new DashSpecParseOptionsProvider(registry).CreateOptions,
+                out var compiled));
+
+            var plane = SlotPlaneBuilder.Build(compiled.Document, compiled.Library);
+            var midColumns = PlacementVariantsPlanning.MidColumns(compiled.Document.Layout.Columns);
+
+            foreach (var tab in compiled.Document.Tabs)
+            {
+                var route = new DashSpec.Modeling.Parse.Layout.BoardRoute
+                {
+                    TabId = FSharpOption<string>.Some(tab.Id),
+                    PageId = null,
+                };
+                var slots = plane.Boards[route];
+                Assert.Equal(2, slots.Count);
+                Assert.Equal(compiled.Document.Layout.Columns, slots.Sum(s => s.Placement.Wide.Span));
+
+                // On mid viewports inside the Control Center, every card takes the full board width — never 2/6.
+                Assert.All(slots, slot => Assert.Equal(midColumns, slot.Placement.Mid.Span));
+            }
+        }
+        finally
+        {
+            DeleteDir(dir);
+        }
+    }
+
+    [Fact]
+    public void Form_renders_through_placement_slots_with_inline_stack_units_and_owns_no_grid_css()
+    {
+        Assert.NotNull(typeof(DashSpec.Viz.StackValueInputContext).GetProperty("Unit"));
+
+        var repoRoot = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", ".."));
+        var razor = File.ReadAllText(Path.Combine(repoRoot, "plugins", "DashSpec.Plugin.Input", "Components", "FormCardViz.razor"));
+        var css = File.ReadAllText(Path.Combine(repoRoot, "plugins", "DashSpec.Plugin.Input", "wwwroot", "css", "input-form.css"));
+
+        Assert.Contains("PlacementSlotGrid", razor);
+        Assert.Contains("PlacementSlot", razor);
+        Assert.DoesNotContain("iform-unit", razor);
+        Assert.DoesNotContain("grid-template-columns", css);
+    }
+
     private sealed class FixedSink : IDataSink
     {
         public string Id => SinkId;

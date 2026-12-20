@@ -4,31 +4,40 @@
 @inject IRenderStackControlsSpecification StackControls
 @inject DataSinkRegistry Sinks
 
-@* A form (plugins/input/input-module): one setting of the data sink is one control. The control is the stack's,
-   asked for by the kind of input; a change is written to the sink the rows came from — to every kind the
-   setting belongs to — and what the sink accepted is what the controls show. *@
+@* A form (plugins/input/input-module, presentation/layout/form-field-slots): one setting of the data sink is one
+   control. Rows are placed through PlacementSlotGrid and PlacementSlot; the unit rides inside the stack control. *@
 
-<div class="iform iform--@(Shape == FormShape.Table ? "table" : "list")" data-testid="viz-form-@Context.Card.Id">
-    @foreach (var field in Fields)
-    {
-        <div class="iform-field" data-testid="form-field-@field.Key-@field.Property">
-            @if (Shape == FormShape.Table)
+@{
+    var rowSlots = RowPlan();
+}
+<div class="form-slot-container" data-testid="viz-form-@Context.Card.Id">
+    <PlacementSlotGrid CssClass="form-slot-grid"
+                       GridStyle="@PlacementGridCss.FormGridStyle()">
+        @for (var i = 0; i < Fields.Count; i++)
+        {
+            var field = Fields[i];
+            var slot = rowSlots[i];
+            @if (slot.LabelPlacement is { } labelPlacement)
             {
-                <span class="iform-caption">@field.Label</span>
+                <PlacementSlot Placement="labelPlacement" CssClass="form-slot-label">
+                    <span class="form-caption">@field.Label</span>
+                </PlacementSlot>
             }
-            <DynamicComponent Type="ControlFor(field)"
-                              Parameters="ParametersFor(field)"
-                              @key="(field.Key, field.Property, _rejected.ContainsKey(field))" />
-            @if (Shape == FormShape.Table)
+            <PlacementSlot Placement="slot.ControlPlacement" CssClass="form-slot-control">
+                <div class="form-control-host" data-testid="form-field-@field.Key-@field.Property">
+                    <DynamicComponent Type="ControlFor(field)"
+                                      Parameters="ParametersFor(field)"
+                                      @key="(field.Key, field.Property, _rejected.ContainsKey(field))" />
+                </div>
+            </PlacementSlot>
+            @if (slot.RejectedPlacement is { } rejectedPlacement && _rejected.TryGetValue(field, out var reason))
             {
-                <span class="iform-unit">@field.Unit</span>
+                <PlacementSlot Placement="rejectedPlacement" CssClass="form-slot-rejected">
+                    <p class="form-rejected" role="alert">@reason</p>
+                </PlacementSlot>
             }
-            @if (_rejected.TryGetValue(field, out var reason))
-            {
-                <p class="iform-rejected" role="alert">@reason</p>
-            }
-        </div>
-    }
+        }
+    </PlacementSlotGrid>
 </div>
 
 @code {
@@ -44,6 +53,11 @@
     private readonly Dictionary<FormField, string?> _saved = [];
     private readonly Dictionary<FormField, string> _rejected = [];
 
+    private IReadOnlyList<FormRowSlot> RowPlan() =>
+        FormRowSlotPlan.Plan(
+            Fields.Select(f => _rejected.ContainsKey(f)).ToList(),
+            Shape == FormShape.Table);
+
     private Type ControlFor(FormField field) => field.Input switch
     {
         ViewerInputKind.Number => StackControls.NumberInputComponent,
@@ -57,6 +71,7 @@
         {
             Label = field.Label,
             Captionless = Shape == FormShape.Table,
+            Unit = field.Unit,
             Value = _saved.TryGetValue(field, out var saved) ? saved : field.Value,
             Min = field.Min,
             Max = field.Max,

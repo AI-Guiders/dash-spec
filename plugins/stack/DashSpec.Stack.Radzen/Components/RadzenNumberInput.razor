@@ -3,18 +3,40 @@
 @using global::Radzen.Blazor
 @using DashSpec.Viz
 
-@* presentation/render-stack/stack-choice-and-theme-token: the Radzen stack's number setting — RadzenNumeric (up/down). Surface: StackValueInputContext. *@
+@* presentation/render-stack/stack-choice-and-theme-token / presentation/layout/form-field-slots:
+   the Radzen stack's number setting — RadzenNumeric inside RadzenFormField, with the unit rendered inline in <End>. *@
 
-<RadzenFormField Text="@(Context.Captionless ? null : Context.Label)" Variant="Variant.Outlined">
-    <RadzenNumeric TValue="int?"
-                   Value="@Current"
-                   Min="@Context.Min"
-                   Max="@Context.Max"
-                   Placeholder="@Context.Placeholder"
-                   Disabled="@Context.Disabled"
-                   Change="@(value => Context.Changed.InvokeAsync(value?.ToString()))"
-                   data-testid="@Context.TestId" />
-</RadzenFormField>
+@if (!string.IsNullOrWhiteSpace(Context.Unit))
+{
+    <RadzenFormField Text="@(Context.Captionless ? null : Context.Label)" Variant="Variant.Outlined">
+        <ChildContent>
+            <RadzenNumeric TValue="int?"
+                           Value="@Current"
+                           Min="@Context.Min"
+                           Max="@Context.Max"
+                           Placeholder="@Context.Placeholder"
+                           Disabled="@Context.Disabled"
+                           Change="@(value => Context.Changed.InvokeAsync(value?.ToString()))"
+                           data-testid="@Context.TestId" />
+        </ChildContent>
+        <End>
+            <span class="stack-input-unit">@Context.Unit</span>
+        </End>
+    </RadzenFormField>
+}
+else
+{
+    <RadzenFormField Text="@(Context.Captionless ? null : Context.Label)" Variant="Variant.Outlined">
+        <RadzenNumeric TValue="int?"
+                       Value="@Current"
+                       Min="@Context.Min"
+                       Max="@Context.Max"
+                       Placeholder="@Context.Placeholder"
+                       Disabled="@Context.Disabled"
+                       Change="@(value => Context.Changed.InvokeAsync(value?.ToString()))"
+                       data-testid="@Context.TestId" />
+    </RadzenFormField>
+}
 
 @code {
     [Parameter, EditorRequired] public StackValueInputContext Context { get; set; } = default!;

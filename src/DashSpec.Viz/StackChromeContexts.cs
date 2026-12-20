@@ -114,5 +114,8 @@ public sealed class StackValueInputContext
     /// <summary>The caption is drawn by the form beside the control: the control draws only the value.</summary>
     public bool Captionless { get; init; }
 
+    /// <summary>Optional unit of measurement shown inside the control (presentation/layout/form-field-slots).</summary>
+    public string? Unit { get; init; }
+
     public string? TestId { get; init; }
 }
