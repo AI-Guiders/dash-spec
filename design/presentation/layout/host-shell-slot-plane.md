@@ -181,7 +181,7 @@ invariants:
     rule: >-
       Полосы навигации рисует рендер слота `nav` — единственное место навигации; эвристики
       `Count > 1` не возвращаются.
-    enforcement: static-analysis
+    enforcement: test
 
 supersedes: []
 superseded_by: []

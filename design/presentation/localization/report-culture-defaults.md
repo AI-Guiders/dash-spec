@@ -96,7 +96,7 @@ invariants:
     rule: >-
       Presentation locale precedence: `defaults.culture`, then Host UI culture, then
       `CultureInfo.CurrentCulture` only when neither is available.
-    enforcement: test
+    enforcement: manual
   - id: report-culture.presets-resolve-from-culture
     rule: >-
       Named format presets resolve their patterns from the effective culture; `date_format` /
@@ -106,11 +106,11 @@ invariants:
     rule: >-
       Display calendar week aligns to `culture.DateTimeFormat.FirstDayOfWeek`, separate from
       `work_days` of the work calendar.
-    enforcement: test
+    enforcement: manual
   - id: report-culture.stored-language-normalized
     rule: >-
       Stored `ru` / `en` language values are upgraded to `ru-RU` / `en-US` on host bootstrap.
-    enforcement: test
+    enforcement: manual
 
 supersedes: []
 superseded_by: []
