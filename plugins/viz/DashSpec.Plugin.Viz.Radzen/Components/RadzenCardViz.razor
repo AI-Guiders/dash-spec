@@ -408,7 +408,7 @@ else
     /// builtin chartjs renderer — gated on the card declaring effects for its click.</summary>
     private bool CategoryClickEnabled =>
         Context.OnHeatmapCellSelected.HasDelegate &&
-        (Context.EffectiveCard.ClickHandlers is { Count: > 0 } ||
+        (Context.EffectiveCard.ClickHandlers is { Count: > 0 } handlers && handlers.Any(h => string.Equals(h.Source, ChartClickSources.Point, StringComparison.OrdinalIgnoreCase)) ||
          (Context.EffectiveCard.ClickBehaviour is not null &&
           (Interactions.HasNavigationEffects(Context.EffectiveCard.ClickBehaviour) ||
            Interactions.ResolveShowEffect(Context.EffectiveCard.ClickBehaviour) is not null)));
@@ -448,6 +448,7 @@ else
             point.Label,
             null,
             null,
+            ClickSource: ChartClickSources.Point,
             AccumulateFilters: accumulate);
 
         await Context.OnHeatmapCellSelected.InvokeAsync(context);

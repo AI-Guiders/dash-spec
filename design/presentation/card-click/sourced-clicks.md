@@ -203,6 +203,8 @@ code_correspondence:
       invariants: [sourced-click.targeted-overlay-applies-to-its-slot]
 ---
 
+**Дополнено по коду:** клик по точке обычной диаграммы (столбцы, линии, круговая) имеет источник `point` (`ChartClickSources.Point`, объявляет плагин Radzen). Раньше источника не было, и клик при таблице `on click` молча ничего не делал. Теста на сам клик по точке нет: проверено объявление источника (`ClickSourceDeclarationsTests`).
+
 ## Two forms of the same handlers
 
 ```text

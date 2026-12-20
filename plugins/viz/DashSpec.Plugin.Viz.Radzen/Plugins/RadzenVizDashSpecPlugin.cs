@@ -43,7 +43,7 @@ public sealed class RadzenVizDashSpecPlugin : VizDashSpecPluginBase
 
     /// <summary>The click <see cref="RadzenCardViz"/> emits from a table — a body row
     /// (presentation/card-click/sourced-clicks).</summary>
-    protected override IReadOnlyList<string> ClickSources => [TableClickSources.Row];
+    protected override IReadOnlyList<string> ClickSources => [TableClickSources.Row, ChartClickSources.Point];
 
     /// <summary>
     /// Radzen component services (tooltip/dialog/notification): RadzenChart injects

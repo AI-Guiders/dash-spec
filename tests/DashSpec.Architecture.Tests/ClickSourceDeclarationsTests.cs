@@ -25,11 +25,12 @@ public sealed class ClickSourceDeclarationsTests
         var registry = RegistryWithRendererPlugins();
 
         Assert.Equal(
-            new[] { MatrixClickSources.CategoryItem, MatrixClickSources.Cell, TableClickSources.Row },
+            new[] { MatrixClickSources.CategoryItem, MatrixClickSources.Cell, ChartClickSources.Point, TableClickSources.Row },
             registry.ClickSources.Keys.OrderBy(source => source, StringComparer.OrdinalIgnoreCase));
         Assert.Equal("viz_echarts", registry.ClickSources[MatrixClickSources.Cell].PluginId);
         Assert.Equal("viz_echarts", registry.ClickSources[MatrixClickSources.CategoryItem].PluginId);
         Assert.Equal("viz_radzen", registry.ClickSources[TableClickSources.Row].PluginId);
+        Assert.Equal("viz_radzen", registry.ClickSources[ChartClickSources.Point].PluginId);
     }
 
     [Fact]
@@ -38,7 +39,7 @@ public sealed class ClickSourceDeclarationsTests
         var options = new DashSpecParseOptionsProvider(RegistryWithRendererPlugins()).CreateOptions();
 
         Assert.Equal(
-            new[] { MatrixClickSources.CategoryItem, MatrixClickSources.Cell, TableClickSources.Row },
+            new[] { MatrixClickSources.CategoryItem, MatrixClickSources.Cell, ChartClickSources.Point, TableClickSources.Row },
             options.KnownClickSources.OrderBy(source => source, StringComparer.OrdinalIgnoreCase));
     }
 }
