@@ -404,6 +404,25 @@ type CardDefinition =
     member this.WithTooltip(tooltip: TooltipDefinition option) =
         { this with Tooltip = tooltip }
 
+    /// plugins/input/input-module (input.preview-shows-the-kind-view): the same card reduced to its primary diagram —
+    /// what a preview shows. The diagram with its data and look stays (Title, Diagram, DataSource, FlowInput,
+    /// BoundFilters, Legend, Presentation, SeriesTransform, Chrome, Inspect, Tooltip); everything around it goes:
+    /// other diagram slots and their board, extension blocks (`views`, `buttons`), click actions, local filters
+    /// and the `when` gate.
+    member this.Simplified =
+        { this with
+            InteriorBoard = None
+            DiagramSlotRef = None
+            DiagramSlots = Dictionary<string, CardDiagramSlot>() :> IReadOnlyDictionary<string, CardDiagramSlot>
+            ClickBehaviour = None
+            ClickHandlers = []
+            ExtensionBlocks = []
+            LocalFilters = []
+            LocalFiltersManualApply = false
+            LocalFiltersApplySplitIndex = None
+            LocalFiltersChromeBoard = None
+            Visibility = None }
+
 
 module CardBindResolver =
     let dashboardToken = "dashboard"

@@ -22,7 +22,8 @@ public sealed class DashboardSessionService(
     IWebHostEnvironment environment,
     IHostPathResolver pathResolver,
     CardLocalFilterUiStore cardLocalFilters,
-    ViewerPreferences viewerPreferences) : IDashboardSession
+    ViewerPreferences viewerPreferences,
+    CardPreviewMode previewMode) : IDashboardSession
 {
     private DashboardDocument? _document;
     private IDataSourceConnector? _connector;
@@ -193,12 +194,19 @@ public sealed class DashboardSessionService(
             cancellationToken);
     }
 
-    private CardDefinition ResolveEffectiveCard(CardDefinition card)
-    {
-        var activeView = cardViewState.GetActiveView(card.Id)
-            ?? CardViewSwitchApplier.ResolveDefaultViewId(card.ExtensionBlocks);
-        return ApplyViewerPreferences(CardViewSwitchApplier.Apply(card, activeView));
-    }
+    private string? ActiveViewOf(CardDefinition card) =>
+        cardViewState.GetActiveView(card.Id) ?? CardViewSwitchApplier.ResolveDefaultViewId(card.ExtensionBlocks);
+
+    /// <summary>
+    /// The card as this session shows it: in a preview, in its simplified form with the diagram of the previewed kind
+    /// (plugins/input/input-module, input.preview-shows-the-kind-view); otherwise in its active view.
+    /// </summary>
+    private CardDefinition ShownCard(CardDefinition card) =>
+        CardPreviewApplier.TryApply(card, previewMode.Kinds, ActiveViewOf(card), _specLibrary, Document.DashboardFilters)
+        ?? CardViewSwitchApplier.Apply(card, ActiveViewOf(card));
+
+    private CardDefinition ResolveEffectiveCard(CardDefinition card) =>
+        ApplyViewerPreferences(ShownCard(card));
 
     public CardDefinition ApplyViewerPreferences(CardDefinition card)
     {
@@ -206,27 +214,43 @@ public sealed class DashboardSessionService(
         return viewerPreferences.Apply(card, kind, family);
     }
 
-    private readonly Dictionary<string, (string Sides, IReadOnlyList<DashSpec.Modeling.Parse.Layout.Slot>? Slots)> _viewerInteriors =
+    private readonly Dictionary<string, (string Key, IReadOnlyList<DashSpec.Modeling.Parse.Layout.Slot>? Slots)> _viewerInteriors =
         new(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>What the interior plan depends on: the sides the viewer chose for slot roles, and the previewed kinds.</summary>
+    private string InteriorKey() =>
+        string.Join('|', DashSpec.Modeling.Parse.Card.SlotRoles.roleWords.Select(role => viewerPreferences.SideOf(role))) +
+        "#" + string.Join(',', previewMode.Kinds);
 
     public IReadOnlyList<DashSpec.Modeling.Parse.Layout.Slot>? ViewerInteriorFor(string cardId)
     {
-        var sides = string.Join('|', DashSpec.Modeling.Parse.Card.SlotRoles.roleWords.Select(role => viewerPreferences.SideOf(role)));
-        if (_viewerInteriors.TryGetValue(cardId, out var cached) && cached.Sides == sides)
+        var key = InteriorKey();
+        if (_viewerInteriors.TryGetValue(cardId, out var cached) && cached.Key == key)
         {
             return cached.Slots;
         }
 
         var card = Document.Cards.FirstOrDefault(c => string.Equals(c.Id, cardId, StringComparison.OrdinalIgnoreCase));
-        var moved = card is null ? null : SlotPositionPlanner.Reseat(card, viewerPreferences.SideOf);
-        var slots = moved is null ? null : SlotPlaneBuilder.PlanInterior(Document, moved);
-        _viewerInteriors[cardId] = (sides, slots);
+        // A previewed card is planned as shown — simplified; any other card with the sides the viewer chose.
+        var simplified = card is null
+            ? null
+            : CardPreviewApplier.TryApply(card, previewMode.Kinds, ActiveViewOf(card), _specLibrary, Document.DashboardFilters);
+        var planned = simplified is not null || card is null
+            ? simplified
+            : SlotPositionPlanner.Reseat(card, viewerPreferences.SideOf);
+        var slots = planned is null ? null : SlotPlaneBuilder.PlanInterior(Document, planned);
+        _viewerInteriors[cardId] = (key, slots);
         return slots;
     }
 
+    /// <summary>
+    /// The kind and family whose viewer layers apply to the card as it is shown — the same card the render draws
+    /// (<see cref="ShownCard"/>). The caller may pass the document card: a layer change then finds the cards the
+    /// preview simplifies to that kind and the cards whose `views` switch draws it.
+    /// </summary>
     public (string Kind, string Family) ViewerTargets(CardDefinition card)
     {
-        var kind = CardResolver.ResolveKind(card, _specLibrary, Document.DashboardFilters);
+        var kind = CardResolver.ResolveKind(ShownCard(card), _specLibrary, Document.DashboardFilters);
         return (kind, DiagramKindRegistry.Resolve(kind).DataFamily.ToString().ToLowerInvariant());
     }
 

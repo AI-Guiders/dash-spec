@@ -386,6 +386,9 @@ public static class SlotPlaneBuilder
         }
 
         var cardId = card.Id;
+        // plugins/input/input-module: a previewed card is planned in its simplified form, whose only slot is the primary
+        // one — its node is there even when the card never wired it.
+        var interiorNodes = WithPrimarySlotNode(nodes, card, placements);
         return LayoutSlotEngine.PlanCardInterior(placements, card.LocalFilters, secondaryRefs)
             .Select(descriptor =>
             {
@@ -398,13 +401,35 @@ public static class SlotPlaneBuilder
                 return ToSlot(
                     descriptor,
                     columns,
-                    nodes,
+                    interiorNodes,
                     provenance,
                     nodeId,
                     midOverrides: midOverrides,
                     narrowOverrides: narrowOverrides);
             })
             .ToList();
+    }
+
+    /// <summary>
+    /// The primary slot (<c>__diagram__</c>) is planned but was never wired by a flow link: the node is supplied for
+    /// this planning only, the way the filter chrome supplies its <c>apply</c> node. The document graph is not changed.
+    /// </summary>
+    static IReadOnlyDictionary<WiringNodeKey, WiringNode> WithPrimarySlotNode(
+        IReadOnlyDictionary<WiringNodeKey, WiringNode> nodes,
+        CardDefinition card,
+        IReadOnlyDictionary<string, PlacementDefinition> placements)
+    {
+        var key = WiringNodeIdModule.create(CardInteriorSlots.Diagram);
+        if (!placements.ContainsKey(CardInteriorSlots.Diagram) || nodes.ContainsKey(key))
+        {
+            return nodes;
+        }
+
+        var withPrimary = new Dictionary<WiringNodeKey, WiringNode>(nodes)
+        {
+            [key] = new WiringNode(key, WiringNodeKind.Slot, Some($"card:{card.Id}")),
+        };
+        return withPrimary;
     }
 
     /// <summary>Card local filter chrome: the declared board's cells ([presentation/layout/assembled-slot-plane]).</summary>

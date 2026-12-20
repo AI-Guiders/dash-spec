@@ -33,6 +33,7 @@ public static class BlazorViewerSessionServiceCollectionExtensions
         services.AddScoped<CardLocalFilterUiStore>();
         services.AddScoped<IViewerCookieWriter, JsViewerCookieWriter>();
         services.AddScoped<ViewerPreferencesShare>();
+        services.AddScoped<CardPreviewMode>();
         services.AddScoped(sp =>
         {
             if (sp.GetRequiredService<ViewerPreferencesShare>().Shared is { } shared)

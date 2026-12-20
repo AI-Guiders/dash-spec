@@ -3,6 +3,7 @@
 @using DashSpec.Execution.Runtime
 @using DashSpec.Surface.Blazor.Services.Localization
 @using DashSpec.Surface.Blazor.Services.Presentation
+@using DashSpec.Surface.Blazor.Services
 @using Microsoft.Extensions.DependencyInjection
 @inject IServiceScopeFactory ScopeFactory
 @inject DashboardLocalizer Loc
@@ -251,6 +252,8 @@
         // The embedded page works on the same saved layer as the page it sits in: a Control Center section
         // writes the viewer's layer and the dashboard outside re-renders — not a copy seeded from the cookies.
         _scope.ServiceProvider.GetRequiredService<ViewerPreferencesShare>().Shared = Preferences;
+        // A preview shows each card of the previewed kinds in its simplified form (plugins/input/input-module).
+        _scope.ServiceProvider.GetRequiredService<CardPreviewMode>().Kinds = Kinds;
         _page = _scope.ServiceProvider.GetRequiredService<DashboardPageController>();
         _page.UiDispatcher = InvokeAsync;
         _page.Changed += OnPageStateChanged;

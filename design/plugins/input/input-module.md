@@ -22,7 +22,12 @@ implementation: >-
   test); the manual save mode (the form writes on every change and reads no `apply` property).
   No test covers the drawing of controls through the stack roles or the preview after a change of
   the viewer layer, so `input.masked-field-type`, `input.control-through-stack-role` and
-  `input.preview-reads-written-layer` are enforced manually.
+  `input.preview-reads-written-layer` are enforced manually. The preview's session shows the
+  card simplified (`CardPreviewApplier` and `CardDefinition.Simplified`, tests
+  `CardPreviewApplierTests`; the session learns the kinds from `CardPreviewMode`, set by
+  `DashSpecEmbeddedReport`). A card whose diagram the `views` switch picks is refreshed on a
+  layer change too: the kind for the layer is read from the card as the session shows it
+  (`DashboardSessionService.ShownCard`) — enforced manually.
 language: ru-RU
 tags: [dashspec, adr, input, control-center, plugins, language]
 
@@ -50,7 +55,12 @@ boundaries:
       - src/DashSpec.Abstractions/Plugins/**
       - src/DashSpec.Abstractions/Viewer/**
       - src/DashSpec.Surface.Blazor/Components/Dashboard/DashSpecEmbeddedReport.razor
+      - src/DashSpec.Surface.Blazor/Services/CardPreviewMode.cs
+      - src/DashSpec.Surface.Blazor/Services/DashboardSessionService.cs
+      - src/DashSpec.Execution.Runtime/CardPreviewApplier.cs
       - tests/DashSpec.Architecture.Tests/InputPluginTests.cs
+      - tests/DashSpec.Core.Tests/CardPreviewApplierTests.cs
+      - tests/DashSpec.Core.Tests/CardSimplifiedTests.cs
       - tests/DashSpec.Core.Tests/DataSinkTests.cs
       - tests/DashSpec.Core.Tests/CardRowReaderTests.cs
     exclude:
@@ -73,8 +83,13 @@ decision:
     Режим сохранения — существующее свойство `apply = auto | manual`: `auto` пишет в приёмник
     при каждом изменении, `manual` пишет по кнопке. Подписи берутся из `module texts`.
     Форма настроек зрителя — карточка вида `form`, строки которой читаются из приёмника
-    `viewer_layer`; превью — карточка вида `preview` с параметром `kind`, показывающая карточку этого
-    вида из отчёта по умолчанию. Обе карточки читают слой зрителя, поэтому изменение видно сразу.
+    `viewer_layer`; превью — карточка вида `preview` с параметром `kind`, показывающая карточку
+    этого вида из отчёта по умолчанию — ту же карточку в упрощённом виде. Как переключение видов
+    (`CardViewSwitchApplier`) подставляет в карточку диаграмму вида, так превью подставляет
+    диаграмму нужного вида и оставляет от карточки только её: заголовок, данные и оформление,
+    без переключателя видов, соседних слотов, действий по клику и локальных фильтров. Такая
+    карточка раскладывается и рисуется обычным путём. Обе карточки читают слой зрителя, поэтому
+    изменение видно сразу.
     Раздел Control Center объявляется как `module input`: `ControlCenterSectionDescriptor`
     получает вариант «имя модуля» рядом с вариантом «компонент»; страницу раздела рисует
     `DashSpecEmbeddedReport`.
@@ -151,6 +166,15 @@ invariants:
     rule: >-
       Превью показывает карточку после изменения слоя зрителя в той же сессии без перезагрузки.
     enforcement: manual
+  - id: input.preview-shows-the-kind-view
+    rule: >-
+      Превью показывает ту же карточку отчёта в упрощённом виде: диаграмма нужного вида берётся
+      из переключателя видов карточки (или её основная диаграмма), а соседние слоты,
+      переключатель видов, действия по клику и локальные фильтры в превью не попадают. Карточку
+      нельзя увести с вида вкладки, и превью не подменяется сообщением «в отчёте нет такой
+      диаграммы». Карточку, у которой нужный вид есть только в одном из слотов, превью
+      показывает целиком, как в отчёте.
+    enforcement: test
 
 supersedes: []
 superseded_by: []
@@ -245,6 +269,24 @@ code_correspondence:
         member: ViewerPreferences
       role: subject
       invariants: [input.same-store-read-write, input.invalid-value-not-written]
+    - anchor:
+        family: code
+        file: src/DashSpec.Execution.Runtime/CardPreviewApplier.cs
+        member: CardPreviewApplier.TryApply
+      role: enforces
+      invariants: [input.preview-shows-the-kind-view]
+    - anchor:
+        family: code
+        file: tests/DashSpec.Core.Tests/CardPreviewApplierTests.cs
+        member: CardPreviewApplierTests
+      role: enforces
+      invariants: [input.preview-shows-the-kind-view]
+    - anchor:
+        family: code
+        file: src/DashSpec.Surface.Blazor/Services/DashboardSessionService.cs
+        member: DashboardSessionService.ViewerTargets
+      role: subject
+      invariants: [input.preview-reads-written-layer, input.preview-shows-the-kind-view]
     - anchor:
         family: code
         file: plugins/DashSpec.Plugin.Input/Components/FormCardViz.razor
