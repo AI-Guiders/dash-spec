@@ -6,7 +6,7 @@ description: >-
   Interactions get one subsystem: plugins declare the event sources their renderers can emit,
   specs declare handlers for them, and one channel, one dispatch and one effect executor replace
   the logic smeared across six places.
-status: accepted
+status: draft
 implementation: >-
   Current state: only the seed is in the code. Present: the click-source registry
   (`IDashSpecContributorRegistry.AddClickSource`, `ClickSourceContributorDescriptor`,

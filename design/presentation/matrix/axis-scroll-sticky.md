@@ -105,7 +105,7 @@ code_correspondence:
       invariants: [matrix-axis.scroll-vocabulary]
 ---
 
-## Пример
+## Example
 
 ```text
 heatmap

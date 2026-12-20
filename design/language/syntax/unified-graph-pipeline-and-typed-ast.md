@@ -93,7 +93,7 @@ invariants:
     rule: >-
       Все блочные конструкции языка — первоклассные кейсы словаря блоков и классификатора строк;
       блок модульного юнита не попадает в `Other` / `Content`.
-    enforcement: test
+    enforcement: manual
   - id: typed-ast.members-are-typed-nodes
     rule: >-
       Внутри блоков — типизированные узлы членов вместо безликого `Line`; `Line` остаётся только для

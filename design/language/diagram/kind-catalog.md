@@ -21,7 +21,7 @@ implementation: >-
   `DiagramKinds` у опций парсера нет. `DiagramBindings.SelectColumnRoles` / `IsCategoryChart` /
   `IsRadialChart` (string-switch по имени вида) и кодовый стандартный набор
   (`ViewerPluginBootstrap.RegisterBuiltInPlugins`, `DashSpecPluginComposition.ResolveBundlePluginIds`)
-  существуют, то есть не снесены; embedded-конфига бандла в дереве нет. Метода `RegisterVizRenderer`
+  существуют, то есть не снесены; embedded-конфига бандла в дереве нет. Метода `AddVizRenderer`
   в коде нет — рендерер регистрируется `AddVizRenderer(VizRendererDescriptor)`, а рендерер для
   семейства выбирает `VizPluginRegistry.Resolve` по семействам, объявленным `IVizPlugin`; хардкода
   `DefaultPluginIds` нет. Тестов на каталог нет.
@@ -78,7 +78,7 @@ decision:
     Modeling-каталог» и раздача в parse и потребителей. Плагины знают только Abstractions;
     Modeling остаётся базой без ссылок вверх; Execution → Modeling; маппинг и валидация
     family/archetype — в Execution. Форма каталога — как `TypeCatalog`: словарь номинальных
-    определений + `ofDefinitions` (дубликат id → ошибка) + `validate`. `RegisterVizRenderer`
+    определений + `ofDefinitions` (дубликат id → ошибка) + `validate`. `AddVizRenderer`
     остаётся для рендереров; вид ссылается на рендерер по id (`RendererId`), потому что
     рендерер общий. Инъекция — поле `DashSpecParseOptions.DiagramKinds` (отдельный порт не
     нужен). После миграции потребители читают каталог: `DiagramBindings` — роли и архетип из

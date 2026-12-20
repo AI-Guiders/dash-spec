@@ -138,7 +138,7 @@ invariants:
     rule: >-
       `/help`, CLI `dsc doc` и подсказки Studio читают одну модель документации из AST и
       конвейера компиляции; дублирования между ними нет.
-    enforcement: test
+    enforcement: manual
   - id: doc-comments.docs-stored-in-compiled-document
     rule: >-
       Извлечённая документация сохраняется в скомпилированном документе

@@ -92,7 +92,7 @@ invariants:
     rule: >-
       Phrase lines are matched by the Core `PhraseTemplateMatcher` against the plugin's pattern; a
       plugin owns no lexer.
-    enforcement: test
+    enforcement: manual
   - id: phrase-template.scope-whitelist
     rule: >-
       Phrase lines are recognized only inside whitelisted scopes; a phrase line elsewhere in the

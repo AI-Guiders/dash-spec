@@ -5,18 +5,22 @@ title: "Локальные предпочтения зрителя перекр�
 description: >-
   Зритель может сохранить собственные значения для presentation-свойств,
   не меняя отчёт, вычисленный набор данных или настройки других зрителей.
-status: draft
+status: accepted
 implementation: >-
   Внедрено. Слой и его хранение: `ViewerPreferences`
   (`src/DashSpec.Execution.Runtime/ViewerPreferences.cs`) — слой на вид диаграммы, семейство или
   роль слота; для карточки сначала применяется семейство, поверх — вид; cookie на цель пишет
-  `JsViewerCookieWriter` и `src/DashSpec.Host/wwwroot/js/dashspec-viewer-prefs.js`, сервер читает
+  `JsViewerCookieWriter` (`src/DashSpec.Surface.Blazor/Services/Presentation`) и
+  `src/DashSpec.Host/wwwroot/js/dashspec-viewer-prefs.js`, сервер читает
   их из запроса (`ViewerPreferences.Seed`), сверх меры слой не сохраняется
   (`ViewerSetOutcome.TooLarge`). Наложение: `ViewerOverlay.Apply` (именованная политика
   `viewer-presentation`, `CombinationSemantics.OverlayWins`) и `ViewerCardOverlay.Apply` — только
   блок presentation карточки. Объявления: `IDashSpecContributorRegistry.AddViewerProperty`,
   `ViewerPropertyDeclaration.Integer` / `Choice` / `Flag` / `WithAppliesTo`; свойства ядра
-  объявляет `ViewerPresentationBuiltinPlugin`; приёмник `viewer_layer` — `ViewerLayerSink`.
+  объявляет `ViewerPresentationBuiltinPlugin` (среди них `width`: у обычной диаграммы в
+  категориях, у тепловой карты в клетках; пиксельных `height` и `max_height` в настройках зрителя
+  нет); положение слота по роли (`position`) объявляет `ViewerSlotPositionBuiltinPlugin`; единица
+  значения — ключ `module texts` `<вид>.<свойство>.unit` (`ViewerPropertyLabels.TryUnit`); приёмник `viewer_layer` — `ViewerLayerSink`.
   Раздел «My view»: `InputDashSpecPlugin` (`AddControlCenterSection`, встроенный модуль
   `plugins/DashSpec.Plugin.Input/stdlib/input/my_view.ds` — вкладка на вид `bar`, `line`, `pie`,
   `area`, `scatter`, `histogram`, `heatmap`, `table` и `slots`, на каждой форма и пример), подписи
@@ -185,7 +189,7 @@ invariants:
       Для heatmap visible_rows задаёт число строк, помещаемых в viewport, и не удаляет
       остальные строки из payload. Acquisition max_rows остаётся независимым защитным
       пределом чтения и не становится пользовательской presentation-настройкой.
-    enforcement: test
+    enforcement: manual
   - id: viewer-overlay.declared-means-applied
     rule: >-
       Для каждого объявленного свойства и каждого вида, к которому оно относится, найдётся

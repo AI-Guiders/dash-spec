@@ -86,7 +86,8 @@ decision:
     renderers read `ICardVizDisplayState` + spec (today `MatrixEChartsCardViz.razor`). Chart.js bar:
     category order via existing `order_by` / transforms until a future slice
     maps `CategoryAxisOrder` to chart payloads.
-  trade_off: ""
+  trade_off: >-
+    Сортировка и переключатели осей сейчас работают только у тепловой карты; у остальных видов их нет, пока рендерер не применит.
 
 alternatives: []
 

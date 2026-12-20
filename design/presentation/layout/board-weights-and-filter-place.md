@@ -68,7 +68,7 @@ invariants:
     rule: >-
       A board cell is a `ref` or id with an optional `:weight` (positive integer, default 1); any
       other use of `:` in a cell is a parse error.
-    enforcement: static-analysis
+    enforcement: manual
   - id: board-weights.span-proportional-to-weight
     rule: >-
       Spans are proportional to the weights over the row's `columns` (1 and 3 give 3 and 9 on 12);

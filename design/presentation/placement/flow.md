@@ -50,7 +50,8 @@ decision:
     (не `chrome.*`). Понижение даёт те же поля рантайма, что и маршруты тулбара (`DashboardFilters`,
     `LocalFilters`, доска тулбара страницы). Порядок фаз в `DocumentCompilePipeline.ScopeFlows`:
     data → placement → route (show/wire/action).
-  trade_off: ""
+  trade_off: >-
+    Блок `placement flow` живёт рядом с `show flow`: две записи размещения, пока `show flow` не убран из языка.
 
 alternatives: []
 

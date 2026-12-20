@@ -97,7 +97,7 @@ invariants:
     rule: >-
       Каждый kind описан одной записью registry (id, семейство данных, допустимые свойства,
       поддержка top-limit); enum вида диаграммы не заводится.
-    enforcement: test
+    enforcement: manual
   - id: diagram-kinds.consumers-branch-by-data-family
     rule: >-
       Хост и компилятор смотрят на семейство данных (`DataFamily`), а не на enum всех видов.
@@ -106,7 +106,7 @@ invariants:
     rule: >-
       Новое presentation-свойство на `chart`, `bar`, `heatmap` меняет только spec и Host; registry
       не трогается (`AllowExtensionProperties`).
-    enforcement: test
+    enforcement: manual
 
 supersedes: []
 superseded_by: []

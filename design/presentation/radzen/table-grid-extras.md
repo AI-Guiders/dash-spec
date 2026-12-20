@@ -62,7 +62,8 @@ decision:
     compiler/stdlib/presentation-presets). Локализация строк Radzen — плагинный `ILocalizer`:
     ru-спутника у Radzen нет; плагин отдаёт переводы ключей `RadzenStrings` для ru-культуры,
     остальные — дефолт Radzen.
-  trade_off: ""
+  trade_off: >-
+    Возможности таблицы зависят от Radzen DataGrid: сменить стек значит заново сделать выбор колонок, закрепление и копирование.
 
 alternatives:
   - id: radzen-built-in-grid-export

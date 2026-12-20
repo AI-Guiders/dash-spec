@@ -79,11 +79,11 @@ invariants:
   - id: layout-board.ref-unique-per-tab
     rule: >-
       `ref` уникален среди карточек вкладки.
-    enforcement: static-analysis
+    enforcement: manual
   - id: layout-board.every-card-once
     rule: >-
       Если board задан, каждая карточка вкладки входит в него ровно один раз.
-    enforcement: static-analysis
+    enforcement: manual
   - id: layout-board.token-resolves-to-ref-or-id
     rule: >-
       Токен board резолвится в `ref` или `card` id; `tab … cards { Q W }` допускает ref в списке (резолв при

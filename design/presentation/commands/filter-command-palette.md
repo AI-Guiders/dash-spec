@@ -198,7 +198,7 @@ Host:   FilterState (SSOT на report session)
 
 | Pattern | DashSpec |
 |---------|----------|
-| **Context** | `DashboardFilterContext : ICommandContext` — report id, разобранные определения тулбарных фильтров, текущий `FilterState`, коннектор для distinct-значений picker'а |
+| **Context** | `DashboardFilterContext : ICommandScopedContext` — report id, разобранные определения тулбарных фильтров, текущий `FilterState`, коннектор для distinct-значений picker'а |
 | **Registry** | `PlatformCommandRegistry<DashboardFilterContext>`; собирает `DashboardCommandRegistryFactory.Create` — типа `DashboardCommandRegistry` в коде нет |
 | **Catalog** | встроенные дескрипторы `select filter <фильтр>`, `select report <id>`, `select page <id>` и др. (`DashboardCommandCatalogExpander.Expand`); слияние вкладов плагинов |
 | **Commands** | `SelectDateFilterCommand`, `SelectFieldFilterCommand`, … — по одному `Execute` |

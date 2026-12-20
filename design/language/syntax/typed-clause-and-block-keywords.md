@@ -45,7 +45,8 @@ decision:
     Columns | Entry | ImportBlock`, `DashSpecKeyword.Use`; для таблиц введены доменные DU
     `TableColumnSize = Content | Header | Cells | Fill`,
     `TableColumnAlign = Left | Center | Right | Justify`, `TableSortDirection = Asc | Desc`.
-  trade_off: ""
+  trade_off: >-
+    Часть директив (`DirectiveClause`, `UseClause`) остаётся строковой: полностью типизировать их дороже, чем даёт выигрыш.
 
 alternatives: []
 

@@ -15,7 +15,7 @@ implementation: >-
   фильтры, обновляет отчёт. Тесты — пять тестов `CardClickRefreshPlannerTests`; отдельного теста
   распознавателя области и Surface-проводки не найдено.
 language: ru-RU
-tags: [dashspec, interaction, filter]
+tags: [dashspec, adr, presentation]
 dod:
   domain: presentation
   object: filter
@@ -70,12 +70,12 @@ invariants:
     rule: >-
       Execution Runtime выбирает область; Surface выполняет запись и обновление,
       но не выбирает область самостоятельно.
-    enforcement: test
+    enforcement: manual
   - id: click-set.local-refresh-isolation
     rule: >-
       CardLocal запись обновляет исходную карточку и зависимости, не меняя session
       filter state и URL-состояние фильтров сессии.
-    enforcement: test
+    enforcement: manual
   - id: click-set.session-refresh-preserved
     rule: >-
       Session-запись сохраняет существующий путь обновления отчёта.
