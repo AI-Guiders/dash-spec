@@ -41,6 +41,10 @@ public sealed class RadzenVizDashSpecPlugin : VizDashSpecPluginBase
 
     public override IEnumerable<string> PresentationProperties => [];
 
+    /// <summary>The click <see cref="RadzenCardViz"/> emits from a table — a body row
+    /// (presentation/card-click/sourced-clicks).</summary>
+    protected override IReadOnlyList<string> ClickSources => [TableClickSources.Row];
+
     /// <summary>
     /// Radzen component services (tooltip/dialog/notification): RadzenChart injects
     /// Radzen.TooltipService — without it the component render fails on property injection.

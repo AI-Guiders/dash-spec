@@ -41,6 +41,10 @@ public sealed class EChartsVizDashSpecPlugin : VizDashSpecPluginBase
     public override IEnumerable<string> PresentationProperties =>
         ["x_axis_placement", "y_axis_placement", "align"];
 
+    /// <summary>The clicks <see cref="MatrixEChartsCardViz"/> emits — the cell body and the axis label
+    /// (presentation/card-click/sourced-clicks).</summary>
+    protected override IReadOnlyList<string> ClickSources => [MatrixClickSources.Cell, MatrixClickSources.CategoryItem];
+
     protected override IVizPlugin CreateBackend() => new EChartsVizBackend();
 
     private sealed class EChartsVizBackend : IVizPlugin

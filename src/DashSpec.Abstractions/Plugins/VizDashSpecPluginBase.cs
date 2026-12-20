@@ -6,7 +6,7 @@ namespace DashSpec.Abstractions.Plugins;
 
 /// <summary>
 /// Viz plugin contract base (plugins/composition/dsc-cli-composition-root): kernel ABI without a UI stack — registers the
-/// renderer descriptor, card viz component and optional toolbar. Card chrome (the diagram
+/// renderer descriptor, card viz component, optional toolbar and the click sources the component emits. Card chrome (the diagram
 /// host inside a card) is surface-owned, never a plugin concern: plugins are vertical.
 /// </summary>
 public abstract class VizDashSpecPluginBase : IDashSpecPlugin
@@ -29,6 +29,11 @@ public abstract class VizDashSpecPluginBase : IDashSpecPlugin
 
     protected virtual Type? PluginScriptsComponentType => null;
 
+    /// <summary>Click sources the card viz component emits (presentation/card-click/sourced-clicks, e.g.
+    /// <see cref="MatrixClickSources.Cell"/>): declared to the registry so the parser can reject an unknown
+    /// source word. A source nobody declares is never rejected.</summary>
+    protected virtual IReadOnlyList<string> ClickSources => [];
+
     protected abstract IVizPlugin CreateBackend();
 
     /// <summary>This renderer's presentation knobs (see IDashSpecPlugin.PresentationProperties).</summary>
@@ -48,6 +53,11 @@ public abstract class VizDashSpecPluginBase : IDashSpecPlugin
         if (CardToolbarComponentType is not null)
         {
             registry.RegisterVizCardToolbar(RendererId, CardToolbarComponentType);
+        }
+
+        foreach (var source in ClickSources)
+        {
+            registry.AddClickSource(new ClickSourceContributorDescriptor(Id, source));
         }
     }
 }

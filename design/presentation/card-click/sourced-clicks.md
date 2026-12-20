@@ -11,19 +11,25 @@ implementation: >-
   Current state. In the code: the click table desugars into sourced handlers (tests
   SourcedClickParseTests: "click table desugars into sourced handlers with drill slots",
   "switch slot parses payloads with dotted click and flow targets"); the block form
-  `on <source> click … end click` is parsed by CardParser (`onOn`) — no test or sample uses it;
-  the target slot on CardCellDrillOverlay (TargetSlot / SetTargetSlot, plus TargetPayload for a
-  switch slot) with the test CardDrillSlotTargets_block_drill_targets_named_slot; the
-  category-item click is emitted by the matrix renderers through
+  `on <source> click … end click` is parsed by CardParser (`onOn`) — covered by
+  SourcedClickParseTests ("on source click block parses the sources the renderers declare"), no
+  sample uses it; the source registry is fed: a renderer plugin lists the sources its component
+  emits in VizDashSpecPluginBase.ClickSources (ECharts: `cell`, `category item`; Radzen: `row`),
+  the base registers each through IDashSpecContributorRegistry.AddClickSource, and
+  DashSpecParseOptionsProvider copies the registry into KnownClickSources — so the parser rejects
+  a source nobody declares, in both forms (tests ClickSourceDeclarationsTests;
+  SourcedClickParseTests: "click table rejects a source no renderer declares", "on source click
+  block rejects a source no renderer declares"); the check runs only when at least one source is
+  declared; the target slot on CardCellDrillOverlay (TargetSlot / SetTargetSlot, plus
+  TargetPayload for a switch slot) with the test CardDrillSlotTargets_block_drill_targets_named_slot;
+  the category-item click is emitted by the matrix renderers through
   CardVizRenderContext.OnHeatmapCategoryItemSelected and carried by the existing
   HeatmapCellContext.ClickSource (no separate context type). Since the decision the table
-  renderers gained the source `row` (TableClickSources.Row). Not in the code: the source
-  registry is not fed — no plugin calls IDashSpecContributorRegistry.AddClickSource, so
-  KnownClickSources is empty and the source check in CardParser is skipped (it runs only for a
-  non-empty set); no test covers an unknown source or the renderer emission; OnCategoryClick and
-  the `.matrix-canvas-y-label` class are absent — axis labels are rendered by the viz plugins
-  (`ech-y-label`, `heatmap-y-label`); the Chart.js category-click migration has no code to trace
-  (no `charts.js` in the tree). See the paragraph "Changed by the code" below.
+  renderers gained the source `row` (TableClickSources.Row). Not in the code: no test covers the
+  renderer emission; OnCategoryClick and the `.matrix-canvas-y-label` class are absent — axis
+  labels are rendered by the viz plugins (`ech-y-label`, `heatmap-y-label`); the Chart.js
+  category-click migration has no code to trace (no `charts.js` in the tree). See the paragraph
+  "Changed by the code" below.
 language: en-US
 tags: [dashspec, adr, presentation, card-click]
 
@@ -48,11 +54,15 @@ boundaries:
     the seam's second instance.
   where:
     include:
+      - src/DashSpec.Abstractions/Plugins/VizDashSpecPluginBase.cs
       - src/DashSpec.Abstractions/Viz/MatrixClickSources.cs
+      - plugins/viz/DashSpec.Plugin.Viz.ECharts/Plugins/EChartsVizDashSpecPlugin.cs
+      - plugins/viz/DashSpec.Plugin.Viz.Radzen/Plugins/RadzenVizDashSpecPlugin.cs
       - src/DashSpec.Composition/Plugins/DashSpecParseOptionsProvider.cs
       - src/DashSpec.Execution.Runtime/ClickBindingAnalyzer.cs
       - src/DashSpec.Execution.Runtime/CardCellDrillOverlay.cs
       - src/DashSpec.Viz/CardVizRenderContext.cs
+      - tests/DashSpec.Architecture.Tests/ClickSourceDeclarationsTests.cs
       - tests/DashSpec.Modeling.Parse.Tests/SourcedClickParseTests.fs
       - tests/DashSpec.Core.Tests/CardClickBehaviourTests.cs
     exclude: []
@@ -129,6 +139,30 @@ code_correspondence:
         family: code
         file: src/DashSpec.Composition/Plugins/DashSpecParseOptionsProvider.cs
         member: DashSpecParseOptionsProvider
+      role: enforces
+      invariants: [sourced-click.source-validated-against-registry]
+    - anchor:
+        family: code
+        file: src/DashSpec.Abstractions/Plugins/VizDashSpecPluginBase.cs
+        member: VizDashSpecPluginBase.ClickSources
+      role: enforces
+      invariants: [sourced-click.source-validated-against-registry]
+    - anchor:
+        family: code
+        file: tests/DashSpec.Architecture.Tests/ClickSourceDeclarationsTests.cs
+        member: ClickSourceDeclarationsTests.The_parser_options_carry_every_declared_click_source
+      role: enforces
+      invariants: [sourced-click.source-validated-against-registry]
+    - anchor:
+        family: code
+        file: tests/DashSpec.Modeling.Parse.Tests/SourcedClickParseTests.fs
+        member: "click table rejects a source no renderer declares"
+      role: enforces
+      invariants: [sourced-click.source-validated-against-registry]
+    - anchor:
+        family: code
+        file: tests/DashSpec.Modeling.Parse.Tests/SourcedClickParseTests.fs
+        member: "on source click block rejects a source no renderer declares"
       role: enforces
       invariants: [sourced-click.source-validated-against-registry]
     - anchor:

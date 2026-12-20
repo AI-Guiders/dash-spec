@@ -13,8 +13,10 @@ implementation: >-
   `MatrixClickSources`, `TableClickSources`, the parse-time `KnownClickSources` fed from the
   registry by `DashSpecParseOptionsProvider`), the per-source `ClickHandlers` on the card, and
   the dispatch that tries the source-specific handler first and the generic fallback second
-  (`DashboardPageController.ResolveClickEffects`). No plugin calls `AddClickSource` (no callers
-  in src/ and plugins/), so the registry is empty at parse time. Not in the code: an
+  (`DashboardPageController.ResolveClickEffects`). The registry is fed by the renderer plugins:
+  each lists the sources its component emits in `VizDashSpecPluginBase.ClickSources` (ECharts:
+  `cell`, `category item`; Radzen: `row`) and the base registers them through `AddClickSource`
+  (`ClickSourceDeclarationsTests`), so the parser rejects an unknown source. Not in the code: an
   `EventSource` descriptor, the `OnSurfaceEvent` channel, a context schema per source and an
   interaction subsystem service — the per-kind render callbacks (`OnHeatmapCellSelected`,
   `OnHeatmapCategoryItemSelected`) are wired in `CardInteriorSlotContent.razor`,
@@ -48,8 +50,11 @@ boundaries:
   where:
     include:
       - src/DashSpec.Abstractions/Plugins/IDashSpecContributorRegistry.cs
+      - src/DashSpec.Abstractions/Plugins/VizDashSpecPluginBase.cs
       - src/DashSpec.Abstractions/Viz/MatrixClickSources.cs
       - src/DashSpec.Abstractions/Viz/TableClickSources.cs
+      - plugins/viz/DashSpec.Plugin.Viz.ECharts/Plugins/EChartsVizDashSpecPlugin.cs
+      - plugins/viz/DashSpec.Plugin.Viz.Radzen/Plugins/RadzenVizDashSpecPlugin.cs
       - src/DashSpec.Modeling.Parse/Card/CardTypes.fs
       - src/DashSpec.Execution.Runtime/CardCellDrillOverlay.cs
       - src/DashSpec.Composition/Plugins/DashSpecParseOptionsProvider.cs
@@ -58,6 +63,7 @@ boundaries:
       - src/DashSpec.Surface.Blazor/Services/Presentation/DashboardPageController.cs
       - src/DashSpec.Surface.Blazor/Services/Rendering/CardRenderService.cs
       - src/DashSpec.Viz/CardVizRenderContext.cs
+      - tests/DashSpec.Architecture.Tests/ClickSourceDeclarationsTests.cs
       - tests/DashSpec.Modeling.Parse.Tests/SourcedClickParseTests.fs
     exclude: []
 
@@ -153,6 +159,18 @@ code_correspondence:
         family: code
         file: src/DashSpec.Abstractions/Viz/MatrixClickSources.cs
         member: MatrixClickSources
+      role: enforces
+      invariants: [event-source.declared-by-renderer-plugin]
+    - anchor:
+        family: code
+        file: src/DashSpec.Abstractions/Plugins/VizDashSpecPluginBase.cs
+        member: VizDashSpecPluginBase.ClickSources
+      role: enforces
+      invariants: [event-source.declared-by-renderer-plugin]
+    - anchor:
+        family: code
+        file: tests/DashSpec.Architecture.Tests/ClickSourceDeclarationsTests.cs
+        member: ClickSourceDeclarationsTests.Each_renderer_plugin_declares_the_click_sources_its_component_emits
       role: enforces
       invariants: [event-source.declared-by-renderer-plugin]
     - anchor:
