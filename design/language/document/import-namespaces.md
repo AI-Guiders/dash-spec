@@ -15,7 +15,10 @@ implementation: >-
   `import <kind> from <Namespace> [= alias] [as alias]`, whole-module alias
   `import <alias> = <Namespace>`, and namespace-first
   `from [alias =] <Namespace> import { kind [= alias] … }` (braces, `… end import` or one line) — the
-  form the samples use. Tests: tests/DashSpec.Modeling.Parse.Tests/ModuleHeaderParserTests.fs.
+  form the samples use. Tests: tests/DashSpec.Modeling.Parse.Tests/ModuleHeaderParserTests.fs. The
+  whole-module alias is parsed, but its only test (`whole module alias import stk = Namespace allows
+  qualified stk.id access`) fails today: `ModuleImportResolver` raises «No module found for import
+  registries from '…'» for a kind that has no unit in the namespace (test run 2026-12-20).
   `!include`, glob includes and `.dashinclude` bundles are removed. The import phase is
   `DocumentCompilePipeline.resolveImports` → `ModuleImportResolver.resolve`. There is no `export` /
   visibility control (follow-up). The product stdlib namespace is `DashSpec.Std` (the text shows
