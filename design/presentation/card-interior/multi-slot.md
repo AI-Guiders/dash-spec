@@ -7,15 +7,18 @@ description: >-
   `nest`; каждая карточка разрешается во внутреннюю доску, и хост рендерит только её.
 status: accepted
 implementation: >-
-  Реализовано: слоты собирает `CardDiagramSlotBuilder` (`DiagramSlots`, `data for`, несколько
-  `diagram ref`), выбор основного слота — `CardDiagramSlotCatalog` / `CardInteriorSlotResolver`,
-  рендеры слотов — `CardRenderService` (`InteriorSlotRenders`). Расхождения с текстом решения: доска
-  по умолчанию синтезируется не в парсере, а при компоновке — у карточки без `layout { }` поле
-  `InteriorBoard` пусто, доску подставляет `CardInteriorLayoutCompactor` через
-  `CardInteriorLayoutDefaults.Synthesize` (тест это фиксирует); `CardInteriorVizHost` в дереве не
-  найден (есть `CardVizHost` в плагине viz и `CardInteriorSlotContent` в Surface); общие
-  `CardFilterChromeSlotOrder` и `PlacementGridCss` лежат в `DashSpec.Execution.Runtime`, а не в ядре
-  (`DashSpec.Core` расформирован).
+  Реализовано. Слоты собирает `CardDiagramSlotBuilder` (`diagram ref`, несколько слотов, `payload`),
+  данные слоты получают проводкой `data flow` (блока `data for` в грамматике нет). Основной слот
+  выбирают `CardDiagramSlotBuilder.resolvePrimarySlotKey` и
+  `CardDiagramSlotCatalog.ResolvePrimarySlotRef`, рендеры слотов —
+  `CardRenderService.RenderSecondarySlotsAsync` (`InteriorSlotRenders`). Доска по умолчанию
+  синтезируется при компоновке, не в парсере: у карточки без `layout` поле `InteriorBoard` пусто,
+  доску подставляет `CardInteriorLayoutCompactor` через `CardInteriorLayoutDefaults.Synthesize`
+  (тест `Synthesized_interior_layout_places_diagram_only_not_head_local_filters`). Отличия от
+  черновика — в абзаце «Изменено по коду» ниже. `CardInteriorVizHost` в дереве нет:
+  диспетчеризация viz — `CardVizHost` в плагине viz, ячейка слота — `CardInteriorSlotContent`
+  в Surface; общие `CardFilterChromeSlotOrder` и `PlacementGridCss` лежат в
+  `DashSpec.Execution.Runtime` (`DashSpec.Core` расформирован).
 language: ru-RU
 tags: [dashspec, adr, card-interior]
 
@@ -48,6 +51,7 @@ boundaries:
       - src/DashSpec.Execution.Runtime/CardFilterChromeSlotOrder.cs
       - src/DashSpec.Execution.Runtime/PlacementGridCss.cs
       - src/DashSpec.Presentation/Components/CardInteriorGrid.razor
+      - src/DashSpec.Surface.Blazor/Components/Dashboard/CardInteriorSlotContent.razor
       - plugins/viz/DashSpec.Plugin.Viz.Builtins/Components/Hosting/CardVizHost.razor
       - plugins/filter/DashSpec.Plugin.Filter.Builtins/Components/FilterWidgetHost.razor
       - tests/DashSpec.Core.Tests/CardInteriorLayoutTests.cs
@@ -57,20 +61,22 @@ decision:
   what: >-
     В карточке допускается N слотов диаграмм. Идентификатор слота — `diagram ref H` → токен `H` во
     внутренней доске; анонимная одиночная диаграмма получает зарезервированный токен `diagram`
-    (`__diagram__` в IR). Данные: `data` → основной слот, `data for drill` → слот `drill`. На слот
-    выносятся `Diagram`, `DataSource` и список `bind` (локальный для слота, может совпадать у
-    соседних); на карточке остаются `on click`, `views`, `limits` (для основной matrix), заголовок и
-    chrome. Основной слот — первый объявленный или слот, названный в `views` / `diagram ref` как цель
-    view по умолчанию. Каждая карточка обязана разрешиться во внутреннюю доску до запуска хоста: без
-    явного `layout { }` парсер синтезирует доску по умолчанию (одна строка `[ diagram ]` либо строки
-    фильтров и `[ diagram ]`) — тот же placer, без альтернативной разметки хоста; с явным
-    `layout { }` автор обязан перечислить каждый ref слота диаграммы и каждый токен локального
-    фильтра. Хост рендерит только `.card-interior-grid` из `InteriorPlacements`. Основной слот
-    остаётся в полях верхнего уровня `CardRenderResult` (тулбар, views, экспорт); дополнительные
-    слоты — в `InteriorSlotRenders[slotId]` с теми же семействами viz. Клики и навигация по heatmap
-    идут по основному слоту; внутренний drill после `drill table from cell` использует overlay
-    карточки и обновление `CardInteriorSlots` (host/host/card-refresh-scopes), heatmap остаётся на
-    области фильтров дашборда.
+    (`__diagram__` в IR). Данные слот получает проводкой `data flow` — `node [port] -> [rows] <slot>`
+    (language/card/structured-card-and-report-composition; блока `data for` в грамматике нет). На
+    слоте живут `Diagram`, `DataSource` и список bound-фильтров (свой для слота; `bind` карточки
+    достаётся слотам без своего списка); на карточке остаются `on click`, `views`, `limits` (для
+    основной matrix), заголовок и chrome. Основной слот — первый слот диаграммы на явной доске,
+    иначе первый объявленный. Каждая карточка обязана разрешиться во внутреннюю доску до запуска
+    хоста: без явного `layout` доска по умолчанию — строка `[ <слот> ]` на каждый слот диаграммы,
+    тот же placer, без альтернативной разметки хоста; с явным `layout` автор обязан перечислить
+    каждый слот диаграммы, токены локальных фильтров — по желанию. Хост рендерит только
+    `.card-interior-grid` (`CardInteriorGrid`) по размещениям внутренней доски
+    (`CardInteriorLayoutCompactor.Compact`). Основной слот остаётся в полях верхнего уровня
+    `CardRenderResult` (тулбар, views, экспорт); дополнительные слоты — в
+    `InteriorSlotRenders[slotId]` с теми же семействами viz. Клики и навигация по heatmap идут по
+    основному слоту; внутренний drill после `drill table from cell` использует overlay карточки и
+    обновление `CardInteriorSlots` (host/host/card-refresh-scopes), heatmap остаётся на области
+    фильтров дашборда.
   trade_off: ""
 
 alternatives: []
@@ -78,18 +84,18 @@ alternatives: []
 invariants:
   - id: card-slots.interior-board-always
     rule: >-
-      Каждая карточка разрешается во внутреннюю доску до запуска хоста; без `layout { }` доска
-      синтезируется, альтернативной разметки хоста нет.
+      Каждая карточка разрешается во внутреннюю доску до запуска хоста; без `layout` доска
+      синтезируется (по строке на слот диаграммы), альтернативной разметки хоста нет.
     enforcement: test
   - id: card-slots.explicit-board-covers-all
     rule: >-
-      При явном `layout { }` автор перечисляет каждый ref слота диаграммы и каждый токен локального
-      фильтра.
+      При явном `layout` автор перечисляет каждый слот диаграммы; токен локального фильтра на доске
+      необязателен.
     enforcement: test
   - id: card-slots.multiple-diagram-slots
     rule: >-
-      Карточка может нести несколько слотов диаграмм: `diagram ref <slot> <name>` и
-      `data for <slot>`; bind — локальный для слота.
+      Карточка может нести несколько слотов диаграмм: `diagram ref <slot> <name>` и ссылки `data flow`
+      на слот; bound-фильтры — свои для слота.
     enforcement: test
   - id: card-slots.primary-payload-top-level
     rule: >-
@@ -193,6 +199,9 @@ code_correspondence:
 
 Хост только материализует bracket-сетки и передаёт именованные ячейки рендерерам.
 
+Таблица и пример ниже — в синтаксисе на момент решения; действующая форма — см.
+`language/card/structured-card-and-report-composition`.
+
 | Сетка | Кто объявляет токены | Кто рендерит в ячейку |
 |-------|----------------------|-----------------------|
 | Доска вкладки / страницы | `.dashlayout` | Оболочка карточки (ячейка = одна карточная обвязка + корень внутренностей) |
@@ -210,6 +219,15 @@ code_correspondence:
 в `DashSpec.Plugin.Filter.Builtins`; диспетчеризация viz (`CardVizHost`) — в
 `DashSpec.Plugin.Viz.Builtins`; общие порядок слотов и CSS — `CardFilterChromeSlotOrder` и
 `PlacementGridCss`; `CardInteriorGrid` — в Presentation.
+
+**Изменено по коду (отдельного решения нет).** Было: без явного `layout { }` доску по умолчанию
+синтезирует парсер — строки фильтров и `[ diagram ]`; при явной доске автор обязан перечислить и
+каждый токен локального фильтра. Стало: доску по умолчанию подставляет при компоновке
+`CardInteriorLayoutCompactor` через `CardInteriorLayoutDefaults.Synthesize` (поле `InteriorBoard`
+после разбора пусто) — по одной строке на слот диаграммы, без локальных фильтров; на явной доске
+обязательны только слоты диаграмм (`CardInteriorLayoutCompactor.ValidateCoverage`), токен
+локального фильтра необязателен — фильтр без токена остаётся в хроме головы карточки
+(`DashboardCardView.HasHeadChromeLocalFilters`).
 
 ## Пример: heatmap и таблица drill в одной карточке
 

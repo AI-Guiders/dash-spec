@@ -7,11 +7,16 @@ description: >-
   выравнивается по категориям и рисуется штрихом в полосе категории.
 status: accepted
 implementation: >-
-  Реализовано в Execution: `QueryCompiler` добавляет `reference` в SELECT, `CategoryChartPayloadBuilder`
-  выравнивает опорные значения по категориям. Расхождение с текстом решения на момент переезда: полоса с
-  `reference` красится в спокойный цвет, красный цвет в коде — только при превышении percent cap
-  (`CategoryChartPayloadBuilder.ResolveBarPointColors`). Части решения про Host в дереве не найдены: кода
-  рендера на Chart.js нет (остались упоминания в комментариях), `suggestedMax` × 1.12 не найден.
+  Реализовано в Execution: `QueryCompiler.TryBuildCategoryAggregateSelect` добавляет `reference`
+  в SELECT, `CategoryChartPayloadBuilder.Build` выравнивает опорные значения по категориям и несёт
+  метку `reference_as` (тест `BuildLineOrBar_builds_category_bar_with_reference_bindings`).
+  Цвет полосы в коде иной, чем в решении, — см. абзац «Изменено по коду» ниже: полоса диаграммы с
+  `reference` — спокойный `#60a5fa`, красный `#ef4444` — только при значении выше percent cap
+  (тест `CategoryChartPayloadBuilder_marks_bars_over_percent_cap_red`). Части решения про Host в
+  дереве не найдены: рендера на Chart.js нет (Chart.js удалён 2026-12-17 —
+  presentation/render-stack/renderer-resolution; `ChartJsCardViz` и `charts.js` отсутствуют),
+  кода маркера-штриха, legend / tooltip «Куплено» / «Утилизация %» и `suggestedMax` × 1.12 нет —
+  `ReferenceValues` / `ReferenceLabel` вне `DashSpec.Execution.Runtime` не читаются.
 language: ru-RU
 tags: [dashspec, adr, presentation]
 
@@ -45,8 +50,11 @@ decision:
     `bar` расширяется extension-свойством (`AllowExtensionProperties`), новый kind не вводится:
     `reference = "purchased_seats"` — колонка опорного значения, `reference_as = "Куплено"` — его метка.
     `reference` попадает в `SELECT` через `DiagramBindings`; сборщик payload выравнивает `ReferenceValues`
-    по категориям; Host рисует вертикальный штрих на оси значений в полосе категории (custom plugin) с legend
-    и tooltip «Куплено» / «Утилизация %»; ось значений — `suggestedMax` = max(peak, reference) × 1.12.
+    по категориям и несёт `ReferenceLabel`; полосы диаграммы с `reference` красятся в спокойный цвет
+    `#60a5fa`, красный `#ef4444` — только при значении выше percent cap (`y_max` / `value_axis_max` —
+    presentation/charts/scale-and-color-properties). Рендер маркера на стороне хоста — вертикальный
+    штрих в полосе категории, legend и tooltip «Куплено» / «Утилизация %», ось значений
+    `suggestedMax` = max(peak, reference) × 1.12 — в коде не реализован (см. `implementation`).
   trade_off: ""
 
 alternatives:
@@ -73,10 +81,11 @@ invariants:
       Сборщик payload выравнивает опорные значения (`ReferenceValues`) по категориям и несёт метку
       `reference_as`.
     enforcement: test
-  - id: bar-reference.bar-red-over-reference
+  - id: bar-reference.reference-bar-calm-color
     rule: >-
-      Bar красный, если `value > reference`.
-    enforcement: manual
+      Полоса диаграммы с `reference` красится в спокойный цвет `#60a5fa`; красный `#ef4444` — только
+      при значении выше percent cap (`y_max` / `value_axis_max`).
+    enforcement: test
   - id: bar-reference.marker-on-horizontal-category-bar
     rule: >-
       Маркер — вертикальный штрих на оси значений в полосе категории — рисуется только для category bar с
@@ -122,8 +131,8 @@ code_correspondence:
         family: code
         file: src/DashSpec.Execution.Runtime/CategoryChartPayloadBuilder.cs
         member: CategoryChartPayloadBuilder.ResolveBarPointColors
-      role: exception
-      invariants: [bar-reference.bar-red-over-reference]
+      role: enforces
+      invariants: [bar-reference.reference-bar-calm-color]
     - anchor:
         family: code
         file: src/DashSpec.Modeling.Parse/Diagram/DiagramKindRegistry.fs
@@ -138,9 +147,19 @@ code_correspondence:
       invariants:
         - bar-reference.reference-in-select
         - bar-reference.reference-aligned-by-category
+        - bar-reference.reference-bar-calm-color
+    - anchor:
+        family: code
+        file: tests/DashSpec.Core.Tests/ChartRuntimeTests.cs
+        member: CategoryChartPayloadBuilder_marks_bars_over_percent_cap_red
+      role: enforces
+      invariants: [bar-reference.reference-bar-calm-color]
 ---
 
 ## Свойства diagram
+
+Пример ниже — в синтаксисе на момент решения; действующая форма — см.
+`language/diagram/kinds-registry`.
 
 ```toml
 [diagram.demo_stakeholder_peak_by_app_bar]
@@ -160,3 +179,12 @@ orientation = "horizontal"
 | **CategoryChartPayloadBuilder** | выравнивает `ReferenceValues` по категориям; bar **красный**, если `value > reference` |
 | **Host / Chart.js** | custom plugin: **вертикальный штрих** на оси значений в полосе категории; legend + tooltip «Куплено» / «Утилизация %» |
 | **Ось значений** | `suggestedMax` = max(peak, reference) × 1.12 |
+
+**Изменено по коду (отдельного решения нет).** Было: bar красный, если `value > reference`. Стало:
+полоса диаграммы с `reference` — спокойный `#60a5fa`; красный `#ef4444` — только при значении выше
+percent cap (`CategoryChartPayloadBuilder.ResolveBarPointColors`; тесты
+`BuildLineOrBar_builds_category_bar_with_reference_bindings`,
+`CategoryChartPayloadBuilder_marks_bars_over_percent_cap_red`).
+
+В коде реализованы первые два слоя таблицы; строки «Host / Chart.js» и «Ось значений» не внедрены —
+Chart.js удалён (presentation/render-stack/renderer-resolution).

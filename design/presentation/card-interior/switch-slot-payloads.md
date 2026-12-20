@@ -7,12 +7,24 @@ description: >-
   active one is picked by what was clicked — addressed as `slot.payload` in click and flow targets.
 status: accepted
 implementation: >-
-  Implemented: payload parsing (`CardDiagramSlotBuilder.addPayload`, `CardDiagramSlot.Payloads`),
-  dotted targets (`CardInteriorFlowResolver`, `CardDrillSlotTargets`), the active payload in
-  `CardCellDrillOverlay.TargetPayload`, selection in `CardRenderService`; parser and target tests
-  exist. Not verified against the code: the awaiting-hint branch, the coverage rule and the wiring
-  validation in `ReportScopeDataFlowApplicator`. Diagram names in the examples are given without the
-  prefix the original text carried.
+  Implemented and checked against the code. Parsing: `CardParser.parsePayloadBlock` →
+  `CardDiagramSlotBuilder.addPayload` (a classic slot mixed with payload lines raises); the head
+  payload feeds `Diagram` in `CardDiagramSlotBuilder.build`. Dotted click targets are validated in
+  `CardParser` (slot declared, payload declared on it; a bare slot name on a switch slot raises
+  `rule.ScopeMismatch.drill_switch_slot`); dotted flow targets — `CardInteriorFlowResolver` →
+  `CardDiagramSlotBuilder.applyPayloadFlowInput`; `CardDrillSlotTargets.Resolve` folds the sources
+  per slot. Runtime: `HeatmapCellFilterResolver.BuildOverlay` sets `TargetPayload`;
+  `CardRenderService.RenderSecondarySlotsAsync` picks the active payload and renders the awaiting
+  result without a query (`AwaitingSource` is `"switch"` when several sources fill the slot —
+  `CardVizHost`); a switch slot is wired when every payload has a flow input
+  (`ReportScopeDataFlowApplicator.validateCards`). Tests: `switch slot parses payloads with dotted
+  click and flow targets` (SourcedClickParseTests),
+  `CardDrillSlotTargets_switch_slot_collects_sources_from_dotted_targets` (CardClickBehaviourTests).
+  Not covered by tests: the classic / payload mix error, the bare-slot-name error, the awaiting
+  branch, the wiring check. Report-scope `data flow` keeps slot-level targets
+  (`CardDataFlowTargets.expectCardSlot`: the target "must be card.<cardId>.<slotRef>"); a payload
+  suffix after the slot is cut off by `CardDataFlowTargets.tryCardSlot` — no loud error and no
+  dedicated test for it.
 language: en-US
 tags: [dashspec, adr, card-interior]
 
@@ -39,7 +51,9 @@ boundaries:
       - src/DashSpec.Modeling.Parse/Card/CardDiagramSlotBuilder.fs
       - src/DashSpec.Modeling.Parse/Card/CardInteriorFlowResolver.fs
       - src/DashSpec.Modeling.Parse/Card/CardTypes.fs
+      - src/DashSpec.Modeling.Parse/Card/CardParser.fs
       - src/DashSpec.Modeling.Parse/Document/ReportScopeDataFlowApplicator.fs
+      - src/DashSpec.Modeling.Parse/Document/CardDataFlowTargets.fs
       - src/DashSpec.Execution.Runtime/CardCellDrillOverlay.cs
       - src/DashSpec.Execution.Runtime/CardDrillSlotTargets.cs
       - src/DashSpec.Execution.Runtime/CardInteriorLayoutCompactor.cs
@@ -60,8 +74,10 @@ decision:
     payload. Addressing is `slot.payload`: click targets and module-flow links accept it; the slot
     part must be a declared slot and the payload part must be declared on it; a bare slot name on a
     switch slot is ambiguous and is a parse error (the author must pick a payload); report-scope
-    flow (`card.<id>.<slot>`) keeps slot-level granularity in v1, and dotted targets there fail with
-    the existing loud "expected card.<cardId>.<slotRef>" error. Runtime: the active payload rides
+    flow (`card.<id>.<slot>`) keeps slot-level granularity in v1, and a dotted target there is to
+    fail with the loud target error (`card.<cardId>.<slotRef>`,
+    `CardDataFlowTargets.expectCardSlot`; the payload suffix is not rejected yet — see
+    `implementation`). Runtime: the active payload rides
     the existing per-card click state (`CardCellDrillOverlay.TargetPayload`, beside `TargetSlot`) —
     session state, the plane stays immutable; last click wins, no per-payload chrome; a drill switch
     slot with no overlay or a stale payload name renders the awaiting hint without executing a
@@ -143,6 +159,8 @@ related:
     kind: extends
   - target: presentation/layout/assembled-slot-plane
     kind: complements
+  - target: data/dataflow/report-page-data-flow
+    kind: complements
 
 code_correspondence:
   anchors:
@@ -185,7 +203,7 @@ code_correspondence:
     - anchor:
         family: code
         file: src/DashSpec.Surface.Blazor/Services/Rendering/CardRenderService.cs
-        member: CardRenderService.RenderCoreAsync
+        member: CardRenderService.RenderSecondarySlotsAsync
       role: enforces
       invariants:
         - switch-slot.active-payload-in-click-state
@@ -193,11 +211,21 @@ code_correspondence:
     - anchor:
         family: code
         file: src/DashSpec.Modeling.Parse/Document/ReportScopeDataFlowApplicator.fs
-        member: ReportScopeDataFlowApplicator
+        member: ReportScopeDataFlowApplicator.validateCards
       role: enforces
-      invariants:
-        - switch-slot.wired-when-every-payload-fed
-        - switch-slot.report-scope-stays-slot-level
+      invariants: [switch-slot.wired-when-every-payload-fed]
+    - anchor:
+        family: code
+        file: src/DashSpec.Modeling.Parse/Document/CardDataFlowTargets.fs
+        member: CardDataFlowTargets.expectCardSlot
+      role: subject
+      invariants: [switch-slot.report-scope-stays-slot-level]
+    - anchor:
+        family: code
+        file: src/DashSpec.Modeling.Parse/Card/CardParser.fs
+        member: CardParser.parse
+      role: subject
+      invariants: [switch-slot.bare-slot-name-is-error]
     - anchor:
         family: code
         file: tests/DashSpec.Modeling.Parse.Tests/SourcedClickParseTests.fs

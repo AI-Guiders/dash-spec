@@ -8,12 +8,18 @@ description: >-
   out of the module flow IR.
 status: accepted
 implementation: >-
-  Implemented in `CardInteriorFlowParser`, `CardInteriorFlowResolver` and `CardDiagramSlotBuilder`;
-  parse is covered by `CardInteriorFlowParseTests`. Observed at migration: the parse test writes the
-  block as `data flow … end data flow`; `CardInteriorFlowResolver` also carries
-  `autoWireMatchingInputs` and payload links (`-> [rows] slot.payload`), which this decision does
-  not describe. Follow-up recorded by the decision: `slot … ports in …` parse + lint (edge must
-  target a declared port) — not checked in code.
+  Implemented. Links are parsed by `CardInteriorFlowParser.tryAddQualifiedBlock` (a qualified
+  `<kind> flow … end <kind> flow` block — data/dataflow/qualified-flow-graph-kinds; a bare `flow`
+  block on a card is not parsed) and applied by `CardInteriorFlowResolver.applyToBuilder` to
+  `CardDiagramSlot.FlowInput` / `BoundFilters`. Tests: `card flow links module ports and filters to
+  slots` (CardInteriorFlowParseTests), `route link binds app_name into the app_drill slot bound
+  filters` (SourcedClickParseTests). Not in the code: `slot … ports …` on a card (no such block;
+  `bind` and `slot` are rejected inside a flow block by `FlowLinkBlockParser` — no test) and the
+  card `input` alias (`CardParser` no longer parses it, `cardInputs` stays empty, so the
+  `InputAlias` branch and `autoWireMatchingInputs` are not reached). Added by later decisions and
+  present in the code: links to `chrome.*` / `host.*` targets are skipped by the card resolver
+  (report scope), `slot.payload` targets (presentation/card-interior/switch-slot-payloads), and
+  the producer port defaults to `rows`.
 language: en-US
 tags: [dashspec, adr, card-interior]
 
@@ -28,31 +34,37 @@ boundaries:
     layout into module dashflow. The unified Graph model is
     `data/dataflow/unified-graph-flow-and-routing`.
   when: >-
-    Applies to wiring inside a multi-slot card (the `flow` block on the card). Not covered: merging
-    card links into the module `Dashflow` IR; chrome/host route links in card `flow` (report
-    scope — `data/dataflow/report-scope-routing-and-events`).
+    Applies to wiring inside a multi-slot card (the `data flow` block on the card). Not covered:
+    merging card links into the module `Dashflow` IR; chrome/host route links in card flow blocks
+    (report scope — `data/dataflow/report-scope-routing-and-events`).
   where:
     include:
       - src/DashSpec.Modeling.Parse/Card/CardInteriorFlowParser.fs
       - src/DashSpec.Modeling.Parse/Card/CardInteriorFlowResolver.fs
       - src/DashSpec.Modeling.Parse/Card/CardDiagramSlotBuilder.fs
       - src/DashSpec.Modeling.Parse/Card/CardTypes.fs
+      - src/DashSpec.Modeling.Parse/DataFlow/QualifiedFlowBlockParser.fs
+      - src/DashSpec.Modeling.Parse/DataFlow/FlowLinkBlockParser.fs
       - src/DashSpec.Execution.Runtime/DocumentFlowBinder.cs
       - tests/DashSpec.Modeling.Parse.Tests/CardInteriorFlowParseTests.fs
+      - tests/DashSpec.Modeling.Parse.Tests/SourcedClickParseTests.fs
     exclude: []
 
 decision:
   what: >-
-    One wiring syntax on the card: inside `card … flow … end flow`, only link lines
-    `producer [outPort] -> [inPort] consumer`. The parser classifies each link: a module node id
-    linked to a diagram slot id is a Flow (`CardDiagramSlot.FlowInput`); a report `filter` id linked
-    to a slot + `[filter]` port is a Route (`BoundFilters`); a card `input` alias (legacy) linked to
-    a slot is a Flow, with the module link preferred. `bind` inside `flow` is a parse error.
-    Definitions stay blocks: `filter …` (column, widget, label — `language/card/bind-only-filters`);
-    `slot … ports …` (target grammar, not required for parse v1; ports validated when present);
-    `diagram`, `views`, `filters { }` (chrome), `on click` — presentation / behaviour. Legacy forms
-    are still accepted but must not be used in new specs. Parse resolves links onto
-    `CardDiagramSlot` (`FlowInput`, `BoundFilters`); `DocumentFlowBinder` is unchanged.
+    One wiring syntax on the card: inside the card's `data flow … end data flow` block (a qualified
+    flow block, `data/dataflow/qualified-flow-graph-kinds`; a bare `flow` block on a card is not
+    parsed), only link lines `producer [outPort] -> [inPort] consumer`. The parser classifies each
+    link (`CardInteriorFlowResolver`): a module node id linked to a diagram slot id is a Flow
+    (`CardDiagramSlot.FlowInput`; the producer port defaults to `rows`); a report `filter` id linked
+    to a slot + `[filter]` port is a Route (`BoundFilters`); a link to a `chrome.*` / `host.*`
+    target is a report-scope route and is skipped by the card resolver. `bind` (and `slot`) inside
+    a flow block is a parse error. Definitions stay blocks of their own: `filter …` at report scope
+    (column, widget, label — `language/card/bind-only-filters`), `diagram`, `view`, `layout`,
+    `filters` (apply and chrome layout only), `bind`, `on click` — presentation / behaviour
+    (`language/card/structured-card-and-report-composition`). `slot … ports …` remains the target
+    grammar, not implemented (see `implementation`). Parse resolves links onto `CardDiagramSlot`
+    (`FlowInput`, `BoundFilters`); `DocumentFlowBinder` is unchanged.
   trade_off: ""
 
 alternatives: []
@@ -60,14 +72,15 @@ alternatives: []
 invariants:
   - id: card-flow.links-only-in-flow
     rule: >-
-      Inside the card `flow` block only link lines are written; `bind` inside `flow` is a parse
-      error.
+      Inside the card `data flow` block only link lines are written; `bind` (and `slot`) inside a
+      flow block is a parse error.
     enforcement: manual
   - id: card-flow.link-classification
     rule: >-
       Each link is classified by producer and consumer: module node → slot is a Flow
       (`CardDiagramSlot.FlowInput`); report filter → slot `[filter]` port is a Route (`BoundFilters`);
-      the legacy card `input` alias is a Flow, with the module link preferred.
+      the legacy card `input` alias is a Flow, with the module link preferred (the alias is no longer
+      parsed on a card, so this branch is not reached).
     enforcement: test
   - id: card-flow.card-links-not-merged-into-module-flow
     rule: >-
@@ -75,8 +88,8 @@ invariants:
     enforcement: manual
   - id: card-flow.definitions-stay-blocks
     rule: >-
-      `filter`, `slot … ports …`, `diagram`, `views`, `filters { }` and `on click` remain blocks;
-      `flow` carries links only.
+      `diagram`, `view`, `layout`, `filters` (apply and chrome layout only), `bind` and `on click`
+      stay blocks of their own; `data flow` carries links only.
     enforcement: manual
 
 supersedes: []
@@ -89,6 +102,12 @@ related:
     kind: complements
   - target: language/card/bind-only-filters
     kind: complements
+  - target: data/dataflow/qualified-flow-graph-kinds
+    kind: extends
+  - target: language/card/structured-card-and-report-composition
+    kind: complements
+  - target: presentation/card-interior/switch-slot-payloads
+    kind: complements
 
 code_correspondence:
   anchors:
@@ -100,6 +119,12 @@ code_correspondence:
       invariants:
         - card-flow.links-only-in-flow
         - card-flow.definitions-stay-blocks
+    - anchor:
+        family: code
+        file: src/DashSpec.Modeling.Parse/DataFlow/FlowLinkBlockParser.fs
+        member: FlowLinkBlockParser.parseFlowBlock
+      role: subject
+      invariants: [card-flow.links-only-in-flow]
     - anchor:
         family: code
         file: src/DashSpec.Modeling.Parse/Card/CardInteriorFlowResolver.fs
@@ -120,6 +145,12 @@ code_correspondence:
       invariants: [card-flow.link-classification]
     - anchor:
         family: code
+        file: tests/DashSpec.Modeling.Parse.Tests/SourcedClickParseTests.fs
+        member: "route link binds app_name into the app_drill slot bound filters"
+      role: enforces
+      invariants: [card-flow.link-classification]
+    - anchor:
+        family: code
         file: src/DashSpec.Execution.Runtime/DocumentFlowBinder.cs
         member: DocumentFlowBinder.MaterializeFlowCards
       role: subject
@@ -136,10 +167,14 @@ Parser classifies each link (`CardInteriorFlowResolver`):
 | Report `filter` id | Slot + `[filter]` port | **Route** → `BoundFilters` |
 | Card `input` alias (legacy) | Slot | **Flow** (prefer module link) |
 
+The block on the card is `data flow … end data flow`; the header lines of the example follow the
+parser test `card flow links module ports and filters to slots`
+(tests/DashSpec.Modeling.Parse.Tests/CardInteriorFlowParseTests.fs).
+
 Example (multi-slot card):
 
 ```text
-flow
+data flow
   report_heatmap_tz [rows] -> [rows] heatmap
   report_drill_tz [rows] -> [rows] drill
   usage_date -> [usage_date] heatmap
@@ -147,10 +182,13 @@ flow
   app_name -> [app_name] heatmap
   app_name -> [app_name] drill
   bucket_time -> [bucket_time] drill
-end flow
+end data flow
 ```
 
 ## Legacy (parse still accepts; do not use in new specs)
+
+Now: none of these forms is parsed — `CardParser` has no `input`, `data for` or `flow bind` member
+(language/card/structured-card-and-report-composition).
 
 | Legacy | Replace with |
 |--------|--------------|

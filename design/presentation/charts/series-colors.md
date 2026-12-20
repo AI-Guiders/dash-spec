@@ -7,12 +7,16 @@ description: >-
   `color_palette`, `colors`, `series_colors` у diagram и presentation; хост править не нужно.
 status: accepted
 implementation: >-
-  Реализовано в `ChartColorResolver` (в том числе стабильный индекс по имени серии —
-  `StablePaletteIndex`) и `ChartSeriesPayloadBuilder`. Расхождения с текстом решения: файла
-  `charts.js` в дереве больше нет; в коде есть палитра уровня дашборда (`dashboardColorPalette` в
-  `ChartDataBuilder` и `ChartColorResolver.ApplySeriesColors`, на неё есть тест), хотя в оригинале
-  она перечислена в non-goals; для категориальной оси код сознательно берёт round-robin по
-  стабильному порядку серий («избегает коллизий хеша»), а не хеш по имени.
+  Реализовано в `ChartColorResolver` (`ApplySeriesColors` — серии, стабильный хеш по имени —
+  `ChartColorScheme.StablePaletteIndex`; `ResolveLabelColors` — ось категорий, round-robin по
+  порядку меток, «избегает коллизий хеша») и `ChartSeriesPayloadBuilder`. Тесты:
+  `ChartColorResolver_maps_palette_and_series_overrides`, `ChartColorResolver_prefix_matches_palette_keys`,
+  `ChartColorResolver_applies_dashboard_palette_when_diagram_has_none` (SpecModulesTests),
+  `ResolveLabelColors_uses_round_robin_for_category_labels` (ChartDefaultPaletteTests). Файла
+  `charts.js` в дереве нет (Chart.js удалён — presentation/render-stack/renderer-resolution).
+  Палитра теперь — модуль `module palette <id>`, привязка — `connect { use palette <id> }`.
+  Палитра уровня дашборда (`dashboardColorPalette`) — самый слабый слой слияния, добавлена решением
+  host/dev-spec/resolve-and-dashboard-palette.
 language: ru-RU
 tags: [dashspec, adr, charts]
 
@@ -46,15 +50,17 @@ boundaries:
 
 decision:
   what: >-
-    В `@diagramlibrary` появляется секция `[palette.<id>]`: `colors` — упорядоченный fallback через
-    запятую (стабильный хеш по имени серии, не по порядку в данных), `default` — цвет неизвестных
-    серий и `Other`, остальные ключи — значение серии → hex (ключ — имя серии, совпадение по
-    префиксу: `Cursor` → `Cursor IDE`). Diagram и presentation получают свойства `color_palette`
-    (ссылка на `[palette.*]`), `colors` (inline-список по порядку) и `series_colors`
-    (`Name:#hex, Name2:#hex`). Порядок слияния от слабого к сильному: diagram → presentation preset →
-    presentation inline. В рантайме `ChartColorResolver` заполняет `ChartSeries.Color`; хост
-    использует `series[].color`, иначе fallback-палитру. Новый продукт — строка в palette TOML, без
-    правки хоста.
+    Палитра серий — именованный набор: сейчас модуль `module palette <id>` (на момент решения —
+    секция `[palette.<id>]` в библиотеке диаграмм): `colors` — упорядоченный fallback через запятую
+    (стабильный хеш по имени серии, не по порядку в данных), `default` — цвет неизвестных серий и
+    `Other`, остальные ключи — значение серии → hex (ключ — имя серии, совпадение по префиксу:
+    `Cursor` → `Cursor IDE`). Diagram и presentation получают свойства `color_palette` (ссылка на
+    палитру), `colors` (inline-список по порядку) и `series_colors` (`Name:#hex, Name2:#hex`).
+    Порядок слияния от слабого к сильному: палитра дашборда (`use palette <id>` в `connect` —
+    host/dev-spec/resolve-and-dashboard-palette) → diagram → presentation preset → presentation
+    inline. В рантайме `ChartColorResolver` заполняет `ChartSeries.Color` (для оси категорий —
+    `PointColors` round-robin по порядку меток); хост использует `series[].color`, иначе
+    fallback-палитру. Новый продукт — строка в модуле палитры, без правки хоста.
   trade_off: ""
 
 alternatives: []
@@ -62,13 +68,14 @@ alternatives: []
 invariants:
   - id: series-colors.palette-keys
     rule: >-
-      В `[palette.<id>]` ключи `colors` и `default` зарезервированы под fallback, остальные ключи —
-      имя серии → hex, с совпадением по префиксу.
+      В палитре (`module palette <id>`) ключи `colors`, `default` и `series_colors` зарезервированы,
+      остальные ключи — имя серии → hex, с совпадением по префиксу.
     enforcement: test
   - id: series-colors.fallback-by-series-name
     rule: >-
-      Цвет fallback выбирается стабильным хешем по имени серии, а не по порядку серий в данных.
-    enforcement: manual
+      Цвет fallback для серии выбирается стабильным хешем по имени серии, а не по порядку серий в
+      данных; для оси категорий (одна серия по меткам) — round-robin по порядку меток.
+    enforcement: test
   - id: series-colors.merge-order
     rule: >-
       Эффективные цвета серий собираются в порядке diagram → presentation preset → presentation
@@ -97,6 +104,8 @@ related:
     kind: complements
   - target: presentation/category-chart/color-column
     kind: complements
+  - target: host/dev-spec/resolve-and-dashboard-palette
+    kind: complements
 
 code_correspondence:
   anchors:
@@ -114,6 +123,14 @@ code_correspondence:
         member: ChartColorResolver.StablePaletteIndex
       role: enforces
       invariants: [series-colors.fallback-by-series-name]
+    - anchor:
+        family: code
+        file: tests/DashSpec.Core.Tests/SpecModulesTests.cs
+        member: ChartColorResolver_maps_palette_and_series_overrides
+      role: enforces
+      invariants:
+        - series-colors.palette-keys
+        - series-colors.fallback-by-series-name
     - anchor:
         family: code
         file: src/DashSpec.Execution.Core/Resolution/SpecResolveExporter.cs
@@ -147,6 +164,10 @@ code_correspondence:
 ---
 
 ## Палитра в `@diagramlibrary`
+
+Примеры ниже — в синтаксисе на момент решения; действующая форма — см.
+`host/dev-spec/resolve-and-dashboard-palette` (палитра) и `language/diagram/kinds-registry`
+(блок диаграммы).
 
 ```toml
 [palette.demo_apps]

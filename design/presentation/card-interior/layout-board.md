@@ -7,13 +7,17 @@ description: >-
   вкладки и тулбара: явный блок `layout { }` внутри карточки задаёт сетку внутренностей.
 status: accepted
 implementation: >-
-  Проверено на момент переезда. Слоты, токены и валидация живут в парсере карточки (`InteriorBoard`,
-  `DiagramSlotRef`), размещение — `CardInteriorLayoutCompactor` на общем `LayoutBoardPlacer`;
-  ошибки «diagram-слот не найден» и «слот повторяется» закрыты тестами; неизвестный токен как
-  ошибку в тестах не сверял. Пункт «без `layout { }` хост сохраняет legacy-стек» больше не действует:
-  карточка без явной раскладки получает доску по умолчанию при компоновке
-  (`CardInteriorLayoutDefaults.Synthesize`), альтернативной разметки хоста нет — см.
-  presentation/card-interior/multi-slot.
+  Проверено по коду. Блок `layout … end layout` с bracket-строками разбирает `CardParser`
+  (`LayoutProjector.parseBoardRows`; `layout grid` на карточке отклонён), токены и ошибки —
+  `CardInteriorSlotResolver.Resolve`, размещение — `CardInteriorLayoutCompactor` на общем
+  `LayoutBoardPlacer`. Ошибки «слот диаграммы обязан быть на доске» и «токен повторяется» закрыты
+  тестами `Parse_rejects_interior_board_missing_diagram_slot` и
+  `Parse_rejects_duplicate_slot_in_interior_board`; неизвестный токен как ошибку тест не сверяет.
+  Без явного `layout` доску подставляет `CardInteriorLayoutDefaults.Synthesize` при компоновке —
+  по строке на слот диаграммы, без локальных фильтров (тест
+  `Synthesized_interior_layout_places_diagram_only_not_head_local_filters`; см.
+  presentation/card-interior/multi-slot). Не внедрено: `columns` на карточку, доска для bound chips
+  и legend.
 language: ru-RU
 tags: [dashspec, adr, card-interior]
 
@@ -29,14 +33,16 @@ boundaries:
     хост рисовал фиксированный стек: локальные фильтры, chips, диаграмма. Нужна та же bracket-модель
     для слотов карточки — диаграммы и локальных фильтров (TOP и других).
   when: >-
-    Применяется к явному блоку `layout { … }` внутри карточки: только bracket-строки, не
+    Применяется к явному блоку `layout … end layout` внутри карточки: только bracket-строки, не
     `layout grid`. Не входит в v1: `include layout` внутри карточки; доска для bound chips и legend —
     они остаются в `card-head` над сеткой; отдельный `columns` на карточку.
   where:
     include:
       - src/DashSpec.Modeling.Parse/Card/CardTypes.fs
       - src/DashSpec.Modeling.Parse/Card/CardParser.fs
+      - src/DashSpec.Modeling.Parse/Layout/LayoutProjector.fs
       - src/DashSpec.Execution.Runtime/CardInteriorLayoutCompactor.cs
+      - src/DashSpec.Execution.Runtime/CardInteriorLayoutDefaults.cs
       - src/DashSpec.Execution.Runtime/CardInteriorSlotResolver.cs
       - src/DashSpec.Execution.Runtime/LayoutBoardPlacer.cs
       - src/DashSpec.Presentation/Components/CardInteriorGrid.razor
@@ -45,31 +51,36 @@ boundaries:
 
 decision:
   what: >-
-    Слоты карточки раскладываются доской в `layout { }`. Слот diagram обязателен: токен — `ref`
-    диаграммы (`diagram ref D` → `D`), без ref — зарезервированный токен `diagram`; слот локального
-    фильтра (`filters { name }` на карточке) — `ref` фильтра или его имя. Сетка та же, что у
-    дашборда: `LayoutBoardPlacer` и `columns` дашборда (`layout grid`, по умолчанию 12). Без
-    `layout { }` хост сохраняет legacy-вид: локальные фильтры горизонтально, диаграмма снизу.
-    Пространства `ref` не пересекаются: `ref` на карточке — уровень вкладки, `ref` на диаграмме и
-    фильтре — внутренности карточки.
+    Слоты карточки раскладываются доской в блоке `layout … end layout` — bracket-строки либо пресет
+    раскладки карточки (`layout = <id>` — импортированный модуль раскладки со scope card; добавлено
+    позже). Слот diagram обязателен: токен — `ref` диаграммы (`diagram ref D` → `D`), без ref —
+    зарезервированный токен `diagram`; слот локального фильтра — `ref` фильтра (из его блока `show`)
+    или имя. Локальные фильтры — те, что подключены к карточке проводкой `show flow`
+    `filter -> [toolbar] chrome.card.<cardId>` (data/dataflow/report-scope-routing-and-events);
+    списка `filters { name }` на карточке больше нет. Сетка та же, что у дашборда:
+    `LayoutBoardPlacer` и `columns` отчёта (по умолчанию 12); доска принимает токены-роли `@primary`
+    и `@filters` (language/construct/hierarchy-three-tiers). Без явного `layout` карточка получает
+    доску по умолчанию — строка на каждый слот диаграммы; альтернативной разметки хоста нет
+    (presentation/card-interior/multi-slot). Пространства `ref` не пересекаются: `ref` на карточке —
+    уровень вкладки, `ref` на диаграмме и фильтре — внутренности карточки.
   trade_off: ""
 
 alternatives: []
 
 invariants:
   - id: card-interior-board.diagram-slot-once
-    rule: При наличии доски diagram-слот встречается в ней ровно один раз.
+    rule: При наличии доски каждый слот диаграммы карточки встречается в ней ровно один раз.
     enforcement: test
   - id: card-interior-board.each-filter-once
-    rule: При наличии доски каждый локальный фильтр карточки встречается ровно один раз.
+    rule: Локальный фильтр карточки встречается на доске не более одного раза.
     enforcement: test
   - id: card-interior-board.unknown-token-error
     rule: Токен доски, не являющийся слотом карточки, — ошибка.
     enforcement: manual
   - id: card-interior-board.bracket-rows-only
     rule: >-
-      `layout { … }` внутри карточки содержит только bracket-строки; сетка — общий `LayoutBoardPlacer`
-      и `columns` дашборда.
+      Блок `layout … end layout` внутри карточки — только bracket-строки (или пресет раскладки
+      карточки), не `layout grid`; сетка — общий `LayoutBoardPlacer` и `columns` отчёта.
     enforcement: manual
   - id: card-interior-board.ref-namespaces
     rule: >-
@@ -143,9 +154,21 @@ code_correspondence:
 | Слот | Как задаётся | Токен доски |
 |------|--------------|-------------|
 | diagram | обязателен | `diagram ref D` → `D`; без ref — зарезервированный токен `diagram` |
-| local filter | `filters { name }` на карточке | `ref` фильтра или имя |
+| local filter | `show flow`: `filter -> [toolbar] chrome.card.<cardId>` | `ref` фильтра (блок `show`) или имя |
+
+Список `filters { name }` на карточке удалён — фильтр подключается проводкой
+`filter -> [toolbar] chrome.card.<id>` (data/dataflow/report-scope-routing-and-events).
+
+**Изменено по коду (отдельного решения нет).** Было: при наличии доски каждый локальный фильтр
+карточки встречается в ней ровно один раз. Стало: на доске обязаны быть только слоты диаграмм
+(`CardInteriorLayoutCompactor.ValidateCoverage` — «layout board must include diagram slot»); токен
+локального фильтра необязателен и не должен повторяться, фильтр без токена остаётся в хроме головы
+карточки (`DashboardCardView.HasHeadChromeLocalFilters`).
 
 ## Синтаксис
+
+Пример ниже — в синтаксисе на момент решения; действующая форма — см.
+`language/card/structured-card-and-report-composition`.
 
 ```text
 card events_detail as "Детализация" ref E {
