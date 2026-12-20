@@ -7,10 +7,16 @@ description: >-
   `place` с row / col / span на уровне карточки, а не относительными ссылками и не кодом host.
 status: accepted
 implementation: >-
-  На момент переезда `place` разбирает F#-модуль `LayoutProjector` (row / col / span;
-  `full` = 12, `half` = 6, `third` = 4, нечисловое значение — 6). `LayoutDefinition.Columns`
-  вычисляется по клеткам нарисованной сетки; поле `gap` в схемах свойств и в модели не найдено
-  (ключ есть только в графе грамматики). Тестов на явную сетку и имена `span` не найдено.
+  `place` разбирает `LayoutProjector.parsePlacement` (вызовы — `CardParser.fs`, `FilterParser.fs`):
+  поля `row`, `col`, `span`; `row` / `col` по умолчанию 1, `span` по умолчанию 6; `span` — `full` = 12,
+  `half` = 6, `third` = 4, положительное целое, иное значение — 6. Сетка отчёта — блок `layout grid`
+  с рисунком из пустышек `[]` (`LayoutProjector.projectGridFromAst`: число колонок — самый широкий
+  ряд, `LayoutDefinition.Columns`); `columns = N` и `gap = N` — ошибка разбора («columns = N is
+  dead»), поля `gap` в модели нет. Сетка по умолчанию — рисунок из встроенного `host.ds`
+  (`DashSpecDefaultShell.RegisterGridDefault`, `LayoutProjector.defaultGrid`), а не число в коде —
+  presentation/layout/assembled-slot-plane. Тесты: `Parse_layout_and_place` (12 пустышек,
+  `span = half` → 6) и `TabLayoutCompactor_bumps_full_width_table_below_same_row_charts`
+  (tests/DashSpec.Core.Tests/DashboardParseTests.cs). Образец — `samples/ai-landscape/ai-report.ds`.
 language: ru-RU
 tags: [dashspec, adr, presentation, layout]
 
@@ -36,10 +42,13 @@ boundaries:
 decision:
   what: >-
     Layout — только явная сетка, не PlantUML-граф: относительных `left of X` нет. На уровне
-    dashboard — `layout grid` с 12 колонками по умолчанию (`columns = 12`, `gap = 16`). На
-    уровне card — блок `place` с полями `row` (строка сетки, 1-based), `col` (колонка старта,
-    1-based), `span` (ширина в колонках: `full` = 12, `half` = 6, `third` = 4). Явную сетку
-    проще парсить и рендерить в CSS Grid.
+    dashboard — блок `layout grid`: сетка рисуется строками пустышек `[]` (сколько пустышек в
+    ряду — столько колонок), `columns = N` и `gap = N` — ошибка разбора, сетка по умолчанию —
+    рисунок из встроенного `host.ds` (12 колонок), а не число в коде — изменено решением
+    `presentation/layout/assembled-slot-plane` (в этом решении было `columns = 12`, `gap = 16`).
+    На уровне card — блок `place` с полями `row` (строка сетки, 1-based), `col` (колонка старта,
+    1-based), `span` (ширина в колонках: `full` = 12, `half` = 6, `third` = 4). Явную сетку проще
+    парсить и рендерить в CSS Grid.
   trade_off: >-
     Относительное расположение («слева от такой-то карточки») выразить нельзя: позиция каждой
     карточки задаётся явно. Цена принята ради простоты разбора и рендера в CSS Grid.
@@ -63,14 +72,19 @@ invariants:
     enforcement: manual
   - id: grid-placement.span-keywords
     rule: >-
-      `span` — число или ключевое слово: `full` = 12, `half` = 6, `third` = 4.
-    enforcement: manual
+      `span` — положительное число или ключевое слово: `full` = 12, `half` = 6, `third` = 4; иное
+      значение — 6.
+    enforcement: test
 
 supersedes: []
 superseded_by: []
 depends_on: []
 related:
   - target: presentation/charts/declared-presentation-properties
+    kind: complements
+  - target: presentation/layout/assembled-slot-plane
+    kind: complements
+  - target: presentation/layout/card-ref-and-layout-board
     kind: complements
 
 code_correspondence:
@@ -93,9 +107,24 @@ code_correspondence:
         member: LayoutProjector.parsePlacement
       role: enforces
       invariants: [grid-placement.span-keywords]
+    - anchor:
+        family: code
+        file: src/DashSpec.Modeling.Parse/Layout/LayoutProjector.fs
+        member: projectGridFromAst
+      role: subject
+      invariants: [grid-placement.explicit-grid-only]
+    - anchor:
+        family: code
+        file: tests/DashSpec.Core.Tests/DashboardParseTests.cs
+        member: Parse_layout_and_place
+      role: enforces
+      invariants: [grid-placement.span-keywords]
 ---
 
 ## Синтаксис
+
+Примеры ниже — в синтаксисе на момент решения; действующая форма — см.
+`presentation/layout/assembled-slot-plane` (сетка рисуется пустышками `[]`).
 
 ### `layout grid` (уровень dashboard)
 
@@ -106,7 +135,18 @@ layout grid {
 }
 ```
 
-12-колоночная сетка (по умолчанию `columns=12`, `gap=16`).
+Сейчас (проверено тестом `Parse_layout_and_place`, tests/DashSpec.Core.Tests/DashboardParseTests.cs;
+образец — `src/DashSpec.Execution.Core/stdlib/layouts/default_shell.ds`): `columns = N` и `gap = N` —
+ошибка разбора, сетка рисуется блоком `grid` из пустышек `[]`:
+
+```text
+layout grid
+[] [] [] [] [] [] [] [] [] [] [] []
+end grid
+```
+
+12-колоночная сетка (по умолчанию `columns=12`, `gap=16`) — так было в решении; сейчас число колонок
+берётся из самого широкого ряда рисунка, зазора в модели нет (`LayoutDefinition.Columns`).
 
 ### `place` (уровень card)
 
@@ -117,8 +157,21 @@ card "Activity 5-min" {
 }
 ```
 
+Сейчас (проверено тестом `Parse_layout_and_place`; образец — `samples/ai-landscape/ai-report.ds`):
+
+```text
+card kpi_cost
+    layout
+        place
+            row = 1
+            col = 1
+            span = 6
+        end place
+    end layout
+```
+
 | Поле | Смысл |
 |------|--------|
 | `row` | строка сетки (1-based) |
 | `col` | колонка старта (1-based) |
-| `span` | ширина в колонках; `full`=12, `half`=6, `third`=4 |
+| `span` | ширина в колонках; `full`=12, `half`=6, `third`=4; сейчас — положительное число или ключевое слово, иное значение — 6 |

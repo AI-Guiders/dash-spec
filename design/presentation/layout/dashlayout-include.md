@@ -3,24 +3,32 @@ type: ADR
 schema_version: 2
 title: "`.dashlayout` и `include layout`"
 description: >-
-  Layout board выносится в файл-модуль `.dashlayout` с обязательным scope и подключается в
-  shell-модуль `@tab` строкой `include layout` — так diff сетки отделяется от карточек; inline-форма
-  остаётся допустимой, но не совмещается с include в одном модуле.
+  Layout board выносится в модуль раскладки с обязательным scope и подключается импортом по
+  пространству имён — так diff сетки отделяется от карточек; inline-форма остаётся допустимой, но не
+  совмещается с импортированной доской в одном модуле (в решении — файл `.dashlayout` и строка
+  `include layout`; сейчас — `module layout <id>` в `.ds` и `import layouts from <Namespace>`).
 status: accepted
 implementation: >-
-  Реализовано в другом синтаксисе. На момент переезда: файл-модуль layout начинается с
-  `module layout <id>` и `namespace <Ns>`, а не с `@layout <id>`; ключи scope —
-  `toolbar | section | page | card | host` (`scope tab` стал `scope section`); модуль подключается
-  импортом `import layouts from <Namespace>`, форма `include layout "…"` в коде не найдена; модули
-  разбирает LayoutProjector (AST-first SSOT для `module layout <id>`), клетки board —
-  LayoutBoardCellParser, соответствие scope месту импорта проверяет
-  LayoutModuleScopeValidator.ensureMatchesImportSite. Правило «не совмещать» живёт как ошибка
-  разбора в ReportBodyParser.fs («declares layout twice: include layout and tab { layout }»).
-  Имен из решения в коде нет: LayoutModuleParser, LayoutParser.ParseBoardRows, SpecIncludeResolver,
-  TabModuleParser. Демо-файл docs/dashspec/layouts/stakeholder-grid.dashlayout не найден; в
-  samples/demo и samples/ai-landscape board лежит в .ds (samples/demo/layouts/host-topbar.ds);
-  watcher (DevSpecFileWatcherService.cs) по-прежнему перечисляет `.dashlayout`. Follow-up из
-  исходника — `include layout "…" tab <id>` на dashboard shell.
+  Доска раскладки — юнит `module layout <id>` в файле `.ds`: заголовок модуля, `namespace <Ns>`,
+  обязательная строка `scope <kind>` (разбор — `LayoutProjector.parseEnvelope`,
+  `parseLayoutFile`; файл `src/DashSpec.Modeling.Parse/Layout/LayoutProjector.fs`), клетки строк
+  разбирает `LayoutBoardCellParser`. Модуль подключается импортом `import layouts from <Namespace>`
+  (сгруппированная форма `from <Namespace> import { layouts }` — `samples/demo/demo.ds`); путь в
+  спеке не пишется, юнит отыскивается по пространству имён в каталоге spec. Место подключения
+  задаёт kind модуля-импортёра, его проверяет `LayoutModuleScopeValidator.ensureMatchesImportSite`
+  (вызовы — `DocumentTypes.fs`, `ModuleImportState.fs`, `UnitProjector.fs`): модуль dashboard —
+  board тулбара (`scope toolbar`), модуль section — board вкладки (`scope section`), модуль host —
+  board оболочки (`scope host`), `scope card` — пресет раскладки карточки
+  (presentation/card-interior/layout-board). Совмещение импортированной и inline-доски — ошибка
+  разбора (`ReportBodyParser.applyTabModuleBlock`, `ModuleImportState.AssignLayoutBoard`), тест
+  `Parse_imported_layout_conflicts_with_inline_tab_layout`
+  (tests/DashSpec.Core.Tests/LayoutBoardTests.cs). Модуль может нести один блок `grid` с рисунком
+  сетки (`LayoutBoardDefinition.GridColumns`) — presentation/layout/assembled-slot-plane.
+  Образцы: `samples/demo/layouts/host-topbar.ds`, `samples/ai-landscape/layouts/host-topbar.ds`,
+  `src/DashSpec.Execution.Core/stdlib/layouts/default_shell.ds`. Формы `include layout` в коде нет
+  (слово осталось только в тексте ошибки разбора); расширение `.dashlayout` watcher ещё
+  перечисляет (`DevSpecFileWatcherService.cs`), в `samples` файлов с ним нет. Имен из решения в
+  коде нет: LayoutModuleParser, SpecIncludeResolver, TabModuleParser.
 language: ru-RU
 tags: [dashspec, adr, layout]
 
@@ -37,25 +45,33 @@ boundaries:
   when: >-
     Применяется к tab layout board, которую выносят из tab-блока в отдельный файл. В v1 board через
     include — только в `@tab` module (один tab = один файл). Не входит в решение: stdlib
-    `<layout/…>`, доли/weights в `.dashlayout`, `layout grid` в layout-файле.
+    `<layout/…>`; доли/weights заданы позже (presentation/layout/board-weights-and-filter-place),
+    одиночный блок `grid` в модуле — presentation/layout/assembled-slot-plane.
   where:
     include:
       - src/DashSpec.Modeling.Parse/Layout/**
+      - src/DashSpec.Modeling.Parse/Document/UnitImport.fs
+      - src/DashSpec.Modeling.Parse/Document/ReportBodyParser.fs
+      - src/DashSpec.Modeling.Parse/Import/ModuleImportState.fs
       - src/DashSpec.Modeling.Core/ImportKind.fs
       - src/DashSpec.Host/Services/Dev/DevSpecFileWatcherService.cs
+      - tests/DashSpec.Core.Tests/LayoutBoardTests.cs
     exclude: []
 
 decision:
   what: >-
-    Файл `.dashlayout` — GDL-модуль, как `@diagram` / `@palette`: `@layout <id>` — идентификатор
-    модуля; `scope toolbar | tab | card` — обязательный scope модуля; тело — строки `[ ref … ]` по
-    той же грамматике, что inline board. `layout grid { columns gap }` в файл не входит — остаётся
-    на dashboard / shell `@tab`. В shell `@tab` module после `@tab <id>`, до `filter` / `card`,
-    пишется `include layout "layouts/<name>.dashlayout"`; путь — относительно каталога корневого
-    `.dashspec` (как `include diagram`), расширение `.dashlayout` опционально. Inline alias
-    `tab { layout { [ … ] } }` остаётся допустимым; совмещать его с `include layout` в одном модуле
-    нельзя. В корневом `@dashboard` с несколькими вкладками layout board располагается внутри
-    модуля вкладки: `tab … dashspec "module.dashspec"`.
+    Модуль раскладки — юнит `module layout <id>` в `.ds` (в решении — файл `.dashlayout` с корнем
+    `@layout <id>`): заголовок модуля, `namespace <Ns>`, обязательная строка `scope <kind>`
+    (`toolbar | section | page | card | host` — presentation/layout/module-scope), тело — строки
+    `[ ref … ]` по той же грамматике, что inline board, и не более одного блока `grid` с рисунком
+    сетки перед бордой (добавлено presentation/layout/assembled-slot-plane). Модуль подключается
+    импортом `import layouts from <Ns>`: путь в спеке не пишется, юнит отыскивается по
+    пространству имён. Место подключения задаёт kind модуля-импортёра: модуль dashboard получает
+    board тулбара (`scope toolbar`), модуль section — board вкладки (`scope section`), модуль host —
+    board оболочки (`scope host`), модуль `scope card` — пресет раскладки карточки
+    (presentation/card-interior/layout-board). `layout grid` отчёта остаётся в модуле отчёта.
+    Inline-доска (например, `layout board … end layout board`) остаётся допустимой; совмещать её с
+    импортированной доской в одном модуле нельзя.
   trade_off: ""
 
 alternatives: []
@@ -63,26 +79,28 @@ alternatives: []
 invariants:
   - id: layout-module.file-holds-id-scope-board
     rule: >-
-      Файл `.dashlayout` содержит `@layout <id>`, обязательный `scope` и строки board `[ ref … ]`
-      по грамматике inline board; `layout grid { … }` в файл не входит.
+      Модуль раскладки содержит заголовок `module layout <id>`, `namespace <Ns>`, обязательный
+      `scope` и строки board `[ ref … ]` по грамматике inline board; блока `grid` — не более одного
+      (рисунок сетки пустышками `[]`, presentation/layout/assembled-slot-plane).
     enforcement: manual
-  - id: layout-module.path-relative-to-root
+  - id: layout-module.imported-by-namespace
     rule: >-
-      Путь в `include layout` — относительно каталога корневого `.dashspec`; расширение
-      `.dashlayout` опционально.
-    enforcement: manual
+      Модуль подключается импортом `import layouts from <Namespace>`; путь к файлу в спеке не пишется.
+    enforcement: test
   - id: layout-module.include-and-inline-exclusive
     rule: >-
-      Inline `tab { layout { … } }` допустим, но не совмещается с `include layout` в одном модуле.
-    enforcement: manual
-  - id: layout-module.via-tab-module-in-v1
+      Inline board допустима, но не совмещается с импортированной доской раскладки в одном модуле.
+    enforcement: test
+  - id: layout-module.import-site-by-module-kind
     rule: >-
-      В v1 board через include подключается только в `@tab` module; multi-tab `@dashboard` использует
-      tab-модули с layout внутри.
-    enforcement: manual
+      Место подключения доски задаёт kind модуля-импортёра: dashboard — board тулбара
+      (`scope toolbar`), section — board вкладки (`scope section`), host — board оболочки
+      (`scope host`).
+    enforcement: test
   - id: layout-module.watcher-reloads
     rule: >-
-      Dev watcher перезагружает отчёт при изменении `.dashlayout` в каталоге spec.
+      Dev watcher перезагружает отчёт при изменении файла модуля раскладки `.ds` в каталоге spec
+      (расширение `.dashlayout` тоже перечислено в фильтре watcher'а).
     enforcement: manual
 
 supersedes: []
@@ -91,35 +109,51 @@ depends_on: []
 related:
   - target: language/document/file-includes-and-stdlib
     kind: complements
+  - target: language/document/import-namespaces
+    kind: complements
   - target: presentation/layout/card-ref-and-layout-board
     kind: extends
   - target: presentation/layout/module-scope
     kind: extends
+  - target: presentation/layout/assembled-slot-plane
+    kind: complements
 
 code_correspondence:
   anchors:
     - anchor:
         family: code
         file: src/DashSpec.Modeling.Parse/Layout/LayoutProjector.fs
-        member: LayoutProjector
+        member: LayoutProjector.parseEnvelope
       role: enforces
       invariants: [layout-module.file-holds-id-scope-board]
     - anchor:
         family: code
         file: src/DashSpec.Modeling.Parse/Layout/LayoutBoardCellParser.fs
         member: LayoutBoardCellParser
-      role: enforces
+      role: subject
       invariants: [layout-module.file-holds-id-scope-board]
+    - anchor:
+        family: code
+        file: src/DashSpec.Modeling.Parse/Document/UnitImport.fs
+        member: assignLayoutBoard
+      role: enforces
+      invariants: [layout-module.import-site-by-module-kind]
     - anchor:
         family: code
         file: src/DashSpec.Modeling.Parse/Layout/LayoutModuleScopeValidator.fs
         member: LayoutModuleScopeValidator.ensureMatchesImportSite
       role: enforces
-      invariants: [layout-module.file-holds-id-scope-board]
+      invariants: [layout-module.import-site-by-module-kind]
     - anchor:
         family: code
         file: src/DashSpec.Modeling.Parse/Document/ReportBodyParser.fs
-        member: ReportBodyParser
+        member: applyTabModuleBlock
+      role: enforces
+      invariants: [layout-module.include-and-inline-exclusive]
+    - anchor:
+        family: code
+        file: src/DashSpec.Modeling.Parse/Import/ModuleImportState.fs
+        member: AssignLayoutBoard
       role: enforces
       invariants: [layout-module.include-and-inline-exclusive]
     - anchor:
@@ -133,10 +167,46 @@ code_correspondence:
         file: src/DashSpec.Modeling.Core/ImportKind.fs
         member: ImportKind.Layouts
       role: subject
+      invariants: [layout-module.imported-by-namespace]
+    - anchor:
+        family: code
+        file: tests/DashSpec.Core.Tests/LayoutBoardTests.cs
+        member: Parse_imported_layout_at_tab_module_shell
+      role: enforces
+      invariants:
+        - layout-module.imported-by-namespace
+        - layout-module.import-site-by-module-kind
+    - anchor:
+        family: code
+        file: tests/DashSpec.Core.Tests/LayoutBoardTests.cs
+        member: Parse_imported_layout_conflicts_with_inline_tab_layout
+      role: enforces
       invariants: [layout-module.include-and-inline-exclusive]
+    - anchor:
+        family: code
+        file: tests/DashSpec.Core.Tests/LayoutBoardTests.cs
+        member: Parse_imported_toolbar_layout
+      role: enforces
+      invariants: [layout-module.import-site-by-module-kind]
 ---
 
 ## Файл `.dashlayout`
+
+Примеры ниже — в синтаксисе на момент решения; действующая форма — см.
+`host/host-shell/dashhost-module` (модуль `scope host`) и
+`presentation/layout/assembled-slot-plane` (блок `grid`).
+
+Сейчас (проверено тестом `Parse_tab_layout_module_with_card_group`,
+tests/DashSpec.Modeling.Parse.Tests/LayoutModuleParserTests.fs; образец —
+`samples/demo/layouts/host-topbar.ds`):
+
+```text
+module layout demo_host_topbar
+namespace Demo.Layouts
+scope host
+
+[ brand [] catalog nav external_links help settings ]
+```
 
 ```text
 @layout stakeholder_grid
@@ -150,11 +220,13 @@ scope tab
 
 | Элемент | Смысл |
 |---------|--------|
-| `@layout <id>` | идентификатор модуля (как `@diagram`, `@palette`) |
-| `scope toolbar \| tab \| card` | обязательный scope модуля (`presentation/layout/module-scope`) |
+| `@layout <id>` | идентификатор модуля (как `@diagram`, `@palette`); сейчас — заголовок `module layout <id>` и `namespace <Ns>` |
+| `scope toolbar \| tab \| card` | обязательный scope модуля (`presentation/layout/module-scope`); сейчас — `toolbar \| section \| page \| card \| host` |
 | тело | строки `[ ref … ]` — та же грамматика, что inline board (`presentation/layout/card-ref-and-layout-board`) |
 
-**Не в файле:** `layout grid { columns gap }` — остаётся на dashboard / shell `@tab`.
+**Не в файле:** `layout grid { columns gap }` — остаётся на dashboard / shell `@tab`. Сейчас: модуль
+может нести один блок `grid` с рисунком из пустышек `[]`, а `columns = N` и `gap = N` — ошибка
+разбора — `presentation/layout/assembled-slot-plane`.
 
 ## `include layout` в shell `@tab` module
 
@@ -163,4 +235,13 @@ scope tab
 ```text
 @tab stakeholder
 include layout "layouts/stakeholder-grid.dashlayout"
+```
+
+Сейчас (проверено тестом `Parse_imported_layout_at_tab_module_shell`,
+tests/DashSpec.Core.Tests/LayoutBoardTests.cs): доска подключается импортом по пространству имён в
+заголовке модуля section, путь к файлу не пишется:
+
+```text
+module section demo
+  import layouts from Layouts.Grid
 ```

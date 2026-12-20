@@ -3,21 +3,26 @@ type: ADR
 schema_version: 2
 title: "mandatory `scope` in `.dashlayout`"
 description: >-
-  Модуль раскладки обязан объявлять `scope` (`toolbar` / `tab` / зарезервированный `card`) сразу
-  после заголовка; без него — parse error, а несоответствие `scope` месту подключения — ошибка.
+  Модуль раскладки обязан объявлять `scope` (`toolbar` / `section` / `page` / `card` / `host`; в
+  решении — `toolbar` / `tab` / зарезервированный `card`) сразу после заголовка; без него — parse
+  error, а несоответствие `scope` месту импорта — ошибка.
 status: accepted
 implementation: >-
-  Обязательный `scope` читается при разборе модуля раскладки (`LayoutProjector.parseEnvelope`),
-  словарь значений — `LayoutScope`, несоответствие месту подключения проверяет
-  `LayoutModuleScopeValidator.ensureMatchesImportSite` (вызовы из `UnitProjector`,
-  `DocumentTypes`, `ModuleImportState`). Модулей `LayoutModuleParser` и функции
-  `ParseMandatoryScope` с такими именами в коде нет. Со времени решения набор значений вырос:
-  `LayoutScope` включает также `Page` и `Host` (принят тестом
-  `Parse_layout_module_accepts_scope_page`; `scope host` используется в сэмпле
-  `samples/demo/layouts/host-topbar.ds`), в решении перечислены `toolbar`, `tab` и
-  зарезервированный `card`. Тесты: `tests/DashSpec.Modeling.Parse.Tests/LayoutModuleParserTests.fs`
-  (`Parse_layout_module_requires_scope`, `Parse_tab_layout_module_rejects_invalid_scope`);
-  теста на несовпадение `scope` с местом подключения найдено не было.
+  Обязательный `scope` читается при разборе модуля раскладки (`LayoutProjector.parseEnvelope`;
+  без `scope` — ошибка «Layout module requires scope …»), словарь значений — `LayoutScope`
+  (`Toolbar | Tab | Page | Card | Host`; ключи `toolbar | section | page | card | host` разбирает
+  `ClauseAndFlowLineParsers.tryParseScopeSyntax`). Несоответствие месту импорта проверяет
+  `LayoutModuleScopeValidator.ensureMatchesImportSite`: модуль dashboard ждёт `scope toolbar`,
+  модуль section — `scope section`, модуль host — `scope host`. Тесты:
+  `Parse_layout_module_requires_scope`, `Parse_tab_layout_module_rejects_invalid_scope`
+  (tests/DashSpec.Modeling.Parse.Tests/LayoutModuleParserTests.fs; класс в файле —
+  `LayoutProjectorTests`), `Parse_layout_module_accepts_scope_page`
+  (tests/DashSpec.Core.Tests/ReportPagesAndCatalogTests.cs), несовпадение scope —
+  `Parse_imported_tab_layout_rejects_toolbar_scope`, `Parse_imported_toolbar_rejects_tab_scope`
+  (tests/DashSpec.Core.Tests/LayoutBoardTests.cs). Не внедрено: у `scope page` точки подключения
+  нет — парсер значение принимает, но импортированная доска назначается только модулям dashboard и
+  section (`UnitImport.assignLayoutBoard`; справка редактора `AuthoringCatalog`, тема
+  `pages-layout`). Имен из решения в коде нет: LayoutModuleParser, ParseMandatoryScope.
 language: ru-RU
 tags: [dashspec, adr, layout]
 
@@ -44,22 +49,28 @@ boundaries:
       - src/DashSpec.Modeling.Parse/Layout/**
       - src/DashSpec.Modeling.Parse/Document/UnitProjector.fs
       - src/DashSpec.Modeling.Parse/Document/DocumentTypes.fs
+      - src/DashSpec.Modeling.Parse/Document/UnitImport.fs
       - src/DashSpec.Modeling.Parse/Import/ModuleImportState.fs
+      - src/DashSpec.Modeling.Parse/Syntax/ClauseAndFlowLineParsers.fs
       - tests/DashSpec.Modeling.Parse.Tests/LayoutModuleParserTests.fs
+      - tests/DashSpec.Core.Tests/LayoutBoardTests.cs
       - tests/DashSpec.Core.Tests/ReportPagesAndCatalogTests.cs
     exclude: []
 
 decision:
   what: >-
-    После `@layout <id>` — строка `scope <kind>` обязательна; без неё — parse error. Значения:
-    `toolbar` (токены — filter layout refs; место подключения — `@dashboard` `!include`,
-    `include toolbar`), `tab` (card layout refs; `@tab` module `!include`, `include layout`),
-    `card` (card-interior refs, diagram slots; зарезервирован, в v1 — inline `layout { }`). При
-    include парсер проверяет совпадение `scope` файла и места подключения: `scope toolbar` в
-    tab-модуле и `scope tab` на dashboard toolbar — ошибки. Inline board (`toolbar { [ … ] }`,
-    `layout { [ … ] }`, card interior) без `scope` — тип из синтаксиса блока, как раньше.
-    `scope` не заменяет осмысленные `ref` (`PEAK_APP` vs `Q`): рекомендация для новых спек —
-    говорящие имена; validator scope не проверяет spelling.
+    После заголовка модуля раскладки (`module layout <id>`; в решении — `@layout <id>`) — строка
+    `scope <kind>` обязательна; без неё — parse error. Значения: `toolbar` (токены — filter layout
+    refs; место подключения — импорт `import layouts from <Namespace>` в модуле dashboard, board
+    тулбара), `section` (card layout refs; импорт в модуле section — board вкладки; в решении —
+    `tab`), `card` (пресет раскладки карточки `layout = <id>`,
+    presentation/card-interior/layout-board), `page` (парсер принимает; точки подключения нет),
+    `host` (board оболочки, импорт в модуле host — host/host-shell/dashhost-module). При импорте
+    парсер проверяет совпадение `scope` модуля и места подключения: `scope toolbar` в модуле section
+    и `scope section` в модуле dashboard — ошибки. Inline board (`layout board … end layout board`,
+    card interior) без `scope` — тип из синтаксиса блока, как раньше. `scope` не заменяет
+    осмысленные `ref` (`PEAK_APP` vs `Q`): рекомендация для новых спек — говорящие имена; validator
+    scope не проверяет spelling.
   trade_off: >-
     Изменение ломающее: все файлы раскладки без `scope` перестают парситься. `scope` типизирует
     файл, но не заменяет осмысленные имена ссылок.
@@ -69,17 +80,18 @@ alternatives: []
 invariants:
   - id: module-scope.scope-required
     rule: >-
-      После `@layout <id>` строка `scope <kind>` обязательна; без неё — parse error.
+      После заголовка модуля раскладки строка `scope <kind>` (`toolbar | section | page | card | host`)
+      обязательна; без неё — parse error.
     enforcement: test
   - id: module-scope.scope-matches-include-site
     rule: >-
-      При include парсер проверяет совпадение `scope` файла и места подключения: `scope toolbar` +
-      include в tab module — error; `scope tab` + include на dashboard toolbar — error.
-    enforcement: manual
+      При импорте парсер проверяет совпадение `scope` модуля и места подключения: `scope toolbar` +
+      импорт в модуле section — error; `scope section` + импорт в модуле dashboard — error.
+    enforcement: test
   - id: module-scope.inline-board-without-scope
     rule: >-
-      Inline board (`toolbar { [ … ] }`, `layout { [ … ] }`, card interior) не несёт `scope` — тип
-      берётся из синтаксиса блока.
+      Inline board (`layout board … end layout board`, card interior) не несёт `scope` — тип берётся
+      из синтаксиса блока.
     enforcement: manual
 
 supersedes: []
@@ -91,6 +103,10 @@ related:
   - target: presentation/layout/toolbar-ref-and-layout-board
     kind: complements
   - target: presentation/card-interior/layout-board
+    kind: complements
+  - target: host/host-shell/dashhost-module
+    kind: complements
+  - target: language/document/import-namespaces
     kind: complements
 
 code_correspondence:
@@ -105,7 +121,7 @@ code_correspondence:
         family: code
         file: src/DashSpec.Modeling.Parse/Layout/LayoutTypes.fs
         member: LayoutScope
-      role: enforces
+      role: subject
       invariants: [module-scope.scope-required]
     - anchor:
         family: code
@@ -115,8 +131,15 @@ code_correspondence:
       invariants: [module-scope.scope-matches-include-site]
     - anchor:
         family: code
+        file: src/DashSpec.Modeling.Parse/Document/UnitImport.fs
+        member: assignLayoutBoard
+      role: enforces
+      invariants: [module-scope.scope-matches-include-site]
+    - anchor:
+        family: code
         file: src/DashSpec.Modeling.Parse/Document/UnitProjector.fs
-      role: subject
+        member: importShellLayout
+      role: enforces
       invariants: [module-scope.scope-matches-include-site]
     - anchor:
         family: code
@@ -129,11 +152,38 @@ code_correspondence:
         member: Parse_layout_module_requires_scope
       role: enforces
       invariants: [module-scope.scope-required]
+    - anchor:
+        family: code
+        file: tests/DashSpec.Modeling.Parse.Tests/LayoutModuleParserTests.fs
+        member: Parse_tab_layout_module_rejects_invalid_scope
+      role: enforces
+      invariants: [module-scope.scope-required]
+    - anchor:
+        family: code
+        file: tests/DashSpec.Core.Tests/LayoutBoardTests.cs
+        member: Parse_imported_tab_layout_rejects_toolbar_scope
+      role: enforces
+      invariants: [module-scope.scope-matches-include-site]
+    - anchor:
+        family: code
+        file: tests/DashSpec.Core.Tests/LayoutBoardTests.cs
+        member: Parse_imported_toolbar_rejects_tab_scope
+      role: enforces
+      invariants: [module-scope.scope-matches-include-site]
+    - anchor:
+        family: code
+        file: tests/DashSpec.Core.Tests/ReportPagesAndCatalogTests.cs
+        member: Parse_layout_module_accepts_scope_page
+      role: enforces
+      invariants: [module-scope.scope-required]
 ---
 
 ## Форма модуля раскладки
 
-После `@layout <id>` — строка `scope <kind>` **обязательна**. Без неё — parse error.
+После заголовка модуля — строка `scope <kind>` **обязательна**. Без неё — parse error.
+
+Примеры ниже — в синтаксисе на момент решения; действующая форма — см.
+`presentation/layout/dashlayout-include`.
 
 ```text
 @layout stakeholder_grid
@@ -150,21 +200,38 @@ scope toolbar
 [ REPORT_DATE  USER  APPS ]
 ```
 
+Сейчас (проверено тестами `Parse_toolbar_layout_module_with_board_rows`,
+`Parse_tab_layout_module_with_card_group`, tests/DashSpec.Modeling.Parse.Tests/LayoutModuleParserTests.fs):
+
+```text
+module layout soak_toolbar
+namespace Demo.Layouts
+
+scope toolbar
+
+[ REPORT_DATE  USER  APPS ]
+```
+
 | `scope` | Токены в `[ … ]` | Include site |
 |---------|------------------|--------------|
-| `toolbar` | filter layout refs | `@dashboard` `!include`, `include toolbar` |
-| `tab` | card layout refs | `@tab` module `!include`, `include layout` |
-| `card` | card-interior refs (diagram slots) | reserved; inline `layout { }` в v1 |
+| `toolbar` | filter layout refs | импорт в модуле dashboard — board тулбара (в решении — `@dashboard` `!include`, `include toolbar`) |
+| `section` (в решении — `tab`) | card layout refs | импорт в модуле section — board вкладки (в решении — `@tab` module `!include`, `include layout`) |
+| `card` | card-interior refs (diagram slots) | пресет раскладки карточки `layout = <id>` (`presentation/card-interior/layout-board`) |
+| `page` | card layout refs | парсер принимает, точки подключения нет |
+| `host` | id слотов оболочки | импорт в host-модуле — board оболочки (`host/host-shell/dashhost-module`) |
 
 ## Статическая проверка
 
-При include parser проверяет **совпадение** `scope` файла и include site:
+При импорте парсер проверяет **совпадение** `scope` модуля и места подключения:
 
-- `scope toolbar` + include в tab module → **error**
-- `scope tab` + include на dashboard toolbar → **error**
+- `scope toolbar` + импорт в модуле section → **error**
+- `scope section` + импорт в модуле dashboard → **error**
 
-Inline board (`toolbar { [ … ] }`, `layout { [ … ] }`, card interior) **без** `scope` — тип из
-синтаксиса блока (как раньше).
+Тесты — `Parse_imported_tab_layout_rejects_toolbar_scope`,
+`Parse_imported_toolbar_rejects_tab_scope` (tests/DashSpec.Core.Tests/LayoutBoardTests.cs).
+
+Inline board (`layout board … end layout board`, card interior) **без** `scope` — тип из синтаксиса
+блока (как раньше).
 
 ## Именование refs
 

@@ -3,30 +3,40 @@ type: ADR
 schema_version: 2
 title: "Оболочка хоста как слотовая плоскость — nav-плагин и открытые контент-слоты"
 description: >-
-  Оболочка хоста — новый scope единой плоскости слотов: доска со `scope host` задаёт грид всей
-  оболочки, в который тем же механизмом кладутся любые контент-kind'ы, а навигация — плагин.
+  Оболочка хоста — ещё один грид: доска со `scope host` из host-модуля задаёт слоты хрома и тела
+  (`content`) и рендерится хостом до плоскости слотов отчёта; в грид кладутся слоты тем же
+  механизмом, что и в досках отчёта, а навигация — плагин рендера слота `nav`.
 status: accepted
 implementation: >-
-  В коде есть: словарь слотов оболочки `ViewerShellSlotIds` (включая `brand`, `content`, `nav`),
-  резолвер доски оболочки `ShellBoardSlotResolver` с тестами, компоненты `HostShellSlot.razor` и
-  `MainLayout.razor` в `src/DashSpec.Surface.Blazor/Components/Layout/`, `SlotPlaneBuilder`
-  (`src/DashSpec.Execution.Runtime/SlotPlaneBuilder.cs`), `scope host` в сэмпле
-  `samples/demo/layouts/host-topbar.ds`. Не найдены: scope `HostShell` под этим именем (в Razor
-  так называется injected-сервис `IViewerShellChrome`), `NavBand`, плагин
-  `DashSpec.Plugin.Nav.Tree`, дескриптор `nav_tree`, а также старые `HostTopbarLayoutResolver` и
-  `TopbarNav` (удалены). Расхождения с текстом: рендер слота — цепочка `if / else if` по
-  `Slot.SlotId` внутри `HostShellSlot.razor`, а не реестр рендеров с подключаемыми дескрипторами;
-  `SlotPlaneBuilder` прямо исключает грид оболочки из плоскости (правка §2 решения
-  `presentation/layout/assembled-slot-plane`) — оболочку собирает `ShellBoardSlotResolver`;
-  `DashboardTabBar` и `DashboardPagePicker` по-прежнему рисуются в теле `Home.razor`
-  (`Components/Pages/Home.razor`), строка `Page.Session.Document.Tabs.Count > 1` стоит в
-  allowlist `architecture/host-source-guards.json`; сэмпл остался `layouts/host-topbar.ds` с одной
-  строкой topbar, файла `host-shell.ds` нет; тест
-  `Content_slot_is_implicit_full_width_tail_when_not_declared` фиксирует, что слот `content`
-  добавляется молча, если доска его не объявила, — тогда как по тексту это ошибка компиляции.
-  Gate `Entries.Count > 1` в `DashboardCatalogPicker` и место разбора host-модуля (модуля
-  `HostModuleParser` в `src` с таким именем нет, тест `HostModuleParserTests` остался) не
-  проверялись.
+  Внедрено (по `presentation/layout/assembled-slot-plane`, правило «оболочка — грид из
+  host-модуля»): board оболочки — модуль раскладки `scope host`, импорт `import layouts from
+  <Namespace>` в host-модуле (`HostProjector.importShellLayout`,
+  `src/DashSpec.Modeling.Parse/Document/UnitProjector.fs`); слоты собирает
+  `ShellBoardSlotResolver.Resolve` (`src/DashSpec.Execution.Runtime/ShellBoardSlotResolver.cs`) в
+  список `ViewerShellSlot` (строка / колонка / спан); без доски — встроенный `host.ds`
+  (`HostShellBootstrap`, `DashSpecDefaultShell`). Словарь слотов — `ViewerShellSlotIds`
+  (`src/DashSpec.Abstractions/Viewer/IViewerShellChrome.cs`): `brand`, `catalog`, `nav`,
+  `external_links`, `help`, `settings`, `spec_dev`, `studio`, `command_bar`, `content` и прежние
+  псевдонимы `report_picker`, `dashboard`, `commands`; неизвестный токен — ошибка. Рендер:
+  `MainLayout.razor` идёт по `HostShell.ShellSlots` (ряды хрома и `<main class="shell-content">`),
+  содержимое ячейки — `HostShellSlot.razor` (ветки `if / else if` по `Slot.SlotId`; `command_bar` и
+  `studio` — `DynamicComponent` из реестра компонентов плагинов `DashSpecPluginComponents`).
+  Тесты — `tests/DashSpec.Core.Tests/ShellBoardSlotResolverTests.cs` (в том числе
+  `Content_slot_is_implicit_full_width_tail_when_not_declared`,
+  `Unknown_slot_fails_loud_with_token_and_row`). `HostTopbarLayoutResolver`, `TopbarNav` и
+  зашитый `<header class="topbar">` удалены. Не внедрено: scope `HostShell` в `LayoutSlotScope`
+  (оболочка в плоскость не входит — `SlotPlaneBuilder`), реестр рендеров слотов оболочки, полосы
+  `NavBand` и плагин `DashSpec.Plugin.Nav.Tree` (`nav_tree`) — в коде их нет; сайдбар не является
+  колонкой доски: левое меню рисует `Home.razor` (`DashboardSidebar`, контрол стека
+  `SidebarComponent`), когда стек объявил `UsesSidebarNavigation`; резолвер читает только верхние
+  ряды доски (`board.Rows`), блоки `nest` / `group` не читаются. Миграция не закончена:
+  `DashboardTabBar` (gate `Tabs.Count > 1`) и `DashboardPagePicker` остались в `Home.razor` и
+  `DashSpecEmbeddedReport.razor`, gate `Entries.Count > 1` — в `DashboardCatalogPicker.razor`;
+  архитектурный guard (`architecture/host-source-guards.json`, тест
+  `Host_sources_respect_architecture_guard_config`) запрещает новые `Count > 1`, а `Home.razor` и
+  `DashboardPageController.cs` — в allowlist. Сэмпл остался `samples/demo/layouts/host-topbar.ds`
+  (одна строка topbar), файла `layouts/host-shell.ds` нет. Модуля `HostModuleParser` в `src` нет
+  (тест `HostModuleParserTests` в `tests/DashSpec.Core.Tests` остался).
 language: ru-RU
 tags: [dashspec, adr, layout]
 
@@ -58,10 +68,14 @@ boundaries:
       - src/DashSpec.Execution.Runtime/SlotPlaneBuilder.cs
       - src/DashSpec.Execution.Runtime/ShellBoardSlotResolver.cs
       - src/DashSpec.Abstractions/Viewer/IViewerShellChrome.cs
+      - src/DashSpec.Host/Configuration/HostShellBootstrap.cs
+      - src/DashSpec.Modeling.Parse/Layout/LayoutTypes.fs
+      - src/DashSpec.Modeling.Parse/Layout/SlotPlane.fs
       - src/DashSpec.Surface.Blazor/Components/Layout/HostShellSlot.razor
       - src/DashSpec.Surface.Blazor/Components/Layout/MainLayout.razor
-      - src/DashSpec.Modeling.Parse/Layout/LayoutTypes.fs
+      - src/DashSpec.Surface.Blazor/Components/Pages/Home.razor
       - samples/demo/layouts/host-topbar.ds
+      - architecture/host-source-guards.json
       - tests/DashSpec.Core.Tests/ShellBoardSlotResolverTests.cs
       - tests/DashSpec.Core.Tests/SlotPlaneBuilderTests.cs
       - tests/DashSpec.Architecture.Tests/HostSourceGuardTests.cs
@@ -69,16 +83,21 @@ boundaries:
 
 decision:
   what: >-
-    Оболочка — новый scope единой плоскости слотов: scope `HostShell` рядом с `HostTabBoard` и
-    `HostPageToolbar`; доска — существующий host-layout со `scope host`, теперь вся оболочка, а
-    не только topbar; слот — ячейка доски (словарь слотов `catalog`, `nav`, `external_links`,
-    `help`, `settings`, `spec_dev` плюс новые контент-kind'ы); placement — те же веса и
-    nest-доски, грамматика не меняется; рендер — dispatch по `(scope, content kind)` через реестр
-    рендеров (плагины и built-ins), Host итерирует `LayoutSlotDescriptor` по placement без ad-hoc
-    Razor-веток. Новые контент-kind'ы — два, оба не о навигации: `content` (тело отчёта; слот
-    `content` в доске = тело рисуется в этой ячейке) и `brand` (блок заголовка оболочки). Набор
-    контент-kind'ов оболочки открыт: в грид кладётся что угодно (навигация, тело, вертикальные
-    фильтр-виджеты, KPI-полоса, текстовая панель) тем же механизмом, без правки ядра. Меню слева —
+    Оболочка — ещё один грид (изменено решением `presentation/layout/assembled-slot-plane`; в этом
+    решении — новый scope `HostShell` единой плоскости слотов рядом с `HostTabBoard` и
+    `HostPageToolbar`): доска — модуль раскладки со `scope host`, импортированный в host-модуль,
+    теперь вся оболочка, а не только topbar; в плоскость слотов отчёта она не входит — её слоты
+    собирает `ShellBoardSlotResolver`, и хост рендерит её до отчёта. Слот — ячейка доски из
+    словаря `ViewerShellSlotIds` (`catalog`, `nav`, `external_links`, `help`, `settings`,
+    `spec_dev`, `studio`, `command_bar` плюс `content` и `brand`; неизвестный токен — громкая
+    ошибка); placement — те же веса и nest-доски, грамматика не меняется; рендер — dispatch по
+    `(scope, content kind)` через реестр рендеров (плагины и built-ins), Host итерирует
+    `LayoutSlotDescriptor` по placement без ad-hoc Razor-веток. Новые контент-kind'ы — два, оба не
+    о навигации: `content` (тело отчёта; слот `content` в доске = тело рисуется в этой ячейке) и
+    `brand` (блок заголовка оболочки). Набор слотов оболочки — закрытый словарь (изменено решением
+    `presentation/layout/assembled-slot-plane`; в этом решении набор был открыт — в грид кладётся
+    что угодно тем же механизмом, без правки ядра); содержимое слотов `command_bar` и `studio`
+    подключается плагинами через реестр компонентов `DashSpecPluginComponents`. Меню слева —
     обычная доска оболочки: узкая колонка с весом `:1`, в которой слоты складываются вертикально;
     «зон» нет, место навигации определяется placement'ом слота. Слот `nav` — плагин с первого
     дня: данные навигации — полосы `NavBand` в `SlotPlane` (узлы-гриды со слотами-`Item` по id
@@ -87,15 +106,17 @@ decision:
     сессия, а не сборка; рендер — RCL-плагин `DashSpec.Plugin.Nav.Tree` (образец —
     `DashSpec.Plugin.Viz.Builtins`): один `IDashSpecPlugin`, дескриптор `nav_tree`, компонент
     дерева «портал → разделы → листы», сервисы оболочки — инъекцией, знаний о
-    `DashboardPageController` и внутренних типах страницы — ноль; реестр рендеров слотов оболочки
-    — по образцу `FilterWidgetRegistry` (`presentation/filter/widget-contributor-family`):
+    `DashboardPageController` и внутренних типах страницы — ноль; реестр рендеров слотов оболочки —
+    по образцу `FilterWidgetRegistry` (`presentation/filter/widget-contributor-family`):
     built-in рендеры (`catalog_dropdown`, топбарные ссылки, `content`, `brand`) плюс подключаемые
     дескрипторы плагинов, подмена вида слота — декларация. Миграция прямая и ломающая: удаляются
     `HostTopbarLayoutResolver` и плоский путь topbar-слотов, зашитые `<header class="topbar">` и
     `<TopbarNav>` в `MainLayout`, `DashboardTabBar` / `DashboardPagePicker` в теле `Home.razor`
-    с gate `Count > 1`, gate `Entries.Count > 1` в `DashboardCatalogPicker`. Host-модуль без
-    shell-доски со слотом `content` — ошибка компиляции с читаемым сообщением и ссылкой на
-    образец; тихих fallback'ов нет.
+    с gate `Count > 1`, gate `Entries.Count > 1` в `DashboardCatalogPicker`. Слот `content`, не
+    объявленный в доске, неявно занимает следующую строку всей ширины; без доски — встроенный
+    `host.ds`; неизвестный слот — громкая ошибка (изменено решением
+    `presentation/layout/assembled-slot-plane`; в этом решении host-модуль без shell-доски со
+    слотом `content` — ошибка компиляции с читаемым сообщением и ссылкой на образец).
   trade_off: >-
     Миграция ломающая и идёт без переходной прослойки: сборка `SlotPlane` идёт первой, рендеры
     сразу потребляют граф. Хост-части спек (`demo.ds`, `layouts/host-topbar.ds`) переезжают на
@@ -136,22 +157,26 @@ invariants:
     rule: >-
       Сайдбар — не концепция и не «зона»: узкая колонка с весом `:1` в обычной доске оболочки, где
       слоты складываются вертикально; место навигации определяется placement'ом слота.
-    enforcement: test
-  - id: host-shell.open-content-kinds
-    rule: >-
-      Набор контент-kind'ов оболочки открыт: новый вид кладётся в грид тем же механизмом (слот плюс
-      дескриптор в реестре рендеров), без правки ядра.
     enforcement: manual
+  - id: host-shell.shell-slot-dictionary
+    rule: >-
+      Слоты оболочки — закрытый словарь `ViewerShellSlotIds` (`brand`, `catalog`, `nav`,
+      `external_links`, `help`, `settings`, `spec_dev`, `studio`, `command_bar`, `content` и прежние
+      псевдонимы `report_picker`, `dashboard`, `commands`); неизвестный токен в доске — громкая
+      ошибка; содержимое слотов `command_bar` и `studio` подключается плагинами через реестр
+      компонентов (изменено решением `presentation/layout/assembled-slot-plane`).
+    enforcement: test
   - id: host-shell.nav-is-a-plugin
     rule: >-
       Данные навигации — полосы `NavBand` в `SlotPlane`; рендер слота `nav` — плагин (`nav_tree`)
       без знаний о `DashboardPageController` и внутренних типах страницы.
     enforcement: manual
-  - id: host-shell.missing-content-slot-is-error
+  - id: host-shell.content-slot-implicit-tail
     rule: >-
-      Host-модуль без shell-доски со слотом `content` — ошибка компиляции с читаемым сообщением;
-      тихих fallback'ов нет.
-    enforcement: manual
+      Слот `content`, не объявленный в доске, неявно занимает следующую строку всей ширины; без
+      доски — встроенный `host.ds`; неизвестный слот — громкая ошибка (изменено решением
+      `presentation/layout/assembled-slot-plane`).
+    enforcement: test
   - id: host-shell.single-navigation-place
     rule: >-
       Полосы навигации рисует рендер слота `nav` — единственное место навигации; эвристики
@@ -201,14 +226,20 @@ code_correspondence:
         member: ShellBoardSlotResolver
       role: enforces
       invariants:
-        - host-shell.sidebar-is-a-plain-board-column
-        - host-shell.missing-content-slot-is-error
+        - host-shell.shell-slot-dictionary
+        - host-shell.content-slot-implicit-tail
+    - anchor:
+        family: code
+        file: src/DashSpec.Host/Configuration/HostShellBootstrap.cs
+        member: HostShellBootstrap
+      role: enforces
+      invariants: [host-shell.content-slot-implicit-tail]
     - anchor:
         family: code
         file: src/DashSpec.Abstractions/Viewer/IViewerShellChrome.cs
         member: ViewerShellSlotIds
-      role: enforces
-      invariants: [host-shell.open-content-kinds]
+      role: subject
+      invariants: [host-shell.shell-slot-dictionary]
     - anchor:
         family: code
         file: src/DashSpec.Surface.Blazor/Components/Layout/HostShellSlot.razor
@@ -225,19 +256,25 @@ code_correspondence:
         file: src/DashSpec.Modeling.Parse/Layout/LayoutTypes.fs
         member: LayoutScope
       role: subject
-      invariants: [host-shell.open-content-kinds]
+      invariants: [host-shell.shell-slot-dictionary]
     - anchor:
         family: code
         file: tests/DashSpec.Core.Tests/ShellBoardSlotResolverTests.cs
         member: Chrome_slots_fit_content_and_spacers_share_free_space_by_weight
-      role: enforces
+      role: subject
       invariants: [host-shell.sidebar-is-a-plain-board-column]
     - anchor:
         family: code
         file: tests/DashSpec.Core.Tests/ShellBoardSlotResolverTests.cs
         member: Content_slot_is_implicit_full_width_tail_when_not_declared
-      role: subject
-      invariants: [host-shell.missing-content-slot-is-error]
+      role: enforces
+      invariants: [host-shell.content-slot-implicit-tail]
+    - anchor:
+        family: code
+        file: tests/DashSpec.Core.Tests/ShellBoardSlotResolverTests.cs
+        member: Unknown_slot_fails_loud_with_token_and_row
+      role: enforces
+      invariants: [host-shell.shell-slot-dictionary]
     - anchor:
         family: code
         file: tests/DashSpec.Architecture.Tests/HostSourceGuardTests.cs
@@ -250,11 +287,15 @@ code_correspondence:
 
 | Понятие | Значение для оболочки |
 |---------|----------------------|
-| Scope | `HostShell` (рядом с `HostTabBoard`, `HostPageToolbar`) |
+| Scope | В решении — `HostShell` (рядом с `HostTabBoard`, `HostPageToolbar`). Сейчас отдельного scope нет: оболочка вне плоскости отчёта (`LayoutSlotScope` в `src/DashSpec.Modeling.Parse/Layout/SlotPlane.fs`), её слоты собирает `ShellBoardSlotResolver` — `presentation/layout/assembled-slot-plane` |
 | Доска | Существующий host-layout со `scope host` — теперь **вся** оболочка, а не только topbar |
-| Слот | Ячейка board: словарь слотов (`catalog`, `nav`, `external_links`, `help`, `settings`, `spec_dev`) + новые контент-kind'ы |
-| Placement | Те же веса (`presentation/layout/board-weights-and-filter-place`) и nest-доски (`presentation/layout/board-nest`) — **грамматика не меняется** |
+| Слот | Ячейка board из словаря `ViewerShellSlotIds`: `brand`, `catalog`, `nav`, `external_links`, `help`, `settings`, `spec_dev`, `studio`, `command_bar`, `content` (псевдонимы `report_picker`, `dashboard`, `commands`) |
+| Placement | Те же веса (`presentation/layout/board-weights-and-filter-place`) и nest-доски (`presentation/layout/board-nest`) — **грамматика не меняется**; сейчас резолвер оболочки читает ряды доски: слоты хрома — по контенту, `[]` — резинка, `content` — жадный |
 | Рендер | Dispatch по `(scope, content kind)` через реестр рендеров — плагины и built-ins (`plugins/viz/vertical-viz-plugins` / `presentation/filter/widget-plugins` паттерн) |
+
+Сейчас (по коду): слоты доски итерирует `MainLayout.razor`, содержимое ячейки рисует
+`HostShellSlot.razor` ветками `if / else if` по `Slot.SlotId`
+(`src/DashSpec.Surface.Blazor/Components/Layout`); реестра рендеров слотов оболочки нет.
 
 ## Меню слева = обычная доска оболочки
 
@@ -278,6 +319,10 @@ end nest
 Сайдбар — не концепция, а узкая колонка с весом `:1`, в которой слоты складываются вертикально.
 Никаких «зон»: место навигации определяется placement'ом слота.
 
+Сейчас (по коду): левое меню рисует `Home.razor` (`DashboardSidebar`, контрол стека
+`SidebarComponent`), когда стек объявил `UsesSidebarNavigation`; резолвер оболочки читает только
+верхние ряды доски (`board.Rows`), колонка с `nest` из примера пока не собирается.
+
 ## Прямая миграция (ломающая; авторы спек — только мы)
 
 | Удаляется | Взамен |
@@ -287,3 +332,10 @@ end nest
 | `DashboardTabBar` / `DashboardPagePicker` в теле `Home.razor` (gate `Count > 1`) | Полосы рисует рендер слота `nav` — единственное место навигации |
 | Gate `Entries.Count > 1` в `DashboardCatalogPicker` | Дерево `nav_tree` рисует то, что объявлено; прятать — решение автора доски |
 | `samples/demo` host-части (`demo.ds`, `layouts/host-topbar.ds`) | Доска из примера выше (`layouts/host-shell.ds`) |
+
+Сейчас (по коду): `HostTopbarLayoutResolver`, `TopbarNav` и зашитый `<header class="topbar">` удалены;
+`DashboardTabBar` (gate `Tabs.Count > 1`) и `DashboardPagePicker` остались в `Home.razor` и
+`DashSpecEmbeddedReport.razor`, gate `Entries.Count > 1` — в `DashboardCatalogPicker.razor`; новые
+вхождения `Count > 1` запрещены архитектурным guard (`architecture/host-source-guards.json`),
+`Home.razor` и `DashboardPageController.cs` — в allowlist; сэмпл остался
+`samples/demo/layouts/host-topbar.ds`, файла `layouts/host-shell.ds` нет.

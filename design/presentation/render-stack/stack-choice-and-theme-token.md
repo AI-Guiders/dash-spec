@@ -8,16 +8,28 @@ description: >-
   понимает по-своему.
 status: accepted
 implementation: >-
-  Из оригинала: реализовано — DashSpec.Stack.Radzen и DashSpec.Plugin.Viz.Radzen полностью изолируют
-  Radzen; Surface.Blazor и Composition не имеют ссылок на Radzen (проверено в LayerDependencyTests).
-  Проверено при переезде: изоляцию закрепляет тест `Surface_Blazor_and_Composition_must_not_reference_Radzen`;
-  компоненты RadzenSidebar, RadzenTabBar, RadzenCardButton, RadzenCardViewSwitch лежат в
-  `plugins/stack/DashSpec.Stack.Radzen/Components`, компоненты RadzenFilterWidgets не найдено
-  (виджеты фильтров — RadzenSelectorValues, RadzenDateInput и другие в той же папке). Код разошёлся с
-  текстом решения: стека DashSpec.Stack.SelfMade и компоненты SelfMadeStackHead в дереве нет (в
-  `plugins/stack` только Radzen); маршрутизацию семей стек больше не делает — семейства и делегирования
-  объявляет рендерер хоста (тест `The_stack_does_not_route_renderers`); темы объявляет сам стек
-  (`IRenderStack.Themes`), отдельного реестра theme-плагинов не найдено.
+  Внедрено: стек `DashSpec.Stack.Radzen` и рендеры `DashSpec.Plugin.Viz.Radzen` изолируют Radzen —
+  Surface.Blazor и Composition не ссылаются на него (тест
+  `LayerDependencyTests.Surface_Blazor_and_Composition_must_not_reference_Radzen`). Стек —
+  `IRenderStack` (`src/DashSpec.Abstractions/Viz/IRenderStack.cs`): имя, `Themes`, `DefaultThemeToken`,
+  `HeadComponent`, `ScriptsComponent`, контролы по ролям (`IRenderStackControlsSpecification`);
+  выбор стека — `RenderStackChoice.Pick` (тест `The_host_stack_is_found_by_name`). Ассеты: `App.razor`
+  хоста не перечисляет CSS плагинов — монтирует head- и script-компоненты стека и плагинов через
+  `DynamicComponent` (`RadzenStackHead.razor`, `RadzenStackScripts.razor`, `RadzenVizHead.razor`), свои
+  скрипты линкует сам. Тема — токен `color_scheme`: словарь тем объявляет стек
+  (`RadzenColorSchemes.All`, `dark` по умолчанию), токен вне словаря — дефолт стека и предупреждение
+  при старте (`src/DashSpec.Host/Configuration/DashSpecHostApplicationBuilderExtensions.cs`); выбор
+  зрителя — cookie (`ThemePicker.razor`, `App.razor`). Стек выбирается записью `render` в модуле host
+  (`samples/demo/demo.ds`: `render = radzen`; значение по умолчанию — `radzen`);
+  `HostBootstrapTomlGuard` отвергает в bootstrap TOML `[presentation]`, `[dashboard] catalog_path`,
+  `[[links]]`. Изменено решением `presentation/render-stack/renderer-resolution`: маршрутизацию семей
+  стек больше не делает — семейства объявляет рендерер (`IVizPlugin.Families`; тест
+  `RendererResolutionTests.The_stack_does_not_route_renderers`); стек SelfMade и Chart.js удалены (в
+  `plugins/stack` только Radzen). Не внедрено: theme-плагинов и отдельного реестра тем нет — словарь
+  живёт в стеке; активация плагинов осталась в TOML `[[plugins.load]]`
+  (`src/DashSpec.Composition/Plugins/DashSpecPluginsToml.cs`), томл не умер. Контролы стека —
+  `plugins/stack/DashSpec.Stack.Radzen/Components` (`RadzenSidebar`, `RadzenTabBar`,
+  `RadzenCardButton`, `RadzenCardViewSwitch`, `RadzenSelectorValues`, `RadzenDateInput` и другие).
 language: ru-RU
 tags: [dashspec, adr, render-stack]
 
@@ -61,10 +73,12 @@ decision:
     визуальное выражение (как: компоненты, CSS, хром, тема своими средствами). Дерево несёт
     семейство, рендер отображает семейство на реализацию стека. Стек решает всё визуальное, не только
     диаграммы: как рендерить виджеты (фильтр-контролы, календари, chips, переключатели) и прочие
-    контролы поверхности. Маршрутизация семей — внутри стека: автор не указывает рендер диаграммы,
-    стек решает, чем выражать каждую семью, и может делегировать семейство или kind другому
-    рендеру-гостю; per-diagram `render` в спеке умирает как авторская опция, редкие исключения живут
-    в маппинге стека. Спеки, дерево и хост не меняются при добавлении стека: новый стек — новый
+    контролы поверхности. Маршрутизация семей: автор не указывает рендер диаграммы, per-diagram
+    `render` в спеке умирает как авторская опция; чем выражать семейство, решает рендерер-плагин,
+    объявляющий свои семейства, — стек рендереры не маршрутизирует (изменено решением
+    `presentation/render-stack/renderer-resolution`; в этом решении — внутри стека, с правом
+    делегировать семейство или kind рендеру-гостю). Спеки, дерево и хост не меняются при
+    добавлении стека: новый стек — новый
     рендер-плагин. Тема — семантический токен, не палитра: автор задаёт тему словом (`light`,
     `dark`, …), каждый стек имеет своё понимание этих слов; единство смысла, не единство пикселей;
     соседство стеков на одной странице допустимо. Текущий тёмно-синий — первая тема словаря и дефолт
@@ -104,11 +118,12 @@ invariants:
       Стек решает всё визуальное — диаграммы, виджеты, контролы, хром, тему; дерево и плоскость несут
       только семантику.
     enforcement: manual
-  - id: render-stack.routing-inside-stack
+  - id: render-stack.routing-by-renderer-plugins
     rule: >-
-      Автор не выбирает рендер диаграммы: чем выражать семейство, решает стек, с правом делегировать
-      семейство или kind рендеру-гостю.
-    enforcement: manual
+      Автор не выбирает рендер диаграммы; чем выражать семейство, решает рендерер-плагин,
+      объявляющий свои семейства; стек рендереры не маршрутизирует (изменено решением
+      `presentation/render-stack/renderer-resolution`).
+    enforcement: test
   - id: render-stack.new-stack-is-a-plugin
     rule: >-
       Новый стек — только новый рендер-плагин: ноль изменений в хосте, спеках и дереве.
@@ -203,8 +218,14 @@ code_correspondence:
         member: RadzenRenderStack
       role: subject
       invariants:
-        - render-stack.routing-inside-stack
+        - render-stack.routing-by-renderer-plugins
         - render-stack.one-owner-per-surface
+    - anchor:
+        family: code
+        file: tests/DashSpec.Architecture.Tests/RendererResolutionTests.cs
+        member: RendererResolutionTests.The_stack_does_not_route_renderers
+      role: enforces
+      invariants: [render-stack.routing-by-renderer-plugins]
     - anchor:
         family: code
         file: src/DashSpec.Abstractions/Viz/RenderStackChoice.cs
@@ -258,7 +279,14 @@ Host ──(SlotPlane / дерево, presentation/layout/assembled-slot-plane)�
       └─▶ SomethingElse (ECharts, чистый JS, …)  ──▶ ClientBrowser
 ```
 
+Сейчас: стек DashSpec.Stack.SelfMade и Chart.js удалены, маршрутизацию семей стек не делает —
+`presentation/render-stack/renderer-resolution`; ECharts — рендерер-плагин
+(`plugins/viz/DashSpec.Plugin.Viz.ECharts`), в `plugins/stack` только Radzen.
+
 ## Блок `host`
+
+Примеры ниже — в синтаксисе на момент решения; действующая форма — см.
+`host/host-shell/dashhost-module`.
 
 ```text
 module host dashspec_host
@@ -271,12 +299,32 @@ host
 end host
 ```
 
+Сейчас (образец — `samples/demo/demo.ds`; разбор — `UnitProjector.fs`, ключи — схема
+`PropertySchemas.hostSettings`): записи лежат в теле модуля host, стека `selfmade` больше нет.
+
+```text
+module host demo
+    from Demo import {
+        layouts
+        catalogs
+    }
+    …
+    color_scheme = dark
+    render = radzen
+    …
+end host
+```
+
 `plugins load` остаётся в томл-бандле переходно: DLL-активация — уровень продукта, переезд списка —
-отдельный заход вместе со сносом томла.
+отдельный заход вместе со сносом томла. Сейчас: `[[plugins.load]]` по-прежнему читается из
+`dash-spec.toml` (`src/DashSpec.Composition/Plugins/DashSpecPluginsToml.cs`).
 
 Парсер ds — в ядре хоста, не в плагинах: ядро парсит host.ds → читает блок `host` → догружает
 названные сборки; toml-механизма для этого не нужно. Имя `.dashhost`
 (host/host-shell/dashhost-module) — исторический дубль, умирает; то решение — к ревизии.
+Сейчас: модуль host разбирает `HostProjector`
+(src/DashSpec.Modeling.Parse/Document/UnitProjector.fs), проект Host ds не парсит (тест
+`LayerDependencyTests.Host_must_not_parse_or_compile_dashspec`).
 
 Слои — все ds, один тип (Combinations `FieldOverlay`, ordered fold):
 
@@ -304,6 +352,9 @@ end host
 выбирает; монтирование ассетов решено — компонентами в позиции вызова; граница «filter-плагин против
 стека» для виджетов закрыта решением presentation/filter/widget-role-contract (контракт ролей: skin
 уходит стеку, реализации замещаемы; привязки по стекам отложены).
+
+Сейчас: маршрутизация семей — у рендерер-плагинов, не у стека
+(`presentation/render-stack/renderer-resolution`); стек выбирается записью `render` в модуле host.
 
 ## Приёмка
 
