@@ -8,11 +8,14 @@ description: >-
   filter.
 status: accepted
 implementation: >-
-  Implemented in `LayoutBoardCellParser`, `LayoutBoardRowPlacer`, `LayoutBoardPlacer`,
-  `ToolbarLayoutCompactor` and `TabLayoutPlanner`; `FilterDefinition.Placement` is in the F# model;
-  covered by `ToolbarLayoutCompactor_applies_weighted_board_row`. Observed at migration: the cell
-  parser also accepts the empty cell `[]` and `[]:weight` (added by
-  `presentation/layout/assembled-slot-plane`).
+  Implemented. Cells with an optional `:weight` (also the empty cell `[]` and `[]:weight`, added
+  by `presentation/layout/assembled-slot-plane`) are read by `LayoutBoardCellParser.parseCell`;
+  weighted rows are placed by `LayoutBoardRowPlacer.PlaceRow` via `LayoutBoardPlacer.Resolve`,
+  which `ToolbarLayoutCompactor.Compact`, `TabLayoutPlanner.Plan` and
+  `CardInteriorLayoutCompactor.Compact` call; `FilterDefinition.Placement` is in the F# model.
+  Tests: `ToolbarLayoutCompactor_applies_weighted_board_row` and
+  `ToolbarLayoutCompactor_filter_place_overrides_board` (`LayoutBoardTests`). No test found for a
+  rejected `:weight` or for the same algorithm on tab and group inner rows.
 language: en-US
 tags: [dashspec, adr, layout]
 
@@ -65,7 +68,7 @@ invariants:
     rule: >-
       A board cell is a `ref` or id with an optional `:weight` (positive integer, default 1); any
       other use of `:` in a cell is a parse error.
-    enforcement: manual
+    enforcement: static-analysis
   - id: board-weights.span-proportional-to-weight
     rule: >-
       Spans are proportional to the weights over the row's `columns` (1 and 3 give 3 and 9 on 12);
@@ -75,7 +78,7 @@ invariants:
     rule: >-
       Explicit `place` on a filter overrides the toolbar/tab board placement for that filter, as it
       does for cards.
-    enforcement: manual
+    enforcement: test
   - id: board-weights.same-algorithm-across-boards
     rule: >-
       Toolbar, tab/page boards and group inner rows use the same weight algorithm; card `place` is
@@ -137,6 +140,12 @@ code_correspondence:
         member: TabLayoutPlanner.Plan
       role: enforces
       invariants: [board-weights.same-algorithm-across-boards]
+    - anchor:
+        family: code
+        file: tests/DashSpec.Core.Tests/LayoutBoardTests.cs
+        member: ToolbarLayoutCompactor_filter_place_overrides_board
+      role: enforces
+      invariants: [board-weights.filter-place-overrides-board]
 ---
 
 ## Weighted board cells
@@ -152,18 +161,25 @@ Unweighted cells behave as today (equal split).
 
 ## Filter `place`
 
+The examples below use the syntax at decision time; the current form — see
+`presentation/layout/toolbar-ref-and-layout-board`.
+
 ```text
 filter field products … ref P
 place { row = 1 col = 4 span = 9 }
 ```
 
-Or inside structured filter:
+Or inside structured filter (form taken from the parser test `ToolbarLayoutCompactor_filter_place_overrides_board`):
 
 ```text
-filter products {
-  bind field …
-  show ref = P widget combobox
-  place { row = 1 col = 4 span = 9 }
-}
+filter d1
+  bind date
+    column = c1
+  end bind
+  show
+    label = "D1"
+    ref = D
+  end show
+  place { row = 2 col = 1 span = 6 }
 end filter
 ```

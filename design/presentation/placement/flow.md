@@ -7,11 +7,17 @@ description: >-
   (якоря `report`, `page.<id>`, `card.<id>`), слой Studio отдельно от `wire` и `data`.
 status: accepted
 implementation: >-
-  Проверено: фазы `data` → `placement` → `route` объявлены в `DocumentCompilePipeline.ScopeFlows`
-  (`ReportScopeDataFlowApplicator`, `ReportScopePlacementApplicator`, `ReportScopeFlowApplicator`);
-  якоря разбирают `FlowPlacementAnchors` и `FilterPlacementTargets`; тест разбирает `placement flow`
-  с целями `report` и `card.<id>`. Понижение в поля тулбарных маршрутов и синтаксис `show flow` с
-  кодом не сверял. В оригинале нет раздела с контекстом — поле `why` переписано из самого решения.
+  Внедрено. Фазы `data` → `placement` → `route` объявлены в `DocumentCompilePipeline.ScopeFlows`
+  (`ReportScopeDataFlowApplicator.apply`, `ReportScopePlacementApplicator.apply`,
+  `ReportScopeFlowApplicator.apply`); якоря разбирают `FlowPlacementAnchors.tryPlacementAnchor` и
+  `FilterPlacementTargets.expectPlacementTarget`. Понижение вызывает те же функции, что маршруты
+  тулбара: `ReportScopeFlowApplicator.applyToolbarToDashboard`, `applyToolbarToPage`,
+  `applyCardToolbarFilter`. Тесты: `ReportScopePlacementTests` («placement flow wires filters to
+  report and card»), `FilterFlowSynthesisTests`, `ReportScopeWiringGraphTests`. Синтаксис
+  `placement flow … end placement flow` подтверждён тестами; в `samples/` блок не используется —
+  образцы (`samples/demo/demo-soak.ds`, `demo-analytics.ds`) пишут `show flow` с целями
+  `[toolbar] chrome.dashboard`. Ошибки или предупреждения на `show flow` в коде нет. Поле `why`
+  переписано из самого решения (в оригинале раздела с контекстом не было).
 language: ru-RU
 tags: [dashspec, adr, placement]
 

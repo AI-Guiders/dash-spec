@@ -9,7 +9,20 @@ description: >-
   диаграмме, которое ничего не выбирает, запрещается. Стек SelfMade, Chart.js и нужные только им
   рендереры удалены.
 status: accepted
-implementation: "implemented - the SelfMade and Chart.js plugins are removed, renderers declare their families, tests cover the resolution"
+implementation: >-
+  Внедрено. Реестр `VizPluginRegistry`: семейство → рендерер, повтор — ошибка при создании,
+  неизвестное семейство — ошибка со списком объявленных. Семейства объявляют рендереры:
+  `DashSpec.Plugin.Viz.Radzen` — `chart`, `table`, `gantt`, `scalar`; `DashSpec.Plugin.Viz.ECharts` —
+  `matrix`; плагин `Input` — `form` и `preview`. Проектов `DashSpec.Stack.SelfMade` и Chart.js в
+  решении нет (в `plugins/stack` только `DashSpec.Stack.Radzen`); виды `boxplot`, `box`, `treemap`,
+  `gauge`, `windrose`, `wind_rose`, `sparkline` из языка удалены. `render` на диаграмме и в пресете —
+  ошибка разбора (`SpecLibraryLoader`, `SpecLibrary`); неизвестное `render =` в модуле host — ошибка
+  (`RenderStackChoice`). Тесты: `RendererResolutionTests`, `SpecModulesTests`
+  (`A_diagram_preset_cannot_choose_a_renderer`, `A_kind_no_renderer_draws_is_not_a_kind`).
+  Не найдено: тест на `render` в модуле диаграммы (ветка в `SpecLibrary`), тест на отсутствие
+  SelfMade и Chart.js. `RenderPluginId` есть только в результате отдачи карточки
+  (`CardRenderResult`, `CardSlotRenderResult`) — это идентификатор, выбранный реестром; в
+  `ResolvedCardView` его нет.
 language: ru-RU
 tags: [dashspec, adr, presentation, plugins, rendering]
 
@@ -45,7 +58,8 @@ boundaries:
 decision:
   what: >-
     1. Рендерер объявляет `Families` — семейства, которые он рисует. Radzen: `chart`, `table`,
-    `gantt`, `scalar`; ECharts: `matrix`; рендерер формы плагина `Input`: `form`.
+    `gantt`, `scalar`; ECharts: `matrix`; плагин `Input`: рендерер формы — `form`, рендерер
+    предпросмотра — `preview`.
     2. `VizPluginRegistry.Resolve(family)` — словарь «семейство → рендерер». Семейство, объявленное
     двумя рендерерами, — ошибка при создании реестра (старт хоста), не при отрисовке карточки.
     Семейство, которого не объявил никто, — ошибка со списком объявленных.
@@ -60,7 +74,9 @@ decision:
     «неизвестный вид» со списком известных. Вид, который принесёт плагин, объявляется тем же путём,
     что и сегодня (`DiagramKindContributorDescriptor`).
     6. Свойство `render` на диаграмме и в пресете диаграммы — ошибка разбора: рендерер выбирает
-    хост, не диаграмма. `ResolvedCardView.RenderPluginId` удаляется.
+    хост, не диаграмма. `ResolvedCardView.RenderPluginId` удаляется. Рендерер карточки выбирает
+    реестр (`VizPluginRegistry.Resolve`); выбранный идентификатор доходит до `CardVizHost` в
+    `CardRenderResult.RenderPluginId` (`host/host/solid-ports-viz-registry`).
     7. Неизвестное значение `render =` в модуле host — ошибка старта со списком стеков, а не молчаливый
     выбор первого.
   trade_off: >-
@@ -110,13 +126,15 @@ invariants:
     enforcement: test
   - id: renderers.no-render-on-diagram
     rule: >-
-      `render` в диаграмме и в пресете диаграммы — ошибка разбора; `RenderPluginId` не существует.
+      `render` в диаграмме и в пресете диаграммы — ошибка разбора; `ResolvedCardView` не несёт
+      идентификатор рендерера — в результат отдачи карточки его ставит реестр
+      (`CardRenderResult.RenderPluginId`, `host/host/solid-ports-viz-registry`).
     enforcement: test
   - id: renderers.no-selfmade-no-chartjs
     rule: >-
       В решении нет проекта `DashSpec.Stack.SelfMade`, значения `selfmade` в грамматике `render =`,
       рендерера и библиотеки Chart.js.
-    enforcement: test
+    enforcement: manual
 
 supersedes:
   - plugins/viz/render-plugins
@@ -129,6 +147,8 @@ related:
     kind: extends
   - target: plugins/input/input-module
     kind: complements
+  - target: host/host/solid-ports-viz-registry
+    kind: complements
 
 code_correspondence:
   anchors:
@@ -136,7 +156,7 @@ code_correspondence:
         family: code
         file: src/DashSpec.Composition/Plugins/VizPluginRegistry.cs
         member: VizPluginRegistry
-      role: subject
+      role: enforces
       invariants: [renderers.one-family-one-renderer, renderers.stack-does-not-route]
     - anchor:
         family: code
@@ -148,7 +168,37 @@ code_correspondence:
         family: code
         file: src/DashSpec.Execution.Core/Parsing/SpecLibraryLoader.cs
         member: SpecLibraryLoader
-      role: subject
+      role: enforces
+      invariants: [renderers.no-render-on-diagram]
+    - anchor:
+        family: code
+        file: tests/DashSpec.Architecture.Tests/RendererResolutionTests.cs
+        member: A_family_declared_twice_fails_at_start
+      role: enforces
+      invariants: [renderers.one-family-one-renderer]
+    - anchor:
+        family: code
+        file: tests/DashSpec.Architecture.Tests/RendererResolutionTests.cs
+        member: A_family_nobody_declares_is_an_error_listing_what_is_declared
+      role: enforces
+      invariants: [renderers.one-family-one-renderer]
+    - anchor:
+        family: code
+        file: tests/DashSpec.Architecture.Tests/RendererResolutionTests.cs
+        member: The_stack_does_not_route_renderers
+      role: enforces
+      invariants: [renderers.stack-does-not-route]
+    - anchor:
+        family: code
+        file: tests/DashSpec.Core.Tests/SpecModulesTests.cs
+        member: A_kind_no_renderer_draws_is_not_a_kind
+      role: enforces
+      invariants: [renderers.every-kind-is-drawn]
+    - anchor:
+        family: code
+        file: tests/DashSpec.Core.Tests/SpecModulesTests.cs
+        member: A_diagram_preset_cannot_choose_a_renderer
+      role: enforces
       invariants: [renderers.no-render-on-diagram]
 ---
 
@@ -168,6 +218,10 @@ Resolve(family) ──► рендерер, объявивший семейст�
 вид диаграммы ──► есть, только если его рисует рендерер
 render на диаграмме ──► ошибка разбора (рендерер выбирает хост)
 ```
+
+Сейчас: плагин `Input` объявляет ещё семейство `preview` (`PreviewFamily`); идентификатор
+рендерера для `CardVizHost` ставит реестр в `CardRenderResult.RenderPluginId`
+(`host/host/solid-ports-viz-registry`).
 
 Порядок работ: реестр и объявления рендереров (сделано) → удаление видов без рендерера → ошибка
 разбора для `render` на диаграмме и правка `samples` → ошибка для неизвестного `render =` в модуле host.

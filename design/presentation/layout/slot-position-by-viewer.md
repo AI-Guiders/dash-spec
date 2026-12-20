@@ -7,7 +7,21 @@ description: >-
   (слева, справа, сверху, снизу) в My view, и расположение слотов всех карточек с такой
   ролью меняется без правки отчёта.
 status: draft
-implementation: "Не начато. Предшествует: viewer-local-overrides (слой зрителя по видам), input-module (форма My view)."
+implementation: >-
+  Внедрено. Роль слота читает `module roles <id>` с таблицей `| slot | role |` (`SlotRoles.fs`;
+  словарь ролей — `drill`, `detail`; слово вне словаря — ошибка разбора со списком слов); вид модуля
+  описан дескриптором `UnitKind` (`SlotRoles.unitKind`). Стандартный модуль —
+  `src/DashSpec.Execution.Core/stdlib/roles/slot_roles.ds` (`DashSpec.Std`: `drill → drill`,
+  `detail → detail`), подключение — `import roles from <Namespace>`. Свойство зрителя `position`
+  (`left | right | top | bottom`) объявляет `ViewerSlotPositionBuiltinPlugin` для каждой роли; слой
+  хранится по цели роли (`SlotRoleTargets`), читает его `ViewerPreferences.SideOf`. Перестановку
+  делают `SlotPositionPlanner.Reseat` и `SlotPosition.Apply` (слот с ролью пересаживается на
+  выбранную сторону основного слота, вес сохраняется), вызывает `DashboardSessionService.ViewerInteriorFor`;
+  приёмник `viewer_layer` (`ViewerLayerSink`) отдаёт строки по ролям наравне с видами диаграмм;
+  вкладка My view «Положение подробностей» — в текстах плагина Input
+  (`plugins/DashSpec.Plugin.Input/stdlib/input/my_view_texts.ds`). Тесты: `SlotPositionTests`,
+  роль из модуля — `CardClickBehaviourTests`. Не найдено: тест, что перестановка не трогает данные,
+  потоки и привязки; в `samples/` `import roles` не используется.
 language: ru-RU
 tags: [dashspec, adr, presentation, viewer, layout]
 
@@ -29,7 +43,14 @@ boundaries:
       - src/DashSpec.Modeling.Parse/Card/**
       - src/DashSpec.Execution.Runtime/CardInteriorLayoutCompactor.cs
       - src/DashSpec.Execution.Runtime/SlotPlaneBuilder.cs
-      - src/DashSpec.Composition/Plugins/Builtins/ViewerPresentationBuiltinPlugin.cs
+      - src/DashSpec.Execution.Runtime/SlotPosition.cs
+      - src/DashSpec.Execution.Runtime/SlotPositionPlanner.cs
+      - src/DashSpec.Execution.Runtime/ViewerPreferences.cs
+      - src/DashSpec.Execution.Runtime/ViewerLayerSink.cs
+      - src/DashSpec.Abstractions/Viewer/SlotRoleTargets.cs
+      - src/DashSpec.Composition/Plugins/Builtins/ViewerSlotPositionBuiltinPlugin.cs
+      - src/DashSpec.Execution.Core/stdlib/roles/**
+      - src/DashSpec.Surface.Blazor/Services/DashboardSessionService.cs
       - plugins/DashSpec.Plugin.Input/**
     exclude:
       - connectors/**
@@ -91,7 +112,7 @@ invariants:
     rule: >-
       Перестановка меняет только размещение слотов: данные слотов, потоки и привязки
       не затрагиваются.
-    enforcement: test
+    enforcement: manual
   - id: slot-position.every-side-changes-the-board
     rule: >-
       Для каждой из четырёх сторон доска карточки с ролью drill отличается от доски
@@ -112,10 +133,80 @@ code_correspondence:
   anchors:
     - anchor:
         family: code
+        file: src/DashSpec.Modeling.Parse/Card/SlotRoles.fs
+        member: SlotRoles.unitKind
+      role: enforces
+      invariants: [slot-position.role-from-module-table]
+    - anchor:
+        family: code
+        file: src/DashSpec.Execution.Runtime/SlotPositionPlanner.cs
+        member: SlotPositionPlanner.Reseat
+      role: enforces
+      invariants:
+        - slot-position.role-not-name
+        - slot-position.author-board-is-default
+    - anchor:
+        family: code
+        file: src/DashSpec.Execution.Runtime/SlotPosition.cs
+        member: SlotPosition.Apply
+      role: enforces
+      invariants: [slot-position.every-side-changes-the-board]
+    - anchor:
+        family: code
+        file: src/DashSpec.Execution.Runtime/ViewerPreferences.cs
+        member: ViewerPreferences.SideOf
+      role: enforces
+      invariants: [slot-position.role-not-name]
+    - anchor:
+        family: code
+        file: src/DashSpec.Composition/Plugins/Builtins/ViewerSlotPositionBuiltinPlugin.cs
+        member: ViewerSlotPositionBuiltinPlugin.RegisterContributors
+      role: enforces
+      invariants: [slot-position.role-not-name]
+    - anchor:
+        family: code
         file: src/DashSpec.Execution.Runtime/CardInteriorLayoutCompactor.cs
         member: CardInteriorLayoutCompactor.Compact
       role: subject
       invariants: [slot-position.author-board-is-default, slot-position.every-side-changes-the-board]
+    - anchor:
+        family: code
+        file: tests/DashSpec.Core.Tests/SlotPositionTests.cs
+        member: Every_side_makes_a_different_board
+      role: enforces
+      invariants: [slot-position.every-side-changes-the-board]
+    - anchor:
+        family: code
+        file: tests/DashSpec.Core.Tests/SlotPositionTests.cs
+        member: A_viewer_side_for_a_role_moves_the_slots_that_carry_that_role
+      role: enforces
+      invariants: [slot-position.role-not-name]
+    - anchor:
+        family: code
+        file: tests/DashSpec.Core.Tests/SlotPositionTests.cs
+        member: Nothing_to_move_gives_no_new_card
+      role: enforces
+      invariants:
+        - slot-position.author-board-is-default
+        - slot-position.role-not-name
+    - anchor:
+        family: code
+        file: tests/DashSpec.Core.Tests/SlotPositionTests.cs
+        member: A_board_without_the_slot_or_the_primary_is_returned_as_it_is
+      role: enforces
+      invariants: [slot-position.author-board-is-default]
+    - anchor:
+        family: code
+        file: tests/DashSpec.Core.Tests/CardClickBehaviourTests.cs
+        member: A_slot_takes_its_role_from_the_imported_roles_module_and_the_others_have_none
+      role: enforces
+      invariants: [slot-position.role-from-module-table]
+    - anchor:
+        family: code
+        file: tests/DashSpec.Core.Tests/CardClickBehaviourTests.cs
+        member: A_role_outside_the_vocabulary_is_an_error_naming_the_words
+      role: enforces
+      invariants: [slot-position.role-from-module-table]
 ---
 
 ## Положение drill-слота

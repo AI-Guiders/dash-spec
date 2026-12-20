@@ -6,6 +6,14 @@ description: >-
   Область фильтра при click `set` определяется по исходной карточке, после чего
   обновляется только принадлежащее этой области состояние и нужные карточки.
 status: accepted
+implementation: >-
+  Внедрено. Область выбирает `CardClickFilterScopeResolver.Resolve`: фильтр из `LocalFilters`
+  исходной карточки — `CardLocal`, любой другой — `Session`; `CardClickRefreshPlanner.Plan`
+  возвращает вид обновления (`None`, `Report`, `CardLocal`, `CardInteriorSlots`), Surface его
+  выполняет (`DashboardPageController.ApplyCardClickNavigationAsync`,
+  `DashboardRefreshCoordinator.RefreshCardLocalAsync`). Клик, задающий и card-local, и session
+  фильтры, обновляет отчёт. Тесты — пять тестов `CardClickRefreshPlannerTests`; отдельного теста
+  распознавателя области и Surface-проводки не найдено.
 language: ru-RU
 tags: [dashspec, interaction, filter]
 dod:
@@ -127,6 +135,8 @@ code_correspondence:
         member: CardClickRefreshPlannerTests
       role: enforces
       invariants:
+        - click-set.scope-from-source-card
+        - click-set.runtime-owns-scope
         - click-set.local-refresh-isolation
         - click-set.session-refresh-preserved
         - click-set.other-effects-unchanged

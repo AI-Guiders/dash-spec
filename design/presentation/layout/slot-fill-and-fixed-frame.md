@@ -5,9 +5,20 @@ title: "Слот подробностей занимает высоту карт
 description: >-
   Слот с ролью стоит рядом с основным на всю высоту ряда; таблица в нём показывает столько строк,
   сколько помещается, и пагинация исчезает, когда помещаются все; зритель может задать диаграмме
-  рамку «ширина × высота» вместо растяжения, и вне рамки появляется прокрутка.
+  ширину вместо растяжения, и вне заданной ширины появляется прокрутка.
 status: draft
-implementation: "Не начато. Предшествует: slot-position-by-viewer (роль слота и сторона), viewer-local-overrides (слой зрителя)."
+implementation: >-
+  Внедрена часть. Есть: свойство зрителя `width` (целое 1–500) для семейств `chart` и `heatmap`
+  (`ViewerPresentationBuiltinPlugin`), накладывается слоем зрителя (`ViewerPreferences.Apply` →
+  `ViewerCardOverlay`); обычная диаграмма считает его в категориях и стоит в заданной ширине с
+  прокруткой (`ChartHeightStyle.Resolve`), тепловая карта — в клетках, тоже с прокруткой
+  (`MatrixEChartsCardViz`). Тесты: `ChartWidthTests`, `ViewerDeclarationsAreAppliedTests`
+  (`Core_offers_the_settings_its_renderers_apply`). Таблица в слоте с ролью без явного `page_size`
+  не режется 420 px и без пагинатора, если строки помещаются на одну страницу (`FitHeight` в
+  `RadzenCardViz`, `TypedTableGrid`). Нет: значения `page_size = auto` и расчёта числа строк по
+  измеренной высоте; растяжения слота с ролью на высоту ряда и правила для пустого слота в ряду
+  (в стилях стека `align-self: stretch` найден только у разделителя оболочки); тестов на `FitHeight`
+  и на то, что ширина не трогает данные карточки.
 language: ru-RU
 tags: [dashspec, adr, presentation, viewer, layout]
 
@@ -45,12 +56,11 @@ decision:
     3. Таблица в слоте с ролью имеет размер страницы `auto`: число строк = высота слота / высота
     строки; пагинатор не рисуется, когда помещаются все строки. Явный `page_size` автора или зрителя
     сильнее `auto`.
-    4. Ширина диаграммы — то же свойство width, что и высота height, меняется только единица: у
-    обычных диаграмм пиксели, у тепловой карты клетки (число клеток, как visible_rows). Если задана
-    ширина, диаграмма не растягивается, стоит в заданной ширине, а при нехватке места получает
-    полосы прокрутки. Высота — прежняя height (у тепловой карты её задаёт visible_rows). Подписи и
-    единицы — в module texts (<вид>.<свойство> и <вид>.<свойство>.unit), хранение — cookie слоя по
-    виду диаграммы.
+    4. Ширина диаграммы — свойство зрителя width (целое): у обычных диаграмм оно считается в
+    категориях, у тепловой карты — в клетках (как visible_rows). Если задана ширина, диаграмма
+    не растягивается, стоит в заданной ширине, а при нехватке места получает полосы прокрутки.
+    В настройках зрителя пиксельной высоты нет. Подписи и единицы — в module texts
+    (<вид>.<свойство> и <вид>.<свойство>.unit), хранение — cookie слоя по виду диаграммы.
   trade_off: >-
     `auto` зависит от измеренной высоты в браузере, поэтому размер страницы приходит из компонента,
     а не из спецификации. Единица зависит от вида диаграммы (пиксели или клетки), а не одна на все: у обычной диаграммы клеток нет.
@@ -71,16 +81,16 @@ invariants:
     rule: >-
       На широком экране слот с ролью и основной слот одного ряда доски стоят рядом при любом
       состоянии слота, включая пустое.
-    enforcement: test
+    enforcement: manual
   - id: slot-fill.auto-page-fits-height
     rule: >-
       Размер страницы `auto` даёт число строк, помещающихся в высоту слота, и пагинатор не
       показывается, если все строки помещаются.
-    enforcement: test
+    enforcement: manual
   - id: slot-fill.frame-presentation-only
     rule: >-
       Ширина меняет размер и прокрутку диаграммы и не затрагивает данные карточки.
-    enforcement: test
+    enforcement: manual
   - id: slot-fill.frame-applied-where-declared
     rule: >-
       `width` объявляется только для видов, чей рендерер её применяет.
@@ -94,6 +104,39 @@ implementation_after:
 related:
   - target: presentation/layout/slot-position-by-viewer
     kind: extends
+
+code_correspondence:
+  anchors:
+    - anchor:
+        family: code
+        file: src/DashSpec.Composition/Plugins/Builtins/ViewerPresentationBuiltinPlugin.cs
+        member: ViewerPresentationBuiltinPlugin.RegisterContributors
+      role: enforces
+      invariants: [slot-fill.frame-applied-where-declared]
+    - anchor:
+        family: code
+        file: src/DashSpec.Viz/ChartHeightStyle.cs
+        member: ChartHeightStyle.Resolve
+      role: enforces
+      invariants: [slot-fill.frame-presentation-only]
+    - anchor:
+        family: code
+        file: plugins/viz/DashSpec.Plugin.Viz.Radzen/Components/TypedTableGrid.razor.cs
+        member: ShowPager
+      role: subject
+      invariants: [slot-fill.auto-page-fits-height]
+    - anchor:
+        family: code
+        file: tests/DashSpec.Architecture.Tests/ViewerDeclarationsAreAppliedTests.cs
+        member: Core_offers_the_settings_its_renderers_apply
+      role: enforces
+      invariants: [slot-fill.frame-applied-where-declared]
+    - anchor:
+        family: code
+        file: tests/DashSpec.Core.Tests/ChartWidthTests.cs
+        member: A_chart_width_in_categories_is_read
+      role: enforces
+      invariants: [slot-fill.frame-applied-where-declared]
 ---
 
 ## Слот подробностей и рамка
@@ -109,3 +152,12 @@ related:
 └───────────────────────┴─────────┘
 drill растянут на высоту ряда; страниц нет, если строки помещаются
 ```
+
+**Изменено по коду (отдельного решения нет).** Было: ширина диаграммы — то же свойство `width`,
+что и высота `height`; у обычных диаграмм пиксели, у тепловой карты клетки; высота — прежняя
+`height`, у тепловой карты её задаёт `visible_rows`. Стало: свойство зрителя `width` (целое 1–500)
+объявлено для семейств `chart` и `heatmap` (`ViewerPresentationBuiltinPlugin`); обычная диаграмма
+считает его в категориях (`ChartPresentation.WidthCategories`, ширина «категории × 48 px» в
+`ChartHeightStyle.Resolve`), тепловая карта — в клетках (`MatrixEChartsCardViz`); в обоих случаях
+`max-width: 100%` и `overflow: auto`. В настройках зрителя пиксельной высоты нет, высоту тепловой
+карты задаёт `visible_rows`.

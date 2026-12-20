@@ -8,14 +8,18 @@ description: >-
   остаётся временным legacy-алиасом.
 status: draft
 implementation: >-
-  Предложено; под это решение код не менялся. На момент переезда `LayoutRef` остаётся в модели
-  (`FilterDefinition.LayoutRef`, `CardDefinition.LayoutRef`), а резолверы (`CardLayoutRefResolver`,
-  `FilterLayoutRefResolver`, `LayoutBoardRefResolver`) принимают и `ref`, и id — как записано для
-  v1. Из follow-up не найдено: отдельная проверка повторного объявления имени фильтра / id
-  карточки на модуле, keywords `logic { }` / `ui { }` / `export`, предупреждение на `ref`. Кроме
-  того, пропуск карточки в board страницы в коде — ошибка (`PageAnalyzer.Validate`), а не lint,
-  как записано в п. 4; в коде scope вкладки называется `section` (`LayoutModuleScopeValidator`), а
-  в примерах решения — `tab`.
+  Предложено; под это решение код не менялся. Что уже есть в коде: `LayoutRef` остаётся в модели
+  (`FilterDefinition.LayoutRef`, `CardDefinition.LayoutRef`), резолверы (`CardLayoutRefResolver`,
+  `FilterLayoutRefResolver`, `LayoutBoardRefResolver`) принимают и `ref`, и id; повтор `ref` —
+  ошибка при загрузке (`TabAnalyzer.Validate`, `ToolbarAnalyzer.Validate`); карточка, отсутствующая
+  в board вкладки или страницы, — ошибка при загрузке (`TabAnalyzer.Validate`, `PageAnalyzer.Validate`;
+  см. абзац «Изменено по коду» в конце). Модуль раскладки — файл `module layout <id>` с `namespace`
+  и обязательным `scope` (`toolbar | section | page | card | host`), подключается
+  `import layouts from <Namespace>` (тесты `LayoutBoardTests`); диаграмма в файле —
+  `module diagram <id>`. Чего из решения в коде нет: отдельная проверка повторного объявления id
+  карточки и имени фильтра (найдены только повтор `ref`, id страницы и id пресета диаграммы),
+  keywords `logic { }` / `ui { }` / `export`, предупреждение на `ref`, предупреждение вместо
+  ошибки для отсутствующих в layout.
 language: ru-RU
 tags: [dashspec, adr, layout]
 
@@ -52,18 +56,23 @@ decision:
   what: >-
     В resolved module (tab module + expand includes) каждый identifier объявляется один раз: filter
     — строка `filter …` в report (имя фильтра), card — `card <id> …` (id), diagram в файле —
-    `@diagram <id>` (id), inline diagram на card — anonymous с interior token `diagram`.
-    Повторное объявление того же id — error (как duplicate `@diagram id` сегодня). Use, не
-    declaration: `bind`, `filters { … }`, `[ … ]` в layout, `diagram <id>` ref на card. Bracket
-    board (tab, toolbar, card interior, `.dashlayout`) содержит только id уже объявленных сущностей:
+    `module diagram <id>` (id), inline diagram на card — anonymous с interior token `diagram`.
+    Повторное объявление того же id — error (как повтор id пресета диаграммы сегодня — `SpecLibrary`).
+    Use, не declaration: `bind`, проводка фильтра на карточку (`filter -> card.<id>` в
+    `placement flow` или `filter -> [toolbar] chrome.card.<id>` в `show flow`), `[ … ]` в layout,
+    `diagram ref <slot> <id>` на card. Bracket board (tab, toolbar, card interior,
+    `.dashlayout`) содержит только id уже объявленных сущностей:
     нет `SLOT = …`, нет `entities { }`, нет второго registry; короткая сетка достигается выбором id
     при объявлении. `ref` — deprecated alias (transitional): в v1 parser и resolver поддерживают
     `ref` и id; канон для новых specs — layout по name/id без `ref`; duplicate `ref` среди
     filters/cards — error; follow-up v2 — warning, затем error на `ref`, и удаление `LayoutRef` из
-    модели; `ref` не расширяем. Layout file — `.dashlayout` с обязательным `scope`. Validator после
-    parse: каждый token в `[ … ]` resolves к ровно одному declared id в scope (`toolbar` → имя
-    фильтра, `tab` → id карточки); необъявленный token — error; объявленная карточка/фильтр,
-    требуемые board, но отсутствующие в layout, — warning (lint), не error в v1. Export parent —
+    модели; `ref` не расширяем. Layout file — модуль `module layout <id>` с `namespace` и
+    обязательным `scope` (`toolbar | section | page | card | host`), подключается
+    `import layouts from <Namespace>`. Validator после parse: каждый token в `[ … ]` resolves к
+    ровно одному declared id в scope (`toolbar` → имя фильтра, `section` (вкладка) → id карточки);
+    необъявленный token — error; объявленная карточка, отсутствующая в board вкладки или страницы, —
+    error при загрузке (`TabAnalyzer.Validate`, `PageAnalyzer.Validate`); для фильтра,
+    отсутствующего в toolbar board, проверки нет. Export parent —
     семантика `filters { }` / `standalone { }`, не отдельный registry; `exports { … }` не вводится
     (optional follow-up — modifier `export` на строке filter). Разделение logic / ui — optional
     packaging, не второй IR: по умолчанию monolith (один `report { filter … card … }`, declaration и
@@ -113,11 +122,12 @@ invariants:
       `ref` — необязательный legacy-алиас и не расширяется; канон для новых specs — layout по
       name/id; duplicate `ref` среди filters/cards — error.
     enforcement: manual
-  - id: single-declaration.missing-from-layout-is-lint
+  - id: single-declaration.missing-card-from-layout-is-error
     rule: >-
-      Объявленная карточка или фильтр, требуемые board, но отсутствующие в layout, — warning (lint),
-      не error в v1.
-    enforcement: manual
+      Объявленная карточка, отсутствующая в board вкладки или страницы, — error при загрузке
+      документа; предупреждения (lint) для отсутствующих в layout нет; для фильтра в toolbar board
+      проверки нет.
+    enforcement: static-analysis
   - id: single-declaration.split-profile-references-only
     rule: >-
       Профиль split (`logic { }` / `ui { }`) содержит только ссылки на id — без второго объявления
@@ -177,8 +187,14 @@ code_correspondence:
         family: code
         file: src/DashSpec.Execution.Runtime/PageAnalyzer.cs
         member: PageAnalyzer.Validate
-      role: subject
-      invariants: [single-declaration.missing-from-layout-is-lint]
+      role: enforces
+      invariants: [single-declaration.missing-card-from-layout-is-error]
+    - anchor:
+        family: code
+        file: src/DashSpec.Execution.Runtime/TabAnalyzer.cs
+        member: TabAnalyzer.Validate
+      role: enforces
+      invariants: [single-declaration.missing-card-from-layout-is-error]
     - anchor:
         family: code
         file: src/DashSpec.Execution.Runtime/DashboardValidator.cs
@@ -193,10 +209,13 @@ code_correspondence:
 |------|------------------|------------|
 | filter | `filter …` в report | filter name (`usage_date`) |
 | card | `card <id> …` | card id |
-| diagram (file) | `@diagram <id>` | diagram id |
+| diagram (file) | `module diagram <id>` | diagram id |
 | diagram (inline) | `diagram <kind> { … }` на card | anonymous; interior token `diagram` (`presentation/card-interior/layout-board`) |
 
 ## Board содержит только canonical ids
+
+Примеры ниже — в синтаксисе на момент решения; действующая форма — см.
+`presentation/layout/dashlayout-include` и `language/document/modules-using-import`.
 
 ```text
 # tab board — card ids
@@ -276,3 +295,10 @@ card peak_apps as "№2 …" { … }
 ```
 
 Один id — одно объявление; layout не вводит новых имён.
+
+**Изменено по коду (отдельного решения нет).** Было: объявленная карточка или фильтр, требуемые
+board, но отсутствующие в layout, — warning (lint), не error. Стало: карточка, отсутствующая в
+board вкладки или страницы, — ошибка при загрузке документа (`TabAnalyzer.Validate`,
+`PageAnalyzer.Validate`, сообщение «layout board omits cards»); для фильтра, отсутствующего в
+toolbar board, ни ошибки, ни предупреждения нет (`ToolbarAnalyzer.Validate` проверяет только
+повтор `ref`).
