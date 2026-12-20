@@ -11,11 +11,17 @@ implementation: >-
   Реализовано в `plugins/viz/DashSpec.Plugin.Viz.Radzen` и
   `src/DashSpec.Execution.Runtime/TablePresentation.cs` (`RadzenCardViz`, `RadzenVizScripts`,
   `table-copy.js`, `RadzenRuLocalizer` + `RadzenRuStrings.resx`, `TablePresentation.FrozenColumns`).
-  На момент переезда атрибуты грида, `Frozen` и `HeaderTemplate` колонок находятся в
-  `TypedTableGrid.razor` (в `RadzenCardViz.razor` остаётся свойство `FrozenColumns`); выбор колонок
-  включается условно (`AllowColumnPicking` при больше четырёх полей), порядок колонок —
-  `AllowColumnReorder`; `frozen_columns` ограничивается диапазоном 0..8 в
-  `TablePresentation.FromProperties`.
+  Атрибуты грида, `Frozen` и `HeaderTemplate` колонок — в `TypedTableGrid.razor`: выбор колонок
+  включается при больше четырёх полях (`AllowColumnPicking="@(Fields.Count > 4)"`), порядок
+  колонок — `AllowColumnReorder="true"`, кнопка копирования колонки — в `HeaderTemplate`; в
+  `RadzenCardViz.razor` остаётся свойство `FrozenColumns`; `frozen_columns` ограничивается
+  диапазоном 0..8 в `TablePresentation.FromProperties`. Код шире текста решения: ключ
+  `grouping` включает группировку колонок перетаскиванием (`AllowGrouping` в `TypedTableGrid.razor`,
+  разбор в `TablePresentation.FromProperties`; пресеты ставят `grouping = off` —
+  compiler/stdlib/presentation-presets); `frozen_columns` объявлен и для зрителя (0..8,
+  `ViewerPresentationBuiltinPlugin`, presentation/viewer/local-overrides). Файл копирования
+  колонки в дереве один — `wwwroot/js/table-copy.js` плагина Radzen; файла self-made-таблицы с
+  таким именем нет.
 language: ru-RU
 tags: [dashspec, adr, radzen]
 
@@ -48,10 +54,12 @@ decision:
     Radzen-рендер покрывает фичи self-made (копирование колонок таблицы, экспорт и т.п.) и вправе
     давать больше. Таблица: сортировка, фильтры, пейджинг, ресайз (уже были) плюс column picking и
     reorder (интерактив зрителя, без спек-поверхности); copy-per-column — кнопка в шапке колонки,
-    копирует отфильтрованную колонку целиком (тот же файл, что builtin). Экспорт остаётся общим
+    копирует отфильтрованную колонку целиком (`wwwroot/js/table-copy.js` плагина Radzen). Экспорт остаётся общим
     chrome-плагином `card_export` (payload-based, все семьи карточек); встроенный экспорт
     RadzenDataGrid не используется. Заморозка колонок — ключ спеки: `presentation frozen_columns = N`
-    (намерение автора; self-made игнорирует). Локализация строк Radzen — плагинный `ILocalizer`:
+    (намерение автора; self-made игнорирует). Группировка колонок перетаскиванием — тоже
+    ключ presentation: `grouping` (намерение автора; пресеты таблиц stdlib ставят `grouping = off`,
+    compiler/stdlib/presentation-presets). Локализация строк Radzen — плагинный `ILocalizer`:
     ru-спутника у Radzen нет; плагин отдаёт переводы ключей `RadzenStrings` для ru-культуры,
     остальные — дефолт Radzen.
   trade_off: ""
@@ -76,8 +84,8 @@ invariants:
     enforcement: manual
   - id: radzen-table.copy-per-column
     rule: >-
-      copy-per-column — кнопка в шапке колонки, копирует отфильтрованную колонку целиком (тот же
-      файл, что builtin).
+      copy-per-column — кнопка в шапке колонки, копирует отфильтрованную колонку целиком
+      (`wwwroot/js/table-copy.js` плагина Radzen).
     enforcement: manual
   - id: radzen-table.picking-and-reorder-are-viewer-interaction
     rule: >-
@@ -100,6 +108,10 @@ related:
   - target: data/types/dashflow-type-system
     kind: complements
   - target: host/host/ui-copy-ssot
+    kind: complements
+  - target: compiler/stdlib/presentation-presets
+    kind: complements
+  - target: presentation/viewer/local-overrides
     kind: complements
 
 code_correspondence:

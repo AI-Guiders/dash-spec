@@ -7,14 +7,22 @@ description: >-
   через платформенный слой команд: хост DashSpec — адаптер к CommandPlane, а не второй язык фильтров.
 status: accepted
 implementation: >-
-  Реализовано в плагине `plugins/DashSpec.Plugin.Commands` (перенесён туда из хоста): контекст, фабрика
-  реестра, команды, командная строка, палитра и HTTP-endpoint для агента. Типов `DashboardCommandRegistry`
-  и `DashboardFilterCommandCatalog` из текста решения в коде нет — реестр собирает
-  `DashboardCommandRegistryFactory.Create`, каталог — `DashboardCommandCatalogBuilder` и
-  `DashboardCommandCatalogExpander`. Пакет CommandPlane ссылается только плагин: Surface.Blazor и хост
-  его не видят (архитектурный тест), тогда как решение говорило, что пакет подключает хост. Блок
-  `commands` (alias → id фильтра) парсит `CommandAliasesParser` и закрывают два теста; тесты самого
-  плагина команд не искал.
+  Реализовано в плагине `plugins/DashSpec.Plugin.Commands`: контекст `DashboardFilterContext`, реестр
+  `PlatformCommandRegistry<DashboardFilterContext>` (собирает `DashboardCommandRegistryFactory.Create`;
+  типа `DashboardCommandRegistry` в коде нет), каталог (`DashboardCommandCatalogBuilder`,
+  `DashboardCommandCatalogExpander`), исполнитель `DashboardCommandExecutor`, службы и поверхности —
+  `DashboardFilterCommandService`, `DashboardFilterCommandBar.razor`, `DashboardCommandPalette.razor`
+  (Ctrl+K), `HostCommandBar.razor`, HTTP-endpoint для агента `DashboardCommandEndpoints`
+  (`GET /api/v1/commands/complete`, `GET /api/v1/commands/capabilities`,
+  `POST /api/v1/commands/execute`). Команды в реестре: `SelectDateFilterCommand`,
+  `SelectFieldFilterCommand` (по одному на тулбарный field-фильтр), `SelectReportCommand`,
+  `SelectPageCommand`, `SelectViewCommand`, `ShowHostSurfaceCommand`,
+  `ToggleMatrixValueLabelsCommand`, `ToggleMatrixAxisLabelsXCommand`, `ToggleMatrixAxisLabelsYCommand`
+  и вклады плагинов (`DashSpecCommandPluginRegistry`). Пакет CommandPlane ссылается только плагин
+  (Surface.Blazor и хост его не видят — `LayerDependencyTests`, архитектурный тест). Блок `commands`
+  (alias → id фильтра) парсит `CommandAliasesParser` и закрывают тесты `CommandAliasesParserTests`;
+  юнит-тестов исполнителя и команд фильтров в дереве нет. Путь команды фильтра изменён по коду —
+  абзац «Изменено по коду (отдельного решения нет)» в теле.
 language: ru-RU
 tags: [dashspec, adr, commands]
 
@@ -34,7 +42,7 @@ boundaries:
     адаптером к `AIGuiders.Platform.CommandPlane`, а не собственным slash-движком.
   when: >-
     Применяется к командам над существующими фильтрами отчёта (`filter date`, `filter field`,
-    `filter top`). Не входит в v1: slash-синтаксис в теле `.dashspec` (нет `@command`-модуля); второй
+    `filter top`). Не входит в v1: slash-синтаксис в теле `.ds` (нет `@command`-модуля); второй
     исполнитель фильтров вне CommandPlane; замена тулбара на «только палитра»; `/select` для
     локальных фильтров карточки без явного токена области; новые типы фильтров. Инструмент для
     агента с тем же `commandId` — необязательная ступень v1.1.
@@ -43,6 +51,9 @@ boundaries:
       - plugins/DashSpec.Plugin.Commands/Commands/DashboardFilterContext.cs
       - plugins/DashSpec.Plugin.Commands/Commands/DashboardCommandRegistryFactory.cs
       - plugins/DashSpec.Plugin.Commands/Commands/DashboardCommandExecutor.cs
+      - plugins/DashSpec.Plugin.Commands/Commands/DashboardFilterCommandService.cs
+      - plugins/DashSpec.Plugin.Commands/Commands/DateFilterPresets.cs
+      - plugins/DashSpec.Plugin.Commands/Commands/FilterCommandPaths.cs
       - plugins/DashSpec.Plugin.Commands/Commands/SelectDateFilterCommand.cs
       - plugins/DashSpec.Plugin.Commands/Commands/SelectFieldFilterCommand.cs
       - plugins/DashSpec.Plugin.Commands/Components/DashboardFilterCommandBar.razor
@@ -58,13 +69,14 @@ decision:
     chips и выбор даты, а после выполнения идёт тот же конвейер обновления. Контекст —
     `DashboardFilterContext` (id отчёта, разобранные определения тулбарных фильтров, текущий
     `FilterState`, коннектор для выборки distinct-значений); реестр —
-    `PlatformCommandRegistry<DashboardFilterContext>`; каталог — встроенные дескрипторы `select/date`
-    и `select/<alias>` плюс вклады плагинов; команды — `SelectDateFilterCommand`,
-    `SelectFieldFilterCommand` и другие, по одному `Execute`. Обработчики поверхностей вызывают
-    только `registry.TryExecute(commandId, context)` — без математики фильтров в обработчике.
-    Префикс v1 — `/select`; пресеты дат — таблица на стороне хоста, а не ключевые слова `.dashspec`.
-    Ядро не парсит slash: опциональный блок `commands` содержит только соответствия alias → id
-    фильтра, без блока каталог использует id фильтра как сегмент пути.
+    `PlatformCommandRegistry<DashboardFilterContext>` (собирает `DashboardCommandRegistryFactory.Create`);
+    каталог — дескрипторы `select filter <фильтр>` для тулбарных фильтров, `select report <id>`,
+    `select page <id>`, выбор вида карточки, переключатели дисплея и вклады плагинов; команды —
+    `SelectDateFilterCommand`, `SelectFieldFilterCommand` и другие, по одному `Execute`. Обработчики
+    поверхностей вызывают только `registry.TryExecute(commandId, context)` — без математики фильтров
+    в обработчике. Префикс v1 — `/select`; пресеты дат — таблица на стороне хоста, а не ключевые
+    слова `.ds`. Ядро не парсит slash: опциональный блок `commands` содержит только соответствия
+    alias → id фильтра; без блока сегмент пути после `filter` — имя (id) тулбарного фильтра.
   trade_off: ""
 
 alternatives:
@@ -97,7 +109,7 @@ invariants:
       Ядро не парсит slash; опциональный блок `commands` — только соответствие alias → id фильтра.
     enforcement: test
   - id: filter-command.presets-are-host-table
-    rule: Пресеты дат — таблица на стороне хоста, а не ключевые слова в `.dashspec`.
+    rule: Пресеты дат — таблица на стороне хоста, а не ключевые слова в `.ds`.
     enforcement: manual
   - id: filter-command.toolbar-scope-in-v1
     rule: >-
@@ -187,8 +199,8 @@ Host:   FilterState (SSOT на report session)
 | Pattern | DashSpec |
 |---------|----------|
 | **Context** | `DashboardFilterContext : ICommandContext` — report id, разобранные определения тулбарных фильтров, текущий `FilterState`, коннектор для distinct-значений picker'а |
-| **Registry** | `DashboardCommandRegistry` (= `PlatformCommandRegistry<DashboardFilterContext>`) |
-| **Catalog** | встроенные дескрипторы `select/date`, `select/<alias>`; слияние вкладов плагинов |
+| **Registry** | `PlatformCommandRegistry<DashboardFilterContext>`; собирает `DashboardCommandRegistryFactory.Create` — типа `DashboardCommandRegistry` в коде нет |
+| **Catalog** | встроенные дескрипторы `select filter <фильтр>`, `select report <id>`, `select page <id>` и др. (`DashboardCommandCatalogExpander.Expand`); слияние вкладов плагинов |
 | **Commands** | `SelectDateFilterCommand`, `SelectFieldFilterCommand`, … — по одному `Execute` |
 
 Правило платформы (GUIDERS-ADR-0009): обработчики поверхностей (slash в JS, палитра Blazor, агент)
@@ -197,6 +209,15 @@ Host:   FilterState (SSOT на report session)
 ## Slash-грамматика (хост, не спека)
 
 Префикс: `/select` (v1). Аргументы разбираются `SlashLineResolver` и механикой ArgTail из CommandPlane.
+
+**Изменено по коду (отдельного решения нет).** Было: путь команды фильтра — `select/date` или
+`select/<alias>`, без блока `commands` — `select/<id фильтра>`. Стало: путь — `select filter <фильтр>`
+(`FilterCommandPaths.FilterPath`, `plugins/DashSpec.Plugin.Commands/Commands/FilterCommandPaths.cs`);
+`<фильтр>` — alias из блока `commands` или имя тулбарного фильтра (`DashboardCommandAliasResolver`,
+`DashboardCommandLineNormalizer.NormalizeSelect`). Тот же каталог содержит `select report <id>`,
+`select page <id>`, выбор вида карточки, переключатели дисплея (`ToggleMatrix*Command`) и команды
+`show host …` (`DashboardCommandCatalogExpander.Expand`, `ShowCommandPaths`). Примеры ниже — в форме
+пути на момент решения; действующий путь команды фильтра — `select filter <фильтр> <аргументы>`.
 
 ### Фильтры дат
 
@@ -234,6 +255,9 @@ Picker использует тот же источник distinct/options, чт�
 | **Палитра команд (`Ctrl+K`)** | тот же каталог; подсказка в стиле Forge ([FORGE-ADR-0048](https://github.com/AI-Guiders/agent-forge/blob/main/design/FORGE-ADR-0048-human-primary-surface-and-command-palette.md)) |
 | **Агент / MCP** | необязательно в v1.1: инструмент с тем же `commandId` ([FORGE-ADR-0025](https://github.com/AI-Guiders/agent-forge/blob/main/design/FORGE-ADR-0025-human-command-parity.md)) |
 
+Сейчас: HTTP-endpoint плагина — `GET /api/v1/commands/complete`, `GET /api/v1/commands/capabilities`,
+`POST /api/v1/commands/execute` (`Endpoints/DashboardCommandEndpoints.cs`).
+
 Поверхности параллельны — палитра не заменяет тулбар. Control Center
 (host/control-center/witdb-settings) — другая ось: настройки, а не состояние фильтров.
 
@@ -254,7 +278,7 @@ end commands
 | Область | Поведение |
 |---------|-----------|
 | **Тулбар отчёта** | цель `/select` по умолчанию |
-| **Локальные фильтры карточки** (`filters { … }`, `apply = manual`) | v1: команда меняет только тулбарные фильтры; локальные — через будущее `/select @card …` (не входит в v1) |
+| **Локальные фильтры карточки** (сейчас — блок `filters … end filters` с `apply = manual`) | v1: команда меняет только тулбарные фильтры; локальные — через будущее `/select @card …` (не входит в v1) |
 | **Встроенная вкладка** (language/document/tab-modules) | контекст = активный модуль отчёта |
 
 ## Строка запроса и шаринг
@@ -272,6 +296,9 @@ end commands
 | **W3** | палитра `Ctrl+K` + необязательные alias `commands { }` в парсере ядра |
 | **W4** | инструмент MCP / хук плагина `RegisterCommands` |
 | **W5** | конструктор значений дат в CCL (presentation/commands/date-filter-value-constructor, [GUIDERS-ADR-0035](https://github.com/AI-Guiders/guiders-platform/blob/main/docs/adr/GUIDERS-ADR-0035-slash-value-constructors.md)) |
+
+Сейчас: alias — блок `commands … end commands`; вклад плагина — `RegisterContributors` и
+`DashSpecCommandPluginRegistry`; HTTP-endpoint для агента — `Endpoints/DashboardCommandEndpoints.cs`.
 
 ## Связанные документы
 

@@ -4,14 +4,25 @@ schema_version: 2
 title: "Radzen-тепловая карта — паритет и размеры от контента"
 description: >-
   Тепловая карта на стеке Radzen догоняет встроенную по обратной связи: выделение выбранной
-  ячейки, цифры в ячейках и липкие оси; размер ячейки определяется подписями осей.
+  ячейки, цифры в ячейках и липкие оси; ячейки квадратные, сторону ячейки задаёт `cell_size`.
 status: accepted
 implementation: >-
-  Решение записано для рендера `RadzenSquareHeatmap.razor`; этот компонент из кода удалён —
-  семейство `matrix` (heatmap) рисует ECharts (presentation/render-stack/renderer-resolution). Два
-  пункта решения после этого изменены: размер ячейки стал настройкой зрителя `cell_size`
-  (presentation/viewer/local-overrides), а для подписей значений в коде есть режим
-  `value_labels = auto` с порогом `value_labels_threshold`, и он стоит по умолчанию.
+  Решение было записано для рендера `RadzenSquareHeatmap.razor`; этот компонент удалён — тепловую
+  карту рисует `plugins/viz/DashSpec.Plugin.Viz.ECharts/Components/MatrixEChartsCardViz.razor`
+  (presentation/render-stack/renderer-resolution). Внедрено в нём и в
+  `src/DashSpec.Execution.Runtime/MatrixPresentation.cs`: выделение переживает обновление данных
+  (`OnParametersSet`, поля `_selectedYi`, `_selectedXi`, `_selectedRow`); цифры показываются, пока
+  `value_labels` не равен `hide` и зритель их не выключил (`ShowCellValues`,
+  `VizLabelDisplayResolver.EffectiveValueLabelsVisible`); сторона ячейки `cell_size` — 20..48 px,
+  по умолчанию 32 (`MatrixPresentation.FromCard`, `ResolveCellPx`; для зрителя то же свойство
+  объявляет `ViewerPresentationBuiltinPlugin`, presentation/viewer/local-overrides); квадратные
+  ячейки и высота из `visible_rows` — `CellPx`, `FrameStyle`, `ViewportHeightPx`; рамка 2×2 с
+  неподвижными осями без чтения `axis_scroll`. Правила о размере ячейки, выделении и высоте
+  изменены по коду — абзац «Изменено по коду (отдельного решения нет)» в теле. Не применяется
+  рендерами: режим `value_labels = auto` (стоит по умолчанию) и порог `value_labels_threshold`
+  (6..96 px, по умолчанию 14) разбираются (`VizAxisPresentationParser.ParseValueLabels`,
+  `ParseValueLabelsThreshold`), но их не читает ни один рендер в дереве. Юнит-тестов на выделение,
+  ячейки и высоту рендера нет.
 language: ru-RU
 tags: [dashspec, adr, radzen]
 
@@ -26,8 +37,9 @@ boundaries:
     и липкие оси, а размер ячейки, заданный константой рендера, ломал подписи — при смене формата
     даты подписи схлопывались в «2…», и карточка не заполнялась.
   when: >-
-    Применяется к тепловой карте на стеке Radzen: выделение, подписи значений, липкие оси, размер
-    ячейки и высота карты. Не покрывает запись в буфер обмена с сервера: буфер принадлежит
+    Применяется к тепловой карте на стеке Radzen (её рисует `MatrixEChartsCardViz.razor` из плагина
+    `DashSpec.Plugin.Viz.ECharts`): выделение, подписи значений, липкие оси, размер ячейки и высота
+    карты. Не покрывает запись в буфер обмена с сервера: буфер принадлежит
     браузеру пользователя, а веб-модель безопасности разрешает запись только из JS в ответ на
     жест пользователя.
   where:
@@ -40,16 +52,19 @@ boundaries:
 
 decision:
   what: >-
-    Выделение выбранной ячейки или строки держится до смены payload, как во встроенной карте.
-    Цифры в ячейках — всегда: никакой эвристики автоскрытия, гасят их только автор
-    (`value_labels = hide`) или кнопка тулбара дисплея. Размер ячейки — от контента осей: колонка
-    не уже своей подписи X (`minmax(auto, 1fr)`), поэтому со сменой формата даты колонки сами
-    становятся шире; свободная ширина карточки делится поровну; когда минимумы не влезают —
-    горизонтальный скролл; высота ячейки компактная и от ширины не зависит. Sticky-оси — паритет
-    с `presentation/matrix/axis-scroll-sticky`: строка подписей X прилипает к верху
-    скролл-области, колонка Y — влево, сетка прокручивается под ними. Защитные пределы убраны:
-    карта рендерится при любом размере матрицы. Высота — авторская (`presentation height`, высота
-    ячейки борды); рендер отдаёт её под скролл без своих констант.
+    Выделение выбранной ячейки или строки оси переживает обновление данных и сбрасывается только
+    тогда, когда выбранной ячейки нет в новой матрице. Цифры в ячейках — всегда: эвристики
+    автоскрытия нет, гасят их только автор (`value_labels = hide`) или кнопка тулбара дисплея;
+    режим `auto` (умолчание) и порог `value_labels_threshold` разбираются, но текущий рендер их не
+    читает. Ячейки квадратные: сторону задаёт `cell_size` (px, 20..48, по умолчанию 32), ширина =
+    колонки × ячейка, высота = строки × ячейка; при нехватке ширины карточки прокручивается только
+    тело карты, подписи X прореживаются по ширине ячейки. Sticky-оси — паритет с
+    `presentation/matrix/axis-scroll-sticky`: рамка карты — фиксированная сетка 2×2 (угол, полоса
+    подписей X, полоса подписей Y, прокручиваемое тело); полосы не двигаются, их содержимое
+    сдвигается синхронно с телом. Защитных пределов нет: карта рендерится при любом размере
+    матрицы. Высота окна карты = `visible_rows` × `cell_size` плюс полоса подписи X (24 px) и резерв
+    прокрутки (16 px); при заполнении (`stretch_mode = fill`) рамка занимает высоту слота карточки,
+    а сторону ячейки вычисляет JS-мост из размера рамки.
   trade_off: >-
     Явный размер ячейки — в спеке или константой в рендере — не задаётся: он ломается при смене
     формата подписи. Цена — горизонтальный скролл на широких матрицах и отсутствие защитных
@@ -77,31 +92,32 @@ alternatives:
 invariants:
   - id: heatmap-feedback.selection-survives-refresh
     rule: >-
-      Выделение выбранной ячейки держится до смены payload и не пропадает при обновлении данных.
+      Выделение выбранной ячейки или строки оси переживает обновление данных и сбрасывается только
+      тогда, когда выбранной ячейки нет в новой матрице.
     enforcement: manual
   - id: heatmap-feedback.values-always
     rule: >-
       Цифры в ячейках не скрываются эвристикой; скрыть их может только автор
       (`value_labels = hide`) или кнопка тулбара дисплея.
     enforcement: manual
-  - id: heatmap-feedback.cell-from-axis-content
+  - id: heatmap-feedback.square-cell-by-cell-size
     rule: >-
-      Колонка не уже своей подписи X; свободная ширина карточки делится поровну; если минимумы не
-      влезают — горизонтальный скролл; высота ячейки от ширины не зависит.
+      Ячейки квадратные, сторону задаёт `cell_size` (20..48 px, по умолчанию 32); ширина = колонки ×
+      ячейка, высота = строки × ячейка; при нехватке ширины прокручивается тело карты.
     enforcement: manual
   - id: heatmap-feedback.sticky-axes
     rule: >-
-      Строка подписей X прилипает к верху скролл-области, колонка Y — влево; сетка прокручивается
-      под ними.
+      Полоса подписей X и полоса подписей Y не прокручиваются вместе с телом карты; двигается только
+      сетка ячеек, содержимое полос сдвигается синхронно.
     enforcement: manual
   - id: heatmap-feedback.no-size-guards
     rule: >-
       Карта рендерится при любом размере матрицы; защитные пределы убраны.
     enforcement: manual
-  - id: heatmap-feedback.height-is-authored
+  - id: heatmap-feedback.height-from-visible-rows
     rule: >-
-      Высота карты берётся из авторской `presentation height`; рендер не подставляет своих
-      констант высоты.
+      Высота окна карты считается из `visible_rows` и `cell_size` (плюс полоса подписи X и резерв
+      прокрутки); при заполнении рамка занимает высоту слота карточки.
     enforcement: manual
 
 supersedes: []
@@ -120,6 +136,8 @@ related:
     kind: complements
   - target: presentation/render-stack/renderer-resolution
     kind: complements
+  - target: presentation/layout/slot-fill-and-fixed-frame
+    kind: complements
 
 code_correspondence:
   anchors:
@@ -136,12 +154,49 @@ code_correspondence:
       role: subject
       invariants:
         - heatmap-feedback.values-always
-        - heatmap-feedback.cell-from-axis-content
+        - heatmap-feedback.square-cell-by-cell-size
         - heatmap-feedback.sticky-axes
+    - anchor:
+        family: code
+        file: src/DashSpec.Execution.Runtime/MatrixPresentation.cs
+        member: ResolveCellPx
+      role: enforces
+      invariants: [heatmap-feedback.square-cell-by-cell-size]
     - anchor:
         family: code
         file: src/DashSpec.Execution.Runtime/VizAxisPresentation.cs
         member: VizAxisPresentationParser.ParseValueLabels
       role: subject
       invariants: [heatmap-feedback.values-always]
+    - anchor:
+        family: code
+        file: plugins/viz/DashSpec.Plugin.Viz.ECharts/Components/MatrixEChartsCardViz.razor
+        member: ViewportHeightPx
+      role: enforces
+      invariants: [heatmap-feedback.height-from-visible-rows]
+    - anchor:
+        family: code
+        file: plugins/viz/DashSpec.Plugin.Viz.ECharts/Components/MatrixEChartsCardViz.razor
+        member: FrameStyle
+      role: enforces
+      invariants: [heatmap-feedback.sticky-axes]
 ---
+
+## Текущий рендер
+
+Тепловую карту рисует `plugins/viz/DashSpec.Plugin.Viz.ECharts/Components/MatrixEChartsCardViz.razor`
+(плагин `DashSpec.Plugin.Viz.ECharts`); модель презентации — `MatrixPresentation`
+(`src/DashSpec.Execution.Runtime/MatrixPresentation.cs`).
+
+**Изменено по коду (отдельного решения нет).** Было: размер ячейки определялся контентом осей
+(колонка не уже своей подписи X, свободная ширина делилась поровну), явный размер ячейки в спеке или
+рендере не задавался; выделение держалось до смены payload; высота бралась из авторской
+`presentation height`, и рендер не подставлял своих констант. Стало: ячейки квадратные, сторону
+задаёт `cell_size` (px, 20..48, по умолчанию 32) — `MatrixPresentation.FromCard` и `ResolveCellPx`
+(`src/DashSpec.Execution.Runtime/MatrixPresentation.cs`); ширина = колонки × ячейка, высота =
+строки × ячейка (`CellPx` в `MatrixEChartsCardViz.razor`); подписи X прореживаются по ширине ячейки
+(`MatrixXAxisLabels.Visible`). Выделение переживает обновление данных и сбрасывается только когда
+выбранной ячейки нет в новой матрице (`OnParametersSet` в `MatrixEChartsCardViz.razor`). Высота окна
+карты = `visible_rows` × `cell_size` + полоса подписи X (24 px) + резерв прокрутки (16 px), в
+подробном виде (`DetailView`) минимум 480 px (`ViewportHeightPx`); при `stretch_mode = fill` рамка
+занимает высоту слота карточки, а сторону ячейки вычисляет JS-мост из размера рамки.

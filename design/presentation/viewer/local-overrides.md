@@ -6,7 +6,26 @@ description: >-
   Зритель может сохранить собственные значения для presentation-свойств,
   не меняя отчёт, вычисленный набор данных или настройки других зрителей.
 status: draft
-implementation: "Переработка: слой по виду диаграммы вместо карточки, редактор в Control Center с примером, контролы стека (number/choice/flag). Ранее реализовано: слой, реестр объявлений, подписи в module texts."
+implementation: >-
+  Внедрено. Слой и его хранение: `ViewerPreferences`
+  (`src/DashSpec.Execution.Runtime/ViewerPreferences.cs`) — слой на вид диаграммы, семейство или
+  роль слота; для карточки сначала применяется семейство, поверх — вид; cookie на цель пишет
+  `JsViewerCookieWriter` и `src/DashSpec.Host/wwwroot/js/dashspec-viewer-prefs.js`, сервер читает
+  их из запроса (`ViewerPreferences.Seed`), сверх меры слой не сохраняется
+  (`ViewerSetOutcome.TooLarge`). Наложение: `ViewerOverlay.Apply` (именованная политика
+  `viewer-presentation`, `CombinationSemantics.OverlayWins`) и `ViewerCardOverlay.Apply` — только
+  блок presentation карточки. Объявления: `IDashSpecContributorRegistry.AddViewerProperty`,
+  `ViewerPropertyDeclaration.Integer` / `Choice` / `Flag` / `WithAppliesTo`; свойства ядра
+  объявляет `ViewerPresentationBuiltinPlugin`; приёмник `viewer_layer` — `ViewerLayerSink`.
+  Раздел «My view»: `InputDashSpecPlugin` (`AddControlCenterSection`, встроенный модуль
+  `plugins/DashSpec.Plugin.Input/stdlib/input/my_view.ds` — вкладка на вид `bar`, `line`, `pie`,
+  `area`, `scatter`, `histogram`, `heatmap`, `table` и `slots`, на каждой форма и пример), подписи
+  — `my_view_texts.ds`. Тесты: `ViewerOverlayTests`, `ViewerCardOverlayTests`,
+  `ViewerPreferencesTests`, `ViewerPreferenceCookiesTests`, `ViewerPropertyInputTests`
+  (`tests/DashSpec.Core.Tests`); `ViewerPropertyRegistryTests`, `ViewerPropertyLabelsTests`,
+  `ViewerDeclarationsAreAppliedTests`, `CoreViewerPropertiesTests`, `InputPluginTests`
+  (`tests/DashSpec.Architecture.Tests`). Теста нет на инвариант про theme token (проверка вручную)
+  и на то, что `visible_rows` не обрезает строки payload.
 language: ru-RU
 tags: [dashspec, adr, presentation, viewer]
 
@@ -34,6 +53,10 @@ boundaries:
       - src/DashSpec.Execution.Runtime/MatrixPresentation.cs
       - src/DashSpec.Execution.Runtime/TablePresentation.cs
       - src/DashSpec.Execution.Runtime/CardChromeResolver.cs
+      - src/DashSpec.Execution.Runtime/ViewerOverlay.cs
+      - src/DashSpec.Execution.Runtime/ViewerCardOverlay.cs
+      - src/DashSpec.Execution.Runtime/ViewerPreferences.cs
+      - src/DashSpec.Execution.Runtime/ViewerLayerSink.cs
       - src/DashSpec.Surface.Blazor/Services/Presentation/**
       - src/DashSpec.Surface.Blazor/Components/Dashboard/**
       - src/DashSpec.Host/Components/App.razor
@@ -42,7 +65,9 @@ boundaries:
       - plugins/DashSpec.Plugin.Input/**
       - src/DashSpec.Composition/Plugins/Builtins/ViewerPresentationBuiltinPlugin.cs
       - src/DashSpec.Abstractions/Plugins/IDashSpecContributorRegistry.cs
+      - src/DashSpec.Abstractions/Viewer/ViewerPropertyDeclaration.cs
       - tests/DashSpec.Core.Tests/**
+      - tests/DashSpec.Architecture.Tests/**
     exclude:
       - connectors/**
       - src/DashSpec.Execution.Compilation/QueryCompiler.cs
@@ -61,7 +86,8 @@ decision:
     или семейство (chart, matrix…) с переопределениями; значение — версионированный компактный
     документ. Настройка относится к виду диаграммы, а не к карточке: вид перекрывает семейство,
     семейство перекрывает авторское значение, так что все карточки одного вида выглядят одинаково
-    и вид отчёта остаётся согласованным. Редактируется слой в Control Center (секция My view),
+    и вид отчёта остаётся согласованным; отдельные цели — роли слотов (`slot_drill`, `slot_detail`,
+    секция `slots` раздела My view). Редактируется слой в Control Center (секция My view),
     где рядом с настройкой показан пример диаграммы; в самой карточке настроек нет,
     так что сервер видит слой уже в первом запросе и первый кадр рисуется сразу с видом зрителя;
     слой действует только при отображении и
@@ -176,7 +202,7 @@ invariants:
     rule: >-
       Локальный theme token выбирается только из словаря активного render stack;
       viewer preference не переключает render stack и не меняет семантику данных.
-    enforcement: test
+    enforcement: manual
 
 supersedes: []
 superseded_by: []
@@ -195,6 +221,10 @@ related:
     kind: complements
   - target: presentation/radzen/heatmap-feedback
     kind: extends
+  - target: plugins/input/input-module
+    kind: complements
+  - target: presentation/layout/slot-position-by-viewer
+    kind: complements
 
 code_correspondence:
   anchors:
@@ -228,6 +258,93 @@ code_correspondence:
         member: MatrixPresentation_reads_visible_rows_from_chrome_preset_and_series_fallback
       role: subject
       invariants: [viewer-overlay.author-value-is-fallback, viewer-overlay.visible-rows-is-viewport]
+    - anchor:
+        family: code
+        file: src/DashSpec.Execution.Runtime/ViewerOverlay.cs
+        member: ViewerOverlay.Apply
+      role: enforces
+      invariants:
+        - viewer-overlay.presentation-only-scope
+        - viewer-overlay.provider-validates
+        - viewer-overlay.author-value-is-fallback
+    - anchor:
+        family: code
+        file: src/DashSpec.Execution.Runtime/ViewerCardOverlay.cs
+        member: ViewerCardOverlay.Apply
+      role: enforces
+      invariants: [viewer-overlay.presentation-only]
+    - anchor:
+        family: code
+        file: src/DashSpec.Abstractions/Plugins/IDashSpecContributorRegistry.cs
+        member: AddViewerProperty
+      role: enforces
+      invariants: [viewer-overlay.core-collects-not-owns]
+    - anchor:
+        family: code
+        file: src/DashSpec.Composition/Plugins/Builtins/ViewerPresentationBuiltinPlugin.cs
+        member: ViewerPresentationBuiltinPlugin.RegisterContributors
+      role: subject
+      invariants: [viewer-overlay.core-collects-not-owns]
+    - anchor:
+        family: code
+        file: tests/DashSpec.Core.Tests/ViewerOverlayTests.cs
+        member: Value_the_provider_does_not_accept_is_dropped_and_the_author_wins
+      role: enforces
+      invariants: [viewer-overlay.provider-validates]
+    - anchor:
+        family: code
+        file: tests/DashSpec.Core.Tests/ViewerOverlayTests.cs
+        member: Property_nobody_declared_is_ignored
+      role: enforces
+      invariants: [viewer-overlay.presentation-only-scope]
+    - anchor:
+        family: code
+        file: tests/DashSpec.Core.Tests/ViewerOverlayTests.cs
+        member: Applying_never_changes_the_authored_values
+      role: enforces
+      invariants: [viewer-overlay.never-mutates-report]
+    - anchor:
+        family: code
+        file: tests/DashSpec.Core.Tests/ViewerOverlayTests.cs
+        member: Reset_is_removing_the_entry_and_returns_the_authored_value
+      role: enforces
+      invariants: [viewer-overlay.author-value-is-fallback]
+    - anchor:
+        family: code
+        file: tests/DashSpec.Core.Tests/ViewerCardOverlayTests.cs
+        member: Data_is_untouched_by_the_layer
+      role: enforces
+      invariants: [viewer-overlay.presentation-only]
+    - anchor:
+        family: code
+        file: tests/DashSpec.Architecture.Tests/CoreViewerPropertiesTests.cs
+        member: No_declaration_is_about_data
+      role: enforces
+      invariants: [viewer-overlay.presentation-only-scope]
+    - anchor:
+        family: code
+        file: tests/DashSpec.Architecture.Tests/CoreViewerPropertiesTests.cs
+        member: Core_declares_visible_rows_with_a_positive_integer_range
+      role: enforces
+      invariants: [viewer-overlay.visible-rows-is-viewport]
+    - anchor:
+        family: code
+        file: tests/DashSpec.Architecture.Tests/ViewerDeclarationsAreAppliedTests.cs
+        member: Every_declaration_changes_the_effective_presentation_of_each_kind_it_applies_to
+      role: enforces
+      invariants: [viewer-overlay.declared-means-applied]
+    - anchor:
+        family: code
+        file: tests/DashSpec.Architecture.Tests/ViewerDeclarationsAreAppliedTests.cs
+        member: Every_choice_the_viewer_can_pick_is_named_in_both_languages
+      role: enforces
+      invariants: [viewer-overlay.every-value-has-a-label]
+    - anchor:
+        family: code
+        file: tests/DashSpec.Architecture.Tests/ViewerPropertyRegistryTests.cs
+        member: Declarations_from_every_plugin_are_collected
+      role: enforces
+      invariants: [viewer-overlay.core-collects-not-owns]
 ---
 
 ## Порядок применения

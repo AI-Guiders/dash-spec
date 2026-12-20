@@ -8,12 +8,24 @@ description: >-
   not tied to a single locale's display rules.
 status: accepted
 implementation: >-
-  Verified at migration. Present: DashSpecCultures.Parse and StartOfCalendarWeek,
-  LabelFormat.ResolveReportCulture and SetReportDefaults, FormatCulturePresets.ResolveCulture,
-  NormalizeStoredLanguage in the Host settings service; tests DashSpecCulturesTests (specific
-  names accepted, empty rejected, calendar week from the culture's first day). Not verified:
-  the one-row settings patch that upgrades stored `ru` / `en`, the shipped
-  `language = "ru-RU"` setting, and a test for the rejection of a neutral name such as `ru`.
+  State as of today. Present: `DashSpecCultures.Parse`, `DashSpecCultures.NormalizeStoredLanguage`
+  and `DashSpecCultures.StartOfCalendarWeek` (`src/DashSpec.Execution.Runtime/DashSpecCultures.cs`),
+  `LabelFormat.ResolveReportCulture`, `LabelFormat.SetReportDefaults`,
+  `FormatCulturePresets.ResolveCulture`. The stored `[presentation] language` row is normalized on
+  read, and the legacy `ru` / `en` row is rewritten in place on host bootstrap
+  (`src/DashSpec.Host/Services/Settings/HostSettingsOverlayService.cs`,
+  `MigrateLegacyPresentationLanguage`, `UpdatedBy = "culture-migration"`). The shipped host module
+  sets `language = "ru-RU"` (`samples/demo/demo.ds`); `DashSpecCultures.BootstrapDefaultName` is
+  `ru-RU`; `src/DashSpec.Host/appsettings.json` has no `language` key. Tests
+  (`tests/DashSpec.Core.Tests`): `DashSpecCulturesTests` — `Parse_accepts_specific_culture_names`,
+  `Parse_accepts_normalized_shorthand`, `Parse_rejects_empty`,
+  `NormalizeStoredLanguage_upgrades_legacy_shorthand`, `StartOfCalendarWeek_uses_culture_first_day`;
+  `FormatCulturePresetsTests` — `ResolveCulture_prefers_report_over_ui`,
+  `Date_short_preset_follows_culture`, `Report_culture_overrides_host_ui_for_presets`;
+  `DashboardParseTests.Parse_report_format_defaults_block_sets_format_defaults` reads `culture`
+  from a `defaults` block. No test for: rejection of a region-less name other than `ru` / `en`
+  (e.g. `de`), the third precedence level (ambient `CultureInfo.CurrentCulture`), and the
+  settings-row rewrite. Changed by the code — the paragraph below "Syntax".
 language: en-US
 tags: [dashspec, adr, presentation, localization, culture]
 
@@ -39,17 +51,21 @@ boundaries:
       - src/DashSpec.Execution.Runtime/LabelFormat.cs
       - src/DashSpec.Execution.Runtime/FormatCulturePresets.cs
       - src/DashSpec.Host/Services/Settings/HostSettingsService.cs
+      - src/DashSpec.Host/Services/Settings/HostSettingsOverlayService.cs
       - tests/DashSpec.Core.Tests/DashSpecCulturesTests.cs
+      - tests/DashSpec.Core.Tests/FormatCulturePresetsTests.cs
     exclude: []
 
 decision:
   what: >-
     The report block may set `defaults.culture` to a specific BCL culture name (`ru-RU`,
-    `en-US`, `en-GB`, …). Neutral shorthand (`ru`, `en`) is rejected (`DashSpecCultures.Parse`).
-    Host bootstrap `[presentation].language` and `@host` `configuration.language` use the same
-    rule; the shipped settings set `ru-RU` explicitly. Legacy stored values `ru` and `en` are
-    upgraded to `ru-RU` / `en-US` on host bootstrap (`NormalizeStoredLanguage` + one-row
-    settings patch). Precedence of the presentation locale: 1 `defaults.culture` on the loaded
+    `en-US`, `en-GB`, …). The shorthand `ru` / `en` is upgraded to `ru-RU` / `en-US` inside
+    `DashSpecCultures.Parse`; an empty name or any other name without a region is rejected.
+    Host bootstrap `[presentation].language` (TOML) and the `language` property of the host
+    module (`module host`) use the same rule; the shipped host module sets `ru-RU` explicitly.
+    Stored values `ru` and `en` are upgraded to `ru-RU` / `en-US` on host bootstrap
+    (`NormalizeStoredLanguage` + the one-row settings rewrite). Precedence of the presentation
+    locale: 1 `defaults.culture` on the loaded
     dashboard document; 2 Host UI culture (`[presentation].language` / request localization);
     3 `CultureInfo.CurrentCulture` only when neither report nor host culture is available (e.g.
     unit tests without ambient culture). Runtime entry points: `LabelFormat.ResolveReportCulture()`
@@ -71,20 +87,21 @@ invariants:
       `defaults.culture` and the Host language settings accept a specific BCL culture name
       (`ru-RU`, `en-US`, `en-GB`, …).
     enforcement: test
-  - id: report-culture.neutral-shorthand-rejected
+  - id: report-culture.shorthand-upgraded-to-specific
     rule: >-
-      Neutral shorthand (`ru`, `en`) is rejected by `DashSpecCultures.Parse`.
-    enforcement: manual
+      The shorthand `ru` / `en` is upgraded to `ru-RU` / `en-US` by `DashSpecCultures.Parse`;
+      an empty name or another name without a region is rejected.
+    enforcement: test
   - id: report-culture.precedence-report-then-host-then-ambient
     rule: >-
       Presentation locale precedence: `defaults.culture`, then Host UI culture, then
       `CultureInfo.CurrentCulture` only when neither is available.
-    enforcement: manual
+    enforcement: test
   - id: report-culture.presets-resolve-from-culture
     rule: >-
       Named format presets resolve their patterns from the effective culture; `date_format` /
       `time_format` / `datetime_format` are escape hatches, not required.
-    enforcement: manual
+    enforcement: test
   - id: report-culture.calendar-week-from-culture
     rule: >-
       Display calendar week aligns to `culture.DateTimeFormat.FirstDayOfWeek`, separate from
@@ -93,7 +110,7 @@ invariants:
   - id: report-culture.stored-language-normalized
     rule: >-
       Stored `ru` / `en` language values are upgraded to `ru-RU` / `en-US` on host bootstrap.
-    enforcement: manual
+    enforcement: test
 
 supersedes: []
 superseded_by: []
@@ -113,7 +130,19 @@ code_correspondence:
       role: enforces
       invariants:
         - report-culture.specific-culture-name
-        - report-culture.neutral-shorthand-rejected
+        - report-culture.shorthand-upgraded-to-specific
+    - anchor:
+        family: code
+        file: tests/DashSpec.Core.Tests/DashSpecCulturesTests.cs
+        member: Parse_accepts_normalized_shorthand
+      role: enforces
+      invariants: [report-culture.shorthand-upgraded-to-specific]
+    - anchor:
+        family: code
+        file: tests/DashSpec.Core.Tests/DashSpecCulturesTests.cs
+        member: Parse_rejects_empty
+      role: enforces
+      invariants: [report-culture.shorthand-upgraded-to-specific]
     - anchor:
         family: code
         file: src/DashSpec.Execution.Runtime/DashSpecCultures.cs
@@ -140,10 +169,34 @@ code_correspondence:
       invariants: [report-culture.presets-resolve-from-culture]
     - anchor:
         family: code
-        file: src/DashSpec.Host/Services/Settings/HostSettingsService.cs
-        member: NormalizeStoredLanguage
+        file: src/DashSpec.Execution.Runtime/DashSpecCultures.cs
+        member: DashSpecCultures.NormalizeStoredLanguage
       role: enforces
       invariants: [report-culture.stored-language-normalized]
+    - anchor:
+        family: code
+        file: src/DashSpec.Host/Services/Settings/HostSettingsOverlayService.cs
+        member: MigrateLegacyPresentationLanguage
+      role: enforces
+      invariants: [report-culture.stored-language-normalized]
+    - anchor:
+        family: code
+        file: tests/DashSpec.Core.Tests/DashSpecCulturesTests.cs
+        member: NormalizeStoredLanguage_upgrades_legacy_shorthand
+      role: enforces
+      invariants: [report-culture.stored-language-normalized]
+    - anchor:
+        family: code
+        file: tests/DashSpec.Core.Tests/FormatCulturePresetsTests.cs
+        member: ResolveCulture_prefers_report_over_ui
+      role: enforces
+      invariants: [report-culture.precedence-report-then-host-then-ambient]
+    - anchor:
+        family: code
+        file: tests/DashSpec.Core.Tests/FormatCulturePresetsTests.cs
+        member: Date_short_preset_follows_culture
+      role: enforces
+      invariants: [report-culture.presets-resolve-from-culture]
     - anchor:
         family: code
         file: tests/DashSpec.Core.Tests/DashSpecCulturesTests.cs
@@ -161,10 +214,24 @@ code_correspondence:
 ## Syntax
 
 ```text
-defaults {
-  culture = "en-GB"
-}
+report
+  title = "T"
+  defaults
+    culture = "en-GB"
+  end defaults
+end report
 ```
 
-Tests that assert locale-sensitive output set `defaults.culture` or
+The block form is the current one: `culture` is read from a `defaults` block inside the report
+(test `Parse_report_format_defaults_block_sets_format_defaults`,
+`tests/DashSpec.Core.Tests/DashboardParseTests.cs`); the keyword pair `default` / `end default`
+is accepted as well.
+
+**Changed by the code (no separate decision).** Was: neutral shorthand (`ru`, `en`) is rejected by
+`DashSpecCultures.Parse`. Now: `DashSpecCultures.Parse` first calls
+`DashSpecCultures.NormalizeStoredLanguage` (`src/DashSpec.Execution.Runtime/DashSpecCultures.cs`),
+which turns `ru` → `ru-RU` and `en` → `en-US`; an empty name or another name without a region
+still throws (`Parse_accepts_normalized_shorthand`, `Parse_rejects_empty`).
+
+Tests that assert locale-sensitive output set `culture` in a `defaults` block or call
 `LabelFormat.SetReportDefaults`.
