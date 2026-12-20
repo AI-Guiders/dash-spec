@@ -8,17 +8,18 @@ description: >-
   ширину вместо растяжения, и вне заданной ширины появляется прокрутка.
 status: draft
 implementation: >-
-  Внедрена часть. Есть: свойство зрителя `width` (целое 1–500) для семейств `chart` и `heatmap`
-  (`ViewerPresentationBuiltinPlugin`), накладывается слоем зрителя (`ViewerPreferences.Apply` →
-  `ViewerCardOverlay`); обычная диаграмма считает его в категориях и стоит в заданной ширине с
-  прокруткой (`ChartHeightStyle.Resolve`), тепловая карта — в клетках, тоже с прокруткой
-  (`MatrixEChartsCardViz`). Тесты: `ChartWidthTests`, `ViewerDeclarationsAreAppliedTests`
-  (`Core_offers_the_settings_its_renderers_apply`). Таблица в слоте с ролью без явного `page_size`
-  не режется 420 px и без пагинатора, если строки помещаются на одну страницу (`FitHeight` в
-  `RadzenCardViz`, `TypedTableGrid`). Нет: значения `page_size = auto` и расчёта числа строк по
-  измеренной высоте; растяжения слота с ролью на высоту ряда и правила для пустого слота в ряду
-  (в стилях стека `align-self: stretch` найден только у разделителя оболочки); тестов на `FitHeight`
-  и на то, что ширина не трогает данные карточки.
+  Внедрено, без тестов на пункты 1-3. Свойство зрителя `width` (целое 1-500) объявлено для
+  семейств `chart` и `heatmap` (`ViewerPresentationBuiltinPlugin`), накладывается слоем зрителя
+  (`ViewerPreferences.Apply` -> `ViewerCardOverlay`); обычная диаграмма считает его в категориях и
+  стоит в заданной ширине с прокруткой (`ChartHeightStyle.Resolve`), тепловая карта - в клетках,
+  тоже с прокруткой (`MatrixEChartsCardViz`). Таблица в слоте с ролью без явного `page_size`
+  берёт размер страницы из измеренной высоты слота: `TypedTableGrid` вызывает
+  `dashSpecFitTableRows` (`table-fit.js`), число строк идёт в `PageSize`, пагинатор не рисуется,
+  если все строки помещаются (`FitHeight` -> `ShowPager`). Слот с ролью остаётся справа и
+  одной высоты с соседом (проверено на экране, 973/973 px); отдельного правила `align-self: stretch`
+  в стилях нет, высота получается от flex-раскладки ряда. Нет: тестов на `FitHeight`, на высоту
+  слота и на то, что ширина не трогает данные карточки. Тесты: `ChartWidthTests`,
+  `ViewerDeclarationsAreAppliedTests` (`Core_offers_the_settings_its_renderers_apply`).
 language: ru-RU
 tags: [dashspec, adr, presentation, viewer, layout]
 
@@ -63,7 +64,8 @@ decision:
     (<вид>.<свойство> и <вид>.<свойство>.unit), хранение — cookie слоя по виду диаграммы.
   trade_off: >-
     `auto` зависит от измеренной высоты в браузере, поэтому размер страницы приходит из компонента,
-    а не из спецификации. Единица зависит от вида диаграммы (пиксели или клетки), а не одна на все: у обычной диаграммы клеток нет.
+    а не из спецификации. Единица зависит от вида диаграммы (пиксели или клетки), а не одна на все:
+    у обычной диаграммы клеток нет.
     требует единицы клетки для каждого вида (у тепловой карты это `cell_size`, у остальных диаграмм 20 px).
 
 alternatives:
@@ -139,7 +141,7 @@ code_correspondence:
       invariants: [slot-fill.frame-applied-where-declared]
 ---
 
-## Слот подробностей и рамка
+## Слот подробностей и ширина диаграммы
 
 ```text
 широкий экран                           width = 25 клеток
