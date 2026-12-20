@@ -16,9 +16,18 @@ implementation: >-
   `import <alias> = <Namespace>`, and namespace-first
   `from [alias =] <Namespace> import { kind [= alias] … }` (braces, `… end import` or one line) — the
   form the samples use. Tests: tests/DashSpec.Modeling.Parse.Tests/ModuleHeaderParserTests.fs. The
-  whole-module alias is parsed, but its only test (`whole module alias import stk = Namespace allows
-  qualified stk.id access`) fails today: `ModuleImportResolver` raises «No module found for import
-  registries from '…'» for a kind that has no unit in the namespace (test run 2026-12-20).
+  whole-module alias has one test (`whole module alias import stk = Namespace allows qualified
+  stk.id access`), and it is not stable: alone in a process it fails for want of the host grid
+  default («Grid not drawn: layout grid with [] cells is required») — the `GridDefault` collection
+  fixture registers it, and this test is not in that collection; next to InputModuleGuardTests it
+  fails intermittently with «No module found for import registries from '…'» (15 of 25 paired
+  runs, 2026-12-20). The parser expands the alias into one directive per registered import kind
+  (`ModuleHeaderParser.parseImportStatement`), and the resolver reads it as one whole-module import
+  only while that count equals the number of kinds registered at resolution time
+  (`ModuleImportResolver.applyHeaderImports`); the registry (`ImportKindRegistry`) is process-wide
+  and grows when a kind with an import keyword is declared (`roles`, `commands` through
+  `UnitProjector.declare`), so two reads that see different registries turn the alias into
+  separate imports, and the first kind without a unit is rejected.
   `!include`, glob includes and `.dashinclude` bundles are removed. The import phase is
   `DocumentCompilePipeline.resolveImports` → `ModuleImportResolver.resolve`. There is no `export` /
   visibility control (follow-up). The product stdlib namespace is `DashSpec.Std` (the text shows
