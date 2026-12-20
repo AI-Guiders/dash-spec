@@ -21,7 +21,7 @@ implementation: >-
   `DiagramKinds` у опций парсера нет. `DiagramBindings.SelectColumnRoles` / `IsCategoryChart` /
   `IsRadialChart` (string-switch по имени вида) и кодовый стандартный набор
   (`ViewerPluginBootstrap.RegisterBuiltInPlugins`, `DashSpecPluginComposition.ResolveBundlePluginIds`)
-  существуют, то есть не снесены; embedded-конфига бандла в дереве нет. Метода `AddVizRenderer`
+  существуют, то есть не снесены; embedded-конфига бандла в дереве нет. Метода `RegisterVizRenderer`
   в коде нет — рендерер регистрируется `AddVizRenderer(VizRendererDescriptor)`, а рендерер для
   семейства выбирает `VizPluginRegistry.Resolve` по семействам, объявленным `IVizPlugin`; хардкода
   `DefaultPluginIds` нет. Тестов на каталог нет.
