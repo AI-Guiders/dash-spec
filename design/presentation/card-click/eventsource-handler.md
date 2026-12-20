@@ -8,15 +8,20 @@ description: >-
   the logic smeared across six places.
 status: accepted
 implementation: >-
-  Status qualifier of the original: accepted as the direction. Only the seed is in the code: the
-  click-source registry (`IDashSpecContributorRegistry.AddClickSource`,
-  `ClickSourceContributorDescriptor`, `MatrixClickSources`, `TableClickSources`,
-  `KnownClickSources`), the per-source `ClickHandlers` on the card, and the dispatch that tries
-  the source-specific handler first and the generic fallback second
-  (`DashboardPageController.ResolveClickEffects`). There is no `EventSource` descriptor, no
-  `OnSurfaceEvent` channel and no interaction subsystem service: the per-kind render callbacks
-  (`OnHeatmapCellSelected`, `OnHeatmapCategoryItemSelected`) and `HeatmapCellContext` with its
-  fixed `x|y|value` words are still in place.
+  Current state: only the seed is in the code. Present: the click-source registry
+  (`IDashSpecContributorRegistry.AddClickSource`, `ClickSourceContributorDescriptor`,
+  `MatrixClickSources`, `TableClickSources`, the parse-time `KnownClickSources` fed from the
+  registry by `DashSpecParseOptionsProvider`), the per-source `ClickHandlers` on the card, and
+  the dispatch that tries the source-specific handler first and the generic fallback second
+  (`DashboardPageController.ResolveClickEffects`). No plugin calls `AddClickSource` (no callers
+  in src/ and plugins/), so the registry is empty at parse time. Not in the code: an
+  `EventSource` descriptor, the `OnSurfaceEvent` channel, a context schema per source and an
+  interaction subsystem service — the per-kind render callbacks (`OnHeatmapCellSelected`,
+  `OnHeatmapCategoryItemSelected`) are wired in `CardInteriorSlotContent.razor`,
+  `HeatmapCellContext` with its fixed `x|y|value` words is still the only click context, the
+  cell overlay is applied in `CardRenderService`, and the effects are executed in
+  `DashboardPageController.ApplyCardClickNavigationAsync` (no single effect executor). The
+  handler model is covered by SourcedClickParseTests; no test found for the dispatch order.
 language: en-US
 tags: [dashspec, adr, card-click]
 
@@ -47,7 +52,11 @@ boundaries:
       - src/DashSpec.Abstractions/Viz/TableClickSources.cs
       - src/DashSpec.Modeling.Parse/Card/CardTypes.fs
       - src/DashSpec.Execution.Runtime/CardCellDrillOverlay.cs
+      - src/DashSpec.Composition/Plugins/DashSpecParseOptionsProvider.cs
+      - src/DashSpec.Execution.Runtime/HeatmapCellContext.cs
+      - src/DashSpec.Surface.Blazor/Components/Dashboard/CardInteriorSlotContent.razor
       - src/DashSpec.Surface.Blazor/Services/Presentation/DashboardPageController.cs
+      - src/DashSpec.Surface.Blazor/Services/Rendering/CardRenderService.cs
       - src/DashSpec.Viz/CardVizRenderContext.cs
       - tests/DashSpec.Modeling.Parse.Tests/SourcedClickParseTests.fs
     exclude: []

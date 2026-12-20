@@ -7,14 +7,21 @@ description: >-
   families consume tabular rows, and a string tooltip is a hover transport, not a drill database.
 status: accepted
 implementation: >-
-  Pilot. In the tree: cell click → filter state is resolved in
-  Execution (`HeatmapCellFilterResolver`, `CardCellDrillOverlay`), session state in `CardCellDrillState`;
-  `CardSelectionPresenter` and `CardSelectionDetail.razor` still exist in the Host. The follow-up named
-  `CellDrillContext` is not found by that name. `show below` still parses and additionally
-  accepts `from cell`. Planned in the source and not checked here: demo SQL views for cell drill and phases
-  in the overview spec (another repository); tests click → filter state → table row count and a golden
-  table payload from a JSON fixture. The structured carrier is a separate draft,
-  `language/data-source/structured-sources`; nothing of it is in the tree.
+  Current state (pilot). In the code: the click → filter resolution in Execution
+  (`HeatmapCellFilterResolver.BuildOverlay`, `ApplyToUi`; the filter scope follows
+  `presentation/filter/click-set-target-scope`), the per-card overlay `CardCellDrillOverlay`,
+  session state `CardCellDrillState` (`ICardCellDrillState`), and the table payload builder
+  `TablePayloadBuilder` (called from `ChartDataBuilder`; no test found for it). Tests:
+  CardClickFilterScopeTests (`Local_set_updates_card_state_without_changing_session_state`,
+  `Session_set_updates_session_state_for_non_local_filter`). `CardSelectionPresenter` and
+  `CardSelectionDetail.razor` still exist in DashSpec.Surface.Blazor and keep the list / kv
+  strip; `show below as list|plain|kv from tooltip|cell [copy]` still parses (the `data from`
+  form does not); phases `browse` / `detail` and `focus <phase>` are parsed
+  (CardVisibilityAndPhaseTests). Not in the code: a `CellDrillContext` type, a test of click →
+  filter state → table row count, a golden table payload from a JSON fixture, and the carrier of
+  the draft `language/data-source/structured-sources` (`datasource file`, `format json|csv`,
+  `ITabularSource` are not found). Not checked here: the demo SQL views for cell drill and the
+  phases of the overview spec (another repository).
 language: en-US
 tags: [dashspec, adr, presentation]
 
@@ -172,6 +179,13 @@ WS-001: user01
 ```
 
 ## Canonical drill — layers and responsibility
+
+The `on click { … }` snippets below use the syntax at decision time; the current form — see
+`language/card/structured-card-and-report-composition`. Now: the block is `on click … end click`
+with the effects `set <filter> from x|y|value` and `focus <phase>` (tests CardClickBehaviourTests,
+CardVisibilityAndPhaseTests); a tooltip is a unit `module tooltip <id>` or an inline `tooltip <id>`
+block on the card, bound by `inspect` (`use tooltip <id>`); the card gets its rows from
+`data flow`, there is no `datasource` key in the card grammar.
 
 For «список пар host:user (и метаданные ячейки)» this is the canonical v2 pattern:
 

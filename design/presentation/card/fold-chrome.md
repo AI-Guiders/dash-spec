@@ -7,10 +7,17 @@ description: >-
   session state, with an optional report policy that keeps one card expanded.
 status: accepted
 implementation: >-
-  v1: card body fold. Implemented: parsing in `CardChromeParser` / `CardsChromeParser` (`CardFoldMode`,
-  `CardsChromeDefinition`), session state `CardFoldState : ICardFoldState` with `CardsFoldPolicy.FocusSingle`,
-  toggle via `DashboardPageController.ToggleCardBodyFold`, `.card--folded` style in the Radzen stack. The
-  action name `ToggleCardFold` from the source is not found in the tree. One parse test: `CardFoldChromeTests`.
+  Current state. v1: card body fold. Implemented: parsing in `CardChromeParser.parse` /
+  `CardsChromeParser.parse` (both in src/DashSpec.Modeling.Parse/Card/CardChromeParser.fs;
+  `CardFoldMode`, `CardsChromeDefinition`); `fold` also accepts `titlebar` as an alias of
+  `independent`, the report policy also accepts `focus-single` and `focus`. Runtime: session state
+  `CardFoldState : ICardFoldState` (Toggle applies `CardsFoldPolicy.FocusSingle`; Clear runs on
+  every dashboard state init), toggle via `DashboardPageController.ToggleCardBodyFold` (no
+  `ApplyFilters`, no `Card.Loading`); while folded the head toolbar, head meta and body are not
+  rendered (`DashboardCardView.razor`); `.card--folded` style in the Radzen stack. The action
+  name `ToggleCardFold` is not in the tree. One parse test: `CardFoldChromeTests`
+  (`Parse_card_chrome_fold_independent`); no test found for the `cards chrome` policy or the
+  runtime.
 language: en-US
 tags: [dashspec, adr, presentation]
 
@@ -178,8 +185,14 @@ end card
 ```text
 cards chrome
   fold = focus_single
-end cards chrome
+end chrome
+```
 
+The block closes with `end chrome` and sits inside `report` (`CardsChromeParser.parse` in
+src/DashSpec.Modeling.Parse/Card/CardChromeParser.fs; `cards` is a child keyword of the report
+block, GrammarGraphContainerRules.fs).
+
+```text
 card peak_concurrent_proxy …
   chrome
     fold = independent

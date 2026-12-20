@@ -7,9 +7,16 @@ description: >-
   bound to the card repeat as chips; the default is `chips`.
 status: accepted
 implementation: >-
-  Verified at migration. Present: CardChromeDefinition
-  (src/DashSpec.Modeling.Parse/Card/CardTypes.fs), CardChromeParser (`bound_filters`). No test was
-  found for the `bound_filters` default.
+  Current state. Implemented: `bound_filters` is parsed in `CardChromeParser.parse`
+  (src/DashSpec.Modeling.Parse/Card/CardChromeParser.fs): `chips` (default), `hidden`,
+  `toolbar_only` (also spelled `toolbar-only`, `toolbaronly`); the value is
+  `CardChromeDefinition.BoundFilters` (src/DashSpec.Modeling.Parse/Card/CardTypes.fs) and is read
+  by `DashboardPageController.DashboardBoundForCard`: `hidden` and `toolbar_only` give the card
+  no chips, `chips` gives the bound dashboard filters that are not already in the toolbar (the two
+  suppressing values are not distinguished there). Used in the stdlib
+  (src/DashSpec.Execution.Core/stdlib/monitoring/self_monitoring.ds). No parse test for
+  `bound_filters` or its default was found (DisplayResolutionTests only builds the model with
+  `CardBoundFilterChrome.Hidden` directly).
 language: en-US
 tags: [dashspec, adr, presentation, card, chrome]
 
@@ -64,6 +71,12 @@ code_correspondence:
         member: CardChromeParser
       role: enforces
       invariants: [card-chrome.bound-filters-default-chips]
+    - anchor:
+        family: code
+        file: src/DashSpec.Surface.Blazor/Services/Presentation/DashboardPageController.cs
+        member: DashboardPageController.DashboardBoundForCard
+      role: subject
+      invariants: [card-chrome.bound-filters-default-chips]
 ---
 
 ## Syntax: card chrome
@@ -73,4 +86,5 @@ card x
   chrome
     bound_filters = hidden | toolbar_only | chips
   end chrome
+end card
 ```

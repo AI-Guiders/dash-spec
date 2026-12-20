@@ -7,16 +7,23 @@ description: >-
   detail-payload без transform, с отдельными DOM id и адаптивной высотой.
 status: accepted
 implementation: >-
-  Механизм реализован и закрыт тестами: у `ChartCardPayload` и `MatrixCardPayload` есть расширение
-  `Detail`, `CardRenderResult.ForView(detailView)` подменяет payload для detail-вида, DOM id
-  получают суффикс `:detail`, высота detail-вида считается в `ChartHeightStyle` (для bar:
-  `labels × 26 + 64`, потолок 2400; минимум 420). На момент переезда код расходится с текстом в
-  именах и деталях: типов `DetailChart` / `DetailMatrix` нет — это свойство `Detail` тех же
-  payload; компонентов `CardVisualization.razor` и `MatrixCanvasCardViz` нет — fullscreen-режим
-  рисует `DashboardCardView.razor`; формула высоты матрицы `rows × 22 + 96` и использование
-  detail payload в CSV-экспорте в коде не найдены (`CsvExportActionHandler` работает с
-  `context.Table`); условие «строить detail только если transform применён
-  (`seriesTransform != null`)» при переезде не проверялось.
+  Состояние на сегодня. Реализовано и закрыто тестами: у `ChartCardPayload` и `MatrixCardPayload`
+  есть `Detail` (payload до обрезки серий; строится только когда transform разрешён —
+  `ChartFamily.BuildAsync`, `MatrixFamily.BuildAsync`), `CardRenderResult.ForView(detailView)`
+  подменяет payload для detail-вида (`CardVizRenderContext.EffectiveCard`), DOM id получают
+  суффикс `:detail` (`DashboardVizDomIds`), detail-вид рисует `DashboardCardView.razor`
+  (`DetailView="true"`). Высота — `ChartHeightStyle.Resolve`: горизонтальная диаграмма с более
+  чем 8 метками получает `labels × 26 + 64` в пределах [height, 2400] (и на доске, и в detail; в
+  detail добавляется `min-height: height`); в detail прочий payload получает минимум 420px, а
+  диаграмма с более чем 24 метками или более чем 8 сериями — минимум 480px. Контекст действия
+  (`DashSpecActionDispatcher.BuildContext`) переводит карточку на detail-payload, поэтому
+  CSV-экспорт (`CsvExportActionHandler` читает `context.Table`) диаграммы или матрицы выгружает
+  полный срез. В коде нет: формулы высоты матрицы `rows × 22 + 96` и её потолка (матрица в
+  detail получает `max(height, 420)`); типов `DetailChart` / `DetailMatrix` (это свойство
+  `Detail` того же payload); компонентов `CardVisualization.razor` и `MatrixCanvasCardViz`.
+  Тесты — `Chart_payload_shows_the_detail_chart_in_the_detail_view_only`,
+  `Matrix_payload_shows_the_detail_matrix_in_the_detail_view_only` (DataFamilyBuilderTests);
+  тестов правил высоты нет.
 language: ru-RU
 tags: [dashspec, adr, card]
 
@@ -150,6 +157,12 @@ code_correspondence:
       invariants: [fullscreen-detail.separate-dom-ids]
     - anchor:
         family: code
+        file: src/DashSpec.Surface.Blazor/Composition/DashSpecActionDispatcher.cs
+        member: DashSpecActionDispatcher.BuildContext
+      role: enforces
+      invariants: [fullscreen-detail.detail-payload-without-other]
+    - anchor:
+        family: code
         file: tests/DashSpec.Core.Tests/DataFamilyBuilderTests.cs
         member: Chart_payload_shows_the_detail_chart_in_the_detail_view_only
       role: enforces
@@ -167,7 +180,7 @@ code_correspondence:
 | View | Payload | Transform |
 |------|---------|-----------|
 | **Card (Pulse)** | `Chart` / `Matrix` | `transform series` как в spec |
-| **Fullscreen (Detail)** | `DetailChart` / `DetailMatrix` | **без** transform (null) |
+| **Fullscreen (Detail)** | `Detail` того же payload (`ChartCardPayload.Detail` / `MatrixCardPayload.Detail`) | **без** transform (null) |
 
 ## Adaptive chrome (parity с DetailTier)
 
@@ -176,3 +189,9 @@ code_correspondence:
 - **Line / dense:** минимальная высота 420–480px в detail.
 
 `presentation.height` — база для card; detail расширяет, не сужает.
+
+Сейчас (`ChartHeightStyle.ResolveHeight`, `src/DashSpec.Viz/ChartHeightStyle.cs`): формула для
+горизонтальной диаграммы действует при более чем 8 метках и на доске, и в detail (пределы
+[`height`, 2400]; в detail добавляется `min-height: height`); в detail всякий другой payload
+получает минимум 420px, диаграмма с более чем 24 метками или более чем 8 сериями — 480px;
+формулы `rows × 22 + 96` в коде нет.

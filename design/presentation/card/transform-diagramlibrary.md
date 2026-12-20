@@ -7,11 +7,20 @@ description: >-
   повторы — в именованные пресеты TOML-библиотеки, подключаемой директивой `@diagramlibrary`.
 status: accepted
 implementation: >-
-  Реализовано: `SpecLibraryLoader` читает `@diagramlibrary` и секции `presentation`,
-  `transform.series`, `diagram`; слияние — в `CardChromeResolver` (презентация диаграммы и таблицы,
-  высота matrix, `transform series`) и `CardDiagramResolver`; обе части закрыты тестами (см.
-  code_correspondence). Демонстрационный файл библиотеки, названный в оригинале, в дереве
-  отсутствует.
+  Состояние на сегодня. Реализовано: `SpecLibraryLoader` читает TOML библиотеки (секции
+  `presentation`, `transform.series`, `diagram`, с тех пор добавлены `card`, `palette`); путь
+  задаётся свойством `diagramlibrary = "…"` блока `configuration` (`DocumentProjector`;
+  файловая директива `@diagramlibrary "…"` только считывается ридером как устаревшая форма).
+  Демо разрешает пресеты через импорт: юниты `module presentation <id>` и `module diagram <id>`
+  сливаются в библиотеку в `SpecLibraryComposer.Load` (`language/document/import-namespaces`).
+  Слияние — в `CardChromeResolver` (презентация диаграммы и таблицы, высота matrix,
+  `transform series`) и `CardDiagramResolver`; тесты — `CardChromeResolver_merges_library_presets`
+  (ChartRuntimeTests), `SpecLibrary_loads_presentation_and_transform_sections`,
+  `SpecLibrary_loads_diagram_presets` (SpecModulesTests). Legacy-свойства читаются из блока
+  `diagram`: `legend`, `height`, `max_height`, `visible_rows`, `stacked`, `orientation`, `fill`,
+  `y_max`, `value_axis_max` и другие (полный список — `ChartChromeProperties.Merge`; `max_series`
+  читает `CardChromeResolver.ResolveSeriesTransform`). Демонстрационный файл библиотеки,
+  названный в оригинале, в дереве отсутствует.
 language: ru-RU
 tags: [dashspec, adr, card]
 
@@ -46,8 +55,10 @@ decision:
     Расслоение на уровне card: `diagram` — только mapping колонок (`x`, `y`, `series`, у heatmap
     `value`, …); `presentation` — chrome (`legend`, `height`, `stacked`); `transform series` —
     top-N серий (`max`, `other` — метка «Other»). Порядок слияния: пресет library → inline в
-    блоке → legacy-свойства в `diagram` (deprecated) → defaults. Пресеты именованные, лежат в TOML,
-    подключённом директивой `@diagramlibrary`; ссылка — `presentation { use = <пресет> }` или
+    блоке → legacy-свойства в `diagram` (deprecated) → defaults. Пресеты именованные: TOML
+    библиотеки (путь — `diagramlibrary` в блоке `configuration`) и юниты
+    `module presentation <id>` / `module diagram <id>`, подключаемые импортом
+    (`language/document/import-namespaces`); ссылка — блок `presentation` с `use = <пресет>` или
     inline с override полей. Для heatmap `height` задаётся через `presentation`, не `diagram`;
     подписи legend шкалы (`legend { min max }`) остаются на card (language/diagram/column-as).
   trade_off: >-
@@ -69,8 +80,9 @@ invariants:
     enforcement: test
   - id: card-layers.legacy-chrome-properties-deprecated
     rule: >-
-      Свойства `legend`, `height`, `max_series`, `stacked` внутри `diagram` — deprecated: пока
-      парсятся как запасной путь, новыми не становятся.
+      Свойства `legend`, `height`, `max_series`, `stacked` и другие chrome-свойства внутри
+      `diagram` (полный список — `ChartChromeProperties.Merge`) — deprecated: пока парсятся как
+      запасной путь, новыми не становятся.
     enforcement: manual
   - id: card-layers.presentation-properties-outside-kind-registry
     rule: >-
@@ -135,6 +147,11 @@ code_correspondence:
 
 ## Расслоение на уровне card
 
+Примеры ниже — в синтаксисе на момент решения; действующая форма — см.
+`language/card/structured-card-and-report-composition`. Сейчас: блоки карточки закрываются через
+`end …`; строку карточка берёт из `data flow` или из карточного пресета (`use <card-preset>`),
+ключа `datasource` в грамматике карточки нет.
+
 ```text
 card peak as "Peak concurrent" {
   diagram line {
@@ -162,6 +179,13 @@ card peak as "Peak concurrent" {
 @diagramlibrary "demo-diagram-library.toml"
 ```
 
+Сейчас: путь библиотеки задаётся в блоке `configuration` — `diagramlibrary = "…"`
+(`DocumentProjector.fs`; тесты `ChartRuntimeTests`), манифест — в блоке `runtime`
+(`manifest = "…"`); файловые директивы `@config`, `@sqldialect`, `@diagramlibrary` ридер
+считывает и пропускает (`TokenReader.SkipFileDirectives`; путь `@diagramlibrary` доступен как
+`ConsumedDiagramLibraryPath`), тестами покрыта только форма с блоком `configuration`. Пресеты
+приходят и импортом юнитов (`language/document/import-namespaces`).
+
 TOML с именованными пресетами:
 
 ```toml
@@ -174,4 +198,15 @@ max = 5
 other = "Other"
 ```
 
-Ссылка: `presentation { use = line_bottom_300 }` или inline + override полей.
+Ссылка: блок `presentation` с `use = line_bottom_300` или inline + override полей. Сейчас
+(тест `CardChromeResolver_merges_library_presets`, tests/DashSpec.Core.Tests/ChartRuntimeTests.cs):
+
+```text
+presentation
+  use = line_bottom_300
+end presentation
+
+transform series
+  use = top5
+end transform
+```

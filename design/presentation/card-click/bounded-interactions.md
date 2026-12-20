@@ -8,13 +8,21 @@ description: >-
   registry.
 status: accepted
 implementation: >-
-  v1 implemented; amended by `language/card/display-vocabulary-no-as` (`show below list data
-  from tooltip` instead of `show below as list from tooltip`). Since v1 the effect union in
-  code (`CardClickEffect`) has grown: `goto page`, `goto entry` with `preserving filters`,
-  `focus <phase>`, `invoke <handler>`; sourced click handlers (`CardClickHandler`) were added.
-  No validation that a `goto tab` target exists was found: `DashboardPageController` assigns
-  the active tab directly. An unknown `set` filter fails document validation
-  (`ClickBindingAnalyzer`).
+  Current state. Effects parsed by `CardClickParser.parseClickBlock`: `show below as
+  list|plain|kv from tooltip|cell [copy] [split = "…"]`, `set` / `add <filter> from x|y|value`,
+  `drill table <slot>[.<payload>]` with at least one `set`, `goto section <id>` | `page <id>` |
+  `entry <id> [preserving filters <list>]`, `focus <phase>`, `invoke` / `run <handler>(args)`,
+  and phrase lines (`language/phrase/templates-and-scopes`); `on cell click …` parses as a
+  sourced handler with the source `cell` (`presentation/card-click/sourced-clicks`). Not in the
+  code: the `as`-less `show … data from …` form of
+  `language/card/display-vocabulary-no-as` (the parser rejects it; the tests use the `as` form),
+  placements other than `below`, and any check that a `goto section` target exists
+  (`DashboardPageController.ApplyCardClickNavigationAsync` assigns `ActiveTabId` directly; no
+  test). An unknown `set` filter fails document validation
+  (`ClickBindingAnalyzer`; test `Parse_on_click_unknown_bind_filter_fails_validation_loudly`);
+  a duplicate `on click` is a parse error (CardParser; no test found). The `set` scope follows
+  `presentation/filter/click-set-target-scope` (tests CardClickRefreshPlannerTests,
+  CardClickFilterScopeTests).
 language: en-US
 tags: [dashspec, adr, presentation]
 
@@ -51,24 +59,28 @@ boundaries:
 decision:
   what: >-
     Pointer intents (v1): inspect — hover — `presentation.inspect`; select + show — click —
-    `on click { show … }`; navigate — click — `on click { set …; goto tab … }`. Only
-    whitelisted effects: `show <placement> <variant> data from <source> [copy]` updates only
-    the sticky detail in the card body, without a second SQL query; `set <filter> from
-    x|y|value` writes the report FilterState → every card bound to these filters (like «Apply»);
-    `drill table from cell` plus at least one `set <filter> from x|y|value` re-queries only the
-    non-primary diagram slots of that card (`data for …`) — the primary diagram and the toolbar
-    do not change; `goto tab <id>` / `page` / `entry` navigates, filters follow the
-    `goto entry preserving` rules. `set` inside `drill table` binds the cell to the SQL drill
-    slot; it is not a toolbar write. `data from` is the explicit source binding of `show` and is
-    not to be confused with `set … from x|y|value` (filter write) or with the placement (where
-    to show). Host implements the effect table through `CardClickRefreshPlanner`: one scope per
-    click; authors do not set the scope with a separate keyword. Placement is anchored to the
-    card body, relative to the viz slot (diagram + legend): v1 — `below`, a selection strip
-    under the viz inside the card; not a tab-level side panel and not an offset from the
-    clicked pixel. Host infers cell / point / bar from the diagram kind (heatmap → cell).
-    Validation: a `set` filter must exist in the resolved filter index; a `goto tab` target
-    must exist on the dashboard; the `from` field whitelist is `x`, `y`, `value` (`data from`
-    belongs to `show` only); a duplicate `on click` on a card is an error.
+    `on click { show … }`; navigate — click — `on click { set …; goto … }`. Only whitelisted
+    effects: `show <placement> <variant> data from <source> [copy]` updates only the sticky
+    detail in the card body, without a second SQL query; `set <filter> from x|y|value` writes
+    the filter in the scope resolved from the source card
+    (`presentation/filter/click-set-target-scope`): the report FilterState → every card bound to
+    these filters (like «Apply»), or the card-local state when the filter is declared inside the
+    card; `drill table <slot>` plus at least one `set <filter> from x|y|value` re-queries only
+    the non-primary diagram slots of that card (`data for …`) — the primary diagram and the
+    toolbar do not change (the slot is required since
+    `presentation/card-click/sourced-clicks`); `goto section <id>` / `page` / `entry` navigates,
+    filters follow the `goto entry preserving` rules. `set` inside `drill table` binds the cell
+    to the SQL drill slot; it is not a toolbar write. `data from` is the explicit source binding
+    of `show` and is not to be confused with `set … from x|y|value` (filter write) or with the
+    placement (where to show). Host implements the effect table through
+    `CardClickRefreshPlanner`: one scope per click; authors do not set the scope with a separate
+    keyword. Placement is anchored to the card body, relative to the viz slot (diagram +
+    legend): v1 — `below`, a selection strip under the viz inside the card; not a tab-level side
+    panel and not an offset from the clicked pixel. Host infers cell / point / bar from the
+    diagram kind (heatmap → cell). Validation: a `set` filter must exist in the resolved filter
+    index; a `goto section` target must exist on the dashboard; the `from` field whitelist is
+    `x`, `y`, `value` (`data from` belongs to `show` only); a duplicate `on click` on a card is
+    an error.
   trade_off: >-
     Instead of a general behaviour language the card gets a fixed list of effects: there is no
     multi-column table widget in v1 (use a detail tab), and a new placement requires amending
@@ -94,7 +106,9 @@ alternatives:
 invariants:
   - id: card-click.effects-whitelisted
     rule: >-
-      Only `show`, `set`, `drill table` and `goto` effects exist on a card; there is no
+      Only the whitelisted effects exist on a card: `show`, `set`, `drill table`, `goto`
+      (`section` / `page` / `entry`), `focus` (`language/report/scale-pages-gates-and-suites`),
+      `invoke` / `run` and phrase lines (`language/phrase/templates-and-scopes`); there is no
       `on hover`, no behaviour file, no CSX and no widget registry.
     enforcement: manual
   - id: card-click.show-no-requery
@@ -103,9 +117,10 @@ invariants:
     enforcement: test
   - id: card-click.set-writes-report-filter-state
     rule: >-
-      `set` writes the report FilterState and refreshes every card bound to those filters; `set`
-      inside `drill table` binds the cell to the drill slot and re-queries only the non-primary
-      diagram slots of this card.
+      `set` writes the filter in its declared scope (`presentation/filter/click-set-target-scope`):
+      the report FilterState with a refresh of every card bound to those filters, or the
+      card-local state of the source card; `set` inside `drill table` binds the cell to the drill
+      slot and re-queries only the non-primary diagram slots of this card.
     enforcement: test
   - id: card-click.set-filter-must-exist
     rule: >-
@@ -117,7 +132,7 @@ invariants:
     enforcement: manual
   - id: card-click.goto-target-must-exist
     rule: >-
-      The tab named by `goto tab` exists on the dashboard.
+      The section named by `goto section` exists on the dashboard.
     enforcement: manual
   - id: card-click.single-handler-per-card
     rule: >-
@@ -141,6 +156,14 @@ related:
     kind: complements
   - target: language/card/display-vocabulary-no-as
     kind: constrains
+  - target: presentation/card-click/sourced-clicks
+    kind: complements
+  - target: presentation/filter/click-set-target-scope
+    kind: constrains
+  - target: language/phrase/templates-and-scopes
+    kind: complements
+  - target: language/report/author-navigation-surface
+    kind: complements
 
 code_correspondence:
   anchors:
@@ -229,6 +252,13 @@ code_correspondence:
 
 ## Syntax (inline on card)
 
+The examples below use the syntax at decision time; the current form — see
+`language/card/structured-card-and-report-composition` and
+`presentation/card-click/sourced-clicks`. Now: the card block closes with `end card`, the click
+block is `on click … end click`, and `goto tab <id>` is written `goto section <id>` (tests
+`Parse_on_click_goto_and_set_filters`, `Parse_on_click_drill_table_from_cell_binds_filters`,
+tests/DashSpec.Core.Tests/CardClickBehaviourTests.cs).
+
 ```text
 card peak_apps {
   title = "№2 …"
@@ -254,12 +284,22 @@ on click {
 | Effect | Grammar | What it updates (spec semantics) |
 |--------|---------|-----------------------------------|
 | **show** | `show <placement> <variant> data from <source> [copy]` | Only the sticky detail in the card body; **no** second SQL query |
-| **set** | `set <filter> from x\|y\|value` | **FilterState** of the report → all cards with `bind` on these filters (like «Apply») |
-| **drill table** | `drill table from cell` + `set <filter> from x\|y\|value` (≥1) | Only the **non-primary** diagram slots of this card (`data for …`); the primary diagram and the toolbar **do not** change |
-| **goto** | `goto tab <id>` / `page` / `entry` | Navigation; filters follow the `goto entry preserving` rules |
+| **set** | `set <filter> from x\|y\|value` | **FilterState** of the report → all cards with `bind` on these filters (like «Apply»); a filter local to the card → the card's own state (`presentation/filter/click-set-target-scope`) |
+| **drill table** | `drill table <slot>` + `set <filter> from x\|y\|value` (≥1); v1 form — `drill table from cell`; the slot is required since `presentation/card-click/sourced-clicks` | Only the **non-primary** diagram slots of this card (`data for …`); the primary diagram and the toolbar **do not** change |
+| **goto** | `goto section <id>` (written `goto tab <id>` at decision time) / `page` / `entry` | Navigation; filters follow the `goto entry preserving` rules |
 
 Host implements the table through `CardClickRefreshPlanner` (Core); authors **do not** set the
 scope with a separate keyword.
+
+Now (`CardClickParser.parseClickBlock`, src/DashSpec.Modeling.Parse/Card/CardClickParser.fs).
+The parsed grammar of `show` is `show below as list|plain|kv from tooltip|cell [copy]
+[split = "…"]` — the `data from` form is not implemented
+(`language/card/display-vocabulary-no-as`; the "Legacy forms" paragraph below describes its
+target). Since v1 the block also parses `focus <phase>`
+(`language/report/author-navigation-surface`), `invoke` / `run <handler>(name = value, …)` and
+phrase lines (`language/phrase/templates-and-scopes`), and `goto entry <id> preserving filters
+<list>`; `add` is accepted as a synonym of `set`. The refresh kinds are `None`, `CardLocal`,
+`CardInteriorSlots`, `Report` (`host/host/card-refresh-scopes`).
 
 ```text
 on click

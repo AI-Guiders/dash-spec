@@ -8,17 +8,22 @@ description: >-
   effect targets a slot, and the source-less `on click` stays the generic fallback.
 status: accepted
 implementation: >-
-  Verified at migration. Present: the click table desugars into sourced handlers (parse tests
-  SourcedClickParseTests); click sources `cell` and `category item` (MatrixClickSources) fed
-  into the parse-time KnownClickSources from the contributor registry; a target slot on
-  CardCellDrillOverlay (TargetSlot / SetTargetSlot) with slot-target tests in
-  CardClickBehaviourTests; matrix renderers emit a category-item selection
-  (OnHeatmapCategoryItemSelected). Drift: the category-item click is carried by the existing
-  HeatmapCellContext, not by a separate context type; OnCategoryClick and the
-  `.matrix-canvas-y-label` class are not in the tree — axis labels are rendered by the matrix
-  viz plugins (`ech-y-label`, `heatmap-y-label`); the planned migration of Chart.js category
-  clicks onto the registry was not traced — no Chart.js source (`charts.js`) remains in the
-  tree.
+  Current state. In the code: the click table desugars into sourced handlers (tests
+  SourcedClickParseTests: "click table desugars into sourced handlers with drill slots",
+  "switch slot parses payloads with dotted click and flow targets"); the block form
+  `on <source> click … end click` is parsed by CardParser (`onOn`) — no test or sample uses it;
+  the target slot on CardCellDrillOverlay (TargetSlot / SetTargetSlot, plus TargetPayload for a
+  switch slot) with the test CardDrillSlotTargets_block_drill_targets_named_slot; the
+  category-item click is emitted by the matrix renderers through
+  CardVizRenderContext.OnHeatmapCategoryItemSelected and carried by the existing
+  HeatmapCellContext.ClickSource (no separate context type). Since the decision the table
+  renderers gained the source `row` (TableClickSources.Row). Not in the code: the source
+  registry is not fed — no plugin calls IDashSpecContributorRegistry.AddClickSource, so
+  KnownClickSources is empty and the source check in CardParser is skipped (it runs only for a
+  non-empty set); no test covers an unknown source or the renderer emission; OnCategoryClick and
+  the `.matrix-canvas-y-label` class are absent — axis labels are rendered by the viz plugins
+  (`ech-y-label`, `heatmap-y-label`); the Chart.js category-click migration has no code to trace
+  (no `charts.js` in the tree). See the paragraph "Changed by the code" below.
 language: en-US
 tags: [dashspec, adr, presentation, card-click]
 
@@ -56,22 +61,22 @@ decision:
   what: >-
     Source-explicit handlers in two forms (declaration per
     `language/construct/multi-form-constructs`): the click table with columns `source`
-    (required, unique per row), `drill` (the target slot ref; `-`/empty = a set-only click without
-    drill) and `set` (the bind mini-list `filter=field, …` with the established field words
-    `x|y|value`), which desugars into `on <source> click` blocks. `source` is validated against
-    the plugin-declared click-source registry (matrix renders: `cell`, `category item`). The
-    drill effect simplifies to `drill table <slot>` — the source moved to the header; an unnamed
-    slot keeps the legacy apply-to-all-drill-slots behavior. The dispatcher tries the
-    source-specific handler first, then the generic one. Event module boundary: registry — click
-    sources are plugin-declared and validated at parse (the same channel as `KnownActionHandlers`);
-    contexts — `DashSpec.Core.Interaction` (home of `HeatmapCellContext`) gains the category-item
-    context (axis, index, label); a category-item click satisfies `set … from y` (Y-axis items),
-    `from x` stays unset for it; dispatch — source → the card's handler for that source, with the
-    generic fallback. Drill slot targeting: the cell-drill overlay gains a target slot ref; a
-    targeted overlay applies only to its slot, an untargeted overlay applies to all interior
-    drill slots (backward compatible). Renderer (matrix): Y-axis labels become clickable when
-    the card declares a `category item` handler; the click emits the category-item event
-    (mirrors the existing Chart.js `OnCategoryClick`).
+    (required, unique per row), `drill` (the target slot ref `<slot>` or `<slot>.<payload>`;
+    `-`/empty = a set-only click without drill) and `set` (the bind mini-list `filter=field, …`
+    with the established field words `x|y|value`), which desugars into `on <source> click`
+    blocks. `source` is validated against the plugin-declared click-source registry (matrix
+    renders: `cell`, `category item`; table renders: `row`). The drill effect simplifies to
+    `drill table <slot>` — the source moved to the header; the slot ref is required in the block
+    form. The dispatcher tries the source-specific handler first, then the generic one. Event
+    module boundary: registry — click sources are plugin-declared and validated at parse (the
+    same channel as `KnownActionHandlers`); contexts — a click is carried by `HeatmapCellContext`
+    (`DashSpec.Core.Interaction`) with a `ClickSource` field: a category-item click satisfies
+    `set … from y` (Y-axis items), `from x` stays unset for it; dispatch — source → the card's
+    handler for that source, with the generic fallback. Drill slot targeting: the cell-drill
+    overlay gains a target slot ref; a targeted overlay applies only to its slot, an untargeted
+    overlay applies to all interior drill slots (backward compatible, runtime only). Renderer
+    (matrix): Y-axis labels become clickable when the card declares a `category item` handler;
+    the click emits the category-item event (`OnHeatmapCategoryItemSelected`).
   trade_off: ""
 
 alternatives: []
@@ -188,3 +193,17 @@ on category item click
   set app_name from y
 end click
 ```
+
+## Changed by the code
+
+**Changed by the code (no separate decision).** Was: `DashSpec.Core.Interaction` gains a separate
+category-item context (axis, index, label); the category-item click mirrors the Chart.js
+`OnCategoryClick` on a `.matrix-canvas-y-label` label; an unnamed drill slot keeps the legacy
+apply-to-all-drill-slots behavior. Now: the category-item click is carried by the existing
+`HeatmapCellContext` with `ClickSource = "category item"` and an empty `XLabel`
+(`src/DashSpec.Execution.Runtime/HeatmapCellContext.cs`, `MatrixEChartsCardViz.razor`), emitted
+through `CardVizRenderContext.OnHeatmapCategoryItemSelected`; the labels are rendered by the viz
+plugins (`ech-y-label`, `heatmap-y-label`). The slot ref of `drill table <slot>` is required
+(`CardClickParser.parseDrillTableFromCellEffect`: "drill table requires a slot ref"); in the
+click table an empty `drill` cell is a set-only click without drill; the untargeted overlay
+(apply to all interior drill slots) remains only in the runtime (`CardCellDrillOverlay.TargetSlot`).

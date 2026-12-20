@@ -8,12 +8,21 @@ description: >-
   state and actions cross the plugin boundary only as an action handler and a card view state.
 status: accepted
 implementation: >-
-  Verified at migration. Present: IDashSpecContributorRegistry.AddExtensionBlock,
-  CardChromeContributorDescriptor, ICardViewState, DashSpecActionOutcomeKind, IDashSpecActionHandler,
-  CardViewSwitchApplier, CardDiagramResolver, the CardExtensionChrome component, the plugin with id
-  `card_views` (block `views`, action `switch_view`). Drift: ExtensionChromeRenderer is not in the
-  code — chrome is rendered by the CardExtensionChrome component used from DashboardCardView; the
-  pieces the decision calls "Host" now live in DashSpec.Surface.Blazor.
+  Current state. Present: IDashSpecContributorRegistry.AddExtensionBlock,
+  CardChromeContributorDescriptor (registered through AddCardChrome: block keyword →
+  CardChromeRenderKind.Buttons | ViewSwitch, optional ActionId), ICardViewState,
+  DashSpecActionOutcomeKind, IDashSpecActionHandler, CardViewSwitchApplier, CardDiagramResolver,
+  and the CardExtensionChrome component (used from DashboardCardView; it renders only the blocks
+  whose keyword has a card chrome descriptor and takes the control from the render stack through
+  DynamicComponent). The block keyword `views` with the action `switch_view` is registered by the
+  builtin plugin `card_views` (src/DashSpec.Composition/Plugins/Builtins/CardViewsBuiltinPlugin.cs,
+  registered in ViewerPluginBootstrap) and by the plugin of the same id in
+  plugins/DashSpec.Plugin.ViewSwitch. ExtensionChromeRenderer is not in the code; the pieces the
+  decision calls "Host" live in DashSpec.Surface.Blazor. `RefreshCard` is handled in
+  `DashboardPageController.ExecuteCardActionAsync` (RefreshSingleCardAsync); the `invoke` effect
+  of `on click` runs the handler without acting on the outcome. The extension block descriptor
+  carries the allowed scopes and property names; no lint from it was found (only the `action`
+  property is checked against the known action handlers, `CardParser.validateExtensionBlock`).
 language: en-US
 tags: [dashspec, adr, presentation, card, chrome]
 
@@ -36,6 +45,8 @@ boundaries:
       - src/DashSpec.Execution.Runtime/CardViewSwitchApplier.cs
       - src/DashSpec.Execution.Runtime/CardDiagramResolver.cs
       - src/DashSpec.Surface.Blazor/Components/Dashboard/CardExtensionChrome.razor
+      - src/DashSpec.Composition/Plugins/Builtins/CardViewsBuiltinPlugin.cs
+      - src/DashSpec.Composition/Plugins/ViewerPluginBootstrap.cs
       - plugins/DashSpec.Plugin.ViewSwitch/**
       - tests/DashSpec.Core.Tests/CardViewSwitchApplierTests.cs
     exclude: []
@@ -43,11 +54,14 @@ boundaries:
 decision:
   what: >-
     Card chrome family: the extension block keyword (`views`, `buttons`) is registered by a plugin
-    via `AddExtensionBlock`; block schema and lint belong to the plugin descriptor; chrome UI is
-    rendered by the Host component that maps the keyword to a render kind (`buttons`,
-    `view_switch`); state and actions are `IDashSpecActionHandler` plus the optional
-    `ICardViewState` (Abstractions). The `switch_view` action sets the card-local view id, the
-    Host re-renders the card with the diagram preset of the active `view`, and
+    via `AddExtensionBlock` (allowed scopes and property names); block schema and lint belong to
+    the plugin descriptor; the mapping of the keyword to a render kind
+    (`CardChromeRenderKind.Buttons`, `ViewSwitch`) is a separate registration — `AddCardChrome`
+    with a `CardChromeContributorDescriptor`; chrome UI is rendered by the Host component
+    (`CardExtensionChrome`) only for the blocks whose keyword has such a descriptor, the control
+    itself comes from the render stack; state and actions are `IDashSpecActionHandler` plus the
+    optional `ICardViewState` (Abstractions). The `switch_view` action sets the card-local view id,
+    the Host re-renders the card with the diagram preset of the active `view`, and
     `CardViewSwitchApplier` swaps the `diagram` preset id before `CardDiagramResolver`. Action
     outcome `DashSpecActionOutcomeKind.RefreshCard`: the handler returns a card id and the page
     controller re-renders that single card.
@@ -67,7 +81,8 @@ invariants:
   - id: card-chrome.keyword-registered-by-plugin
     rule: >-
       Chrome UI is rendered only for a block keyword that a plugin registered through
-      `AddExtensionBlock`; the block schema and its lint belong to the plugin descriptor.
+      `AddExtensionBlock` and mapped to a render kind through `AddCardChrome`; the block schema
+      and its lint belong to the plugin descriptor.
     enforcement: manual
   - id: card-chrome.abstractions-stay-ui-free
     rule: >-
@@ -149,10 +164,20 @@ code_correspondence:
 
 ## Syntax: the `views` block
 
+Now: the block form without braces — `views … end views` with a nested block per view named by
+the view id (test `Parse_card_views_extension_block_when_keyword_enabled`,
+tests/DashSpec.Core.Tests/PluginFamilyParseTests.cs).
+
 ```text
-views {
+views
   default = heatmap
-  view line { label = "Линия"; diagram = demo_peak_concurrent_line }
-  view heatmap { label = "Heatmap"; diagram = demo_peak_concurrent_heatmap }
-}
+  line
+    label = "Линия"
+    diagram = demo_peak_concurrent_line
+  end line
+  heatmap
+    label = "Heatmap"
+    diagram = demo_peak_concurrent_heatmap
+  end heatmap
+end views
 ```
