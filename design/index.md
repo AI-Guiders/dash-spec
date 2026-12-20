@@ -148,12 +148,12 @@ language: ru-RU
 | [presentation/filter/derive-from-source-grain](presentation/filter/derive-from-source-grain.md) | Filter derive: a filter follows a source filter for a grain | accepted |
 | [presentation/filter/filters-as-flow-nodes](presentation/filter/filters-as-flow-nodes.md) | Фильтры — узлы графа потоков (transform с типизированным параметром) | draft |
 | [presentation/filter/options-data-domain](presentation/filter/options-data-domain.md) | Опции field-фильтра — из скоупа экземпляра (домен данных владельца) | superseded |
-| [presentation/filter/page-toolbar-line](presentation/filter/page-toolbar-line.md) | A page lists its toolbar filters on a toolbar line | accepted |
+| [presentation/filter/page-toolbar-line](presentation/filter/page-toolbar-line.md) | A page lists its toolbar filters in a page flow block | accepted |
 | [presentation/filter/scopes-and-toolbar-grouping](presentation/filter/scopes-and-toolbar-grouping.md) | Фильтры — bind, show, видимость и раскладка | accepted |
 | [presentation/filter/widget-contributor-family](presentation/filter/widget-contributor-family.md) | Filter widgets are a plugin contributor family | accepted |
 | [presentation/filter/widget-plugins](presentation/filter/widget-plugins.md) | Vertical filter widget plugins | accepted |
 | [presentation/filter/widget-role-contract](presentation/filter/widget-role-contract.md) | Контракт ролей фильтров — skin уходит стеку, реализации становятся замещаемыми | accepted |
-| [presentation/gantt/timeline-renderer](presentation/gantt/timeline-renderer.md) | Gantt timeline renderer (`gantt-timeline`) | accepted |
+| [presentation/gantt/timeline-renderer](presentation/gantt/timeline-renderer.md) | Gantt: один вид, один payload, рисует рендерер стека | accepted |
 | [presentation/layout/assembled-slot-plane](presentation/layout/assembled-slot-plane.md) | Собранная слотовая плоскость — SSOT визуальной композиции | accepted |
 | [presentation/layout/board-nest](presentation/layout/board-nest.md) | Layout board nest (cell as grid) | accepted |
 | [presentation/layout/board-weights-and-filter-place](presentation/layout/board-weights-and-filter-place.md) | Layout board weights and filter `place` | accepted |
