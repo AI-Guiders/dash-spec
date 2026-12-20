@@ -8,24 +8,27 @@ description: >-
   подсказки Studio, без дублирования между ними.
 status: accepted
 implementation: >-
-  По оригиналу реализовано: в лексере DashSpecLexer выделен TokenKind.DocComment (/// ...), в AST
-  и UnitGrammar добавлено извлечение привязанных к узлам и символам Markdown-комментариев
-  (DashSpecAst.leadingDocs); в конвейер компиляции (DashboardDocument.Documentation /
-  DashSpecDocumentationExtractor) встроена сборка типизированной модели документации с
-  локализацией через module texts (<kind>.<id>.doc и @text(...)); добавлены CLI-команда dsc doc,
-  живой справочник stdlib и каталога в /help и показ документации в Studio (Hover и Completion).
-  Проверено при переезде: `TokenKind.DocComment` (Lexing/DashSpecLexer.fs),
-  `DashSpecAst.collectLeadingDocs`, `DashSpecDocumentationExtractor` (`extractFromTree`,
-  `extractFromText`, `indexBySymbol`), `DashboardDocument.Documentation`, `DashSpecDocGenerator`
-  (`BuildStdlibCatalog`, `BuildWorkspaceCatalog`, `BuildDocumentationBook`, `RenderMarkdown`),
-  `dsc doc` (src/DashSpec.Cli/Program.cs), страница `/help`
-  (src/DashSpec.Surface.Blazor/Components/Pages/Help.razor),
-  `StudioGraphAndLspBuilder.BuildHoverInfoAsync`, `DashSpecEditorIntelligence.GetCompletions`.
-  Расхождения: функция называется `collectLeadingDocs`, а не `leadingDocs`; экстрактор лежит в
-  `DashSpec.Modeling.Parse/Syntax/DashSpecDocumentation.fs`, а не в
-  `DashSpec.Modeling.Parse.Document`. Тест на книгу документации есть
-  (`Stdlib_hotkeys_and_manual_compile_into_documentation_book`); теста на лексер `///` не
-  найдено.
+  Реализовано: TokenKind.DocComment (Lexing/TokenKind.fs) и разбор `///` в лексере
+  (Lexing/DashSpecLexer.fs; там же подстановка `@text(...)`); DashSpecAst.collectLeadingDocs
+  (Syntax/DashSpecAst.fs) привязывает непрерывные строки `///` к следующему не-trivia узлу
+  контейнера — не только к перечисленным в тексте видам узлов; пустая строка сбрасывает
+  накопленный комментарий. Модель DashSpecSymbolDoc — Syntax/DocumentationTypes.fs (Target, Title,
+  Namespace, Signature, Markdown, Children и др.), экстрактор DashSpecDocumentationExtractor
+  (`extractFromTree`, `extractFromText`, `indexBySymbol`) — Syntax/DashSpecDocumentation.fs;
+  документация модуля и импортированных юнитов сохраняется в DashboardDocument.Documentation и
+  TabModuleContent.Documentation (Document/DocumentTypes.fs, Document/DashboardComposer.fs);
+  компиляцию отчёта ведут DocumentProjector и DashboardComposer. Локализация —
+  DocumentationGrammarChildren.resolveLocalizedMarkdown (`<kind>.<id>.doc`, `<id>.doc`,
+  `@text(...)`). Модель читают CLI `dsc doc` (src/DashSpec.Cli/Program.cs), генератор
+  DashSpecDocGenerator (BuildStdlibCatalog, BuildWorkspaceCatalog, BuildDocumentationBook,
+  RenderMarkdown), DashSpecEditorIntelligence.GetCompletions и
+  StudioGraphAndLspBuilder.BuildHoverInfoAsync. Не внедрено: страница `/help`
+  (src/DashSpec.Surface.Blazor/Components/Pages/Help.razor) — статический текст с вкладками
+  «Пользователь» и «Администратор»; документацию из DashSpecDocGenerator она не читает. Тест на
+  книгу документации есть (`Stdlib_hotkeys_and_manual_compile_into_documentation_book`,
+  tests/DashSpec.Execution.Compilation.Tests/ReportCompilerTests.cs; каталоги — в
+  DashSpecAssembledDiagnosticsTests.cs); тестов на лексер `///`, collectLeadingDocs и
+  локализацию документации не найдено.
 language: ru-RU
 tags: [dashspec, adr, language, syntax, documentation, markdown, stdlib, i18n]
 
@@ -59,6 +62,7 @@ boundaries:
       - src/DashSpec.Modeling.Parse/Lexing/TokenKind.fs
       - src/DashSpec.Modeling.Parse/Syntax/DashSpecAst.fs
       - src/DashSpec.Modeling.Parse/Syntax/DashSpecDocumentation.fs
+      - src/DashSpec.Modeling.Parse/Syntax/DocumentationTypes.fs
       - src/DashSpec.Modeling.Parse/Syntax/DocumentationGrammarChildren.fs
       - src/DashSpec.Modeling.Parse/Document/DashboardComposer.fs
       - src/DashSpec.Execution.Compilation/DashSpecDocGenerator.cs
@@ -77,19 +81,19 @@ decision:
     `DocComment`; `//` и `////` остаются обычным `TokenKind.LineComment`. Для грамматики и
     парсеров блоков `DocComment` остаётся прозрачным (`isTrivia = true`), поэтому документирующие
     комментарии пишутся над любым объявлением без изменения грамматических правил. В `DashSpecAst`
-    функция `leadingDocs (root: DashSpecAstNode)` обходит дерево контейнеров и собирает непрерывно
-    идущие строки `DocComment` перед каждым семантическим узлом (`ModuleDeclaration`,
-    `BlockDeclaration`, `CardReference`, `TypeFieldDeclaration`, `PropertyAssignment`,
-    `PortDeclaration`, `TableRowDeclaration`), очищая префикс `///` и склеивая строки в чистый
-    Markdown-блок. 2) Локализация (i18n) документации через `module texts`, два способа: внешнее
+    функция `collectLeadingDocs (root: DashSpecAstNode)` обходит дерево контейнеров и собирает
+    непрерывно идущие строки `DocComment` перед каждым семантическим узлом контейнера
+    (`ModuleDeclaration`, `BlockDeclaration`, `CardReference`, `TypeFieldDeclaration`,
+    `PropertyAssignment`, `PortDeclaration`, `TableRowDeclaration` и другими узлами членов),
+    очищая префикс `///` и склеивая строки в чистый Markdown-блок. 2) Локализация (i18n) документации через `module texts`, два способа: внешнее
     переопределение — в таблицах `module texts` любая цель вида `<kind>.<id>.doc` или `<id>.doc`
     задаёт локализованный Markdown-текст документации для соответствующего языка интерфейса;
     встроенная ссылка — если внутри `///` встречается `@text(some.key)`, резолвер документации
     подставляет значение `some.key` из активного `module texts` для выбранной культуры. 3) Встраивание в конвейер
-    компиляции: в `DashSpec.Modeling.Parse.Document` добавляется типизированная модель
-    документации `DashSpecSymbolDoc` (`Kind`, `Id`, `Title`, `Namespace`, `Signature`, `Markdown`,
-    `Children : DashSpecSymbolDoc[]`) и экстрактор `DashSpecDocumentationExtractor`; при
-    компиляции отчёта (`DocumentModuleParser` / `DashboardComposer`) извлечённая документация
+    компиляции: в `DashSpec.Modeling.Parse.Syntax` добавляется типизированная модель
+    документации `DashSpecSymbolDoc` (`Target`, `Kind`, `Id`, `Title`, `Namespace`, `Signature`,
+    `Markdown`, `Children : DashSpecSymbolDoc[]`) и экстрактор `DashSpecDocumentationExtractor`; при
+    компиляции отчёта (`DocumentProjector` / `DashboardComposer`) извлечённая документация
     модуля и его импортированных юнитов сохраняется прямо в скомпилированный
     `DashboardDocument.Documentation : IReadOnlyDictionary<string, DashSpecSymbolDoc>`. 4)
     Генератор документации `DashSpecDocGenerator`: `BuildStdlibCatalog` собирает полную
@@ -98,9 +102,9 @@ decision:
     Markdown-документ с оглавлением, таблицами полей/портов/параметров и описаниями из `///`. CLI
     `dsc doc [<dir>] [--stdlib] [--out <file.md>] [--lang <ru-RU|en-US>]` генерирует
     Markdown-справочник по `stdlib` и/или указанному каталогу в консоль или файл. Интерактивная
-    страница `/help` в `DashSpec.Host`: вкладки «Справочник языка (Stdlib)» и «Каталог отчётов»
-    рендерят документацию динамически из `DashSpecDocGenerator` (через `<RichTextView />` и карточки
-    символов) — справка по языку и по текущему каталогу всегда актуальна. Studio LSP:
+    страница `/help` (`DashSpec.Surface.Blazor`): вкладки «Справочник языка (Stdlib)» и «Каталог
+    отчётов» рендерят документацию динамически из `DashSpecDocGenerator` (через `<RichTextView />` и
+    карточки символов) — справка по языку и по текущему каталогу всегда актуальна. Studio LSP:
     `StudioGraphAndLspBuilder.BuildHoverInfoAsync` и `DashSpecEditorIntelligence.GetCompletions`
     подтягивают Markdown-документацию (`///`) и сигнатуру символа — для `stdlib` (трансформации,
     пресеты, виды модулей) и для пользовательских модулей, типов, потоков, карточек и фильтров.
@@ -269,3 +273,8 @@ code_correspondence:
 ```text
 dsc doc [<dir>] [--stdlib] [--out <file.md>] [--lang <ru-RU|en-US>]
 ```
+
+Сейчас: страница `/help` (`src/DashSpec.Surface.Blazor/Components/Pages/Help.razor`) — статический
+текст с вкладками «Пользователь» и «Администратор»; динамический справочник из
+`DashSpecDocGenerator` на ней не внедрён — модель документации читают CLI `dsc doc` и Studio
+(Hover, Completion).

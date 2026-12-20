@@ -7,15 +7,21 @@ description: >-
   phrase lines with its own matcher, and the document skeleton stays Core.
 status: accepted
 implementation: >-
-  Implemented. `PhraseScopes`, `PhraseTemplateDescriptor` and `ScopeContributorDescriptor` are in
-  DashSpec.Abstractions; plugins register through `IDashSpecContributorRegistry.AddPhraseTemplate`
-  and `AddScopeContributor`; `ScopeBuiltinPlugin` registers the built-in scopes (`card`,
-  `card.on_click`, `card.extension`); `PhraseTemplateMatcher.tryMatchAny` and
-  `PhraseLineReader.readLineTokens` match lines; `invoke` / `run` parse into the `InvokeHandler`
-  effect — the name `InvokeHandlerEffect` of the text is not in the code. Differences from the
-  text: there is no `report` scope contributor, and a `card.button` scope exists. Not found in the
-  code: the lint rules (unknown phrase, ambiguous template overlap, handler not in
-  `extensions { use }`). Parse hooks for new containers were a follow-up of the original.
+  Implemented. `PhraseScopes`, `PhraseTemplateDescriptor`, `PhraseSlotDescriptor` and
+  `ScopeContributorDescriptor` are in DashSpec.Abstractions (`PhraseTemplateDescriptors.cs`);
+  plugins register through `IDashSpecContributorRegistry.AddPhraseTemplate` and
+  `AddScopeContributor`; `ScopeBuiltinPlugin` registers the built-in scopes `card`, `card.on_click`
+  and `card.extension` — there is no `report` scope contributor, and the constant
+  `PhraseScopes.Button = "card.button"` is declared but used by no contributor or template.
+  `PhraseLineReader.readLineTokens` and `PhraseTemplateMatcher.tryMatchAny` match lines (the first
+  matching template wins); `invoke` / `run` and a matched phrase parse into
+  `CardClickEffect.InvokeHandler(handlerId, args)`. Scope contributors are metadata: no parser
+  reads them; scope ids, templates and handlers are exported by
+  `DashSpecContributorRegistry.BuildCapabilities` to `/diagnostics/capabilities`. Parse-time
+  checks exist for an unknown `invoke` / `run` handler (`CardClickParser.validateKnownHandler`
+  against the registered handlers) and for an unrecognized phrase in an `on click` block; the lint
+  rules of the text (unknown phrase, ambiguous template overlap, handler not in
+  `extensions { use }`) are not in the code. Tests — `PhraseTemplateTests`.
 language: en-US
 tags: [dashspec, adr, phrase]
 
@@ -44,20 +50,23 @@ boundaries:
       - src/DashSpec.Modeling.Parse/Phrase/PhraseLineReader.fs
       - src/DashSpec.Modeling.Parse/Card/CardClickParser.fs
       - src/DashSpec.Composition/Plugins/Builtins/ScopeBuiltinPlugin.cs
+      - src/DashSpec.Composition/Plugins/DashSpecContributorRegistry.cs
       - tests/DashSpec.Core.Tests/PhraseTemplateTests.cs
     exclude: []
 
 decision:
   what: >-
     Document scopes are the Core skeleton: each scope is a container in which phrase and effect
-    lines are recognized — `card.on_click` for `on click { … }`, `card.extension` for extension
-    blocks on the card, `report` for the Core report containers. A plugin registers a pattern,
-    its slots and a handler for a scope; the Core `PhraseTemplateMatcher` matches the phrase
-    line, with no custom tokenizer. Slots are `{name}` and `{name}?` (optional); there are no
-    expressions. `invoke` and `run` are first-class inside `on click { }` and both parse into
-    `InvokeHandlerEffect(handlerId, args)`. The scope-contributor family is metadata in v1:
-    `ScopeContributorDescriptor` documents the allowed children and is exported to
-    `/dev/capabilities`; parse hooks for new containers are a follow-up.
+    lines are recognized — `card` for the card container, `card.on_click` for
+    `on click … end click`, `card.extension` for extension blocks on the card; the Core `report`
+    containers are planned as a scope, and no `report` scope contributor is registered. A plugin
+    registers a pattern, its slots and a handler for a scope; the Core `PhraseTemplateMatcher`
+    matches the phrase line, with no custom tokenizer. Slots are `{name}` and `{name}?` (optional);
+    there are no expressions. `invoke` and `run` are first-class inside `on click … end click` and
+    both parse into `CardClickEffect.InvokeHandler(handlerId, args)`. The scope-contributor family
+    is metadata in v1: `ScopeContributorDescriptor` documents the container and its Core keywords
+    and is exported to `/diagnostics/capabilities`; parse hooks for new containers are a
+    follow-up.
   trade_off: ""
 
 alternatives:
@@ -149,9 +158,10 @@ code_correspondence:
 
 | Scope id | Container | Phrase / effect lines |
 |----------|-----------|------------------------|
-| `card.on_click` | `on click { … }` | `show`, `set`, `goto`, `invoke`, `run`, plugin phrases |
+| `card` | `card <id> as "…"` | Core keywords of the card in the descriptor: `bind`, `diagram`, `datasource`, `on click`, `place`, `presentation` (metadata; `datasource` is not parsed on a card) |
+| `card.on_click` | `on click … end click` | `show`, `set`, `add`, `drill`, `goto`, `focus`, `invoke`, `run`, plugin phrases |
 | `card.extension` | extension blocks on card | generic `{ key = value }` ([language/extension-block/plugins](../extension-block/plugins.md)) |
-| `report` | `report { … }` | filters, cards, layout (Core); optional future containers via scope contributor |
+| `report` | — | planned for the Core report containers; no `report` scope contributor is registered |
 
 New top-level containers (e.g. `report { actions { … } }`) — **scope contributor** plugin + ADR;
 rare.
@@ -174,17 +184,27 @@ Core **PhraseTemplateMatcher** matches a phrase line (no custom tokenizer). Slot
 
 ## Core invoke / run (first-class)
 
-Inside `on click { }`:
+Inside `on click … end click` (form verified by `tests/DashSpec.Core.Tests/PhraseTemplateTests.cs`):
 
 ```text
-invoke drill_down(from = y)
+card c as "C"
+on click
+invoke drill_down(from = y, target = user_name)
 run csv_export(format = csv, delimiter = ";")
-export card as csv with delimiter ";"    # phrase template
+export card as csv with delimiter ";"
+end click
 ```
 
-Parse → `InvokeHandlerEffect(handlerId, args)`.
+Parse → `CardClickEffect.InvokeHandler(handlerId, args)` for all three lines: `invoke` / `run`
+take the handler id and named arguments, a phrase line takes them from the plugin template. An
+unknown handler (when handlers are registered) and an unrecognized phrase are parse errors
+(`CardClickParser`).
 
 ## Scope-contributor family (metadata v1)
 
-`ScopeContributorDescriptor` documents allowed children and exports to `/dev/capabilities`.
-**Parse hooks for new containers** — follow-up; v1 built-in scopes only.
+`ScopeContributorDescriptor(PluginId, ScopeId, ContainerKeyword, ParentScopeId, CoreKeywords)`
+documents the container and its Core keywords; no parser reads scope contributors. Scope ids,
+templates and handlers are exported by `DashSpecContributorRegistry.BuildCapabilities` to
+`/diagnostics/capabilities` (the text named `/dev/capabilities`). **Parse hooks for new
+containers** — follow-up; v1 built-in scopes only. The constant `PhraseScopes.Button`
+(`card.button`) is declared but used by no contributor or template.

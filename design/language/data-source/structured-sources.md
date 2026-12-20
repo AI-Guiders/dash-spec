@@ -8,10 +8,12 @@ description: >-
   the same table build path as SQL rows.
 status: draft
 implementation: >-
-  Proposed, not accepted; nothing of it is in the tree: `datasource file`, `format json|csv` and
-  `ITabularSource` are not found under `src/`. Planned in the source and not checked at migration:
-  parser and lint for `datasource file` + `format` after the cell drill pilot. The place below is
-  where the datasource carriers are parsed and resolved today.
+  Proposed, not accepted; nothing of it is in the tree: `datasource file`, `format json|csv`,
+  `ITabularSource`, an inline column of the parent row and static inline data are absent from
+  `src/`, `plugins/`, `connectors/`, `tests/` and `samples/`. The parser and lint for
+  `datasource file` + `format` that the source decision plans after the cell drill pilot do not
+  exist. SQL carriers are parsed and resolved in the files listed under `boundaries.where`;
+  `DataSourceParser` has no callers under `src/` and `plugins/`.
 language: en-US
 tags: [dashspec, adr, language, data-source]
 

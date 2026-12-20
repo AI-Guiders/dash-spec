@@ -9,17 +9,18 @@ description: >-
 status: accepted
 implementation: >-
   Реализован в DashSpec.Modeling.Parse: алгебраические типы OperatorAtom и Operator
-  (Atom | Composite | Circumfix), индуктивная свертка смежных атомов Operator.tryCompose в
-  DashSpecLexer (.. = Dot + Dot, -> = Minus + Greater, --> = Minus + (Minus + Greater),
-  [] = LBracket + RBracket), первоклассное свойство Operator на Token, SyntaxToken и операторных
-  узлах AST. Проверено на момент переезда: типы объявлены в
-  src/DashSpec.Modeling.Parse/Lexing/TokenKind.fs; DashSpecLexer применяет OperatorAtom.tryOfChar →
-  Operator.tryCompose → Operator.tryToTokenKind; свойство `Operator: Operator option` есть у Token
-  (Lexing/Token.fs) и SyntaxToken (Syntax/SyntaxToken.fs); тест «Inductive Operator.Composite
-  composes flow arrows, range dots, and empty grid cells from OperatorAtom» —
-  tests/DashSpec.Modeling.Parse.Tests/FlowSurfaceSyntaxTests.fs. В тексте решения манифест
-  операторов не упомянут; в коде есть декларативный реестр SubgrammarRegistry
-  (src/DashSpec.Modeling.Core, stdlib/subgrammars/operators.ds; виды atom / composite / circumfix).
+  (Atom | Composite | Circumfix) объявлены в Lexing/TokenKind.fs; лексер
+  (Lexing/DashSpecLexer.fs, readComposedOperator) применяет OperatorAtom.tryOfChar →
+  Operator.tryCompose → Operator.tryToTokenKind (.. = Dot + Dot, -> = Minus + Greater,
+  --> = Minus + (Minus + Greater), [] = LBracket + RBracket); свойство `Operator: Operator option`
+  есть у Token (Lexing/Token.fs) и SyntaxToken (Syntax/SyntaxToken.fs), у операторных узлов AST —
+  члены Operator (Syntax/DashSpecAstNodes.fs). `Operator.format` применяется в лексере (текст
+  составного токена и сообщение об ошибке), а DashSpecAstPrinter.print печатает тексты токенов
+  (см. абзац «Изменено по коду» ниже). Сверх текста решения в коде есть декларативный реестр
+  SubgrammarRegistry (src/DashSpec.Modeling.Core/SubgrammarRegistry.fs) и его ресурс
+  stdlib/subgrammars/operators.ds (виды atom / composite / circumfix). Тест — «Inductive
+  Operator.Composite composes flow arrows, range dots, and empty grid cells from OperatorAtom»
+  (tests/DashSpec.Modeling.Parse.Tests/FlowSurfaceSyntaxTests.fs).
 language: ru-RU
 tags: [dashspec, adr, syntax]
 
@@ -48,6 +49,7 @@ boundaries:
       - src/DashSpec.Modeling.Parse/Lexing/DashSpecLexer.fs
       - src/DashSpec.Modeling.Parse/Syntax/SyntaxToken.fs
       - src/DashSpec.Modeling.Parse/Syntax/DashSpecAstPrinter.fs
+      - src/DashSpec.Modeling.Core/SubgrammarRegistry.fs
     exclude: []
 
 decision:
@@ -59,8 +61,9 @@ decision:
     после чего `Operator.tryToTokenKind` отображает валидный `Operator` в `TokenKind`; составные
     операторы строятся единой алгебраической композицией `Operator.Composite` без ручного разбора
     подстрок. `Operator` присутствует в `SyntaxToken` и AST: каждый операторный `SyntaxToken` несёт
-    типизированное значение `Operator: Operator option`, а `Operator.format` сериализует
-    операторное дерево обратно в текст на границе печати (`DashSpecAstPrinter`).
+    типизированное значение `Operator: Operator option`, а `Operator.format` восстанавливает текст
+    оператора из операторного дерева (лексер берёт из него текст составного токена; печать AST в
+    `DashSpecAstPrinter` идёт по текстам токенов).
   trade_off: ""
 
 alternatives: []
@@ -79,7 +82,8 @@ invariants:
   - id: operator.typed-value-on-tokens
     rule: >-
       Каждый операторный `SyntaxToken` несёт `Operator: Operator option`; `Operator.format`
-      сериализует операторное дерево обратно в текст на границе печати.
+      восстанавливает текст оператора из операторного дерева (лексер берёт из него текст
+      составного токена).
     enforcement: manual
 
 supersedes: []
@@ -173,6 +177,20 @@ type Operator =
 | `..` | `Operator.Composite(Atom Dot, Atom Dot)` |
 | `[]` | `Operator.Composite(Atom LBracket, Atom RBracket)` |
 | `[ … ]`, `( … )`, `{ … }` | обрамляющие операторы `Operator.Circumfix` |
+
+**Изменено по коду (отдельного решения нет).** Было: `Operator.format` сериализует операторное
+дерево обратно в текст на границе печати (`DashSpecAstPrinter`). Стало: `Operator.format`
+применяет лексер — текст составного токена `Value` и сообщение «Unexpected operator» в
+`readComposedOperator` (`src/DashSpec.Modeling.Parse/Lexing/DashSpecLexer.fs`); печать AST
+`DashSpecAstPrinter.print` (`src/DashSpec.Modeling.Parse/Syntax/DashSpecAstPrinter.fs`) идёт по
+текстам токенов `SyntaxToken.Text` и `Operator.format` не вызывает.
+
+## Манифест операторов
+
+В коде есть декларативный реестр операторов `SubgrammarRegistry`
+(`src/DashSpec.Modeling.Core/SubgrammarRegistry.fs`), читающий встроенный ресурс
+`stdlib/subgrammars/operators.ds`: id, синтаксис, композиция, вид (`atom` / `composite` /
+`circumfix`) и области действия. В решении манифест не упоминался.
 
 Полная симметрия между `DashSpec.Modeling.Parse` и обобщённым ядром `LanguageWorkbench.Modeling.Parse`
 (`GUIDERS-FSHARP-ADR-0011` — решение репозитория платформы Guiders).

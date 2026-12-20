@@ -8,17 +8,19 @@ description: >-
   деревом; редакторский интеллект только проецирует его ожидания в подсказки.
 status: accepted
 implementation: >-
-  Реализован в src/DashSpec.Modeling.Parse/Syntax/DashSpecGrammarGraph.fs и подключён в
-  DashSpecEditorIntelligence.cs и DashSpecCompletion.fs; ветвящаяся императивная логика из
-  DashSpecEditorIntelligence удалена. На момент переезда граф разнесён по файлам:
-  GrammarGraphTypes.fs (GrammarScope, GrammarSymbolKind, GrammarExpectation, GrammarQueryResult),
-  GrammarGraphContainerRules.fs (containerStarters) и GrammarGraphTransitions.fs (lineTransitions);
-  фасад — DashSpecGrammarGraph.fs. В решении слои названы `containerRules` и `lineTransitions`, в
-  коде — `containerStarters` / `lineTransitions`. `expectedAt` возвращает `GrammarQueryResult`
-  (scope, объемлющий блок, префикс, expectations), а не список `GrammarExpectation`;
-  `GrammarScope.Block` дополнен полем `blockId`. Тест «the vocabulary of a declared kind reaches the
-  grammar graph» (tests/DashSpec.Modeling.Parse.Tests/ModuleKindPluginTests.fs) проверяет
-  containerStarters для вида, объявленного плагином.
+  Реализован в слое src/DashSpec.Modeling.Parse/Syntax: GrammarGraphTypes.fs (GrammarScope,
+  GrammarSymbolKind, GrammarExpectation, GrammarQueryResult), GrammarGraphContainerRules.fs
+  (containerStarters, moduleStarters), GrammarGraphTransitions.fs (lineTransitions,
+  propertyValueDomain, describeExpectation, diagnoseStatementTokens) и фасад DashSpecGrammarGraph.fs
+  (expectedAt возвращает GrammarQueryResult: scope, объемлющий блок, префикс, expectations).
+  GrammarScope.Block несёт `blockId: string option`. Граф подключён в DashSpecEditorIntelligence
+  (GetCompletionsAtOffset) и DashSpecCompletion; ветвящаяся императивная логика из
+  DashSpecEditorIntelligence удалена. Сверх решения графом пользуются парсеры —
+  diagnoseStatementTokens сообщает о неожиданном операторе (DataFlowProjector, FlowPortsParser) —
+  и каталог документации (DocumentationGrammarChildren: containerStarters, propertyValueDomain).
+  Тест «the vocabulary of a declared kind reaches the grammar graph»
+  (tests/DashSpec.Modeling.Parse.Tests/ModuleKindPluginTests.fs) проверяет containerStarters для
+  вида, объявленного плагином; тестов expectedAt и lineTransitions нет.
 language: ru-RU
 tags: [dashspec, adr, syntax]
 
@@ -176,7 +178,7 @@ code_correspondence:
 type GrammarScope =
     | Root
     | Module of kind: DashSpecModuleKind
-    | Block of keyword: DashSpecBlockKeyword * parent: GrammarScope
+    | Block of keyword: DashSpecBlockKeyword * blockId: string option * parent: GrammarScope
 ```
 
 ## Типизированные ожидания (`GrammarExpectation`)
@@ -203,6 +205,12 @@ type GrammarExpectation =
     | DiagramKindId
     | SymbolRef of kind: GrammarSymbolKind
     | ValueDomain of propertyKey: string * values: string list
+
+type GrammarQueryResult =
+    { Scope: GrammarScope
+      EnclosingBlock: BlockDeclarationSyntax option
+      Prefix: string
+      Expectations: GrammarExpectation list }
 ```
 
 ## Два слоя рёбер графа

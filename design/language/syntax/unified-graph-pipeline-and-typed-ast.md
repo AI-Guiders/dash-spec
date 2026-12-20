@@ -8,14 +8,19 @@ description: >-
   прямо из дерева.
 status: accepted
 implementation: >-
-  По записи оригинала реализован полностью, без запасных путей через построчное чтение токенов:
-  первоклассные виды модулей `DashSpecModuleKind` (включая Flow с `emitViews`), `DashSpecBlockKeyword`,
-  типизированные узлы членов и проекция модулей напрямую из AST. На момент переезда имена в коде
-  другие: вместо `ModuleGrammar.unwrap` — `UnitGrammar.unwrap`; парсеры модулей, названные в
-  оригинале (`TypeModuleParser`, `DashflowModuleParser`, `LayoutModuleParser`,
-  `PresentationModuleParser`, `TransformModuleParser`), в дереве не найдены — проекцию делают
-  `TypeProjector`, `DataFlowProjector`, `LayoutProjector`, `UnitProjector`; `flattenTokens` /
-  `blockReader` тоже не найдены. Узлы покрыты тестами (см. code_correspondence).
+  Реализован полностью, без запасных путей через построчное чтение токенов: первоклассные виды
+  модулей `DashSpecModuleKind` (Flow of emitViews: bool и др.), `DashSpecBlockKeyword`,
+  типизированные узлы членов и проекция модулей напрямую из AST. Имена в коде: вместо
+  `ModuleGrammar.unwrap` — `UnitGrammar.unwrap`; модульных парсеров, названных в оригинале
+  (`TypeModuleParser`, `DashflowModuleParser`, `LayoutModuleParser`, `PresentationModuleParser`,
+  `TransformModuleParser`), нет — проекцию делают `TypeProjector`, `DataFlowProjector`,
+  `LayoutProjector`, `UnitProjector`, `TransformDeclarationParser`; `flattenTokens` и `blockReader`
+  отсутствуют (остались только имена тестовых файлов `TypeModuleParserTests.fs`,
+  `LayoutModuleParserTests.fs`). Сверх записи оригинала: `ClauseKind` имеет типизированные
+  `ScopeClause of scope: LayoutScopeSyntax` и `DefaultPortClause of direction: PortDirection *
+  portName: string`, а также `UseProviderClause` и `UsePresetClause`; в дереве есть
+  `ImportDeclaration`, `CardReference`, `EndBlock`, `BlankLine`. Узлы покрыты тестами
+  (см. code_correspondence).
 language: ru-RU
 tags: [dashspec, adr, syntax]
 
@@ -64,13 +69,15 @@ decision:
     Полный словарь блочных контейнеров во всех видах модулей: `DashSpecBlockKeyword`,
     `DashSpecKeywords` и `BlockSurfaceLineClassifier` включают все блочные конструкции языка как
     первоклассные кейсы (`Type`, `Source`, `Transformer`, `Ports`, `Transform`, `Series`, `Palette`,
-    `Tooltip`, `Host`, `Surfaces`, `Defaults`), а узел `BlockDeclarationSyntax` несёт типизированную
+    `Tooltip`, `Host`, `Surfaces`, `Defaults` и остальные блоки языка — полный перечень в
+    `Syntax/DashSpecBlockKeyword.fs`), а узел `BlockDeclarationSyntax` несёт типизированную
     метаинформацию заголовка (`TypeAnnotation`, `Origin`). Вместо универсальной свалки `Line` для
     валидных конструкций — типизированные узлы членов `DashSpecAstNode` и соответствующие им
     `DashSpecConceptKind` в `DashSpecConceptGraph`: `TypeFieldDeclaration`, `PropertyAssignment`
     (одно присваивание `key = value` на строку), `ClauseDeclaration` с позиционным `ClauseKind`,
-    `PortDeclaration`, `FlowLinkDeclaration`, `GridRowDeclaration`, `TableRowDeclaration`; `Line`
-    остаётся для комментариев и незавершённых строк. Единый конвейер — парс → граф → семантический
+    `PortDeclaration`, `FlowLinkDeclaration`, `GridRowDeclaration`, `TableRowDeclaration`,
+    `ImportDeclaration`, `CardReference`; `Line` остаётся для комментариев и незавершённых строк.
+    Единый конвейер — парс → граф → семантический
     IR / мутация → печать: модульные компиляторы читают готовые типизированные узлы из дерева
     (`DashSpecSurfaceSyntax.parse`) без пересборки токенов и без `substring` по `Span`; генерация и
     структурное редактирование (`dsc generate types`, `DashSpecAstPrinter`) работают по загруженному
@@ -251,6 +258,11 @@ code_correspondence:
 - `Surfaces` (`surfaces … end surfaces`)
 - `Defaults` (`defaults … end defaults`)
 
+Сейчас: DU `DashSpecBlockKeyword` содержит и остальные блоки языка (`Card`, `Page`, `Filters`,
+`Connect`, `Show`, `Flow` и др.) плюс fallback `Other of name: string` для `bindings`, `phrases`,
+`command`, `hotkey`, `hotkeys` и имён видов диаграмм — полный перечень в
+`src/DashSpec.Modeling.Parse/Syntax/DashSpecBlockKeyword.fs`.
+
 Узел `BlockDeclarationSyntax` несёт типизированную метаинформацию заголовка: `TypeAnnotation:
 string option` (опциональная аннотация `: RowType` на `source`) и `Origin: SourceOriginSyntax option`
 (опциональный инициализатор `= Origin(…)` на `source`).
@@ -261,18 +273,21 @@ string option` (опциональная аннотация `: RowType` на `so
 `DashSpecAstNode` (и соответствующие `DashSpecConceptKind` в `DashSpecConceptGraph`):
 
 1. **`TypeFieldDeclaration of TypeFieldSyntax`** (внутри `type <id>`): `Optional: bool`,
-   `FieldType: DashType`, `FieldName: string`, `Tokens: SyntaxToken[]`.
+   `FieldType: DashType`, `FieldPath: DotSyntax`, `FieldName: string`, `Tokens: SyntaxToken[]`.
 2. **`PropertyAssignment of PropertySyntax`** (одно присваивание `<key> = <value>` на строку):
-   `Key: string`, `ValueText: string`, `KeyTokens: SyntaxToken[]`, `EqualsToken: SyntaxToken`,
-   `ValueTokens: SyntaxToken[]`, `Tokens: SyntaxToken[]`.
+   `KeyPath: DotSyntax`, `Key: string`, `Value: PropertyValueSyntax`, `ValueText: string`,
+   `KeyTokens: SyntaxToken[]`, `EqualsToken: SyntaxToken`, `ValueTokens: SyntaxToken[]`,
+   `Tokens: SyntaxToken[]`.
 3. **`ClauseDeclaration of ClauseSyntax`** с позиционным `ClauseKind` (никаких нетипизированных
    строковых свалок `ArgsText`):
    - `NamespaceClause of name: string` (`namespace <DottedName>`)
-   - `ScopeClause of kind: string` (`scope toolbar|section|page|card|host`)
-   - `UseClause of kind: string * target: string` (`use provider <id|infer>`, `use flow <id>`, …)
+   - `ScopeClause of scope: LayoutScopeSyntax` (`scope …`)
+   - `UseProviderClause of provider: ProviderBindingSyntax` (`use provider …`)
+   - `UsePresetClause of target: string` (`use <id>` — пресет или шаблон)
+   - `UseClause of kind: string * target: string` (`use template <id>`, `use <вид> <id>`)
    - `FromClause of origin: SourceOriginSyntax` (`from view|sql|xlsx …` — разделяет единый
      `SourceOriginSyntax` с шапкой `source = Origin(…)`)
-   - `DefaultPortClause of direction: string * portName: string` (`default input|output <port>`)
+   - `DefaultPortClause of direction: PortDirection * portName: string` (`default input|output <port>`)
    - `DirectiveClause of keyword: string * args: string[]` (`rows`, `layout`, `catalog`, `entry`)
 4. **`PortDeclaration of PortDeclarationSyntax`** (внутри `ports`): `Role: PortDeclRole`
    (`PortInput | PortOutput | PortParam`), `PortShape`, `PortName`, `ValueType`, `DefaultValue`,
@@ -280,6 +295,9 @@ string option` (опциональная аннотация `: RowType` на `so
 5. **`FlowLinkDeclaration of FlowLinkSyntax`** (рёбра `<from> [<out>] -> [<in>] <to>`).
 6. **`GridRowDeclaration` и `TableRowDeclaration`** (строки сетки `[a:2] []` и строки таблиц
    `| a | b |`).
+
+Сейчас: в дереве также есть `ImportDeclaration` (заголовок `import <kind> from <namespace>
+[as <alias>]`), `CardReference`, `EndBlock` и `BlankLine`.
 
 Узел `DashSpecAstNode.Line` остаётся для комментариев (trivia) и синтаксически незавершённых строк
 при живом редактировании в Studio (graceful recovery, как `IncompleteMemberSyntax` в Roslyn).

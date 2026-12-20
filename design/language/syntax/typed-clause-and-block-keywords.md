@@ -10,7 +10,11 @@ implementation: >-
   Внедрено: `ClauseKind.UsePresetClause` объявлен в
   `src/DashSpec.Modeling.Parse/Syntax/SurfaceValueSyntax.fs`; DU `DashSpecBlockKeyword`,
   `DashSpecKeyword` — в `Syntax/DashSpecBlockKeyword.fs`; `TableColumnSize`, `TableColumnAlign`,
-  `TableSortDirection` — в `Syntax/TableSyntaxTypes.fs`.
+  `TableSortDirection` — в `Syntax/TableSyntaxTypes.fs`. Кейсы `When`, `Table`, `Columns` строит
+  `DashSpecBlockKeyword.tryOfName`, `ImportBlock` — `DashSpecSurfaceSyntax` (заголовок `import`),
+  `Entry` читает каталогный парсер (`CatalogParser.fs`). `Other of name: string` остаётся для
+  `bindings`, `phrases`, `command`, `hotkey`, `hotkeys` и имён видов диаграмм. Тестов на эти кейсы
+  не найдено.
 language: ru-RU
 tags: [dashspec, adr, language, syntax]
 

@@ -10,14 +10,21 @@ status: accepted
 implementation: >-
   Принято, но не внедрено: типов `DiagramKindCatalog`, `DiagramKindDefinition`, `DiagramKindId`
   (как номинального типа), `DiagramFamily`, `DiagramArchetype`, `BindingRole` и метода
-  `RegisterDiagramKind` в коде нет. Вид по-прежнему регистрируется через
-  `IDashSpecContributorRegistry.AddDiagramKind(DiagramKindContributorDescriptor)` во
-  встроенных плагинах (`DiagramBuiltinPlugin`) и в плагине input. `PropertyValueType` остаётся
-  в `PropertySchemas` (Modeling.Parse, не Modeling.Core — вопрос 1 решён, но не исполнен); поля
-  `DiagramKinds` у опций парсера найдено не было. `DiagramBindings.SelectColumnRoles`
-  (string-switch) и кодовый стандартный набор (`ViewerPluginBootstrap.RegisterBuiltInPlugins`,
-  `DashSpecPluginComposition.ResolveBundlePluginIds`) существуют, то есть не снесены;
-  `VizPluginRegistry.DefaultPluginIds` с таким именем не найден. Тестов на каталог нет.
+  `RegisterDiagramKind` в коде нет. Вид регистрируется через
+  `IDashSpecContributorRegistry.AddDiagramKind(DiagramKindContributorDescriptor(PluginId, KindId,
+  DataFamily, SupportsTopLimit, BindingProperties))` во встроенном плагине `DiagramBuiltinPlugin` и
+  в плагине input; `DashSpecParseOptionsProvider.CreateOptions` передаёт такие виды в
+  `DiagramKindRegistry.registerPluginKind`, а встроенные виды остаются записями F#-реестра.
+  Семейство — строковый id из `DataFamilyRegistry` (`DataFamilyIds`: chart, table, scalar, matrix,
+  gantt); дубля `DiagramDataFamily` в C#-модели нет. `PropertyValueType` остаётся в
+  `PropertySchemas` (Modeling.Parse, не Modeling.Core — вопрос 1 решён, но не исполнен); поля
+  `DiagramKinds` у опций парсера нет. `DiagramBindings.SelectColumnRoles` / `IsCategoryChart` /
+  `IsRadialChart` (string-switch по имени вида) и кодовый стандартный набор
+  (`ViewerPluginBootstrap.RegisterBuiltInPlugins`, `DashSpecPluginComposition.ResolveBundlePluginIds`)
+  существуют, то есть не снесены; embedded-конфига бандла в дереве нет. Метода `RegisterVizRenderer`
+  в коде нет — рендерер регистрируется `AddVizRenderer(VizRendererDescriptor)`, а рендерер для
+  семейства выбирает `VizPluginRegistry.Resolve` по семействам, объявленным `IVizPlugin`; хардкода
+  `DefaultPluginIds` нет. Тестов на каталог нет.
 language: ru-RU
 tags: [dashspec, adr, diagram]
 
@@ -53,6 +60,10 @@ boundaries:
       - src/DashSpec.Execution.Runtime/DiagramBindings.cs
       - src/DashSpec.Modeling.Core/TypeCatalog.fs
       - src/DashSpec.Modeling.Core/FlowGraphKind.fs
+      - src/DashSpec.Composition/Plugins/Builtins/DiagramBuiltinPlugin.cs
+      - src/DashSpec.Composition/Plugins/DashSpecParseOptionsProvider.cs
+      - src/DashSpec.Composition/Plugins/VizPluginRegistry.cs
+      - src/DashSpec.Modeling.Parse/Diagram/DataFamilyRegistry.fs
     exclude: []
 
 decision:
@@ -187,6 +198,13 @@ code_correspondence:
 | схема свойств | F# `PropertySchemas` |
 | рендерер | `VizPluginRegistry.DefaultPluginIds` (family→viz, хардкод) + `render`-свойство |
 
+Сейчас: kind id — F# `DiagramKindRegistry` и `DiagramKindContributorDescriptor.KindId`
+(Abstractions); family — строковый id семейства из `DataFamilyRegistry` (`DataFamilyIds`: `chart`,
+`table`, `scalar`, `matrix`, `gantt`), дубля `DiagramDataFamily` в C#-модели уже нет; роли —
+`RequiredRoles` записи вида и `BindingProperties` дескриптора; схема свойств — F# `PropertySchemas`;
+рендерер — `VizPluginRegistry.Resolve(family)` по семействам, которые объявляет `IVizPlugin`
+(хардкода `DefaultPluginIds` нет).
+
 ## Слои (вариант B)
 
 ```text
@@ -260,7 +278,9 @@ TOML [plugins] active_bundle → plugins.register → DiagramKindContributorDesc
 - дубль `DiagramDataFamily` (F# Parse + C# Model) — один тип.
 - `VizPluginRegistry.DefaultPluginIds` хардкод (family→viz).
 - хардкоды стандартного набора: `ViewerPluginBootstrap.RegisterBuiltInPlugins` (код) +
-  `DashSpecPluginLoader.ResolveBundlePluginIds` (ids) → только bundle-конфиг.
+  `DashSpecPluginLoader.ResolveBundlePluginIds` (ids) → только bundle-конфиг. Сейчас:
+  `ResolveBundlePluginIds` живёт в `DashSpecPluginComposition`
+  (`src/DashSpec.Composition/Plugins/DashSpecPluginComposition.cs`).
 - upstream-слайс Core-DU из незакоммиченной работы (замкнутый `DiagramKind` в Modeling.Core) —
   несовместим с открытым множеством; снесён в Этапе 0 (2026-10-09).
 

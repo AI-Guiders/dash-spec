@@ -8,13 +8,17 @@ description: >-
   только безопасные inline-теги, сырой HTML запрещён.
 status: accepted
 implementation: >-
-  `CreoleSubset.ToHtml` живёт в `DashSpec.Execution.Runtime`, рендерит его компонент
-  `RichTextView` (`DashSpec.Presentation`). Сверх таблицы синтаксиса поддержана запись
-  `` `code` `` для `<code>`; содержимое `<color:…>` / `<back:…>` обрабатывается рекурсивно
-  (внутри работают `**`, `//` и т. п.), то есть вложенность в коде есть; whitelist имён цветов
-  в коде — black, white, blue, red, green, orange, gray, grey, silver, yellow. `RichTextView`
-  найден в заголовке карточки и в legend heatmap; для подписей осей из `*_as` использования
-  не найдено.
+  Реализовано: `CreoleSubset.ToHtml` (`src/DashSpec.Execution.Runtime/CreoleSubset.cs`) рендерит
+  компонент `RichTextView` (`DashSpec.Presentation`) — и только он. Сверх таблицы синтаксиса
+  поддержана запись `` `code` `` для `<code>`; содержимое `<color:…>` / `<back:…>` обрабатывается
+  рекурсивно (внутри работают `**`, `//` и т. п.); неизвестный цвет оставляет тег закодированным
+  текстом. Whitelist имён цветов — black, white, blue, red, green, orange, gray, grey, silver,
+  yellow (все переводятся в hex). `RichTextView` стоит в заголовке карточки и в подписях min/max
+  легенды матрицы (`DashboardCardView.razor`), а также в сообщении об отсутствии данных у
+  карточных компонентов матрицы и Radzen. Подписи осей из `*_as` через `CreoleSubset` не проходят —
+  эта часть решения не внедрена. Тест `CreoleSubset_to_html` (`DashboardParseTests.cs`) покрывает
+  кодирование, `**`, `//` и `<color:blue>` → hex; отклонение сырого HTML и невалидного цвета
+  тестами не покрыто.
 language: ru-RU
 tags: [dashspec, adr, language]
 
@@ -34,12 +38,14 @@ boundaries:
     Применяется к статическим полям spec из whitelist: заголовок карточки,
     `legend { min max title }`, `diagram … as "…"` (`*_as`). Не парсится: значения осей и
     tooltip из SQL, `peak_apps`, числа в ячейках — только `LabelFormat`. Ограничения (v0.3):
-    без вложенности, без списков `*`, без иконок `<&code>`, без Markdown.
+    без списков `*`, без иконок `<&code>`, без прочего Markdown (кроме записи `` `code` ``);
+    inline-разметка вкладывается только внутрь `<color:…>` / `<back:…>`.
   where:
     include:
       - src/DashSpec.Execution.Runtime/CreoleSubset.cs
       - src/DashSpec.Presentation/Components/RichTextView.razor
       - src/DashSpec.Execution.Runtime/MatrixPresentation.cs
+      - src/DashSpec.Surface.Blazor/Components/Dashboard/DashboardCardView.razor
       - tests/DashSpec.Core.Tests/DashboardParseTests.cs
     exclude: []
 
@@ -47,10 +53,11 @@ decision:
   what: >-
     Свой лёгкий парсер `CreoleSubset.ToHtml` — не PlantUML Creole 1:1: HTML-encode всего текста,
     затем безопасные inline-теги: `**bold**` → `<strong>`, `//italics//` → `<em>`,
-    `""mono""` → `<code>`, `__underline__` → `<u>`, `--strike--` → `<s>`,
+    `""mono""` → `<code>`, `` `code` `` → `<code>`, `__underline__` → `<u>`, `--strike--` → `<s>`,
     `<color:blue>…</color>` → `<span style="color:…">`, `<back:orange>…</back>` →
-    `<span style="background:…">`. Цвет — `#rgb` / `#rrggbb` или whitelist имён (`blue`,
-    `red`, `green`, `orange`, `gray`, …); сырой HTML из spec запрещён. Host: компонент
+    `<span style="background:…">` (содержимое цветового тега обрабатывается рекурсивно). Цвет —
+    `#rgb` / `#rrggbb` или whitelist имён (`blue`, `red`, `green`, `orange`, `gray`, `grey`,
+    `black`, `white`, `silver`, `yellow`); сырой HTML из spec запрещён. Host: компонент
     `RichTextView` рендерит `MarkupString` из `CreoleSubset.ToHtml` — в заголовке карточки,
     legend heatmap, подписях осей из `*_as`. Плейсхолдеры `{min}` / `{max}` в legend
     подставляются до Creole.
@@ -83,8 +90,8 @@ invariants:
     enforcement: manual
   - id: creole.color-whitelist
     rule: >-
-      Цвет — только `#rgb` / `#rrggbb` или имя из whitelist (`blue`, `red`, `green`,
-      `orange`, `gray`, …).
+      Цвет — только `#rgb` / `#rrggbb` или имя из whitelist (`black`, `white`, `blue`, `red`,
+      `green`, `orange`, `gray`, `grey`, `silver`, `yellow`).
     enforcement: manual
   - id: creole.only-whitelisted-static-fields
     rule: >-
@@ -154,11 +161,13 @@ code_correspondence:
 | `""mono""` | `<code>` |
 | `__underline__` | `<u>` |
 | `--strike--` | `<s>` |
+| `` `code` `` | `<code>` |
 | `<color:blue>…</color>` | `<span style="color:…">` |
 | `<back:orange>…</back>` | `<span style="background:…">` |
 
-Цвет: `#rgb` / `#rrggbb` или whitelist имён (`blue`, `red`, `green`, `orange`, `gray`, …).
-Сырой HTML из spec **запрещён**.
+Цвет: `#rgb` / `#rrggbb` или whitelist имён (black, white, blue, red, green, orange, gray, grey,
+silver, yellow — в коде переводятся в hex). Сырой HTML из spec **запрещён**: текст кодируется
+целиком, неизвестный цвет оставляет тег закодированным текстом.
 
 ## Whitelist полей (где парсится Creole)
 
@@ -167,3 +176,8 @@ code_correspondence:
 | `card id as "…"` title | `№2 **Peak apps** per user` |
 | `legend { min max title }` | `max = "макс. **{max}**"` |
 | `diagram … as "…"` (`*_as`) | `value = x as "//Разных// ПО"` |
+
+Сейчас: `CreoleSubset.ToHtml` вызывает только `RichTextView`; компонент стоит в заголовке карточки
+и в подписях min/max легенды матрицы (`DashboardCardView.razor`), а также в сообщении об
+отсутствии данных у карточных компонентов матрицы и Radzen. Подписи осей из `*_as` через
+`CreoleSubset` не проходят — эта часть решения не внедрена.
