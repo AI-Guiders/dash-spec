@@ -190,6 +190,8 @@ code_correspondence:
       invariants: [layout-board.place-overrides-board]
 ---
 
+**Устарело:** запись доски внутри `tab … { layout { … } }` (скобочная форма) заменена `layout board … end layout board` и импортом модуля раскладки. Действует: клетка доски ссылается на карточку, каждая карточка стоит на доске один раз.
+
 ## `ref` на карточке
 
 ```text

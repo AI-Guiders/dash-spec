@@ -182,6 +182,8 @@ code_correspondence:
       invariants: [heatmap-feedback.sticky-axes]
 ---
 
+**Устарело:** компонент `RadzenSquareHeatmap.razor` удалён, тепловую карту рисует ECharts (`MatrixEChartsCardViz`). Действует: квадратная клетка по `cell_size`, выбор клетки и строки, окно по `visible_rows`.
+
 ## Текущий рендер
 
 Тепловую карту рисует `plugins/viz/DashSpec.Plugin.Viz.ECharts/Components/MatrixEChartsCardViz.razor`

@@ -271,6 +271,8 @@ code_correspondence:
       invariants: [render-stack.host-block-selects-stack]
 ---
 
+**Устарело:** стеки SelfMade и Chart.js (стек `DashSpec-builtin`, `matrix-canvas`, `charts.js`) удалены, рендерер выбирают плагины по семейству (`presentation/render-stack/renderer-resolution`). Отменено: отдельные плагины тем и реестр тем не сделаны, словарь тем живёт в стеке. Действует: один стек на хост и токен темы.
+
 ## Стек над семействами
 
 ```text

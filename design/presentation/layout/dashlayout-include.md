@@ -190,6 +190,8 @@ code_correspondence:
       invariants: [layout-module.import-site-by-module-kind]
 ---
 
+**Устарело:** файл `.dashlayout` и строка `include layout` заменены юнитом `module layout <id>` и импортом `import layouts from <Namespace>` (`language/document/import-namespaces`, `language/syntax/single-unit-file-type`). Действует: доска раскладки отдельным модулем с обязательным `scope`.
+
 ## Файл `.dashlayout`
 
 Примеры ниже — в синтаксисе на момент решения; действующая форма — см.

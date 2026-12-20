@@ -283,6 +283,8 @@ code_correspondence:
       invariants: [host-shell.single-navigation-place]
 ---
 
+**Устарело:** `HostTopbarLayoutResolver`, `TopbarNav` и зашитый `<header class="topbar">` удалены. Отменено или не внедрено: `NavBand`, плагин `nav_tree` и scope `HostShell`. Действует: полосы навигации рисует рендер слота `nav`.
+
 ## Понятия оболочки
 
 | Понятие | Значение для оболочки |

@@ -178,6 +178,8 @@ code_correspondence:
       invariants: [module-scope.scope-required]
 ---
 
+**Устарело:** расширение `.dashlayout`, `@tab` и подключение через `include toolbar` / `!include layout` заменены модулем `module layout` с `scope`, видом модуля `section` и `import layouts from <Namespace>`. Действует: обязательный `scope` и проверка его по месту импорта.
+
 ## Форма модуля раскладки
 
 После заголовка модуля — строка `scope <kind>` **обязательна**. Без неё — parse error.

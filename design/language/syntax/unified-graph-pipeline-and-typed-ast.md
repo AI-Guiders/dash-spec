@@ -241,6 +241,8 @@ code_correspondence:
       invariants: [typed-ast.members-are-typed-nodes]
 ---
 
+**Устарело:** отдельные парсеры `TypeModuleParser`, `DashflowModuleParser`, `LayoutModuleParser`, `PresentationModuleParser` и `TransformModuleParser` в коде нет — модули читает единый разбор юнита (`language/syntax/single-unit-file-type`). Действует: единый граф и типизированный AST.
+
 ## Полный словарь блочных контейнеров
 
 `DashSpecBlockKeyword`, `DashSpecKeywords` и `BlockSurfaceLineClassifier` включают все блочные

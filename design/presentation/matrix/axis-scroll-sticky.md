@@ -105,6 +105,8 @@ code_correspondence:
       invariants: [matrix-axis.scroll-vocabulary]
 ---
 
+**Устарело:** рендерер `matrix-canvas` удалён. Не внедрено: нынешний рендерер матрицы не читает `axis_scroll`, оси всегда закреплены.
+
 ## Example
 
 ```text

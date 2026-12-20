@@ -187,6 +187,8 @@ code_correspondence:
       invariants: [diagram-kind.no-builtin-tier]
 ---
 
+**Не внедрено:** типизированный каталог видов (`DiagramKindCatalog`, `DiagramKindDefinition`, `DiagramFamily`, `DiagramArchetype`) в коде не построен. Действует реестр `language/diagram/kinds-registry`; `RegisterVizRenderer` в коде нет, рендереры регистрирует `AddVizRenderer`.
+
 ## Где какой факт живёт (на момент решения)
 
 | Факт | Где живёт |

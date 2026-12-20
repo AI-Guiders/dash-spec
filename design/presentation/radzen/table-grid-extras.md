@@ -163,3 +163,5 @@ code_correspondence:
       role: enforces
       invariants: [radzen-table.radzen-strings-localized-by-plugin]
 ---
+
+**Устарело:** упоминания собственной (self-made) таблицы — её рендерера в коде нет, таблицу рисует Radzen DataGrid.

@@ -6,7 +6,7 @@ description: >-
   В resolved module каждый identifier объявляется ровно один раз, а bracket-board (tab, toolbar,
   card interior, `.dashlayout`) содержит только id уже объявленных сущностей — слой `ref` / slot
   остаётся временным legacy-алиасом.
-status: accepted
+status: draft
 implementation: >-
   Предложено; под это решение код не менялся. Что уже есть в коде: `LayoutRef` остаётся в модели
   (`FilterDefinition.LayoutRef`, `CardDefinition.LayoutRef`), резолверы (`CardLayoutRefResolver`,
@@ -202,6 +202,8 @@ code_correspondence:
       role: subject
       invariants: [single-declaration.one-declaration-per-id]
 ---
+
+**Устарело:** `.dashlayout` заменён модулем `module layout` (`presentation/layout/dashlayout-include`). Решение не внедрено целиком: `ref` остаётся рабочим синонимом, `LayoutRef` ещё в модели.
 
 ## Места объявления
 

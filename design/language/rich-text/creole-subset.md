@@ -152,6 +152,8 @@ code_correspondence:
       invariants: [creole.encode-then-safe-inline-tags]
 ---
 
+**Не внедрено:** разметка Creole в подписях осей `*_as` и в заголовке легенды; через `CreoleSubset` идут только подписи минимума и максимума легенды и статические поля карточки.
+
 ## Синтаксис
 
 | Синтаксис | HTML |

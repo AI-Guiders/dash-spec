@@ -165,6 +165,8 @@ code_correspondence:
       invariants: [diagram-kinds.one-record-per-kind]
 ---
 
+**Устарело в плане:** удаление string-switch в `DiagramBindings` ждёт решения `language/diagram/kind-catalog`, которое не внедрено.
+
 ## Синтаксис — строковый kind (как в DSL)
 
 ```text

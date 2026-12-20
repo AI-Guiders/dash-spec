@@ -231,6 +231,8 @@ code_correspondence:
       invariants: [toolbar.shares-dashboard-grid]
 ---
 
+**Устарело:** `.dashlayout`, `include toolbar` и `@tab` в примерах заменены модулем `module layout` и `import layouts from <Namespace>` (`language/document/import-namespaces`). Действует: клетка доски тулбара ссылается на фильтр по id или имени.
+
 ## Синтаксис
 
 Примеры ниже — в синтаксисе на момент решения; действующая форма — см.

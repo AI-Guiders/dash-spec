@@ -247,6 +247,8 @@ code_correspondence:
       invariants: [viz-axis.default-sort-mode-inferred-from-format]
 ---
 
+**Устарело:** шаги про Chart.js (порядок категорий и переключатели осей у столбчатых) — Chart.js удалён (`presentation/render-stack/renderer-resolution`). Действует: свойства осей и сортировки разбираются для любого вида, применяет их пока только тепловая карта.
+
 ## Toggles beyond the matrix
 
 **Changed by the code (no separate decision).** Was: `CardVizDisplayToggle.TryApply` applied display
