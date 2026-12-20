@@ -8,12 +8,17 @@ description: >-
   from filter state.
 status: accepted
 implementation: >-
-  Implemented by `DisplayBindingParser` (F#), `DisplayTitleResolver`, `DisplayTemplate` and
-  `FilterDisplaySource`. An unknown filter in a source path resolves to an empty string; the
-  diagnostic announced as a follow-up is not present. Source properties in code: top — `value`,
-  `label`; date — `range`, `value`, `from`, `to`, `grain`, `label`; field — `chip`, `label`,
-  `value`. Planned in the original, not checked at conversion: `display.bind` as an optional
-  chain source for `layout_group.chrome_title` / `card.chrome_title`.
+  Implemented by `DisplayBindingParser` (F#, src/DashSpec.Modeling.Parse/Display), the page field
+  DisplayBindings, `DisplayTitleResolver`, `DisplayTemplate`, `FilterDisplaySource` and
+  `FilterDisplayContext` (DashSpec.Execution.Runtime); the surface that applies them is
+  DashSpec.Surface.Blazor (DisplayResolutionHost, DashboardPageController). An unknown filter in a
+  source path resolves to an empty string; the diagnostic announced as a follow-up is not present.
+  Source properties in code: top — `value`, `label`; date — `range`, `value`, `from`, `to`, `grain`,
+  `label`; field — `chip`, `label`, `value`. Tests (DisplayTitleResolverTests): a `bind display`
+  slot for a top filter, top `0` -> `все` with the default property, a date `range` binding; the
+  date and field defaults and the `{filter_name}` fallback without `bind display` have no test.
+  `display.bind` as an optional chain source for `layout_group.chrome_title` /
+  `card.chrome_title` is not found in the code (grep for `display.bind`): not implemented.
 language: en-US
 tags: [dashspec, adr, presentation]
 
@@ -57,8 +62,8 @@ decision:
     kind. Fallback: `{filter_name}` without `bind display` resolves the filter directly with
     its default property. Runtime: `DisplayTemplate` — the `{slot}` parser (pattern shared
     with tooltip and legend); `FilterDisplaySource` — `filter.property` → string from
-    `FilterDisplayContext`; `DisplayTitleResolver` — merges bindings and template; the host
-    resolves on every render (groups) and in card enrich (titles).
+    `FilterDisplayContext`; `DisplayTitleResolver` — merges bindings and template; the surface
+    (DashSpec.Surface.Blazor) resolves on every render (group titles) and in card enrich (titles).
   trade_off: >-
     Page scope only in v1: there is no report-level `bind display`, and the source expression
     cannot be a nested template.
@@ -75,7 +80,7 @@ invariants:
     rule: >-
       An omitted property uses the default of the filter kind: `top` → `value`, `date` →
       `range`, `field` → `chip`.
-    enforcement: manual
+    enforcement: test
   - id: display-bindings.fallback-without-bind-display
     rule: >-
       `{filter_name}` without `bind display` resolves the filter directly with its default
@@ -135,9 +140,21 @@ code_correspondence:
         member: Resolve_uses_bind_display_slot_for_top_filter
       role: enforces
       invariants: [display-bindings.slots-resolved-from-filter-state]
+    - anchor:
+        family: code
+        file: tests/DashSpec.Core.Tests/DisplayTitleResolverTests.cs
+        member: Resolve_top_zero_shows_all_label
+      role: enforces
+      invariants: [display-bindings.default-property-per-filter-kind]
 ---
 
 ## `bind display` on page (v2)
+
+The example below uses the syntax at decision time; the current form — see
+`presentation/placement/flow`. Now: the inline line `toolbar <filter>, …` on a page is a parse
+error — the toolbar filters of a page are routed by a flow block inside the `page` block; the
+`bind display` block itself is unchanged (`DisplayBindingParser.parse`, page member `bind` in
+`DocumentProjector.parsePageBlock`); `include layout "….dashlayout"` is gone.
 
 ```text
 page executive_summary

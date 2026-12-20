@@ -1,22 +1,30 @@
 ---
 type: ADR
 schema_version: 2
-title: "Gantt timeline renderer (`gantt-timeline`)"
+title: "Gantt: один вид, один payload, рисует рендерер стека"
 description: >-
-  Для настоящего timeline UX (grid, шкала, прокрутка) — второй рендерер Ганта `gantt-timeline`
-  рядом с legacy `gantt-html`, на том же payload `GanttPayload` без смены SQL.
+  Вид `gantt` — один; его рисует рендерер семейства `gantt` активного стека (на Radzen —
+  `RadzenGantt`) по одному payload `GanttPayload` без смены SQL; отдельного рендерера
+  `gantt-timeline` и выбора `render` на диаграмме нет.
 status: accepted
 implementation: >-
   Отдельный рендерер `gantt-timeline` существовал до 2026-12-17 и удалён вместе с Chart.js и
-  самодельным стеком (коммит fd8685f9). На момент переезда в дереве нет `GanttTimelineCardViz.razor`,
-  `GanttTimelineScale` и `VizPluginIds`; идентификаторов рендереров `gantt-timeline` и `gantt-html`
-  в коде нет. Единственный зарегистрированный kind — `gantt`; его рисует `RadzenCardViz.razor`
+  самодельным стеком (коммит fd8685f9 «Renderer resolution …» — исполнение
+  `presentation/render-stack/renderer-resolution`). Сейчас в коде: единственный вид — `gantt`
+  (`DiagramBuiltinPlugin`, роли `y` / `from` / `to`, `color`); его рисует `RadzenCardViz.razor`
   компонентом `RadzenGantt` (там есть ветка `case \"gantt_timeline\"`, но kind `gantt_timeline` в
-  реестре не зарегистрирован). Preset `gantt_timeline` в stdlib содержит только `height = 420`;
-  `visible_rows = 8` остался лишь в README stdlib. `GanttPayload` несёт ось, `HeightPx` и
-  `VisibleRows`; правила auto grain шкалы, линия «сегодня» и scroll по `visible_rows` в коде
-  DashSpec не найдены — по-видимому, их задаёт сам `RadzenGantt` (не проверялось). Follow-up по
-  тексту: row `group` / `parent` для иерархии, dependencies layer.
+  реестре не зарегистрирован); идентификаторов `gantt-timeline` и `gantt-html` в коде нет. Payload:
+  `ChartDataBuilder.BuildGantt` → `GanttPayloadBuilder.Build` → `GanttPayload(Rows, AxisStart,
+  AxisEnd, YLabel, HeightPx, AxisFormat, VisibleRows)`, строки `GanttRow(Label, Segments)` с
+  сегментами `GanttSegment(Start, End, Color, Tooltip, LeftPercent, WidthPercent)`; `VisibleRows`
+  добавляет `GanttFamily` из `visible_rows` хрома или диаграммы (`CardChromeResolver`), рендерер
+  Radzen его не читает — прокрутка по `visible_rows` не внедрена. Правил auto grain шкалы, линии
+  «сегодня» и сетки в коде DashSpec нет — их рисует сам `RadzenGantt` (не проверялось); шаг
+  сегмента — `GanttPayloadBuilder.ResolveStep` (`step`, иначе `poll_interval_seconds`, иначе 5
+  минут). Пресет `gantt_timeline` содержит только `height = 420`; `visible_rows = 8` остался лишь в
+  README stdlib. Файл `gantt-timeline.css` стека Radzen подключается (`RadzenStackHead.razor`), но
+  классы `.gantt-timeline*` не использует ни один компонент. Follow-up по тексту: row `group` /
+  `parent` для иерархии, dependencies layer.
 language: ru-RU
 tags: [dashspec, adr, gantt]
 
@@ -47,42 +55,47 @@ boundaries:
 
 decision:
   what: >-
-    Два рендерера, один payload: activity strip `gantt-html` — компактные полоски (legacy, без
-    изменений); timeline Gantt `gantt-timeline` — split grid + ruler + scroll. Оба используют
-    `GanttPayload` из `GanttPayloadBuilder` (`from`/`to`/`y`/`color`, `axis_from`/`axis_to`/`step`).
-    UI (v1): grid — label, start, end, рабочая длительность (span min→max segment на строку);
-    ruler — auto grain: час (≤ 24 ч), день (≤ 14 дн), неделя (иначе); scroll — `visible_rows` из
-    presentation chrome (preset `gantt_timeline`, default 8); today — вертикальная линия, если
-    «сейчас» внутри `[axis_start, axis_end]`. В spec: `chrome { use gantt_timeline }` и
-    `gantt { render = \"gantt-timeline\" … }`. Preset `gantt_timeline`: `height = 420`,
-    `visible_rows = 8`. Демо-карточка stakeholder переключается на `gantt-timeline` + chrome
-    `gantt_timeline`.
+    Один вид, один payload: `gantt` — семейство `gantt`, сборщик `ChartDataBuilder.BuildGantt` /
+    `GanttPayloadBuilder.Build` → `GanttPayload` (строки `GanttRow(Label, Segments)` с сегментами
+    `GanttSegment(Start, End, Color, Tooltip, LeftPercent, WidthPercent)`, ось `AxisStart` /
+    `AxisEnd`, `YLabel`, `HeightPx`, `AxisFormat`, `VisibleRows`); SQL/payload pipeline один и не
+    меняется. Рисует вид один рендерер семейства `gantt` — на Radzen это `RadzenGantt` в
+    `RadzenCardViz.razor`; отдельного рендерера `gantt-timeline` и выбора `render` на диаграмме нет —
+    одно семейство, один рендерер, `render` на диаграмме запрещён
+    (`presentation/render-stack/renderer-resolution`). Ось: фиксированная из свойств `axis_from` /
+    `axis_to` на дате `date_column`, иначе min/max сегментов; шаг сегмента — `step`, иначе
+    `poll_interval_seconds`, иначе 5 минут. Пресет `gantt_timeline`: `height = 420`.
   trade_off: ""
 
 alternatives: []
 
 invariants:
-  - id: gantt-timeline.one-payload-two-renderers
+  - id: gantt-timeline.one-payload-one-renderer
     rule: >-
-      Оба рендерера Ганта используют один `GanttPayload` из `GanttPayloadBuilder`; SQL/payload
-      pipeline не меняется.
+      Вид `gantt` — один, рисует его один рендерер семейства `gantt`; payload один — `GanttPayload`
+      из `GanttPayloadBuilder`; SQL/payload pipeline не меняется.
     enforcement: manual
   - id: gantt-timeline.payload-contract
     rule: >-
-      `GanttPayload` несёт строки с сегментами (`from`/`to`/`y`/`color`) и ось
-      (`axis_from`/`axis_to`/`step`); сегменты одной строки позиционируются на оси.
+      `GanttPayload` несёт строки (`GanttRow`: `Label`, `Segments`) с сегментами (`Start`, `End`,
+      `Color`, `Tooltip`, `LeftPercent`, `WidthPercent`), позиционированные на оси `AxisStart` /
+      `AxisEnd`; входные роли диаграммы — `y`, `from`, `to`, `color`.
     enforcement: test
-  - id: gantt-timeline.ruler-auto-grain
+  - id: gantt-timeline.ruler-drawn-by-stack-component
     rule: >-
-      Шкала — auto grain: час (≤ 24 ч), день (≤ 14 дн), неделя (иначе).
+      Шкалу и сетку рисует компонент рендерера стека (`RadzenGantt`); правила auto grain (час / день
+      / неделя) в коде DashSpec нет.
     enforcement: manual
   - id: gantt-timeline.visible-rows-from-chrome
     rule: >-
-      Scroll — `visible_rows` из presentation chrome (preset `gantt_timeline`, default 8).
+      `visible_rows` для Ганта приходит из presentation chrome (хром карточки или свойства
+      диаграммы, `CardChromeResolver.ResolveVisibleRows`) и попадает в `GanttPayload.VisibleRows`;
+      пресет `gantt_timeline` содержит только `height = 420`.
     enforcement: manual
   - id: gantt-timeline.today-line-in-range
     rule: >-
-      Today — вертикальная линия, если «сейчас» внутри `[axis_start, axis_end]`.
+      Отметку «сегодня» рисует компонент рендерера стека; правила «если сейчас внутри
+      `[axis_start, axis_end]`» в коде DashSpec нет.
     enforcement: manual
   - id: gantt-timeline.no-separate-sql
     rule: >-
@@ -97,6 +110,8 @@ related:
     kind: complements
   - target: language/report/scale-pages-gates-and-suites
     kind: complements
+  - target: presentation/render-stack/renderer-resolution
+    kind: constrains
 
 code_correspondence:
   anchors:
@@ -111,7 +126,7 @@ code_correspondence:
         file: src/DashSpec.Execution.Runtime/GanttPayloadBuilder.cs
         member: GanttPayloadBuilder.ResolveStep
       role: subject
-      invariants: [gantt-timeline.ruler-auto-grain]
+      invariants: [gantt-timeline.ruler-drawn-by-stack-component]
     - anchor:
         family: code
         file: src/DashSpec.Execution.Runtime/GanttPayloadBuilder.cs
@@ -122,12 +137,26 @@ code_correspondence:
         - gantt-timeline.payload-contract
     - anchor:
         family: code
+        file: src/DashSpec.Execution.Runtime/GanttFamily.cs
+        member: GanttFamily
+      role: enforces
+      invariants: [gantt-timeline.visible-rows-from-chrome]
+    - anchor:
+        family: code
+        file: src/DashSpec.Composition/Plugins/Builtins/DiagramBuiltinPlugin.cs
+        member: DiagramBuiltinPlugin
+      role: enforces
+      invariants:
+        - gantt-timeline.one-payload-one-renderer
+        - gantt-timeline.payload-contract
+    - anchor:
+        family: code
         file: plugins/viz/DashSpec.Plugin.Viz.Radzen/Components/RadzenCardViz.razor
         member: RadzenCardViz
       role: subject
       invariants:
-        - gantt-timeline.one-payload-two-renderers
-        - gantt-timeline.ruler-auto-grain
+        - gantt-timeline.one-payload-one-renderer
+        - gantt-timeline.ruler-drawn-by-stack-component
         - gantt-timeline.today-line-in-range
     - anchor:
         family: code
@@ -142,6 +171,19 @@ code_correspondence:
       role: enforces
       invariants: [gantt-timeline.payload-contract]
 ---
+
+**Изменено по коду (отдельного решения нет).** Было: два рендерера — activity strip `gantt-html` и
+timeline `gantt-timeline`; в спеке выбор рендерера свойством `render` на диаграмме; шкала — auto grain
+(час ≤ 24 ч, день ≤ 14 дн, неделя); прокрутка по `visible_rows` (пресет `gantt_timeline`, default 8);
+линия «сегодня», если «сейчас» внутри оси; пресет `gantt_timeline`: `height = 420`, `visible_rows =
+8`. Стало: вид один — `gantt`, рисует его рендерер семейства `gantt` стека (Radzen — `RadzenGantt`,
+`plugins/viz/DashSpec.Plugin.Viz.Radzen/Components/RadzenCardViz.razor`); `render` на диаграмме
+запрещён решением `presentation/render-stack/renderer-resolution` (одно семейство — один рендерер;
+рендерер `gantt-timeline` и `GanttTimelineScale` удалены коммитом fd8685f9); правил auto grain и
+линии «сегодня» в коде DashSpec нет — их задаёт компонент стека; `visible_rows` читается из хрома
+карточки или свойств диаграммы в `GanttPayload.VisibleRows` (`CardChromeResolver.ResolveVisibleRows`,
+`GanttFamily`), рендерер Radzen его не читает; пресет `gantt_timeline`
+(`src/DashSpec.Execution.Core/stdlib/presentation/gantt_timeline.ds`) содержит только `height = 420`.
 
 ## UI (v1)
 
@@ -161,6 +203,11 @@ code_correspondence:
 - **Today:** вертикальная линия, если «сейчас» внутри `[axis_start, axis_end]`.
 
 ## Spec
+
+Пример ниже — в синтаксисе на момент решения; действующая форма — см.
+`presentation/render-stack/renderer-resolution`. Сейчас: `render` на диаграмме запрещён (по тексту
+решения; место проверки в коде не найдено — не проверено), вид один — `gantt`, роли `y` / `from` /
+`to` / `color` (`src/DashSpec.Composition/Plugins/Builtins/DiagramBuiltinPlugin.cs`).
 
 ```text
 chrome

@@ -7,9 +7,18 @@ description: >-
   layout выражаются топологией и типами, а авторский синтаксис остаётся сахаром поверх IR.
 status: draft
 implementation: >-
-  В работе. На момент переезда в коде есть синтез param-узлов из сахара, каскадные домены
-  (`depends`), hoisting по локальности, `tail_reduce` из `series max`, состояние `.no_data` и
-  инертный выбор; блок `transforms on` и явная узловая форма в коде не найдены.
+  В работе. Внедрено: синтез param-узлов из сахара (`FilterNodeSynthesis.synthesize`, план —
+  `FilterFlowSynthesis.synthesize`: дата — `daterange`, top — `int`, card-scope — свой экземпляр);
+  каскадные домены — колонка `depends` таблицы `filters` (`FilterTableParser` в `DocumentProjector`),
+  громкая проверка цели в `FilterFlowSynthesis`, предикат в `QueryCompiler.BuildDistinctFieldSql` и
+  `ReportFieldOptionsLoader.LoadAsync` (в `samples` колонка не используется); hoisting по
+  локальности (`FilterFlowHoisting.hoist`); `tail_reduce` из `transform series max = N`
+  (`FilterFlowSynthesis.synthesizeReduce`, `ReduceBatchTransform`); состояние `when <filter>.no_data`
+  (`CardVisibilityParser`); инертный выбор (`FilterState.ApplyDomain`). Не внедрено: блок
+  `transforms on <узел>` (трансформации автора записываются как `transform use <id> { … }` внутри
+  `data flow`) и явная узловая форма фильтра. Список `card filters a, b` на карточке удалён из
+  синтаксиса: фильтр на карточку проводится блоком потока (`presentation/placement/flow`) и попадает
+  в `LocalFilters`, откуда `FilterFlowSynthesis` берёт card-scope.
 language: ru-RU
 tags: [dashspec, adr, filter, dashflow]
 
@@ -31,7 +40,8 @@ boundaries:
     случаи частными, — граф потоков.
   when: >-
     Применяется к фильтрам в том виде, в каком их пишет автор: таблица `filters`, `bind`,
-    `card filters`, `series max`. Авторский синтаксис не меняется; явная узловая форма — только
+    размещение на карточке блоком потока (`placement flow`), `series max`. Авторский синтаксис не
+    меняется; явная узловая форма — только
     escape hatch для топологий, которые сахар не выражает, и легаси не депрекируется. Словарь
     локальностей исполнения расширяется только через ADR. Режимы «держать прошлый список» и
     «весь словарь» для пустого домена сознательно не вводятся.
@@ -66,9 +76,10 @@ decision:
     Видимость и layout → презентация параметра (виджет тулбара или карточки), тот же паттерн,
     что диаграмма + presentation. Четыре оси схлопываются в две: узел в графе и презентация
     параметра. Авторский синтаксис — сахар поверх IR: транспилятор на чтении синтезирует узлы и
-    рёбра (`bind` → ребро, `card filters` → размещение в card-flow, `series max` → узел
-    `tail_reduce`). Единственное расширение таблицы — колонка `depends`: `depends = X` (id
-    соседа или `report.<id>`) означает, что домен фильтра ограничен текущим значением X; предикат
+    рёбра (`bind` → ребро, `filter -> card.<id>` блока `placement flow` → размещение в card-flow,
+    `series max` → узел `tail_reduce`). Единственное расширение таблицы — колонка `depends`:
+    `depends = X` (id соседа или `report.<id>`) означает, что домен фильтра ограничен текущим
+    значением X; предикат
     выводится из типов, в IR это scalar-ребро зависимости между param-узлами. Период
     подчиняется тем же правилам топологии: без своего `bind date` карточка питается от
     репортового потока, со своим — независима, со своим и `depends = report.<id>` — ограничена
@@ -116,8 +127,9 @@ invariants:
     enforcement: test
   - id: filter-node.author-syntax-unchanged
     rule: >-
-      Таблица `filters`, `bind`, `card filters` и `series max` остаются авторской поверхностью;
-      узлы и рёбра синтезируются на чтении.
+      Таблица `filters`, `bind`, размещение фильтра блоком потока (`placement flow`,
+      `presentation/placement/flow`) и `series max` остаются авторской поверхностью; узлы и рёбра
+      синтезируются на чтении.
     enforcement: test
   - id: filter-node.options-from-input-flow
     rule: >-
@@ -171,6 +183,8 @@ related:
     kind: extends
   - target: presentation/filter/scopes-and-toolbar-grouping
     kind: extends
+  - target: presentation/placement/flow
+    kind: complements
   - target: presentation/viz-axis/axis-presentation
     kind: extends
   - target: data/dataflow/data-plane
@@ -328,6 +342,9 @@ end filters
 Переопределение периода — замена точки подключения потока, не пересечение диапазонов.
 
 ### Трансформации автора: `transforms on <узел>`
+
+Не внедрено: блока `transforms on` в коде нет. Сейчас: трансформации автора записываются как
+`transform use <id> { … }` внутри `data flow` (`samples/demo/flows/demo-report.ds`).
 
 ```text
 transforms on events_tz

@@ -8,10 +8,15 @@ description: >-
 status: accepted
 implementation: >-
   Implemented. Current homes: FilterWidgetHost is a component of the plugin
-  (plugins/filter/DashSpec.Plugin.Filter.Builtins/Components/FilterWidgetHost.razor),
-  FilterWidgetRegistry lives in src/DashSpec.Composition/Plugins, FilterLargeListOptions in the
-  DashSpec.Presentation.Filters namespace. Next per the decision: product-specific widgets in
-  external DLLs; optional `scope card` filter boards in `.dashlayout`.
+  (plugins/filter/DashSpec.Plugin.Filter.Builtins/Components/FilterWidgetHost.razor, registered as
+  the FilterWidget plugin component and rendered by DashSpec.Surface.Blazor); FilterWidgetRegistry
+  lives in src/DashSpec.Composition/Plugins; FilterLargeListOptions is
+  src/DashSpec.Presentation/Filters/FilterLargeListOptions.cs (namespace
+  DashSpec.Presentation.Filters). The plugin registers combobox, select, chips, day, range and top
+  under `filter_widgets_builtin` (FilterWidgetsBuiltinPlugin.RegisterContributors); the gate is
+  LayerDependencyTests.Filters_must_not_reference_Host. Not implemented: product-specific widgets in
+  external DLLs. Card filter boards exist without `.dashlayout`: the `filters` block with `layout`
+  on a card, or a layout module with scope card (module layout <id>).
 language: en-US
 tags: [dashspec, adr, filter]
 
@@ -47,7 +52,8 @@ decision:
     each widget — combobox, select, chips, day, range, top — under `filter_widgets_builtin` with
     `RegisterFilterWidgetComponent(widgetId, typeof(...))`; `FilterWidgetRegistry` resolves widget
     id → component type, and `FilterWidgetHost` is a thin `DynamicComponent` slot, like
-    `CardVisualization`. The card-head grid shell (weighted row, slots) remains with the host;
+    `CardVizHost` (plugins/viz/DashSpec.Plugin.Viz.Builtins). The card-head grid shell (weighted
+    row, slots) remains with the host;
     filter chrome — widgets, manual Apply, `card-filter-chrome.css`, `CardManualApplyButton` —
     ships with the plugin.
   trade_off: >-
@@ -112,6 +118,12 @@ code_correspondence:
         file: src/DashSpec.Composition/Plugins/FilterWidgetRegistry.cs
         member: FilterWidgetRegistry.ResolveComponentType
       role: enforces
+      invariants: [filter-widgets.plugin-owned-ui]
+    - anchor:
+        family: code
+        file: plugins/filter/DashSpec.Plugin.Filter.Builtins/Components/FilterWidgetHost.razor
+        member: FilterWidgetHost
+      role: subject
       invariants: [filter-widgets.plugin-owned-ui]
     - anchor:
         family: code

@@ -7,14 +7,19 @@ description: >-
   видимость — где в UI показать, `card layout` — как разложить рядом с диаграммой.
 status: accepted
 implementation: >-
-  Реализовано: `FilterParser` (структурные подблоки `bind` / `show`), `FilterPlacementAnalyzer`,
-  `ToolbarFilterVisibility`, `PageToolbarResolver`, `CardInteriorLayoutCompactor`; alias `standalone`
-  читается в `DocumentProjector`; в модели документа есть `DashboardFilters`, `LocalFilters`,
-  `InteriorBoard`. Рядом существует табличная форма `filters`
-  (`language/block-grammar/filters-pipe-table`). Отдельного теста «`show` обязателен для date/field» не
-  найдено; тест видимости — `ToolbarFilterVisibilityTests`. План миграции из решения: парсер `bind` /
-  `show`, реестр `filters`, `toolbar` только ссылки; lint `show` обязателен для date/field и id в toolbar
-  есть в `filters`; спеки и шаблоны, однострочный sugar — deprecated compat; v2: `@show` + `include show`.
+  Реализовано: `FilterParser` — только структурная форма `filter <id>` с блоками `bind` / `show` /
+  `place` (kind-first объявление — ошибка разбора; `label` обязателен — `resolveStructuredLabel`;
+  начальное значение — блок `defaults`, `default` в `bind` отклоняется), `FilterPlacementAnalyzer`,
+  `ToolbarFilterVisibility`, `PageToolbarResolver`, `CardInteriorLayoutCompactor`; в модели документа
+  есть `DashboardFilters`, `LocalFilters`, `InteriorBoard`. Рядом существуют табличная форма `filters`
+  (`language/block-grammar/filters-pipe-table`) и блок `standalone` (`defaults`, `filter`, `toolbar`).
+  Видимость: список `toolbar a, b` остался на уровне отчёта (`ToolbarPlacementParser`); строка
+  `toolbar …` внутри `page` и список `filters a, b` на карточке удалены — фильтр на страницу или
+  карточку проводится блоком потока (`placement flow`: `filter -> page.<id>` / `card.<id>`; legacy
+  `show flow`: `filter -> [toolbar] chrome.page.<id>` / `chrome.card.<id>` —
+  `presentation/placement/flow`); блок `filters` на карточке — только `layout` и `apply = manual`
+  (`CardParser`). Отдельного теста «`show` обязателен» нет; тест видимости —
+  `ToolbarFilterVisibilityTests`.
 language: ru-RU
 tags: [dashspec, adr, presentation]
 
@@ -52,10 +57,14 @@ boundaries:
 decision:
   what: >-
     Фильтр описывается четырьмя осями и одной связью. bind (данные): `filter` → `bind date` / `bind field` /
-    `bind top` — только данные: `column`, `default`, `grain_filter`, `min`/`max`, вложенный `labels` для
-    grain; вид — в `bind <kind>`. show (оформление): `label`, `widget`, опционально `ref` для board; для
-    field/date блок `show` обязателен. Видимость: `toolbar …`, `page … toolbar …`, `card filters …` —
-    списки ссылок по имени на записи реестра `filters`, без дублирования column/label/default; `filters` —
+    `bind top` — только данные: `column`, `grain_filter`, `single`, `min`/`max`, вложенный `labels` для
+    grain (начальное значение — не в `bind`, а в блоке `defaults`, `filter.<id>.<property>`); вид — в
+    `bind <kind>`. show (оформление): `label`, `widget`, `density`, `bind_scope`, `apply`, опционально
+    `ref` для board; в структурной форме блок `show` обязателен (нужен `label`). Видимость: `toolbar …` на
+    панели отчёта; на странице и карточке — блок потока внутри них (`placement flow`: `filter ->
+    page.<id>` / `card.<id>`; legacy `show flow`: `filter -> [toolbar] chrome.page.<id>` /
+    `chrome.card.<id>`, `presentation/placement/flow`) — списки ссылок по имени на записи реестра
+    `filters`, без дублирования column/label/default; `filters` —
     единственное место объявлений, тела filter в `toolbar` не вкладываются; `toolbar` = chrome + список
     ссылок. Раскладка: только `card layout [ … ] [ … ]` внутри карточки; без него — поведение Host по
     умолчанию (filter сверху, diagram ниже); это единственный spatial placement filter ↔ diagram.
@@ -66,7 +75,8 @@ decision:
     `FilterPlacementAnalyzer`. Окно миграции: `standalone { … }` → `toolbar { chrome …; id, id }` +
     объявления в `filters`; `filter date x on col as "Label" …` → `filter x` + `bind` + `show`;
     `filters dashboard { a, b }` → `toolbar a, b`; «placement» в смысле toolbar-списка → видимость,
-    «placement» filter у diagram → `card layout`; `standalone` и `as` на filter — warning → error.
+    «placement» filter у diagram → `card layout`; `standalone` и `as` на filter — warning → error
+    (сейчас kind-first форма `filter date x …` — ошибка разбора, `FilterParser.parse`).
   trade_off: ""
 
 alternatives:
@@ -78,16 +88,19 @@ alternatives:
 invariants:
   - id: filter.bind-data-only
     rule: >-
-      `bind` несёт только данные (`column`, `default`, `grain_filter`, `min`/`max`, `labels`); вид фильтра —
-      в `bind <kind>`.
+      `bind` несёт только данные (`column`, `grain_filter`, `single`, `min`/`max`, `labels`); начальное
+      значение фильтра — не в `bind`, а в блоке `defaults` (`filter.<id>.<property>`); вид фильтра — в
+      `bind <kind>`.
     enforcement: manual
   - id: filter.show-ui-only
     rule: >-
-      `show` несёт только UI: `label`, `widget`, опционально `ref` для board.
+      `show` несёт только оформление: `label`, `widget`, `density`, `bind_scope`, `apply`, опционально
+      `ref` для board.
     enforcement: manual
   - id: filter.show-required-for-field-and-date
     rule: >-
-      Для field/date блок `show` обязателен (label).
+      В структурной форме (`filter <id> … end filter`) блок `show` обязателен для field/date/top — нужен
+      `label`; в таблице `filters` подпись — колонка `label`.
     enforcement: manual
   - id: filter.filters-registry-single-place
     rule: >-
@@ -132,6 +145,10 @@ related:
     kind: complements
   - target: presentation/filter/page-toolbar-line
     kind: complements
+  - target: presentation/placement/flow
+    kind: extends
+  - target: language/block-grammar/filters-pipe-table
+    kind: complements
 
 code_correspondence:
   anchors:
@@ -144,7 +161,7 @@ code_correspondence:
     - anchor:
         family: code
         file: src/DashSpec.Modeling.Parse/Filter/FilterParser.fs
-        member: FilterParser.validateSemantics
+        member: FilterParser.parse
       role: enforces
       invariants: [filter.show-required-for-field-and-date]
     - anchor:
@@ -209,6 +226,59 @@ code_correspondence:
 ## Объявление filter — только структурный блок
 
 Один id фильтра; два подблока (как `diagram` + `include presentation`):
+
+Примеры ниже — в синтаксисе на момент решения; действующая форма — см.
+`presentation/placement/flow` и `language/block-grammar/filters-pipe-table`. Сейчас: начальное значение
+фильтра — не `default` в `bind`, а блок `defaults` (`filter.<id>.<property>`, `FilterParser`); строка
+`toolbar a, b` внутри `page` и список `filters a, b` на карточке удалены — фильтр на страницу или
+карточку проводится блоком потока (`CardParser`, `DocumentProjector.parsePageBlock`); ключа `datasource`
+на карточке нет — строки приходят из `data flow { … }` или карточного пресета (`use <card-preset>`).
+Действующий образец — тест `Parse_page_toolbar_and_derive` (`tests/DashSpec.Core.Tests/EndSyntaxTests.cs`):
+
+```text
+report
+  standalone
+    defaults
+      filter.usage_date.range = -7d..today
+      filter.period_start.range = today..today
+    end defaults
+    filter usage_date
+      bind date
+        column = usage_date
+      end bind
+      show
+        label = "Дата"
+      end show
+    end filter
+    filter period_start
+      bind date
+        column = period_start
+      end bind
+      show
+        label = "Период"
+      end show
+    end filter
+    toolbar usage_date, period_start
+  end standalone
+
+  page p
+    show flow
+      usage_date -> [toolbar] chrome.page.p
+    end show flow
+    card c as "C"
+      diagram bar
+        category = x
+        value = y
+      end bar
+      data flow { fixture_src [rows] -> [rows] __diagram__ }
+      bind
+        usage_date
+      end bind
+    end card
+  end page
+```
+
+Пример на момент решения:
 
 ```text
 filter usage_date

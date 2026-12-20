@@ -8,22 +8,22 @@ description: >-
   красит стек; реализации роли регистрируются с контрактом и замещаемы.
 status: accepted
 implementation: >-
-  Уточнение из шапки оригинала: «partial». На момент переезда в коде есть: роль `selector` с
-  доменом (`values` / `dates` / `numbers`) и skin (`cascade` / `own`) в дескрипторе
-  `FilterWidgetContributorDescriptor` (`IDashSpecContributorRegistry.AddFilterWidget`,
-  `FilterWidgetsBuiltinPlugin`); `density` разбирается в `FilterParser` и хранится в
-  `FilterDefinition.Density`, legacy `widget =` читается как density (chips → inline,
-  combobox/select → collapsed); цвета flatpickr-календаря красит `theme-dark.css` стека Radzen; у
-  стека Radzen есть собственные контролы `RadzenSelectorValues`, `RadzenDateInput`,
-  `RadzenRangeDateInput`. Расхождения с текстом решения: регистрация идёт по
-  `(widgetId, kinds, role, domain, skin)` и `RegisterFilterWidgetComponent(widgetId, type)`, а не
-  `RegisterFilterWidgetComponent(role, domain, contract, type)`; словарь функций контракта
-  (`single/multi`, `search`, `culture-parse`, `range-grammar`, `limit`) отдельным типом не найден;
-  per-stack биндинги не отложены, а сделаны через `IRenderStack.Controls`
-  (`FilterSelectorComponent`, `FilterDateInputComponent`, `FilterRangeInputComponent`), а не через
-  `FilterWidgetBindings`; у `day` / `range` skin остаётся `own`; тестов с именами по density,
-  widget или skin в `tests` не найдено. Эталон паттерна, на который ссылается оригинал, — опции
-  комбобокса (`color: inherit` + currentColor-подсветки), коммит `6833505` (в коде не сверял).
+  Уточнение из шапки оригинала: «partial». Внедрено: роль `selector` с доменом (`values` / `dates` /
+  `numbers`) и skin (`cascade` / `own`) в дескрипторе `FilterWidgetContributorDescriptor`
+  (`IDashSpecContributorRegistry.AddFilterWidget`, `FilterWidgetsBuiltinPlugin`): combobox, select,
+  chips — values/cascade, day, range — dates/own, top — numbers/cascade; `density` разбирается в
+  `FilterParser` и хранится в `FilterDefinition.Density`, legacy `widget =` читается как density
+  (chips → inline, combobox/select → collapsed, явная density выигрывает); цвета flatpickr-календаря
+  красит `theme-dark.css` стека Radzen (в `theme-light.css` правил `.flatpickr-calendar` нет);
+  per-stack биндинги сделаны как `IRenderStack.Controls` (`IRenderStackControlsSpecification`:
+  `FilterSelectorComponent`, `FilterDateInputComponent`, `FilterRangeInputComponent`; Radzen —
+  `RadzenSelectorValues`, `RadzenDateInput`, `RadzenRangeDateInput`), а не как `FilterWidgetBindings`;
+  реестр выбирает компонент по density, legacy `widget` и виду фильтра (`FilterWidgetRegistry`) —
+  см. абзац «Изменено по коду» в теле. Не внедрено: словарь функций контракта (`single/multi`,
+  `search`, `culture-parse`, `range-grammar`, `limit`) отдельным типом; персональное предпочтение
+  выражения селекторов (среди свойств зрителя `ViewerPresentationBuiltinPlugin` фильтровых нет);
+  миграция skin `own` у day / range; тестов по density, widget или skin в `tests` нет. Эталон
+  паттерна (опции комбобокса, коммит `6833505`) в коде не сверян — не проверено.
 language: ru-RU
 tags: [dashspec, adr, filter]
 
@@ -54,8 +54,8 @@ boundaries:
   when: >-
     Применяется к фильтровым виджетам: контракт роли, регистрация реализаций, skin и авторская
     поверхность фильтра (`density`). Минимальная форма: контракт регистрируется рядом с
-    компонентом, skin уходит стеку через каскад, per-stack биндинги отложены до второго живого
-    потребителя. Срок миграции `own`-шкурок не назначается до боли — порядок задаёт
+    компонентом, skin уходит стеку через каскад, per-stack биндинги — контролы стека по ролям
+    (`IRenderStack.Controls`). Срок миграции `own`-шкурок не назначается до боли — порядок задаёт
     `presentation/card-click/eventsource-handler`.
   where:
     include:
@@ -79,7 +79,9 @@ decision:
     доменом кандидатов (`values` — строки из поля, `dates` — календарь, `numbers` — лимит выборки) и
     функциями на контракте: `single/multi`, `search`, `culture-parse` + `range-grammar` +
     `day/range`-режим (для домена дат — функциональная часть бывших типов живёт здесь), `limit`
-    (числа). Регистрация реализации — `RegisterFilterWidgetComponent(role, domain, contract, type)`;
+    (числа). Регистрация реализации — дескриптор
+    `FilterWidgetContributorDescriptor(pluginId, widgetId, kinds, role, domain, skin)` через
+    `AddFilterWidget` плюс `RegisterFilterWidgetComponent(widgetId, type)`;
     грамматика дефолтов остаётся в Core (`presentation/filter/widget-plugins`). Выражение роли —
     каскад трёх инстансов (вместо смерти `widget =` одним махом): стек задаёт дефолтное выражение
     роли своим языком; автор задаёт намерение плотности, не компонент —
@@ -93,11 +95,12 @@ decision:
     компонент виджета — структура + поведение, нейтральная разметка; красит каскад темы стека
     (`inherit`, переменные стека — потребление CSS семьи допустимо). Календарь: flatpickr
     `.min.css` остаётся структурным (позиционирование/сетка), цвета поверхностей и текста
-    переезжают в темы стека (`theme-dark.css` / `theme-light.css` Radzen-стека красят
-    `.flatpickr-calendar`); SelfMade красит своими токенами. Per-stack биндинги отложены (не
-    отклонены): `IRenderStack` + опциональный `FilterWidgetBindings` (роль + домен → реализация
-    стека, фолбэк — глобальная регистрация) — форма записана, запуск когда появится второй живой
-    потребитель. Первый кандидат проверен по API (blazor.radzen.com, 2026-11-04): RadzenDatePicker —
+    переезжают в темы стека (`theme-dark.css` Radzen-стека красит `.flatpickr-calendar`; в
+    `theme-light.css` таких правил нет); SelfMade красит своими токенами. Per-stack биндинги
+    сделаны как контролы стека: `IRenderStack.Controls` (`IRenderStackControlsSpecification` —
+    `FilterSelectorComponent`, `FilterDateInputComponent`, `FilterRangeInputComponent`), виджеты
+    плагина рендерят контрол активного стека через `DynamicComponent`; реестр id → компонент
+    остаётся глобальным. Первый кандидат проверен по API (blazor.radzen.com, 2026-11-04): RadzenDatePicker —
     `DateOnly` через TValue, `Culture`/`DefaultCulture`/`UICulture`, `DateFormat`, `Min/Max`,
     `Immediate`; `RadzenDateRangePicker` закрывает домен range — то есть биндинг Radzen-стека
     `selector/dates` → Radzen-компоненты готов, включая culture-функцию контракта. Следствие: на
@@ -146,8 +149,9 @@ invariants:
     enforcement: manual
   - id: filter-role.registry-resolves-implementation
     rule: >-
-      Реестр id → компонент федеративный: реализацию роли ставит плагин, реестр поверхности выбирает
-      компонент по роли, домену и density.
+      Реестр id → компонент федеративный: реализацию роли ставит плагин, реестр поверхности
+      (`FilterWidgetRegistry.ResolveComponentType`) выбирает компонент по density (inline → chips,
+      collapsed → select или combobox), затем по legacy `widget`, затем по виду фильтра.
     enforcement: manual
   - id: filter-role.user-preference-overrides-author
     rule: >-
@@ -156,7 +160,8 @@ invariants:
     enforcement: manual
   - id: filter-role.unknown-widget-word-fails
     rule: >-
-      Неизвестное `widget =` слово — ошибка парсера с перечнем зарегистрированных ролей.
+      Неизвестное `widget =` слово — ошибка парсера с перечислением допустимых слов (field —
+      combobox, chips, select; date — day, range).
     enforcement: manual
   - id: filter-role.calendar-theming-without-plugin-change
     rule: >-
@@ -207,9 +212,9 @@ code_correspondence:
         - filter-role.author-sets-density-not-component
     - anchor:
         family: code
-        file: src/DashSpec.Composition/Plugins/FilterWidgetRegistry.cs
-        member: FilterWidgetRegistry.IsKnownWidget
-      role: subject
+        file: src/DashSpec.Modeling.Parse/Filter/FilterParser.fs
+        member: FilterParser.validateSemantics
+      role: enforces
       invariants: [filter-role.unknown-widget-word-fails]
     - anchor:
         family: code
@@ -258,9 +263,29 @@ code_correspondence:
 «контракт ролей VisualTree» (2026-11-03); заметка удалена как закрытая этим решением и осталась
 в истории git.
 
+**Изменено по коду (отдельного решения нет).** Было: реестр поверхности выбирает компонент по роли,
+домену и density; per-stack биндинги отложены в форме `IRenderStack` + `FilterWidgetBindings`;
+регистрацию предполагалось звать как `RegisterFilterWidgetComponent(role, domain, contract, type)`;
+неизвестное `widget =` — ошибка с перечнем зарегистрированных ролей; `.flatpickr-calendar` красят
+`theme-dark.css` и `theme-light.css`. Стало: `FilterWidgetRegistry.ResolveComponentType` выбирает
+компонент по density, затем по legacy `widget`, затем по виду фильтра (роль, домен и skin лежат
+только в дескрипторе `FilterWidgetContributorDescriptor`); per-stack биндинги сделаны как
+`IRenderStack.Controls` — `IRenderStackControlsSpecification` (`FilterSelectorComponent`,
+`FilterDateInputComponent`, `FilterRangeInputComponent`; реализация Radzen —
+`plugins/stack/DashSpec.Stack.Radzen/RadzenRenderStack.cs`), виджеты `FieldMultiSelect`,
+`GrainAwareDateInput`, `DateRangeFilterWidget` рендерят контрол стека через `DynamicComponent`;
+регистрация — `AddFilterWidget(FilterWidgetContributorDescriptor(pluginId, widgetId, kinds, role,
+domain, skin))` плюс `RegisterFilterWidgetComponent(widgetId, type)`
+(`FilterWidgetsBuiltinPlugin.RegisterContributors`); неизвестное слово `widget =` — ошибка разбора
+с перечислением допустимых слов, словарь зашит в `FilterParser.validateSemantics` (`IsKnownWidget` в
+реестре объявлен, но нигде не вызывается); `.flatpickr-calendar` красит только `theme-dark.css`.
+
 ## Открытые вопросы
 
 1. Состав слов контракта (`culture-parse`, …) — зафиксировать при первой реализации реестра
-   контрактов; минимальный старт — `skin: cascade|own` на существующих шести виджетах.
+   контрактов; минимальный старт — `skin: cascade|own` на существующих шести виджетах. Сейчас: в
+   дескрипторе есть `role`, `domain`, `skin`; шесть виджетов зарегистрированы с skin `cascade`
+   (combobox, select, chips, top) и `own` (day, range); словарь функций контракта отдельным типом
+   не сделан.
 2. Срок миграции `own`-шкурок — не назначается до боли (порядок —
-   `presentation/card-click/eventsource-handler`).
+   `presentation/card-click/eventsource-handler`). Сейчас: у `day` / `range` skin остаётся `own`.

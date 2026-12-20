@@ -7,13 +7,15 @@ description: >-
   показа (list / inline / kv) задаётся слоями `inspect` и `show`, а не tooltip.
 status: accepted
 implementation: >-
-  Реализовано в F#: `@tooltip` разбирает `UnitProjector.parseTooltipInlineBody`, блок `inspect`
-  (`use` / `label` / `as` / `split`) — `InspectPresentationParser.parse`; старые свойства
-  heatmap (`tooltip`, `tooltip_time`, `tooltip_format`, `tooltip_split`, `tooltip_as`)
-  запрещены (`DiagramParser.bannedTooltipPropertyKeys`). C#-класса `TooltipModuleParser`
-  больше нет, `FormatCellTooltip` удалён. `SpecResolveExporter` по-прежнему выгружает ключи
-  `tooltip_format` и `tooltip_split` — производно от разрешённой презентации. Теста на запрет
-  старых ключей не найдено.
+  Реализовано в F#: тултип разбирает `TooltipProjector` (`UnitProjector.fs`: юнит `module tooltip
+  <id>`, inline `tooltip <id>` в карточке и модуле диаграммы; `parseTooltipInlineBody`), блок
+  `inspect` (`use` / `label` / `as` / `split`) — `InspectPresentationParser.parse`, слияние —
+  `InspectPresentationParser.merge`; C#-класса `TooltipModuleParser` и `FormatCellTooltip` нет.
+  Корень `@tooltip`, `!include "*.dashtooltip"` и `include tooltip` удалены: тултипы импортируются
+  как юниты. `SpecResolveExporter` по-прежнему выгружает ключи `tooltip_format` и `tooltip_split` —
+  производно от разрешённой презентации. Запрета старых свойств heatmap в коде нет: набор
+  `bannedTooltipPropertyKeys` в `DiagramParser` объявлен, но не применяется (проверка
+  `rejectLegacyTooltipProperties` снята коммитом f8078dc0) — см. абзац «Изменено по коду» в теле.
 language: ru-RU
 tags: [dashspec, adr, presentation]
 
@@ -39,6 +41,8 @@ boundaries:
       - src/DashSpec.Modeling.Parse/BlockSyntax.fs
       - src/DashSpec.Execution.Runtime/MatrixPresentation.cs
       - src/DashSpec.Surface.Blazor/Services/Presentation/CardSelectionPresenter.cs
+      - src/DashSpec.Modeling.Parse/PropertyBlockParser.fs
+      - src/DashSpec.Modeling.Parse/Import/UnitFragment.fs
       - tests/DashSpec.Core.Tests/UnitBridgeHeaderTests.cs
       - tests/DashSpec.Core.Tests/DashboardParseTests.cs
     exclude: []
@@ -46,24 +50,26 @@ boundaries:
 decision:
   what: >-
     Три слоя: measure — что на осях / в ячейке (`heatmap` → `x` `y` `value`); tooltip — что
-    показать при inspect / select (`@tooltip` → `variables` + `tooltip = "…"`); present / act —
+    показать при inspect / select (юнит `module tooltip <id>` или inline `tooltip <id>` →
+    `variables` + `tooltip = "…"`); present / act —
     как показать + действия (`inspect`, `on click { show below as list … }`). Tooltip не задаёт
     list / inline / table — это делают present-эффекты и inspect chrome. Tooltip = только
     content: `variables` — слот → SQL column, имена авторские; `tooltip` — interpolated string
-    → текст (или `null`, если пусто); shorthand `source = peak_apps` ≡ один слот +
-    `tooltip = "{value}"`. На `@tooltip` нет `format`, `split`, `label`. `{unknown}` → ошибка;
+    → текст (отсутствующая строка при `variables` — ошибка разбора, не `null`); shorthand
+    `source = peak_apps` ≡ один слот + `tooltip = "{value}"`. На тултипе нет `format`, `split`,
+    `label`. `{unknown}` → ошибка;
     SELECT = RHS использованных слотов; пустой render → нет inspect payload. Как показать —
     `inspect` (hover / popover: `use tooltip`, опционально `label`, `as list|inline`, `split`)
     или `show below as …` (sticky detail: уже есть `list` / `plain` / `kv` —
     `presentation/card-click/bounded-interactions`; `split` — сюда же, если source = tooltip).
     Default при `use tooltip` без `as`: Host может взять `list`, если в show / inspect задан
     `split`, иначе `inline`; канон — явный `as` предпочтительнее. Merge: diagram `inspect` →
-    card `inspect` override. Breaking change без legacy: heatmap `tooltip` / `tooltip_time` /
-    `tooltip_format` / `tooltip_split` / `as` на tooltip-колонке убираются сразу — parse error,
-    без synthesizer и без transitional release; спеки мигрируют в том же ship (единственный
-    потребитель — demo). Pipeline: parse `@tooltip` (content) + `inspect` / `show`
+    card `inspect` override. Старые свойства heatmap (`tooltip`, `tooltip_time`, `tooltip_format`,
+    `tooltip_split`) в коде не запрещены и никем не читаются — heatmap принимает свойства
+    расширения; synthesizer и transitional release нет (см. абзац «Изменено по коду» в теле).
+    Pipeline: parse тултипа (content) + `inspect` / `show`
     (presentation) → resolve → SELECT → render string per cell → Host применяет present-правила
-    к raw text; Core-магия `FormatCellTooltip` (time + перевод строки) убирается.
+    к raw text; Core-магия `FormatCellTooltip` (time + перевод строки) убрана.
   trade_off: >-
     Смена без переходного релиза: старые свойства heatmap сразу стали ошибкой разбора, и
     единственный потребитель (demo) мигрировал в том же ship.
@@ -73,8 +79,8 @@ alternatives: []
 invariants:
   - id: tooltip.content-only
     rule: >-
-      `@tooltip` содержит только `variables` и строку `tooltip`; `format`, `split`, `label` на
-      tooltip entity нет.
+      Тултип (юнит `module tooltip <id>` или inline `tooltip <id>`) содержит только `variables` (или
+      `source`) и строку `tooltip`; `format`, `split`, `label` на tooltip entity нет.
     enforcement: test
   - id: tooltip.unknown-slot-is-error
     rule: >-
@@ -90,10 +96,11 @@ invariants:
       При `use tooltip` без `as` Host берёт `list`, если в show / inspect задан `split`, иначе
       `inline`; явный `as` предпочтительнее.
     enforcement: test
-  - id: tooltip.legacy-heatmap-props-are-parse-error
+  - id: tooltip.legacy-heatmap-props-are-not-read
     rule: >-
-      Heatmap `tooltip`, `tooltip_time`, `tooltip_format`, `tooltip_split` и `as` на
-      tooltip-колонке — parse error; synthesizer и transitional release нет.
+      Старые свойства heatmap (`tooltip`, `tooltip_time`, `tooltip_format`, `tooltip_split`) никем
+      не читаются: heatmap принимает свойства расширения, ключ с суффиксом `_as` (`tooltip_as`)
+      отклоняется как неизвестное свойство; synthesizer и transitional release нет.
     enforcement: manual
   - id: tooltip.card-inspect-overrides-diagram
     rule: >-
@@ -153,10 +160,16 @@ code_correspondence:
       invariants: [tooltip.how-to-show-lives-in-inspect-or-show]
     - anchor:
         family: code
-        file: src/DashSpec.Modeling.Parse/Diagram/DiagramParser.fs
-        member: bannedTooltipPropertyKeys
+        file: src/DashSpec.Modeling.Parse/PropertyBlockParser.fs
+        member: projectPropertiesFromAst
+      role: exception
+      invariants: [tooltip.legacy-heatmap-props-are-not-read]
+    - anchor:
+        family: code
+        file: src/DashSpec.Modeling.Parse/Document/UnitProjector.fs
+        member: validatePlaceholders
       role: enforces
-      invariants: [tooltip.legacy-heatmap-props-are-parse-error]
+      invariants: [tooltip.unknown-slot-is-error]
     - anchor:
         family: code
         file: src/DashSpec.Execution.Runtime/MatrixPresentation.cs
@@ -196,6 +209,12 @@ Tooltip **не** задаёт list/inline/table. Это делают present-э�
 ## Синтаксис
 
 ### `@tooltip` — только content
+
+Примеры ниже — в синтаксисе на момент решения; действующая форма — см.
+`language/syntax/single-unit-file-type`. Сейчас: корень `@tooltip <id>` — юнит `module tooltip <id>`
+(`samples/demo/tooltips/peak-apps.ds`), внутри карточки или модуля диаграммы — inline `tooltip <id>`;
+`!include "*.dashtooltip"` и `include tooltip` удалены — тултипы импортируются как юниты
+(`from <Namespace> import { tooltips }`, `samples/demo/demo-soak.ds`).
 
 ```text
 @tooltip peak_hosts
@@ -261,6 +280,18 @@ end inspect
 ```
 
 Регистрация tooltip: `!include "*.dashtooltip"` · `include tooltip` · inline в module.
+
+**Изменено по коду (отдельного решения нет).** Было: heatmap `tooltip` / `tooltip_time` /
+`tooltip_format` / `tooltip_split` / `as` на tooltip-колонке убираются сразу — parse error; строка
+`tooltip` — текст или `null`, если пусто. Стало: парсер старые свойства не запрещает — набор
+`bannedTooltipPropertyKeys` в `DiagramParser.fs` объявлен, но не применяется (проверка
+`rejectLegacyTooltipProperties` снята коммитом f8078dc0); heatmap принимает свойства расширения
+(`AllowExtensionProperties = true` в `DiagramKindRegistry.fs`,
+`PropertyBlockParser.projectPropertiesFromAst`), поэтому `tooltip`, `tooltip_time`, `tooltip_format`,
+`tooltip_split` читаются как свойства расширения и никем не используются, а ключ с суффиксом `_as`
+(`tooltip_as`) отклоняется как неизвестное свойство; synthesizer и transitional release нет. Тултип
+без строки `tooltip = "…"` при `variables` — ошибка разбора (`TooltipProjector.projectFromMembers`),
+а не `null`.
 
 ## Pipeline
 
