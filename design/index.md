@@ -45,7 +45,7 @@ language: ru-RU
 | [data/transform/port-type-inference](data/transform/port-type-inference.md) | Transform port type inference — компилятор выводит типы портов трансформеров из входных рёбер и алгебры шагов | accepted |
 | [data/transform/runtime-grouping](data/transform/runtime-grouping.md) | Группировка и порядок — runtime-шаги потока; сводка — отдельный database-шаг | accepted |
 | [data/types/dashflow-type-system](data/types/dashflow-type-system.md) | Dashflow type system — strict static, value-only | accepted |
-| [data/types/optional-field-columns](data/types/optional-field-columns.md) | optional — про значение, а не про колонку: тип строки называет колонки, которые источник возвращает | draft |
+| [data/types/optional-field-columns](data/types/optional-field-columns.md) | optional — только про пустое значение: тип строки называет колонки, которые источник возвращает | draft |
 | [data/types/plugins](data/types/plugins.md) | Semantic types as plugins | accepted |
 | [data/views/managed-views](data/views/managed-views.md) | DashSpec-managed views — публикация создаёт view в БД из флоу-графа (dsc build views) | accepted |
 | [host/catalog/dashcatalog](host/catalog/dashcatalog.md) | `.dashcatalog` and report catalog | accepted |
