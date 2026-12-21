@@ -21,12 +21,8 @@ public static class SqlRowMaterializer
             }
             catch (Exception ex) when (ex is IndexOutOfRangeException or ArgumentException)
             {
-                if (schema.Fields[i].IsOptional)
-                {
-                    ordinals[i] = -1;
-                    continue;
-                }
-
+                // The row type names only columns the source returns; optional is about the value, not the
+                // column (data/types/optional-field-columns). There is no "the column may be absent".
                 throw new InvalidOperationException(
                     FormatMissingColumn(schema.TypeName, fieldName, available),
                     ex);
@@ -78,7 +74,7 @@ public static class SqlRowMaterializer
         {
             var field = schema.Fields[i];
             var ordinal = columnOrdinals[i];
-            if (ordinal < 0 || reader.IsDBNull(ordinal))
+            if (reader.IsDBNull(ordinal))
             {
                 cells[i] = DashValue.NullOf(field.Kind);
                 continue;
