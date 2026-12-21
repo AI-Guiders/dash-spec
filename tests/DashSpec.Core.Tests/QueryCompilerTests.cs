@@ -127,6 +127,61 @@ public class QueryCompilerTests
     }
 
     [Fact]
+    public void Compile_applies_a_field_filter_to_an_optional_row_type_column_only_once_a_value_is_selected()
+    {
+        var document = DashSpecTestRowTypes.ParseDashboard("""
+            module dashboard t
+                  import types from Fixtures.QueryRowTypes
+                  connect
+                    use flow fixture_flow
+                  end connect
+            report
+            title = "T"
+            filter user_name
+              bind field
+                column = demo.v_source.user_sam
+              end bind
+              show
+                label = "User"
+              end show
+            end filter
+            filters dashboard
+            user_name
+            end dashboard
+            card peak as "Peak"
+            bind dashboard
+            diagram line
+            x = usage_date
+            y = peak_concurrent_proxy
+            end line
+            data flow { fixture_src [rows] -> [rows] __diagram__ }
+            end card
+            end report
+        end dashboard
+    """); var card = document.Cards[0];
+
+        var index = new Dictionary<string, FilterDefinition>
+        {
+            ["user_name"] = FilterTestData.Create(FilterKind.Field, "user_name", null, "demo.v_source.user_sam"),
+        };
+
+        // The runtime path expands `bind dashboard` into the dashboard filter names before compiling.
+        var resolvedCard = card.WithBoundFilters(
+            CardBindResolver.Expand(card.BoundFilters, card.LocalFilters, document.DashboardFilters));
+
+        var unselected = QueryCompiler.Compile(resolvedCard, new FilterState(), index, document);
+        var selectedFilters = new FilterState();
+        selectedFilters.SetField("user_name", ["u1"]);
+        var selected = QueryCompiler.Compile(resolvedCard, selectedFilters, index, document);
+
+        // user_sam is optional in the row type: nothing names it until a user is picked, then the
+        // clause names it — invalid on a source that does not return the column.
+        Assert.Equal(["user_name"], resolvedCard.BoundFilters);
+        Assert.DoesNotContain("user_sam", unselected.Sql);
+        Assert.Contains("user_sam = @user_name_0", selected.Sql);
+    }
+
+    [Fact]
     public void Compile_table_aggregate_sums_measure_grouped_by_remaining_columns()
     {
         var document = DashSpecTestRowTypes.ParseDashboard("""
