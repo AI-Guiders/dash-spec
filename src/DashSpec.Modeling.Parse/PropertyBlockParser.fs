@@ -46,6 +46,14 @@ module PropertyBlockParser =
         else
             trimmed
 
+    /// <summary>language/block-grammar/diagram-block-from-tree, same-properties-as-before: the token reader read an unknown
+    /// property as a scalar, where a dotted name keeps its dots (`date.short`). The tree keeps that: a qualified name is
+    /// one word; every other value keeps its token text.</summary>
+    let private extensionValueText (p: DashSpec.Modeling.Parse.Syntax.PropertySyntax) =
+        match p.Value with
+        | DashSpec.Modeling.Parse.Syntax.PropertyValueSyntax.Member qualified when qualified.IsQualified -> p.Value.Text
+        | _ -> p.ValueText
+
     /// <summary>language/syntax/unified-graph-pipeline-and-typed-ast: project property values from typed
     /// PropertyAssignment and `use` ClauseDeclaration members — one pass over the tree,
     /// raising `DashSpecParseException` on unknown keys or invalid member lines.</summary>
@@ -107,7 +115,7 @@ module PropertyBlockParser =
                             values.[p.Key] <- unwrapQuotes p.ValueText
                 | false, _ ->
                     if allowExtensionProperties && not (p.Key.EndsWith("_as", StringComparison.OrdinalIgnoreCase)) then
-                        values.[p.Key] <- unwrapQuotes p.ValueText
+                        values.[p.Key] <- unwrapQuotes (extensionValueText p)
                     else
                         raise (DashSpecUnknownPropertyException(p.Key, $"Unknown property '{p.Key}' in {blockName} block.", p.Span.Start))
             | DashSpec.Modeling.Parse.Syntax.DashSpecAstNode.ClauseDeclaration c ->

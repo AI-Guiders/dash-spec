@@ -68,6 +68,18 @@ module DiagramBlockTests =
         for key, value in expected do
             Assert.Equal(value, block.Properties.[key])
 
+    /// <summary>An unknown property of a diagram block (`x_format` of a line) is read as a scalar, the way the token
+    /// reader read it: a dotted name keeps its dots. `date . short` is not a format, and a date formatted with it
+    /// comes out as `14aAe . 012orA`.</summary>
+    [<Fact>]
+    let ``an unknown property keeps a dotted name as one word`` () =
+        let block =
+            diagram "line" "      x = d\n      y = v\n      x_format = date.short\n      y_format = dd.MM\n      scale_y = integer"
+
+        Assert.Equal("date.short", block.Properties.["x_format"])
+        Assert.Equal("dd.MM", block.Properties.["y_format"])
+        Assert.Equal("integer", block.Properties.["scale_y"])
+
     [<Fact>]
     let ``a list in brackets is stored as its items`` () =
         declareListKind ()
@@ -161,6 +173,12 @@ module DiagramBlockTests =
         }
         |> Seq.sort
 
+    /// <summary>A block opens at the start of its line. A kind word after something else on the line is a value
+    /// (`fill = area`), and `diagram` after `module` opens nothing.</summary>
+    let private opensLine (text: string) (offset: int) =
+        let lineStart = if offset = 0 then 0 else text.LastIndexOf('\n', offset - 1) + 1
+        String.IsNullOrWhiteSpace(text.Substring(lineStart, offset - lineStart))
+
     /// <summary>Every diagram block of a text with its name and exact source: `diagram &lt;name&gt; … end &lt;name&gt;`
     /// in a card, or a diagram module's `&lt;kind&gt; … end &lt;kind&gt;</c>.</summary>
     let private diagramBlocks (text: string) : (string * string) list =
@@ -173,7 +191,7 @@ module DiagramBlockTests =
             let isDiagram = word = "diagram"
             let isKind, _ = DiagramKindRegistry.tryResolve word
 
-            if not (isDiagram || isKind) then
+            if not (isDiagram || isKind) || not (opensLine text reader.CurrentOffset) then
                 reader.Advance()
             else
                 let start = reader.CurrentOffset
@@ -192,8 +210,10 @@ module DiagramBlockTests =
                     BlockSyntax.beginBlock reader
                     while not reader.IsEof && not (BlockSyntax.isBlockEnd reader name None) do
                         reader.Advance()
-                    let stop = reader.CurrentOffset
+                    // The block together with its closer (`end <name>` or `}`): a road reads a block only up to its end,
+                    // and a block cut short is refused by both roads for the harness's sake — not for the block's.
                     BlockSyntax.expectBlockEnd reader name None
+                    let stop = reader.CurrentOffset
                     blocks.Add(name, text.Substring(start, stop - start))
                 with _ ->
                     // `diagram ref …` and other lines that are no block of their own.
@@ -259,6 +279,8 @@ module DiagramBlockTests =
                     match old, now with
                     | Read (oldKind, oldProperties), Read (nowKind, nowProperties)
                         when oldKind = nowKind && oldProperties = nowProperties && oldStopped = nowStopped -> ()
+                    | Refused oldMessage, Refused _ when oldMessage.StartsWith("Expected end", StringComparison.Ordinal) ->
+                        differences.Add($"{Path.GetRelativePath(repoRoot, file)}: diagram {name}: both roads refused a whole block: {old}")
                     | Refused _, Refused _ -> ()
                     | _ ->
                         differences.Add($"{Path.GetRelativePath(repoRoot, file)}: diagram {name}: {old} / {now}")

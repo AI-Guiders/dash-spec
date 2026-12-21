@@ -14,7 +14,18 @@ implementation: >-
   чтен токенов для него не используется (`MemberGrammar.readTypedValue` на `BracketList` падает). Вид
   `table` остаётся на дороге по токенам (`TableDiagramParser.parseWithColumns`). Все пять инвариантов
   закреплены тестами `tests/DashSpec.Modeling.Parse.Tests/DiagramBlockTests.fs`, включая сверку с чтеном
-  токенов по корпусу. Несоответствий тексту решения в коде не найдено.
+  токенов по корпусу.
+  Исправлено 2026-12-21: неизвестное свойство блока (`x_format` у `line`) читалось текстом токенов
+  через пробел (`date . short`), тогда как чтен токенов читал его скаляром (`date.short`) — нарушение
+  инварианта `diagram-block.same-properties-as-before`; на оси такая дата выходила как
+  `14aAe . 012orA`. Теперь точечное имя склеивается через точку
+  (`PropertyBlockParser.extensionValueText`). Сверка по корпусу этого не видела: она вырезала блок
+  без закрывающей строки, принимала слово вида в правой части `ключ = значение` (`fill = area`) за
+  начало блока и считала отказ обеих дорог совпадением. Теперь блок вырезается целиком, начало
+  блока — слово вида в начале своей строки, а отказ обеих дорог от целого блока попадает в
+  расхождения. Тесты: `an unknown property keeps a dotted name as one word`
+  (`DiagramBlockTests.fs`), `Line_axis_dates_use_the_dotted_format_written_in_the_block`
+  (`ChartAxisFormatFromSpecTests`).
 language: ru-RU
 tags: [dashspec, adr, dash, language, parse]
 
