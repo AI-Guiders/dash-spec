@@ -8,8 +8,9 @@ description: >-
   может не быть» нет ни в языке, ни в движке.
 status: draft
 implementation: >-
-  В движке внедрено: читатель результата требует каждую колонку, названную типом, независимо от
-  optional (SqlRowMaterializer.ResolveColumnOrdinals; тесты SqlRowMaterializerTests). Не переведён
+  В движке внедрено: читатель результата требует каждую колонку схемы запроса, а схема запроса
+  называет поля типа из списка выборки (SqlRowMaterializer.ResolveColumnOrdinals,
+  QueryCompiler.ResultSchema; тесты SqlRowMaterializerTests, CardQueryRowSchemaTests). Не переведён
   образец в samples/demo: семь источников описаны одним типом FixtureRow из 25 полей, а
   представления возвращают по 4–6 колонок — такие карточки теперь останавливаются на чтении
   результата.
@@ -42,7 +43,9 @@ boundaries:
   where:
     include:
       - src/DashSpec.Abstractions/Data/Acquisition/SqlRowMaterializer.cs
+      - src/DashSpec.Execution.Compilation/QueryCompiler.cs
       - tests/DashSpec.Core.Tests/SqlRowMaterializerTests.cs
+      - tests/DashSpec.Core.Tests/CardQueryRowSchemaTests.cs
       - samples/demo/demo-rows.ds
       - samples/demo/flows/demo-report.ds
     exclude: []
@@ -52,9 +55,11 @@ decision:
     1. optional у поля типа строки означает одно: значение может быть пустым.
     2. Каждое поле типа строки — колонка, которую запрос имеет право назвать. Тип, указанный у
     источника, называет только колонки, которые этот источник возвращает.
-    3. Читатель результата требует каждую колонку типа независимо от optional. Колонки нет в
+    3. Запрос карточки выбирает нужные карточке колонки, и схема, с которой читатель читает результат,
+    называет ровно их: поля типа из списка выборки, при `*` — весь тип.
+    4. Читатель результата требует каждую колонку схемы независимо от optional. Колонки нет в
     результате — ошибка, называющая колонку и тип; признак на ошибку не влияет.
-    4. Понятия «колонки может не быть» в языке и в движке нет. Источники с разным набором
+    5. Понятия «колонки может не быть» в языке и в движке нет. Источники с разным набором
     колонок описываются разными типами.
   trade_off: >-
     Несколько похожих источников получают по типу каждый, даже если их колонки почти совпадают;
@@ -81,8 +86,13 @@ alternatives:
 invariants:
   - id: optional-field.absent-column-is-an-error
     rule: >-
-      Колонки, названной типом строки, нет в результате запроса — ошибка для любого поля,
-      обязательного и optional. Сообщение называет колонку и тип.
+      Колонки, названной схемой запроса, нет в результате — ошибка для любого поля, обязательного
+      и optional. Сообщение называет колонку и тип.
+    enforcement: test
+  - id: optional-field.query-schema-names-selected-columns
+    rule: >-
+      Схема запроса карточки называет поля типа из списка выборки запроса и никакие другие; список
+      `*` даёт весь тип.
     enforcement: test
   - id: optional-field.null-value-is-an-empty-cell
     rule: >-
@@ -124,6 +134,21 @@ code_correspondence:
         - optional-field.null-value-is-an-empty-cell
     - anchor:
         family: code
+        file: src/DashSpec.Execution.Compilation/QueryCompiler.cs
+        member: QueryCompiler.ResultSchema
+      role: enforces
+      invariants:
+        - optional-field.query-schema-names-selected-columns
+    - anchor:
+        family: code
+        file: tests/DashSpec.Core.Tests/CardQueryRowSchemaTests.cs
+        member: CardQueryRowSchemaTests
+      role: enforces
+      invariants:
+        - optional-field.query-schema-names-selected-columns
+        - optional-field.absent-column-is-an-error
+    - anchor:
+        family: code
         file: tests/DashSpec.Core.Tests/SqlRowMaterializerTests.cs
         member: SqlRowMaterializerTests
       role: enforces
@@ -140,7 +165,8 @@ code_correspondence:
 | `TypeCatalog.fs:48-56` | Часть структуры типа: входит в структурное равенство |
 | `TypeCatalog.fs:200-204` | Не смотрит: порты совместимы по имени типа |
 | `RowTypeSchemaBridge.fs:21-36` | Переносится в схему строки как есть |
-| `SqlRowMaterializer.ResolveColumnOrdinals`, `ReadRow` | Не смотрит при поиске колонки: требует каждую; пустое значение даёт пустую ячейку |
+| `SqlRowMaterializer.ResolveColumnOrdinals`, `ReadRow` | Не смотрит при поиске колонки: требует каждую колонку схемы; пустое значение даёт пустую ячейку |
+| `QueryCompiler.ResultSchema` | Не смотрит: схема запроса — поля типа из списка выборки |
 | `QueryCompiler.cs:669-714`, `:773-844`, `:866-883` | Не смотрит: поле типа — колонка, которую запрос имеет право назвать |
 | `ManagedViews.fs:74-83` | Не смотрит: все примитивные поля попадают в список выборки представления |
 | `TypedRowsCompiler.cs:618-629` | Не смотрит: все свойства nullable |
