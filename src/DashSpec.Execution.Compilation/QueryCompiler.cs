@@ -145,7 +145,7 @@ public static class QueryCompiler
                     tableLimit,
                     dialect),
                 parameters,
-                rowSchema,
+                ResultSchema(groupedSelect, rowSchema),
                 dateTimeFrame);
         }
 
@@ -161,7 +161,7 @@ public static class QueryCompiler
                     tableLimit,
                     dialect),
                 parameters,
-                rowSchema,
+                ResultSchema(scalarSelect, rowSchema),
                 dateTimeFrame);
         }
 
@@ -178,7 +178,7 @@ public static class QueryCompiler
                     tableLimit,
                     dialect),
                 parameters,
-                rowSchema,
+                ResultSchema(aggregateSelect, rowSchema),
                 dateTimeFrame);
         }
 
@@ -195,13 +195,14 @@ public static class QueryCompiler
                     tableLimit,
                     dialect),
                 parameters,
-                rowSchema,
+                ResultSchema(tableSelect, rowSchema),
                 dateTimeFrame);
         }
 
+        var selectColumns = ResolveSelectColumns(card, rowSchema, filterDefinitions);
         return new CompiledQuery(
             BuildSelectSql(
-                ResolveSelectColumns(card, rowSchema, filterDefinitions),
+                selectColumns,
                 fromClause,
                 whereBuilder.ToString(),
                 groupBy: null,
@@ -209,8 +210,39 @@ public static class QueryCompiler
                 tableLimit,
                 dialect),
             parameters,
-            rowSchema,
+            ResultSchema(selectColumns, rowSchema),
             dateTimeFrame);
+    }
+
+    /// <summary>
+    /// The schema a query is read with names the row type's fields its select list returns, in the type's
+    /// order. <c>*</c> returns every column of the source, so its schema is the whole row type. The reader
+    /// requires each of these columns: there is no column that may be absent from a result
+    /// (data/types/optional-field-columns). A select list part that names no field of the type keeps the
+    /// whole row type, so the reader reports the mismatch instead of the card reading empty cells.
+    /// </summary>
+    private static RowTypeSchema ResultSchema(string selectList, RowTypeSchema rowSchema)
+    {
+        var names = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var part in selectList.Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries))
+        {
+            if (part == "*")
+            {
+                return rowSchema;
+            }
+
+            var asIndex = part.LastIndexOf(" AS ", StringComparison.OrdinalIgnoreCase);
+            var name = asIndex >= 0 ? part[(asIndex + 4)..].Trim() : part;
+            if (!IsSimpleSqlIdent(name) || !rowSchema.FieldOrdinals.ContainsKey(name))
+            {
+                return rowSchema;
+            }
+
+            names.Add(name);
+        }
+
+        var fields = rowSchema.Fields.Where(field => names.Contains(field.Name)).ToList();
+        return fields.Count == rowSchema.FieldCount ? rowSchema : new RowTypeSchema(rowSchema.TypeName, fields);
     }
 
     /// <summary>
