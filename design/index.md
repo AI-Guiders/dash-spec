@@ -1,7 +1,7 @@
 ---
 type: Index
 title: "ADR index — dash-spec"
-description: "Автоматический индекс ADR (169 решений); генерируется scripts/gen-adr-index.py — не редактировать руками."
+description: "Автоматический индекс ADR (171 решений); генерируется scripts/gen-adr-index.py — не редактировать руками."
 tags: [adr, index, dashspec]
 language: ru-RU
 ---
@@ -123,6 +123,7 @@ language: ru-RU
 | [presentation/card-click/sourced-clicks](presentation/card-click/sourced-clicks.md) | Sourced clicks — `on <source> click` + the click table | accepted |
 | [presentation/card-interior/flow](presentation/card-interior/flow.md) | Card wiring (links only) | accepted |
 | [presentation/card-interior/layout-board](presentation/card-interior/layout-board.md) | Доска раскладки внутренностей карточки | accepted |
+| [presentation/card-interior/legend-slot](presentation/card-interior/legend-slot.md) | Легенда — слот интерьера карточки; внутри она список, размещённый таблицей | draft |
 | [presentation/card-interior/multi-slot](presentation/card-interior/multi-slot.md) | Несколько слотов диаграмм в карточке (без legacy-стека хоста) | accepted |
 | [presentation/card-interior/switch-slot-payloads](presentation/card-interior/switch-slot-payloads.md) | Switch slot — one diagram slot with several payloads | accepted |
 | [presentation/card/bound-filters-chrome](presentation/card/bound-filters-chrome.md) | Card chrome bound_filters: hidden, toolbar_only or chips | accepted |
@@ -164,6 +165,7 @@ language: ru-RU
 | [presentation/layout/form-field-slots](presentation/layout/form-field-slots.md) | Двухколоночная сетка настроек `shape = table` на слотах стека и доски секций My view | accepted |
 | [presentation/layout/host-shell-slot-plane](presentation/layout/host-shell-slot-plane.md) | Оболочка хоста как слотовая плоскость — nav-плагин и открытые контент-слоты | accepted |
 | [presentation/layout/module-scope](presentation/layout/module-scope.md) | mandatory `scope` in `.dashlayout` | accepted |
+| [presentation/layout/row-template](presentation/layout/row-template.md) | Области раскладки `slot` и `row` — доска внутри слота и строка элемента списка | draft |
 | [presentation/layout/single-declaration-and-layout-ids](presentation/layout/single-declaration-and-layout-ids.md) | Single declaration and layout by canonical id | draft |
 | [presentation/layout/slot-fill-and-fixed-frame](presentation/layout/slot-fill-and-fixed-frame.md) | Слот подробностей занимает высоту карточки, таблица берёт строки по высоте, диаграмма может стоять в фиксированной рамке | draft |
 | [presentation/layout/slot-position-by-viewer](presentation/layout/slot-position-by-viewer.md) | Зритель выбирает, с какой стороны карточки стоит слот с ролью | accepted |
