@@ -24,10 +24,14 @@
                           Tabs = Tabs,
                           ResolveTabLabel = ResolveTabLabel,
                           ActiveTabId = ActiveTabId,
+                          Pages = Pages,
+                          ResolvePageLabel = ResolvePageLabel,
+                          ActivePageId = ActivePageId,
                           SectionsMode = SectionsMode,
                           CollapseDuplicateSection = CollapseDuplicateSection,
                           OnSelectEntry = OnSelectEntry,
                           OnSelectTab = OnSelectTab,
+                          OnSelectPage = OnSelectPage,
                       },
                   })" />
 
@@ -55,9 +59,18 @@
 
     [Parameter] public string? ActiveTabId { get; set; }
 
+    /// <summary>Pages of the active section — the third navigation level (section → page).</summary>
+    [Parameter] public IReadOnlyList<ReportPageDefinition> Pages { get; set; } = [];
+
+    [Parameter] public Func<ReportPageDefinition, string>? ResolvePageLabel { get; set; }
+
+    [Parameter] public string? ActivePageId { get; set; }
+
     [Parameter] public EventCallback<string> OnSelectEntry { get; set; }
 
     [Parameter] public EventCallback<string> OnSelectTab { get; set; }
+
+    [Parameter] public EventCallback<string> OnSelectPage { get; set; }
 
     [Parameter] public ViewerMenuSectionsMode SectionsMode { get; set; } = ViewerMenuSectionsMode.All;
 

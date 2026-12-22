@@ -13,6 +13,7 @@ global using CardClickBehaviour = DashSpec.Modeling.Parse.Card.CardClickBehaviou
 global using CardClickEffect = DashSpec.Modeling.Parse.Card.CardClickEffect;
 global using DashboardDocument = DashSpec.Modeling.Parse.Document.DashboardDocument;
 global using ReportFormatDefaults = DashSpec.Modeling.Parse.Document.ReportFormatDefaults;
+global using ReportPageDefinition = DashSpec.Modeling.Parse.Document.ReportPageDefinition;
 global using SectionDefinition = DashSpec.Modeling.Parse.Document.SectionDefinition;
 global using CatalogEntryDefinition = DashSpec.Modeling.Parse.Catalog.CatalogEntryDefinition;
 global using CatalogGroupDefinition = DashSpec.Modeling.Parse.Catalog.CatalogGroupDefinition;

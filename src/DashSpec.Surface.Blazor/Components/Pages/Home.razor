@@ -60,10 +60,14 @@ else
                               Tabs="Page.Session.Document.Tabs"
                               ResolveTabLabel="Page.ResolveTabLabel"
                               ActiveTabId="@Page.ActiveTabId"
+                              Pages="Page.ActiveTabPages()"
+                              ResolvePageLabel="Page.ResolvePageNavTitle"
+                              ActivePageId="@Page.ActivePageId"
                               SectionsMode="HostShell.Menu.Sections"
                               CollapseDuplicateSection="HostShell.Menu.CollapseDuplicateSection"
                               OnSelectEntry="Page.SelectCatalogEntryAsync"
-                              OnSelectTab="Page.SelectTab" />
+                              OnSelectTab="Page.SelectTab"
+                              OnSelectPage="Page.SelectPageAsync" />
         }
         else
         {

@@ -60,6 +60,13 @@ public sealed class StackSidebarContext
 
     public string? ActiveTabId { get; init; }
 
+    /// <summary>Pages of the active section (section → page, language/report/author-navigation-surface); empty — no third level.</summary>
+    public IReadOnlyList<ReportPageDefinition> Pages { get; init; } = [];
+
+    public Func<ReportPageDefinition, string>? ResolvePageLabel { get; init; }
+
+    public string? ActivePageId { get; init; }
+
     public ViewerMenuSectionsMode SectionsMode { get; init; } = ViewerMenuSectionsMode.All;
 
     public bool CollapseDuplicateSection { get; init; }
@@ -67,6 +74,8 @@ public sealed class StackSidebarContext
     public EventCallback<string> OnSelectEntry { get; init; }
 
     public EventCallback<string> OnSelectTab { get; init; }
+
+    public EventCallback<string> OnSelectPage { get; init; }
 }
 
 /// <summary>Typed parameter contract for stack-bound horizontal tab bar (presentation/render-stack/stack-choice-and-theme-token, render-stack.one-owner-per-surface).</summary>
