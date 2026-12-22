@@ -74,6 +74,83 @@ public class QueryCompilerTests
     }
 
     [Fact]
+    public void Compile_derived_date_filter_takes_period_bounds_of_its_source()
+    {
+        // presentation/filter/derive-from-source-grain: the state still carries what the surface wrote when
+        // the page was entered (that one day); the scale changed to month on the page. A card bound to the
+        // derived filter reads the source filter's period for the grain.
+        var document = DashSpecTestRowTypes.ParseDashboard("""
+            module section t
+                  import types from Fixtures.QueryRowTypes
+                  connect
+                    use flow fixture_flow
+                  end connect
+              report
+              title = "R"
+              defaults
+                filter.usage_date.range = -7d..today
+                filter.period_start.range = today..today
+              end defaults
+              filter usage_date
+                bind date
+                  column = usage_date
+                end bind
+                show
+                  label = "Дата"
+                end show
+              end filter
+              filter period_start
+                bind date
+                  column = period_start
+                  grain_filter = period_grain
+                end bind
+                show
+                  label = "Период"
+                end show
+              end filter
+              filter period_grain
+                bind field
+                  column = period_grain
+                end bind
+                show
+                  label = "Масштаб"
+                end show
+              end filter
+              page p
+              show flow
+                usage_date -> [toolbar] chrome.page.p
+              end show flow
+              derive usage_date from period_start grain period_grain
+              card c as "C"
+              diagram number
+                value = peak_concurrent_proxy
+              end number
+              data flow { fixture_src [rows] -> [rows] __diagram__ }
+              bind
+                usage_date
+              end bind
+              end card
+              end page
+              end report
+            end section
+            """);
+        var card = document.Cards[0];
+
+        var filters = DashboardBootstrap.CreateInitialFilters(document, new DateOnly(2026, 12, 22));
+        filters.SetDate("period_start", new DateOnly(2026, 12, 22), new DateOnly(2026, 12, 22));
+        filters.SetField("period_grain", ["month"]);
+        filters.SetDate("usage_date", new DateOnly(2026, 12, 22), new DateOnly(2026, 12, 22));
+
+        var index = document.Filters.ToDictionary(f => f.Name, f => f, StringComparer.OrdinalIgnoreCase);
+
+        var query = QueryCompiler.Compile(card, filters, index, document);
+
+        Assert.Contains("usage_date >= @usage_date_from", query.Sql);
+        Assert.Equal(new DateOnly(2026, 12, 1), (DateOnly)query.Parameters.First(p => p.Name == "@usage_date_from").Value!);
+        Assert.Equal(new DateOnly(2026, 12, 31), (DateOnly)query.Parameters.First(p => p.Name == "@usage_date_to").Value!);
+    }
+
+    [Fact]
     public void Compile_skips_filter_whose_column_is_absent_from_the_row_type()
     {
         var document = DashSpecTestRowTypes.ParseDashboard("""
