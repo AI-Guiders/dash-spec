@@ -12,6 +12,9 @@ public class TSqlDialectBackend : ISqlDialectBackend
     public virtual string FormatDateRangeUpperExclusive(string toParameter) =>
         $"DATEADD(day, 1, {toParameter})";
 
+    public virtual string FormatOrderBy(string column, string direction) =>
+        $"ORDER BY {column} {(string.Equals(direction, "desc", StringComparison.OrdinalIgnoreCase) ? "DESC" : "ASC")}";
+
     public virtual void AppendSelect(StringBuilder sql, SqlSelectParts parts)
     {
         sql.Append("SELECT ");

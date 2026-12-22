@@ -141,7 +141,7 @@ public static class QueryCompiler
                     fromClause,
                     whereBuilder.ToString(),
                     groupByStep.GroupByClause,
-                    orderByStep?.SqlOrderBy ?? ResolveOrderBy(card),
+                    ResolveQueryOrder(card, orderByStep, dialect),
                     tableLimit,
                     dialect),
                 parameters,
@@ -174,7 +174,7 @@ public static class QueryCompiler
                     fromClause,
                     whereBuilder.ToString(),
                     groupBy,
-                    orderByStep?.SqlOrderBy ?? ResolveOrderBy(card),
+                    ResolveQueryOrder(card, orderByStep, dialect),
                     tableLimit,
                     dialect),
                 parameters,
@@ -191,7 +191,7 @@ public static class QueryCompiler
                     fromClause,
                     whereBuilder.ToString(),
                     tableGroupBy,
-                    orderByStep?.SqlOrderBy ?? ResolveOrderBy(card),
+                    ResolveQueryOrder(card, orderByStep, dialect),
                     tableLimit,
                     dialect),
                 parameters,
@@ -206,7 +206,7 @@ public static class QueryCompiler
                 fromClause,
                 whereBuilder.ToString(),
                 groupBy: null,
-                orderByStep?.SqlOrderBy ?? ResolveOrderBy(card),
+                ResolveQueryOrder(card, orderByStep, dialect),
                 tableLimit,
                 dialect),
             parameters,
@@ -770,6 +770,15 @@ public static class QueryCompiler
 
         return string.Empty;
     }
+
+    /// <summary>
+    /// The order of a query: the flow's <c>order</c> step hands the dialect a column and a direction
+    /// (runtime-grouping.order-step-arrives-as-order-by); without the step, the diagram's own sort.
+    /// </summary>
+    private static string ResolveQueryOrder(CardDefinition card, OrderByStepSpec? orderByStep, ISqlDialectBackend dialect) =>
+        orderByStep is not null
+            ? dialect.FormatOrderBy(orderByStep.By, orderByStep.Direction)
+            : ResolveOrderBy(card);
 
     private static int ResolveTableLimit(
         CardDefinition card,
