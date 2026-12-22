@@ -261,7 +261,7 @@ public sealed partial class DashSpecAssembledCorpus(
 
     /// <summary>
     /// Assemble a root (lazily, cached for the snapshot lifetime). The graph's own tab→file edge
-    /// (TabDefinition.ModulePath) confirms which roots actually assemble a given tab file.
+    /// (SectionDefinition.ModulePath) confirms which roots actually assemble a given tab file.
     /// Returns false with <paramref name="error"/> when the assembled parse fails.
     /// </summary>
     public bool TryGetAssembledRoot(

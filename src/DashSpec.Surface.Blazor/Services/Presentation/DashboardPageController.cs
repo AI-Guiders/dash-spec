@@ -171,7 +171,7 @@ public sealed class DashboardPageController : IDisposable
             ? "DashSpec"
             : DisplayResolutionHost.ResolveReportHeaderTitle(DisplayContext);
 
-    public string ResolveTabLabel(TabDefinition tab) =>
+    public string ResolveTabLabel(SectionDefinition tab) =>
         DisplayResolutionHost.ResolveTabLabel(
             DisplayResolutionHost.CreateContext(_session, _catalogState.Current, tab.Id));
 

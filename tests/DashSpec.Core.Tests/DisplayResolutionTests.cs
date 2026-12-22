@@ -17,7 +17,7 @@ public sealed class DisplayResolutionTests
         TestModelDefaults.FiltersChrome,
         [],
         [],
-        [new TabDefinition(
+        [new SectionDefinition(
             "customer_reports",
             Microsoft.FSharp.Core.FSharpOption<string>.Some("Tab Label"),
             ["peak_by_app"],
@@ -178,10 +178,10 @@ public sealed class DisplayResolutionTests
     [Fact]
     public void Tab_label_catalog_prod_uses_tab_title_for_multi_tab_hub()
     {
-        TabDefinition[] soakTabs =
+        SectionDefinition[] soakTabs =
         [
-            new TabDefinition("overview", Microsoft.FSharp.Core.FSharpOption<string>.Some("Обзор"), [], Microsoft.FSharp.Core.FSharpOption<string>.None, Microsoft.FSharp.Core.FSharpOption<LayoutBoardDefinition>.None),
-            new TabDefinition("detail", Microsoft.FSharp.Core.FSharpOption<string>.Some("Детализация"), [], Microsoft.FSharp.Core.FSharpOption<string>.None, Microsoft.FSharp.Core.FSharpOption<LayoutBoardDefinition>.None),
+            new SectionDefinition("overview", Microsoft.FSharp.Core.FSharpOption<string>.Some("Обзор"), [], Microsoft.FSharp.Core.FSharpOption<string>.None, Microsoft.FSharp.Core.FSharpOption<LayoutBoardDefinition>.None),
+            new SectionDefinition("detail", Microsoft.FSharp.Core.FSharpOption<string>.Some("Детализация"), [], Microsoft.FSharp.Core.FSharpOption<string>.None, Microsoft.FSharp.Core.FSharpOption<LayoutBoardDefinition>.None),
         ];
         var soakDoc = SampleCatalogDoc.WithTabs(soakTabs);
         var soakEntry = new CatalogEntryDefinition("soak", "Demo", "demo-soak.ds", null, null, null);

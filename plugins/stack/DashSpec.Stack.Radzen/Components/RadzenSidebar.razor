@@ -76,7 +76,7 @@
         </RadzenPanelMenuItem>
     };
 
-    private IReadOnlyList<TabDefinition> SectionsFor(CatalogEntryDefinition entry, bool isActive)
+    private IReadOnlyList<SectionDefinition> SectionsFor(CatalogEntryDefinition entry, bool isActive)
     {
         if (!isActive || Context.SectionsMode is ViewerMenuSectionsMode.None || Context.Tabs is not { Count: > 0 })
         {
@@ -84,7 +84,7 @@
         }
 
         var pinned = entry.InitialTabId?.Value;
-        IEnumerable<TabDefinition> sections = Context.Tabs;
+        IEnumerable<SectionDefinition> sections = Context.Tabs;
         if (Context.SectionsMode is ViewerMenuSectionsMode.Siblings && !string.IsNullOrWhiteSpace(pinned))
         {
             sections = sections.Where(tab =>

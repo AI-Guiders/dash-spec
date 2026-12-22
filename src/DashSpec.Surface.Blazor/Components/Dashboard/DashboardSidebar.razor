@@ -49,9 +49,9 @@
     /// <summary>UI copy SSOT (host/host/ui-copy-ssot): labels come from the localizer, parameters override.</summary>
     private string SidebarText => SidebarLabel ?? Loc.T("Navigation");
 
-    [Parameter] public IReadOnlyList<TabDefinition> Tabs { get; set; } = [];
+    [Parameter] public IReadOnlyList<SectionDefinition> Tabs { get; set; } = [];
 
-    [Parameter] public Func<TabDefinition, string>? ResolveTabLabel { get; set; }
+    [Parameter] public Func<SectionDefinition, string>? ResolveTabLabel { get; set; }
 
     [Parameter] public string? ActiveTabId { get; set; }
 

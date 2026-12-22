@@ -30,7 +30,7 @@ type DocumentModuleKind =
     | Tab
 
 [<CLIMutable>]
-type TabDefinition =
+type SectionDefinition =
     { Id: string
       Label: string option
       CardIds: IReadOnlyList<string>
@@ -75,7 +75,7 @@ type DashboardDocument =
       CardsChrome: CardsChromeDefinition option
       Filters: IReadOnlyList<FilterDefinition>
       DashboardFilters: IReadOnlyList<string>
-      Tabs: IReadOnlyList<TabDefinition>
+      Tabs: IReadOnlyList<SectionDefinition>
       Cards: IReadOnlyList<CardDefinition>
       ToolbarBoard: LayoutBoardDefinition option
       ModuleExtensions: ModuleExtensionsDefinition option
@@ -186,7 +186,7 @@ type DashboardDocument with
     member this.WithTitle(title: string) =
         { this with Title = title }
 
-    member this.WithTabs(tabs: IReadOnlyList<TabDefinition>) =
+    member this.WithTabs(tabs: IReadOnlyList<SectionDefinition>) =
         { this with Tabs = tabs }
 
 [<CLIMutable>]
@@ -216,7 +216,7 @@ type ReportCompileContext(mode: ReportCompileMode) =
     member val ReportScopeFilters = ResizeArray<FilterDefinition>()
     member val TabLocalFilters = ResizeArray<FilterDefinition>()
     member val DashboardFilters = ResizeArray<string>()
-    member val Tabs = ResizeArray<TabDefinition>()
+    member val Tabs = ResizeArray<SectionDefinition>()
     member val Cards = ResizeArray<CardDefinition>()
     member val ConnectorId: string option = None with get, set
 

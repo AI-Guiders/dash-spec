@@ -41,4 +41,4 @@ global using MatrixRenderLimitsDefinition = DashSpec.Modeling.Parse.Card.MatrixR
 global using DiagramDefinition = DashSpec.Modeling.Parse.Diagram.DiagramDefinition;
 global using FilterDefinition = DashSpec.Modeling.Parse.Filter.FilterDefinition;
 global using FilterKind = DashSpec.Modeling.Parse.Filter.FilterKind;
-global using TabDefinition = DashSpec.Modeling.Parse.Document.TabDefinition;
+global using SectionDefinition = DashSpec.Modeling.Parse.Document.SectionDefinition;

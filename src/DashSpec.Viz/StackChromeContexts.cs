@@ -54,9 +54,9 @@ public sealed class StackSidebarContext
 
     public string SidebarLabel { get; init; } = string.Empty;
 
-    public IReadOnlyList<TabDefinition> Tabs { get; init; } = [];
+    public IReadOnlyList<SectionDefinition> Tabs { get; init; } = [];
 
-    public Func<TabDefinition, string>? ResolveTabLabel { get; init; }
+    public Func<SectionDefinition, string>? ResolveTabLabel { get; init; }
 
     public string? ActiveTabId { get; init; }
 
@@ -72,9 +72,9 @@ public sealed class StackSidebarContext
 /// <summary>Typed parameter contract for stack-bound horizontal tab bar (presentation/render-stack/stack-choice-and-theme-token, render-stack.one-owner-per-surface).</summary>
 public sealed class StackTabBarContext
 {
-    public IReadOnlyList<TabDefinition> Tabs { get; init; } = [];
+    public IReadOnlyList<SectionDefinition> Tabs { get; init; } = [];
 
-    public Func<TabDefinition, string>? ResolveLabel { get; init; }
+    public Func<SectionDefinition, string>? ResolveLabel { get; init; }
 
     public string? ActiveTabId { get; init; }
 
