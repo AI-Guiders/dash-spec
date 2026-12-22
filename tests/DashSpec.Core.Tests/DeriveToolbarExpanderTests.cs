@@ -36,4 +36,17 @@ public class DeriveToolbarExpanderTests
 
         Assert.Equal(["period_grain", "period_start", "user_name"], visible);
     }
+
+    [Fact]
+    public void DeriveControls_lists_grain_then_source_and_skips_the_ones_that_are_not_filters()
+    {
+        var withGrain = new FilterDeriveDefinition("usage_date", "period_start", "period_grain");
+        Assert.Equal(["period_grain", "period_start"], DeriveToolbarExpander.DeriveControls(withGrain, Index));
+
+        var withoutGrain = new FilterDeriveDefinition("usage_date", "period_start", null);
+        Assert.Equal(["period_start"], DeriveToolbarExpander.DeriveControls(withoutGrain, Index));
+
+        var unknownGrain = new FilterDeriveDefinition("usage_date", "period_start", "no_such_grain");
+        Assert.Equal(["period_start"], DeriveToolbarExpander.DeriveControls(unknownGrain, Index));
+    }
 }

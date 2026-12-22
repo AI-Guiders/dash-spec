@@ -208,6 +208,105 @@ public sealed class SlotPlaneBuilderTests
     }
 
     [Fact]
+    public void Derived_filter_on_a_page_toolbar_shares_its_slot_between_grain_and_source()
+    {
+        var text = """
+            module section derived_toolbar_probe
+            namespace Demo.DerivedToolbar
+
+            import diagrams from Demo.Diagrams
+            import types from Demo.Types
+            import flows from Demo.Flows as demo_report_flow
+            import presentations from DashSpec.Std
+
+            runtime
+                manifest = "demo.toml"
+            end runtime
+
+            report
+                title = "Derived Toolbar Probe"
+                defaults
+                    filter.usage_date.range = -7d..today
+                    filter.period_start.range = today..today
+                end defaults
+                filter usage_date
+                    bind date
+                        column = usage_date
+                    end bind
+                    show
+                        label = "Date"
+                    end show
+                end filter
+                filter period_start
+                    bind date
+                        column = period_start
+                        grain_filter = period_grain
+                    end bind
+                    show
+                        label = "Period"
+                    end show
+                end filter
+                filter period_grain
+                    bind field
+                        column = period_grain
+                        single = true
+                    end bind
+                    show
+                        label = "Grain"
+                    end show
+                end filter
+                filter user_name
+                    bind field
+                        column = user_name
+                    end bind
+                    show
+                        label = "User"
+                    end show
+                end filter
+
+                page p
+                    title = "P"
+                    show flow
+                        usage_date -> [toolbar] chrome.page.p
+                        user_name -> [toolbar] chrome.page.p
+                    end show flow
+                    derive usage_date from period_start grain period_grain
+
+                    card c as "C"
+                        data flow
+                            daily_peak_tz [rows] -> [rows] __diagram__
+                        end data flow
+                        diagram demo_peak_kpi
+                            bind
+                                usage_date, user_name
+                            end bind
+                    end card
+                end page
+            end report
+            end section
+            """;
+
+        var document = new ReportCompiler()
+            .Compile(text, DemoDir, DashSpecParseOptions.Default)
+            .Document;
+        var library = SpecLibraryComposer.Load(DemoSoakPath, document.DiagramLibraryPath?.Value, DemoDir, document);
+        var plane = SlotPlaneBuilder.Build(document, library);
+
+        var route = Assert.Single(plane.Toolbars.Keys, r => r.PageId?.Value == "p");
+        var slots = plane.Toolbars[route];
+
+        // The derived filter gives way to its two controls, in the order the toolbar shows them; the
+        // derived half of the row (6 tracks) is split 2 + 4, the user keeps its own half.
+        Assert.Equal(
+            ["period_grain", "period_start", "user_name"],
+            slots.Select(s => WiringNodeIdModule.value(s.Node.Id)).ToArray());
+        Assert.Equal(new PlacementDefinition(1, 1, 2), slots[0].Placement.Wide);
+        Assert.Equal(new PlacementDefinition(1, 3, 4), slots[1].Placement.Wide);
+        Assert.Equal(new PlacementDefinition(1, 7, 6), slots[2].Placement.Wide);
+        Assert.All(slots, slot => Assert.Equal(WiringNodeKind.Filter, slot.Node.Kind));
+    }
+
+    [Fact]
     public void Layout_module_supports_nested_vstack_hstack_and_explicit_wide_mid_narrow_boards()
     {
         var layoutText = """

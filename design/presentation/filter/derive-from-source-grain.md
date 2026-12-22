@@ -21,8 +21,16 @@ implementation: >-
   The surface still writes the same bounds when the active page changes
   (DashboardPageController.SyncUsageDateFromActivePage) — for its toolbar display; the SQL does not
   depend on that write. When the row type lacks the target column, the derived filter's clause goes
-  to the source column (QueryCompiler.ResolveFilterDerives). Tests: Parse_page_toolbar_and_derive
+  to the source column (QueryCompiler.ResolveFilterDerives). The assembled slot plane carries the
+  same two controls in place of the derived filter (SlotPlaneBuilder.PlanToolbar) and splits the
+  derived slot between them — a third of the span for the grain, the rest for the source — so
+  neither control falls to the single-track fallback of a filter absent from the plane. The placement
+  check follows the same rule (FilterPlacementAnalyzer.IsOnPageToolbar): when the derived date is on the
+  page toolbar, a card of the page may bind its grain and source controls too. Tests:
+  Parse_page_toolbar_and_derive
   (grammar, without `grain`), Expand_replaces_derived_target_with_source_and_grain (toolbar),
+  Derived_filter_on_a_page_toolbar_shares_its_slot_between_grain_and_source (slot plane),
+  Card_may_bind_the_controls_of_a_derived_date_placed_on_the_page_toolbar (placement check),
   FilterStateDeriveTests (resolved on read, set from the document),
   QueryCompilerTests.Compile_derived_date_filter_takes_period_bounds_of_its_source (a card follows
   the grain).
@@ -50,10 +58,14 @@ boundaries:
       - src/DashSpec.Execution.Runtime/DashboardBootstrap.cs
       - src/DashSpec.Execution.Runtime/DeriveToolbarExpander.cs
       - src/DashSpec.Execution.Runtime/PageToolbarResolver.cs
+      - src/DashSpec.Execution.Runtime/SlotPlaneBuilder.cs
+      - src/DashSpec.Execution.Runtime/FilterPlacementAnalyzer.cs
       - src/DashSpec.Execution.Compilation/QueryCompiler.cs
       - src/DashSpec.Surface.Blazor/Services/Presentation/DashboardPageController.cs
       - tests/DashSpec.Core.Tests/EndSyntaxTests.cs
       - tests/DashSpec.Core.Tests/DeriveToolbarExpanderTests.cs
+      - tests/DashSpec.Core.Tests/SlotPlaneBuilderTests.cs
+      - tests/DashSpec.Core.Tests/FilterPlacementAnalyzerTests.cs
       - tests/DashSpec.Core.Tests/FilterStateDeriveTests.cs
       - tests/DashSpec.Core.Tests/QueryCompilerTests.cs
     exclude: []
@@ -132,6 +144,30 @@ code_correspondence:
         family: code
         file: tests/DashSpec.Core.Tests/DeriveToolbarExpanderTests.cs
         member: Expand_replaces_derived_target_with_source_and_grain
+      role: enforces
+      invariants: [filter-derive.set-on-page-enter]
+    - anchor:
+        family: code
+        file: src/DashSpec.Execution.Runtime/SlotPlaneBuilder.cs
+        member: PlanToolbar
+      role: enforces
+      invariants: [filter-derive.set-on-page-enter]
+    - anchor:
+        family: code
+        file: tests/DashSpec.Core.Tests/SlotPlaneBuilderTests.cs
+        member: Derived_filter_on_a_page_toolbar_shares_its_slot_between_grain_and_source
+      role: enforces
+      invariants: [filter-derive.set-on-page-enter]
+    - anchor:
+        family: code
+        file: src/DashSpec.Execution.Runtime/FilterPlacementAnalyzer.cs
+        member: IsOnPageToolbar
+      role: enforces
+      invariants: [filter-derive.set-on-page-enter]
+    - anchor:
+        family: code
+        file: tests/DashSpec.Core.Tests/FilterPlacementAnalyzerTests.cs
+        member: Card_may_bind_the_controls_of_a_derived_date_placed_on_the_page_toolbar
       role: enforces
       invariants: [filter-derive.set-on-page-enter]
     - anchor:

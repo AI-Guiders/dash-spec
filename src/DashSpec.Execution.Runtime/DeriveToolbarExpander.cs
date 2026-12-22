@@ -40,6 +40,22 @@ public static class DeriveToolbarExpander
         return expanded;
     }
 
+    /// <summary>
+    /// The controls a derived filter stands for on the toolbar, in their order: the grain, then the source.
+    /// Only the controls that are filters of the document are listed.
+    /// </summary>
+    public static IReadOnlyList<string> DeriveControls(
+        FilterDeriveDefinition derive,
+        IReadOnlyDictionary<string, FilterDefinition> filterIndex)
+    {
+        ArgumentNullException.ThrowIfNull(derive);
+        ArgumentNullException.ThrowIfNull(filterIndex);
+
+        var controls = new List<string>();
+        AddDeriveControls(controls, new HashSet<string>(StringComparer.OrdinalIgnoreCase), derive, filterIndex);
+        return controls;
+    }
+
     static void AddDeriveControls(
         List<string> expanded,
         HashSet<string> seen,
