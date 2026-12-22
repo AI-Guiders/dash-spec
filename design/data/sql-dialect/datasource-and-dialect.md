@@ -13,7 +13,7 @@ implementation: >-
   `TSql` подставляют `DashboardParser.readSqlDialect` и `QueryCompiler`. Диалект читается из блока
   `configuration` модуля (`sqldialect = …`), плоской директивы `@sqldialect` в языке нет (тест
   `ReadSqlDialect_parses_file_directive`, tests/DashSpec.Core.Tests/DirectiveParserTests.cs).
-  Фрагменты диалекта (конец дня, лимит таблицы) вынесены в бэкенды `ISqlDialectBackend`
+  Фрагменты диалекта (конец дня, лимит таблицы, порядок запроса) вынесены в бэкенды `ISqlDialectBackend`
   (`TSqlDialectBackend`, `PostgresDialectBackend`, `GenericDialectBackend`,
   src/DashSpec.Execution.Compilation/Dialects). DU `SqlDialect` в коде — TSql / Postgres / Generic;
   `GrammarGraphTransitions.fs` ожидает для `sqldialect` значение `sqlite`, которое парсер не
@@ -97,7 +97,9 @@ invariants:
     rule: >-
       Конец дня для date-фильтра — `col < DATEADD(day, 1, @to)` в `tsql` и
       `col < (@to::date + INTERVAL '1 day')` в `postgres`; лимит таблицы — `SELECT TOP n` в
-      `tsql` и `LIMIT n` в конце в `postgres`; `generic` — как `tsql`.
+      `tsql` и `LIMIT n` в конце в `postgres`; `generic` — как `tsql`. Порядок запроса шага `order`
+      пишет диалект из колонки и направления (`ISqlDialectBackend.FormatOrderBy`,
+      `ORDER BY <колонка> ASC|DESC`); шаг текст не собирает.
     enforcement: test
   - id: sql-body.single-read-only-statement
     rule: >-
@@ -161,6 +163,12 @@ code_correspondence:
         family: code
         file: src/DashSpec.Abstractions/Query/ISqlDialectBackend.cs
         member: ISqlDialectBackend.FormatDateRangeUpperExclusive
+      role: enforces
+      invariants: [sql-dialect.dialect-specific-date-bound-and-limit]
+    - anchor:
+        family: code
+        file: src/DashSpec.Abstractions/Query/ISqlDialectBackend.cs
+        member: ISqlDialectBackend.FormatOrderBy
       role: enforces
       invariants: [sql-dialect.dialect-specific-date-bound-and-limit]
     - anchor:

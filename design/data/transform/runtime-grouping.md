@@ -152,6 +152,12 @@ invariants:
       Группировка сама упорядочивает батч по ключу (стабильно) и собирает группы одним проходом по
       результату (`GroupByBatchTransform.Apply`), без второго запроса.
     enforcement: manual
+  - id: runtime-grouping.order-step-arrives-as-order-by
+    rule: >-
+      Шаг `order` не пишет SQL: он передаёт диалекту колонку и направление
+      (`ISqlDialectBackend.FormatOrderBy`), а диалект составляет текст порядка для своего языка —
+      как уже делает для конца дня и лимита.
+    enforcement: test
 
 supersedes: []
 superseded_by: []
@@ -218,6 +224,18 @@ code_correspondence:
       invariants: [runtime-grouping.order-and-sort-are-two-steps]
     - anchor:
         family: code
+        file: src/DashSpec.Abstractions/Query/ISqlDialectBackend.cs
+        member: ISqlDialectBackend.FormatOrderBy
+      role: enforces
+      invariants: [runtime-grouping.order-step-arrives-as-order-by]
+    - anchor:
+        family: code
+        file: src/DashSpec.Execution.Compilation/QueryCompiler.cs
+        member: QueryCompiler.ResolveQueryOrder
+      role: enforces
+      invariants: [runtime-grouping.order-step-arrives-as-order-by]
+    - anchor:
+        family: code
         file: src/DashSpec.Modeling.Parse/DataFlow/DataFlowProjector.fs
         member: DataFlowProjector.checkStepLayering
       role: enforces
@@ -240,6 +258,12 @@ code_correspondence:
         member: Compile_pushes_summarize_into_sql
       role: subject
       invariants: [runtime-grouping.database-group-by-needs-agg]
+    - anchor:
+        family: code
+        file: tests/DashSpec.Core.Tests/GroupByStepTests.cs
+        member: Compile_puts_the_order_step_into_the_query_as_order_by
+      role: enforces
+      invariants: [runtime-grouping.order-step-arrives-as-order-by]
 ---
 
 ## Что сделано в коде
