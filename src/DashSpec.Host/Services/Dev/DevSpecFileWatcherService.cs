@@ -51,16 +51,7 @@ public sealed class DevSpecFileWatcherService(
         }
 
         var ext = Path.GetExtension(fullPath);
-        if (!ext.Equals(".ds", StringComparison.OrdinalIgnoreCase) &&
-            !ext.Equals(".dashspec", StringComparison.OrdinalIgnoreCase) &&
-            !ext.Equals(".toml", StringComparison.OrdinalIgnoreCase) &&
-            !ext.Equals(".dashdiagram", StringComparison.OrdinalIgnoreCase) &&
-            !ext.Equals(".dashpresentation", StringComparison.OrdinalIgnoreCase) &&
-            !ext.Equals(".dashtransform", StringComparison.OrdinalIgnoreCase) &&
-            !ext.Equals(".dashpalette", StringComparison.OrdinalIgnoreCase) &&
-            !ext.Equals(".dashlayout", StringComparison.OrdinalIgnoreCase) &&
-            !ext.Equals(".dashcatalog", StringComparison.OrdinalIgnoreCase) &&
-            !ext.Equals(".sql", StringComparison.OrdinalIgnoreCase))
+        if (!IsWatchedExtension(ext))
         {
             return;
         }
@@ -69,4 +60,14 @@ public sealed class DevSpecFileWatcherService(
         DashSpec.Execution.Compilation.PrecompiledReportBundle.InvalidateAll();
         reloadNotifier.Notify();
     }
+
+    /// <summary>
+    /// design/host/dev-spec/resolve-and-dashboard-palette: the living file types of a report folder — unit
+    /// files, runtime settings and SQL. The retired module types are not watched: no file of those types is
+    /// left in the tree, the samples or the reports.
+    /// </summary>
+    public static bool IsWatchedExtension(string? extension) =>
+        string.Equals(extension, ".ds", StringComparison.OrdinalIgnoreCase) ||
+        string.Equals(extension, ".toml", StringComparison.OrdinalIgnoreCase) ||
+        string.Equals(extension, ".sql", StringComparison.OrdinalIgnoreCase);
 }

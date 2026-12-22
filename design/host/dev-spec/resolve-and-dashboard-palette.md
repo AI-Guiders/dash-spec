@@ -14,8 +14,10 @@ implementation: >-
   `Parse_imported_palette_bound_with_connect_use`; в демо — `samples/demo/demo-soak.ds`); `color_palette`
   в stdlib-пресетах и сэмплах не встречается. `/dev/resolve` читает файл отчёта entry каталога по
   умолчанию и не подмешивает tab-модули, на которые файл ссылается (абзац «Изменено по коду» в теле).
-  Watcher следит за родительским каталогом каталога рекурсивно: `.ds`, `.toml`, `.sql` и прежние
-  расширения модулей. Два follow-up в дереве отсутствуют: endpoint `GET /dev/stdlib` и команда CLI
+  Watcher следит за родительским каталогом каталога рекурсивно: `.ds`, `.toml`, `.sql`; прежние
+  расширения модулей (`.dashspec`, `.dashdiagram`, `.dashpresentation`, `.dashtransform`, `.dashpalette`,
+  `.dashlayout`, `.dashcatalog`) из него убраны — файлов таких типов нет ни в дереве, ни в сэмплах, ни в
+  отчётах. Два follow-up в дереве отсутствуют: endpoint `GET /dev/stdlib` и команда CLI
   `dash-spec resolve` (в `dsc` есть только `validate` и `build`).
 language: ru-RU
 tags: [dashspec, adr, dev-spec]
