@@ -45,10 +45,10 @@ public partial class Home : IDisposable
         });
     }
 
-    private static void ParseQuery(string uri, out string? report, out string? tab, out string? page)
+    private static void ParseQuery(string uri, out string? report, out string? section, out string? page)
     {
         report = null;
-        tab = null;
+        section = null;
         page = null;
         if (!Uri.TryCreate(uri, UriKind.Absolute, out var navUri))
         {
@@ -57,7 +57,15 @@ public partial class Home : IDisposable
 
         var query = Microsoft.AspNetCore.WebUtilities.QueryHelpers.ParseQuery(navUri.Query);
         if (query.TryGetValue("report", out var rVals)) { report = rVals.ToString(); }
-        if (query.TryGetValue("tab", out var tVals)) { tab = tVals.ToString(); }
+        if (query.TryGetValue("section", out var sVals))
+        {
+            section = sVals.ToString();
+        }
+        else if (query.TryGetValue("tab", out var legacyVals))
+        {
+            // Old links kept «?tab=…» before the section key was named after the model.
+            section = legacyVals.ToString();
+        }
         if (query.TryGetValue("page", out var pVals)) { page = pVals.ToString(); }
     }
 

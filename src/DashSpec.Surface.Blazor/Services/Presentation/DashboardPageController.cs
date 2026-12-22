@@ -1762,6 +1762,7 @@ public sealed class DashboardPageController : IDisposable
         foreach (var kv in qs)
         {
             if (!string.Equals(kv.Key, "report", StringComparison.OrdinalIgnoreCase) &&
+                !string.Equals(kv.Key, "section", StringComparison.OrdinalIgnoreCase) &&
                 !string.Equals(kv.Key, "tab", StringComparison.OrdinalIgnoreCase) &&
                 !string.Equals(kv.Key, "page", StringComparison.OrdinalIgnoreCase))
             {
@@ -1779,7 +1780,7 @@ public sealed class DashboardPageController : IDisposable
 
         if (!string.IsNullOrWhiteSpace(ActiveTabId))
         {
-            pairs.Add(new("tab", ActiveTabId));
+            pairs.Add(new("section", ActiveTabId));
         }
 
         if (!string.IsNullOrWhiteSpace(ActivePageId) && HasPages)
