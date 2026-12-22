@@ -914,25 +914,9 @@ public static class QueryCompiler
         return false;
     }
 
-    private static IReadOnlyDictionary<string, FilterDeriveDefinition> ResolveFilterDerives(DashboardDocument document)
-    {
-        var map = new Dictionary<string, FilterDeriveDefinition>(StringComparer.OrdinalIgnoreCase);
-        if (document.Pages?.Value is not { } pages)
-        {
-            return map;
-        }
-
-        foreach (var page in pages)
-        {
-            var derive = page.UsageDateDerive?.Value;
-            if (derive is not null && !map.ContainsKey(derive.TargetFilter))
-            {
-                map[derive.TargetFilter] = derive;
-            }
-        }
-
-        return map;
-    }
+    // presentation/filter/derive-from-source-grain: the same map the session's filter state was built with.
+    private static IReadOnlyDictionary<string, FilterDeriveDefinition> ResolveFilterDerives(DashboardDocument document) =>
+        FilterDeriveIndex.Of(document);
 
     private static string? BuildClause(
         FilterDefinition definition,

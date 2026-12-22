@@ -7,6 +7,7 @@ public sealed class FilterState
     private readonly Dictionary<string, DateRangeValue> _dates = new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<string, FieldFilterValue> _fields = new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<string, int> _topLimits = new(StringComparer.OrdinalIgnoreCase);
+    private IReadOnlyDictionary<string, FilterDeriveDefinition>? _derives;
 
     public void SetDate(string name, DateOnly from, DateOnly to) =>
         _dates[name] = new DateRangeValue(from, to);
@@ -65,8 +66,36 @@ public sealed class FilterState
     public void SetTop(string name, int limit) =>
         _topLimits[name] = limit;
 
+    /// <summary>presentation/filter/derive-from-source-grain: the derive rules of the document, by target
+    /// filter. Set once, when the state is built from the document (DashboardBootstrap.CreateInitialFilters).</summary>
+    public void SetDerives(IReadOnlyDictionary<string, FilterDeriveDefinition>? derives) =>
+        _derives = derives;
+
+    /// <summary>The date range of a filter. A derived date filter is resolved here: it is the period bounds
+    /// of its source filter for the grain (presentation/filter/derive-from-source-grain), and a stored value
+    /// counts only while the source has none — a card follows a change of the period or the grain at once.</summary>
     public DateRangeValue? GetDate(string name) =>
-        _dates.TryGetValue(name, out var value) ? value : null;
+        TryResolveDerived(name, out var derived)
+            ? derived
+            : _dates.TryGetValue(name, out var value) ? value : null;
+
+    private bool TryResolveDerived(string name, out DateRangeValue derived)
+    {
+        derived = default;
+        if (_derives is null ||
+            !_derives.TryGetValue(name, out var derive) ||
+            string.IsNullOrWhiteSpace(derive.SourceFilter) ||
+            !_dates.TryGetValue(derive.SourceFilter, out var source))
+        {
+            return false;
+        }
+
+        var grain = PeriodAnchorResolver.TryReadGrain(this, derive.GrainFilterName?.Value);
+        var from = PeriodAnchorResolver.ResolveAnchor(source.From, grain);
+        var to = PeriodAnchorResolver.ResolvePeriodEnd(from, grain);
+        derived = new DateRangeValue(from, to);
+        return true;
+    }
 
     public FieldFilterValue? GetField(string name) =>
         _fields.TryGetValue(name, out var value) ? value : null;
@@ -81,6 +110,7 @@ public sealed class FilterState
     public FilterState Clone()
     {
         var copy = new FilterState();
+        copy._derives = _derives;
         foreach (var (name, range) in _dates)
         {
             copy.SetDate(name, range.From, range.To);
