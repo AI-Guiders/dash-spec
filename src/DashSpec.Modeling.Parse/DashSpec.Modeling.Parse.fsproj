@@ -125,6 +125,7 @@
     <Compile Include="Phrase\PhraseTemplateMatcher.fs" />
     <Compile Include="Document\ModuleImportGuard.fs" />
     <Compile Include="Card\CardTypes.fs" />
+    <Compile Include="Card\CardClickResolution.fs" />
     <Compile Include="Card\CardFlowInputParser.fs" />
     <Compile Include="Card\CardInteriorFlowParser.fs" />
     <Compile Include="Card\ExtensionBlockParser.fs" />

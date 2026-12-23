@@ -19,6 +19,7 @@ public class CardClickRefreshPlannerTests
                 new DashSpec.Modeling.Parse.Card.DrillTarget(
                     DashSpec.Modeling.Parse.Syntax.DotSyntax.NewIdent("drill"),
                     "drill",
+                    Microsoft.FSharp.Core.FSharpOption<string>.None,
                     Microsoft.FSharp.Core.FSharpOption<string>.None)),
         };
 

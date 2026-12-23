@@ -8,6 +8,7 @@ using DashSpec.Abstractions.Viewer;
 using DashSpec.Composition.Plugins;
 using DashSpec.Surface.Blazor.Composition;
 using DashSpec.Modeling.Core;
+using DashSpec.Modeling.Parse.Card;
 using DashSpec.Modeling.Parse.Layout;
 using DashSpec.Surface.Blazor.Commands;
 using DashSpec.Surface.Blazor.Services.Diagnostics;
@@ -426,20 +427,22 @@ public sealed class DashboardPageController : IDisposable
         Notify();
     }
 
-    private static IReadOnlyList<CardClickEffect>? ResolveClickEffects(CardRenderResult card, string? clickSource)
+    /// <summary>presentation/card-click: the reaction answering the click — looked up from the clicked slot outward
+    /// (CardClickResolution: the slot's own reaction, the card's, then the generic <c>on click</c>). Null when the click
+    /// does not say where it came from or nothing answers it.</summary>
+    private static IReadOnlyList<CardClickEffect>? ResolveClickEffects(CardRenderResult card, ClickOrigin? origin)
     {
-        if (!string.IsNullOrEmpty(clickSource) && card.ClickHandlers is { Count: > 0 })
+        if (origin is null)
         {
-            var handler = card.ClickHandlers.FirstOrDefault(h =>
-                string.Equals(h.Source, clickSource, StringComparison.OrdinalIgnoreCase));
-
-            if (handler is not null)
-            {
-                return handler.Effects;
-            }
+            return null;
         }
 
-        return card.ClickBehaviour?.Effects;
+        var effects = CardClickResolution.resolve(
+            card.ClickHandlers ?? [],
+            Microsoft.FSharp.Core.OptionModule.OfObj(card.ClickBehaviour),
+            origin);
+
+        return Microsoft.FSharp.Core.OptionModule.ToObj(effects)?.ToList();
     }
 
     public async Task ApplyCardClickNavigationAsync(
@@ -452,9 +455,9 @@ public sealed class DashboardPageController : IDisposable
             return;
         }
 
-        // presentation/card-click/sourced-clicks: the source-specific handler first (from context.ClickSource),
-        // then the generic `on click` fallback.
-        var clickEffects = ResolveClickEffects(card, context.ClickSource);
+        // presentation/card-click: the reaction comes from where the click did — the slot's own, then the card's,
+        // then the generic `on click`.
+        var clickEffects = ResolveClickEffects(card, context.Origin);
 
         if (clickEffects is null)
         {
@@ -481,8 +484,15 @@ public sealed class DashboardPageController : IDisposable
                 queryFilters,
                 anchorDates,
                 HeatmapCellFilterResolver.ResolveDrillTarget(effects));
-            _cellDrill.Set(card.Id, overlay);
-            await _refresh.RefreshCardInteriorSlotsAsync(card.Id, cancellationToken).ConfigureAwait(false);
+
+            // A drill may name a slot of another card (`drill table card.<card>.<slot>`): the overlay and the
+            // refresh go to that card — it is the one whose slot shows the table.
+            var drillTarget = HeatmapCellFilterResolver.ResolveDrillTarget(effects);
+            var drillCardId = drillTarget is null
+                ? card.Id
+                : Microsoft.FSharp.Core.OptionModule.ToObj(drillTarget.CardId) ?? card.Id;
+            _cellDrill.Set(drillCardId, overlay);
+            await _refresh.RefreshCardInteriorSlotsAsync(drillCardId, cancellationToken).ConfigureAwait(false);
             return;
         }
 

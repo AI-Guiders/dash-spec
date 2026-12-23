@@ -149,45 +149,60 @@ module DocumentWiringGraphBuilder =
         (edges: ResizeArray<WiringEdge>)
         (card: CardDefinition)
         =
-        // presentation/card-click/sourced-clicks: the generic behaviour + the sourced handlers lower into the same wiring graph.
-        let behaviours =
+        // presentation/card-click: a click reaction is a set of event edges going out of the slot it is written on —
+        // the card's primary slot for a reaction written on the card itself (`on click`). The port of an edge says what
+        // the click reads (ClickPort); a drill is itself an event edge to the slot it opens.
+        let reactions =
             seq {
                 match card.ClickBehaviour with
-                | Some behaviour -> yield behaviour
+                | Some behaviour -> yield (None, None, behaviour.Effects)
                 | None -> ()
 
                 for handler in card.ClickHandlers do
-                    yield { Effects = handler.Effects }
+                    yield (Some handler.Surface, handler.Slot, handler.Effects)
             }
-
-        if Seq.isEmpty behaviours then
+        if Seq.isEmpty reactions then
             ()
         else
             let scope = Some $"card:{card.Id}"
-            let slotRef = card.DiagramSlotRef |> Option.defaultValue card.Id
-            let slotNode = $"{card.Id}.{slotRef}"
-            addNode nodes slotNode WiringNodeKind.Slot scope
+            let cardId = WiringNodeId.create card.Id
+            let primarySlotRef = card.DiagramSlotRef |> Option.defaultValue CardDiagramSlotBuilder.DiagramSlotId
             addNode nodes card.Id WiringNodeKind.Card scope
 
-            for behaviour in behaviours do
-                for effect in behaviour.Effects do
+            for surface, slot, effects in reactions do
+                let slotRef =
+                    slot |> Option.map WiringNodeId.value |> Option.defaultValue primarySlotRef
+                let slotNode =
+                    WiringNodeId.value (ClickOrigin.slotNodeId cardId (WiringNodeId.create slotRef))
+                addNode nodes slotNode WiringNodeKind.Slot scope
+
+                for effect in effects do
                     match effect with
                     | SetFilterFromField(filterName, field) ->
                         addNode nodes filterName WiringNodeKind.Filter scope
-                        addEdge edges slotNode (Some $"click.{field}") filterName (Some "value") WiringEdgeKind.Event scope
+                        addEdge edges slotNode (Some(ClickPort.write surface (Some field))) filterName (Some "value") WiringEdgeKind.Event scope
                     | FocusPhase phaseId ->
                         let pageKey = card.PageId |> Option.defaultValue "report"
                         let phaseNode = $"phase.{pageKey}.{phaseId}"
                         addNode nodes phaseNode WiringNodeKind.Phase scope
-                        addEdge edges slotNode (Some "click") phaseNode None WiringEdgeKind.Event scope
+                        addEdge edges slotNode (Some(ClickPort.write surface None)) phaseNode None WiringEdgeKind.Event scope
                     | GotoPage pageId ->
                         let pageNode = $"page.{pageId}"
                         addNode nodes pageNode WiringNodeKind.Page scope
-                        addEdge edges slotNode (Some "click") pageNode None WiringEdgeKind.Event scope
-                    | DrillTableFromCell(bindings, _) ->
+                        addEdge edges slotNode (Some(ClickPort.write surface None)) pageNode None WiringEdgeKind.Event scope
+                    | DrillTableFromCell(bindings, target) ->
                         for filterName, field in bindings do
                             addNode nodes filterName WiringNodeKind.Filter scope
-                            addEdge edges slotNode (Some $"click.{field}") filterName (Some "value") WiringEdgeKind.Event scope
+                            addEdge edges slotNode (Some(ClickPort.write surface (Some field))) filterName (Some "value") WiringEdgeKind.Event scope
+
+                        // The drill itself — an event edge to the slot it opens, in this card or in another one; the payload is the port.
+                        let targetCardId = target.CardId |> Option.defaultValue card.Id
+                        let targetSlotNode =
+                            WiringNodeId.value (
+                                ClickOrigin.slotNodeId (WiringNodeId.create targetCardId) (WiringNodeId.create target.SlotId)
+                            )
+                        addNode nodes targetSlotNode WiringNodeKind.Slot (Some $"card:{targetCardId}")
+                        addEdge edges slotNode (Some(ClickPort.write surface None)) targetSlotNode target.PayloadId WiringEdgeKind.Event scope
                     | _ -> ()
 
     let private scopeRoutingLinks (sections: FlowGraphSections) =

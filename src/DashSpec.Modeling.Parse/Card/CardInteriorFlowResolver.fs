@@ -173,3 +173,80 @@ module CardInteriorFlowResolver =
         | None -> ()
 
         autoWireMatchingInputs builder cardId cardInputs
+
+    /// <summary>
+    /// presentation/card-click / data/dataflow/report-scope-routing-and-events: the <c>action flow</c> of a card — its
+    /// clicks written as graph links, the same reactions as <c>on click</c>. <c>&lt;slot&gt; [click] -&gt; [&lt;payload&gt;] &lt;slot&gt;</c>
+    /// is a drill into that payload of that slot (of another card: <c>-&gt; [&lt;payload&gt;] card.&lt;card&gt;.&lt;slot&gt;</c>);
+    /// <c>&lt;slot&gt; [click.&lt;field&gt;] -&gt; [value] &lt;filter&gt;</c> is a set. A drill written as a link comes from the
+    /// diagram as a whole: a click on an element carries coordinates and is written with its <c>set</c>
+    /// (<c>on &lt;element&gt; click</c>).
+    /// </summary>
+    let applyActionFlow
+        (builder: CardDiagramSlotBuilder.Builder)
+        (cardId: string)
+        (knownSources: IReadOnlySet<string>)
+        (filters: IReadOnlyList<FilterDefinition>)
+        (flow: CardInteriorFlowDefinition option)
+        (addHandler: CardClickHandler -> unit)
+        =
+        let links =
+            flow
+            |> Option.map (fun flow -> FlowGraphSections.linksFor flow.Sections FlowGraphKind.Action)
+            |> Option.defaultValue []
+
+        for link in links do
+            let slotRef =
+                if String.Equals(link.FromNode, "diagram", StringComparison.OrdinalIgnoreCase) then
+                    CardDiagramSlotBuilder.DiagramSlotId
+                else
+                    link.FromNode
+
+            if not (builder.Slots.ContainsKey slotRef) then
+                raise (
+                    DashSpecParseException(
+                        $"Card '{cardId}': action flow link starts at slot '{link.FromNode}', which the card does not declare."))
+
+            let surface, field =
+                match link.FromPort |> Option.bind ClickPort.parse with
+                | Some parsed -> parsed
+                | None ->
+                    raise (
+                        DashSpecParseException(
+                            $"Card '{cardId}': action flow link from '{link.FromNode}' requires a click port: [click], [click.diagram] or [click.<element>]."))
+
+            // An element is a renderer's word: in a port it must be a known one.
+            let surface =
+                match surface with
+                | ClickSurface.Diagram -> ClickSurface.Diagram
+                | ClickSurface.Element element -> CardClickParser.parseSurface cardId knownSources true (ClickElementId.value element)
+
+            let toText =
+                match link.ToPort with
+                | Some payload -> $"{link.ToNode}.{payload}"
+                | None -> link.ToNode
+
+            let intoSlot =
+                link.ToNode.StartsWith("card.", StringComparison.OrdinalIgnoreCase)
+                || builder.Slots.ContainsKey link.ToNode
+
+            let effect =
+                if intoSlot then
+                    if ClickSurface.needsSet surface then
+                        raise (
+                            DashSpecParseException(
+                                $"Card '{cardId}': action flow link from '{link.FromNode}' is a drill from an element click — write it as 'on <element> click' with its set."))
+
+                    DrillTableFromCell([], CardClickParser.parseDrillTarget cardId toText)
+                elif (filterNameSet filters).Contains link.ToNode then
+                    SetFilterFromField(link.ToNode, defaultArg field "value")
+                else
+                    raise (
+                        DashSpecParseException(
+                            $"Card '{cardId}': action flow link to '{link.ToNode}' names neither a slot nor a filter."))
+
+            addHandler
+                { Surface = surface
+                  Slot = Some(WiringNodeId.create slotRef)
+                  Effects = [ effect ] }
+

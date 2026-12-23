@@ -188,6 +188,7 @@ public sealed class CardRenderService(
                 FormatDefaults = document.ResolvedFormatDefaults,
                 FlowPath = flowPath,
                 LocalFieldOptions = localFieldOptions,
+                PrimarySlotRef = primarySlotRef,
             };
 
             var allSlotRenders = new Dictionary<string, CardSlotRenderResult>(
@@ -357,7 +358,8 @@ public sealed class CardRenderService(
             return new Dictionary<string, CardSlotRenderResult>(StringComparer.OrdinalIgnoreCase);
         }
 
-        var drillTargets = CardDrillSlotTargets.Resolve(card);
+        // The card's own clicks and the clicks of other cards that drill into it (card.<card>.<slot>).
+        var drillTargets = CardDrillSlotTargets.Resolve(document, card);
         var renders = new Dictionary<string, CardSlotRenderResult>(StringComparer.OrdinalIgnoreCase);
         foreach (var (slotRef, slot) in slots)
         {
@@ -434,7 +436,7 @@ public sealed class CardRenderService(
                 if (switchSlotAwaiting || legacyAwaiting)
                 {
                     var awaitingKind = DiagramKindRegistry.Resolve(effectiveSlot.Diagram.Kind);
-                    var awaitingSources = drillTargets.SourcesOf(slotRef);
+                    var awaitingSurfaces = drillTargets.SurfacesOf(slotRef);
                     renders[slotRef] = new CardSlotRenderResult(
                         slotRef,
                         effectiveSlot.Diagram.Kind,
@@ -444,8 +446,8 @@ public sealed class CardRenderService(
                             effectiveSlot.Diagram.Properties.GetValueOrDefault("title"),
                             null),
                         AwaitingClick: true,
-                        // Several sources fill one switch slot — the generic hint covers them all.
-                        AwaitingSource: awaitingSources.Count == 1 ? awaitingSources[0] : "switch");
+                        // What to click to fill the slot — one surface or several (a switch slot).
+                        AwaitingSurfaces: awaitingSurfaces);
                     continue;
                 }
 

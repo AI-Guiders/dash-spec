@@ -23,7 +23,8 @@
     @* KPI number (presentation/render-stack/stack-choice-and-theme-token: Radzen speaks it natively): a percent rides a RadialGauge
        with traffic ranges, everything else (counts, dates) is a value tile. The value
        text is the resolver's formatted Number — one formatting path for every stack. *@
-    <div class="rviz-kpi @(IsPercentGauge ? "rviz-kpi--gauge" : "rviz-kpi--tile")">
+    <div class="rviz-kpi @(IsPercentGauge ? "rviz-kpi--gauge" : "rviz-kpi--tile") @(TileClickEnabled ? "rviz-kpi--clickable" : null)"
+         @onclick="OnTileClickAsync">
         @if (IsPercentGauge)
         {
             <RadzenRadialGauge Style="width:100%;height:120px">
@@ -408,7 +409,7 @@ else
     /// builtin chartjs renderer — gated on the card declaring effects for its click.</summary>
     private bool CategoryClickEnabled =>
         Context.OnHeatmapCellSelected.HasDelegate &&
-        (Context.EffectiveCard.ClickHandlers is { Count: > 0 } handlers && handlers.Any(h => string.Equals(h.Source, ChartClickSources.Point, StringComparison.OrdinalIgnoreCase)) ||
+        (Context.Answers(ClickSurfaces.Element(ChartClickSources.Point)) ||
          (Context.EffectiveCard.ClickBehaviour is not null &&
           (Interactions.HasNavigationEffects(Context.EffectiveCard.ClickBehaviour) ||
            Interactions.ResolveShowEffect(Context.EffectiveCard.ClickBehaviour) is not null)));
@@ -448,9 +449,56 @@ else
             point.Label,
             null,
             null,
-            ClickSource: ChartClickSources.Point,
+            Origin: Context.At(ClickSurfaces.Element(ChartClickSources.Point)),
             AccumulateFilters: accumulate);
 
+        await Context.OnHeatmapCellSelected.InvokeAsync(context);
+    }
+
+    /// <summary>presentation/card-click: a click on the number tile is a click on the diagram as a whole — the tile is
+    /// one surface. A reaction written for it (on this slot or on the card) or the generic <c>on click</c> with
+    /// navigation effects makes the tile clickable; the shown number rides Value.</summary>
+    private bool TileClickEnabled =>
+        Context.OnHeatmapCellSelected.HasDelegate
+        && (Context.Answers(ClickSurfaces.Diagram)
+            || (Context.EffectiveCard.ClickBehaviour is not null
+                && (Interactions.HasNavigationEffects(Context.EffectiveCard.ClickBehaviour)
+                    || Interactions.ResolveShowEffect(Context.EffectiveCard.ClickBehaviour) is not null)));
+
+    private async Task OnTileClickAsync(Microsoft.AspNetCore.Components.Web.MouseEventArgs args)
+    {
+        if (!TileClickEnabled)
+        {
+            return;
+        }
+
+        var accumulate = false;
+        try
+        {
+            accumulate = await Js.InvokeAsync<bool>("dashSpecClickModifiers.consumeCtrlOrMeta");
+        }
+        catch
+        {
+            // Best-effort JS modifier check.
+        }
+
+        double? value = double.TryParse(
+                (NumberText ?? string.Empty).Replace(',', '.'),
+                System.Globalization.NumberStyles.Any,
+                System.Globalization.CultureInfo.InvariantCulture,
+                out var parsed)
+            ? parsed
+            : null;
+
+        var context = new HeatmapCellContext(
+            0,
+            0,
+            string.Empty,
+            string.Empty,
+            value,
+            null,
+            Origin: Context.At(ClickSurfaces.Diagram),
+            AccumulateFilters: accumulate);
         await Context.OnHeatmapCellSelected.InvokeAsync(context);
     }
 
@@ -511,9 +559,7 @@ else
     /// <summary>presentation/card-click/sourced-clicks row click: the card declares a `row`-sourced handler → rows are
     /// clickable; the first column's formatted value rides YLabel — the same contract as
     /// the builtin table (value-based, a re-render can't make it stale).</summary>
-    private bool RowClickEnabled =>
-        Context.EffectiveCard.ClickHandlers is { Count: > 0 } handlers &&
-        handlers.Any(h => string.Equals(h.Source, TableClickSources.Row, StringComparison.OrdinalIgnoreCase));
+    private bool RowClickEnabled => Context.Answers(ClickSurfaces.Element(TableClickSources.Row));
 
     private async Task OnTableRowClicked((string Value, bool Accumulate) args)
     {
@@ -530,7 +576,7 @@ else
             null,
             null,
             null,
-            ClickSource: TableClickSources.Row,
+            Origin: Context.At(ClickSurfaces.Element(TableClickSources.Row)),
             AccumulateFilters: args.Accumulate);
 
         await Context.OnHeatmapCategoryItemSelected.InvokeAsync(context);

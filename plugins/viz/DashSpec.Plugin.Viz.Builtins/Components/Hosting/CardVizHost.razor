@@ -1,4 +1,5 @@
 @namespace DashSpec.Plugin.Viz.Builtins.Components.Hosting
+@using DashSpec.Modeling.Core
 @inject ICardVizComponentResolver VizComponents
 @inject IStringLocalizer<VizStrings> Loc
 
@@ -47,14 +48,24 @@ else
 
     private CardRenderResult EffectiveCard => Slot is null ? Card : FromSlot(Slot);
 
-    /// <summary>Drill UX hint: what to click to fill this slot (presentation/card-click/sourced-clicks; "switch" = presentation/card-interior/switch-slot-payloads switch slot).</summary>
-    private string AwaitingHint => Slot?.AwaitingSource switch
+    /// <summary>Drill UX hint: what to click to fill this slot (presentation/card-click). Several surfaces fill a switch
+    /// slot (presentation/card-interior/switch-slot-payloads) — the combined text names them all.</summary>
+    private string AwaitingHint => Slot?.AwaitingSurfaces switch
     {
-        "category item" => Loc["Click an axis label to load this table"],
-        "cell" => Loc["Click a heatmap cell to load this table"],
-        "switch" => Loc["Click a heatmap cell or an axis label to load this table"],
+        { Count: 1 } surfaces => Hint(surfaces[0]),
+        { Count: > 1 } => Loc["Click a heatmap cell or an axis label to load this table"],
         _ => Loc["Click the diagram to load this table"],
     };
+
+    private string Hint(ClickSurface? surface) =>
+        surface is null
+            ? Loc["Click the diagram to load this table"]
+            : ClickSurfaceModule.word(surface) switch
+            {
+                DashSpec.Abstractions.Viz.MatrixClickSources.CategoryItem => Loc["Click an axis label to load this table"],
+                DashSpec.Abstractions.Viz.MatrixClickSources.Cell => Loc["Click a heatmap cell to load this table"],
+                _ => Loc["Click the diagram to load this table"],
+            };
 
     protected override void OnParametersSet()
     {
@@ -67,6 +78,11 @@ else
                 Card = card,
                 DetailView = Request.DetailView,
                 SlotRole = Slot?.Role,
+                // presentation/card-click: where this viz stands — a click on it reports the place as where it came from.
+                Place = ClickOriginModule.create(
+                    Card.Id,
+                    Slot?.SlotRef ?? Card.PrimarySlotRef ?? "__diagram__",
+                    ClickSurface.Diagram),
                 MatrixMin = Request.MatrixMin,
                 MatrixMax = Request.MatrixMax,
                 OnHeatmapCellSelected = Request.OnHeatmapCellSelected,

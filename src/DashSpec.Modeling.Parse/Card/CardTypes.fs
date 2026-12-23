@@ -30,11 +30,14 @@ type ShowSource =
     | Tooltip = 0
     | Cell = 1
 
-/// <summary>Structured target of a drill effect (<c>&lt;slot&gt;</c> or <c>&lt;slot&gt;.&lt;payload&gt;</c>), built directly from <see cref="DotSyntax"/>.</summary>
+/// <summary>Structured target of a drill effect (<c>&lt;slot&gt;</c> or <c>&lt;slot&gt;.&lt;payload&gt;</c> — a slot of the clicked
+/// card; <c>card.&lt;card&gt;.&lt;slot&gt;[.&lt;payload&gt;]</c> — a slot of another card), built directly from <see cref="DotSyntax"/>.</summary>
 type DrillTarget =
     { Path: DotSyntax
       SlotId: string
-      PayloadId: string option }
+      PayloadId: string option
+      /// <summary>The card that owns the slot when the drill leaves the clicked card; None — a slot of the clicked card.</summary>
+      CardId: string option }
 
     member this.Text = this.Path.Text
     override this.ToString() = this.Path.Text
@@ -194,11 +197,15 @@ type CardClickBehaviour =
             | ShowSelection(_, _, ShowSource.Tooltip, _, _) -> true
             | _ -> false)
 
-/// One sourced click handler (presentation/card-click/sourced-clicks): the dispatch source → its effects.
-/// The generic `on click` block (no source) stays the fallback via CardClickBehaviour.
+/// <summary>One reaction to a click (presentation/card-click): an event edge of the wiring graph going out of a slot —
+/// from which slot of the card and from what surface it answers, and its effects. <c>Slot = None</c> is a reaction
+/// written on the card itself (<c>on &lt;source&gt; click</c>): it answers a click in any diagram of the card. Which
+/// reaction answers a click is decided by <see cref="CardClickResolution"/>; the generic <c>on click</c> block (no
+/// source) stays the fallback via <see cref="CardClickBehaviour"/>.</summary>
 [<CLIMutable>]
 type CardClickHandler =
-    { Source: string
+    { Surface: ClickSurface
+      Slot: WiringNodeId option
       Effects: IReadOnlyList<CardClickEffect> }
 
 type CardBoundFilterChrome =

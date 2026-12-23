@@ -1,4 +1,5 @@
 using DashSpec.Execution.Runtime;
+using DashSpec.Modeling.Core;
 
 namespace DashSpec.Viz;
 
@@ -41,7 +42,10 @@ public sealed record CardRenderResult(
     /// <summary>The family's own payload (language/diagram/data-families-by-plugins); read it with <see cref="PayloadOf{T}"/>.</summary>
     object? Payload = null,
     /// <summary>How many rows the card read. Zero means nothing came back and the card shows its empty state.</summary>
-    int RowsRead = 0)
+    int RowsRead = 0,
+    /// <summary>The slot ref of the card's primary diagram (named, or <c>__diagram__</c>). The viz of the primary diagram
+    /// stands in that slot: a click on it reports the slot as where it came from (presentation/card-click).</summary>
+    string? PrimarySlotRef = null)
 {
     /// <summary>The payload as the family's declared type; null when the card belongs to another family or has none.</summary>
     public T? PayloadOf<T>(FamilyKey<T> key)

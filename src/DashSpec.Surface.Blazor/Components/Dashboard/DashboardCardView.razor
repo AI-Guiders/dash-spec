@@ -4,6 +4,7 @@
 @using DashSpec.Abstractions.Viz
 @using DashSpec.Core.Interaction
 @using DashSpec.Filters
+@using DashSpec.Modeling.Parse.Card
 @using DashSpec.Viz
 @using DashSpec.Composition.Plugins
 @using DashSpec.Surface.Blazor.Composition
@@ -648,6 +649,21 @@
     /// other in-viz requests ride the page action pipeline.</summary>
     internal Task HandleCardActionAsync(CardActionRequest request) => OnCardAction.InvokeAsync(request);
 
+    /// <summary>presentation/card-click: something in the card answers the click — a reaction for where it came from
+    /// (CardClickResolution), or the generic behaviour with navigation effects.</summary>
+    private bool ClickIsAnswered(HeatmapCellContext context) =>
+        context.Origin is { } origin
+            ? CardClickResolution.tryFindOnSlot(Card.ClickHandlers ?? [], origin) is not null
+              || CardClickResolution.tryFindOnCard(Card.ClickHandlers ?? [], origin) is not null
+              || (Card.ClickBehaviour is not null && Interactions.HasNavigationEffects(Card.ClickBehaviour))
+            : Card.ClickBehaviour is not null && Interactions.HasNavigationEffects(Card.ClickBehaviour);
+
+    /// <summary>A reaction on the card answers the click for its surface (an axis label needs one written for it).</summary>
+    private bool CardAnswers(HeatmapCellContext context) =>
+        context.Origin is { } origin
+        && (CardClickResolution.tryFindOnSlot(Card.ClickHandlers ?? [], origin) is not null
+            || CardClickResolution.tryFindOnCard(Card.ClickHandlers ?? [], origin) is not null);
+
     internal async Task HandleHeatmapCellSelectedAsync(HeatmapCellContext context)
     {
         if (EffectiveShowSelection is not null)
@@ -655,12 +671,7 @@
             _selection = context;
         }
 
-        // presentation/card-click/sourced-clicks: legacy generic behaviour, or the sourced handler for this click's source
-        // (an `on click` table card keeps its cell effects in the "cell"-sourced handler).
-        if (OnCellClickNavigate.HasDelegate &&
-            ((Card.ClickBehaviour is not null && Interactions.HasNavigationEffects(Card.ClickBehaviour)) ||
-             (Card.ClickHandlers is { Count: > 0 } handlers &&
-              handlers.Any(h => string.Equals(h.Source, context.ClickSource, StringComparison.OrdinalIgnoreCase)))))
+        if (OnCellClickNavigate.HasDelegate && ClickIsAnswered(context))
         {
             await OnCellClickNavigate.InvokeAsync((Card, context));
         }
@@ -671,12 +682,10 @@
         }
     }
 
-    /// <summary>Category-item (axis label) click — presentation/card-click/sourced-clicks: the sourced handler must exist.</summary>
+    /// <summary>Category-item (axis label) click — presentation/card-click: a reaction written for that surface must exist.</summary>
     internal async Task HandleHeatmapCategoryItemSelectedAsync(HeatmapCellContext context)
     {
-        if (OnCellClickNavigate.HasDelegate &&
-            Card.ClickHandlers is { Count: > 0 } handlers &&
-            handlers.Any(h => string.Equals(h.Source, context.ClickSource, StringComparison.OrdinalIgnoreCase)))
+        if (OnCellClickNavigate.HasDelegate && CardAnswers(context))
         {
             await OnCellClickNavigate.InvokeAsync((Card, context));
             await InvokeAsync(StateHasChanged);

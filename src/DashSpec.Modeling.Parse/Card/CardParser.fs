@@ -484,11 +484,20 @@ module CardParser =
             reader.SkipNewlines()
 
         let addClickHandler (handler: CardClickHandler) =
-            if
-                clickHandlers
-                |> Seq.exists (fun existing -> String.Equals(existing.Source, handler.Source, StringComparison.OrdinalIgnoreCase))
-            then
-                raise (DashSpecParseException($"Card '{id}': duplicate on {handler.Source} click handler."))
+            // One reaction per slot and surface: a second one would hide the first.
+            let same (existing: CardClickHandler) =
+                existing.Slot = handler.Slot
+                && existing.Surface = handler.Surface
+
+            if clickHandlers |> Seq.exists same then
+                let where =
+                    match handler.Slot with
+                    | Some slot -> $" on slot {WiringNodeId.value slot}"
+                    | None -> ""
+
+                raise (
+                    DashSpecParseException(
+                        $"Card '{id}': duplicate on {ClickSurface.word handler.Surface} click{where} handler."))
 
             clickHandlers.Add(handler)
 
@@ -520,22 +529,15 @@ module CardParser =
                     let rows = BlockGrammar.readPipeTableRows reader "click" $"Card '{id}': on click"
                     CardClickParser.applyClickTableRows id parseOptions.KnownClickSources addClickHandler (List.ofSeq rows)
                 else
-                    clickBehaviour.Value <- Some(CardClickParser.parseClickBlock reader id parseOptions)
+                    clickBehaviour.Value <- Some(CardClickParser.parseClickBlock reader id parseOptions None)
             else
-                let source = (String.Join(" ", sourceWords)).Trim().ToLowerInvariant()
+                // `diagram` — the diagram as a whole; any other word names an element a renderer declares.
+                let surface =
+                    CardClickParser.parseSurface id parseOptions.KnownClickSources false
+                        ((String.Join(" ", sourceWords)).Trim())
 
-                if
-                    parseOptions.KnownClickSources.Count > 0
-                    && not (parseOptions.KnownClickSources.Contains source)
-                then
-                    let declaredList = String.Join(", ", parseOptions.KnownClickSources)
-                    raise (
-                        DashSpecParseException(
-                            $"Card '{id}': unknown click source '{source}' (declared: {declaredList}).")
-                    )
-
-                let behaviour = CardClickParser.parseClickBlock reader id parseOptions
-                addClickHandler { Source = source; Effects = behaviour.Effects }
+                let behaviour = CardClickParser.parseClickBlock reader id parseOptions (Some surface)
+                addClickHandler { Surface = surface; Slot = None; Effects = behaviour.Effects }
 
             reader.SkipNewlines()
 
@@ -805,6 +807,16 @@ module CardParser =
                     | _ -> withRoles.[kv.Key] <- kv.Value
                 withRoles :> IReadOnlyDictionary<_, _>
 
+        // presentation/card-click / data/dataflow/report-scope-routing-and-events: the card's `action flow` — its
+        // clicks written as graph links — is the same reactions as `on click`.
+        CardInteriorFlowResolver.applyActionFlow
+            slotBuilder
+            id
+            parseOptions.KnownClickSources
+            filters
+            interiorFlow
+            addClickHandler
+
         for slot in diagramSlotsFinal.Values do
             validateCardFilterBinding id slot.BoundFilters filters
 
@@ -873,7 +885,8 @@ module CardParser =
 
         // presentation/card-click/sourced-clicks: a named drill target must be a declared slot of this card.
         // presentation/card-interior/switch-slot-payloads: a switch-slot target addresses a payload — `drill <slot>.<payload>`;
-        // a bare slot name is ambiguous when the slot carries payloads.
+        // a bare slot name is ambiguous when the slot carries payloads. A target of another card
+        // (`drill card.<card>.<slot>`) is checked against the whole dashboard by ClickBindingAnalyzer.
         let allClickEffects =
             seq {
                 match clickBehaviour.Value with
@@ -885,7 +898,7 @@ module CardParser =
 
         for effect in allClickEffects do
             match effect.TryGetDrillTarget with
-            | Some target ->
+            | Some target when target.CardId.IsNone ->
                 let slotPart = target.SlotId
                 if not (diagramSlotsFinal.ContainsKey slotPart) then
                     raise (
@@ -916,6 +929,7 @@ module CardParser =
                             DashSpecScopeMismatchException(
                                 DashSpecRules.formatMessage("rule.ScopeMismatch.drill_switch_slot", id, slotPart)))
                     | None -> ()
+            | Some _ -> ()
             | None -> ()
 
         { Id = id

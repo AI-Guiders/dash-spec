@@ -129,6 +129,11 @@
   font-size: 1.45rem;
 }
 
+/* The tile takes a click on the diagram as a whole (presentation/card-click, ClickSurface.Diagram): it reads as a control. */
+.rviz-kpi--clickable {
+  cursor: pointer;
+}
+
 /* Table grouping (the fold, not the summary): rows under collapsible group headers.
    All colors ride the active Radzen theme variables — no own palette. */
 .rviz-groups {

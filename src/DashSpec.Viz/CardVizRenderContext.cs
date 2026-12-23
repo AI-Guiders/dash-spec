@@ -1,5 +1,7 @@
 using DashSpec.Core.Interaction;
 using DashSpec.Execution.Runtime;
+using DashSpec.Modeling.Core;
+using DashSpec.Modeling.Parse.Card;
 using Microsoft.AspNetCore.Components;
 
 namespace DashSpec.Viz;
@@ -7,6 +9,21 @@ namespace DashSpec.Viz;
 public sealed class CardVizRenderContext
 {
     public required CardRenderResult Card { get; init; }
+    /// <summary>presentation/card-click: where this viz stands — the card and the slot whose diagram it draws. A click
+    /// on the diagram reports it as where it came from (<see cref="At"/>).</summary>
+    public ClickOrigin? Place { get; init; }
+
+    /// <summary>The origin of a click on the given surface of this viz; null when the viz does not know where it stands.</summary>
+    public ClickOrigin? At(ClickSurface surface) =>
+        Place is { } place ? ClickOriginModule.withSurface(place, surface) : null;
+
+    /// <summary>Whether a reaction of the card answers a click on the given surface here — the same lookup the executor
+    /// makes (CardClickResolution: this slot's reaction, then the card's).</summary>
+    public bool Answers(ClickSurface surface) =>
+        At(surface) is { } origin
+        && (CardClickResolution.tryFindOnSlot(EffectiveCard.ClickHandlers ?? [], origin) is not null
+            || CardClickResolution.tryFindOnCard(EffectiveCard.ClickHandlers ?? [], origin) is not null);
+
 
     /// <summary>Session overrides (legend, axes) are keyed by host card id, not interior slot synthetic ids.</summary>
     public string? VizStateCardId { get; init; }

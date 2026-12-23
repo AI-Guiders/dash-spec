@@ -1,4 +1,5 @@
 using DashSpec.Execution.Runtime;
+using DashSpec.Modeling.Core;
 
 namespace DashSpec.Viz;
 
@@ -9,7 +10,9 @@ public sealed record CardSlotRenderResult(
     string RenderPluginId,
     string? SlotTitle = null,
     bool AwaitingClick = false,
-    string? AwaitingSource = null,
+    /// <summary>The surfaces a click that fills this slot comes from (null — any surface, the generic <c>on click</c>);
+    /// several — a switch slot served by several reactions. The awaiting hint names them.</summary>
+    IReadOnlyList<ClickSurface?>? AwaitingSurfaces = null,
     string? Error = null,
     ReportFormatDefaults? FormatDefaults = null,
     DataFlowExecutionPath? FlowPath = null,
