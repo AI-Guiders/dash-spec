@@ -33,6 +33,16 @@ public static class SpecResolver
 
 internal static class CardSemanticValidator
 {
+    private static bool HasFlowBackedPrimarySwitchTarget(DashboardDocument document, CardDefinition card)
+    {
+        var primarySlotRef = CardDiagramSlotCatalog.ResolvePrimarySlotRef(card);
+        var slots = CardDiagramSlotCatalog.ResolveSlots(card);
+        return slots.TryGetValue(primarySlotRef, out var slot)
+            && slot.Payloads.Count > 0
+            && CardDrillSlotTargets.Resolve(document, card).IsTarget(primarySlotRef)
+            && slot.Payloads.All(payload => payload.FlowInput is not null || slot.FlowInput is not null);
+    }
+
     public static void Validate(DashboardDocument document, IReadOnlyList<ResolvedCardView> resolvedCards)
     {
         for (var i = 0; i < document.Cards.Count; i++)
@@ -58,7 +68,7 @@ internal static class CardSemanticValidator
                 }
             }
 
-            if (string.IsNullOrWhiteSpace(effective.DataSource.Value))
+            if (string.IsNullOrWhiteSpace(effective.DataSource.Value) && !HasFlowBackedPrimarySwitchTarget(document, card))
             {
                 throw new InvalidOperationException($"Card '{card.Id}' has no datasource after resolving presets.");
             }

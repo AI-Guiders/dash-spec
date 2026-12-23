@@ -134,8 +134,7 @@ else if (Owner is not null)
     private bool DrillLoaded =>
         Owner is not null
         && SlotPayload?.PayloadOf(TableFamily.Key) is not null
-        && Owner.CellDrillActive
-        && Owner.Card.InteriorSlotRenders is { Count: > 1 };
+        && Owner.CellDrillActive;
 
     private bool CanExpandSlot =>
         Owner is not null && Owner.Card.Chrome?.SlotExpand is not CardSlotExpand.Off;
