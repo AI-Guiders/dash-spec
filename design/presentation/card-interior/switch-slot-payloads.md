@@ -57,10 +57,12 @@ boundaries:
       - src/DashSpec.Execution.Runtime/CardCellDrillOverlay.cs
       - src/DashSpec.Execution.Runtime/CardDrillSlotTargets.cs
       - src/DashSpec.Execution.Runtime/CardInteriorLayoutCompactor.cs
+      - src/DashSpec.Execution.Runtime/ClickBindingAnalyzer.cs
       - src/DashSpec.Execution.Runtime/HeatmapCellFilterResolver.cs
       - src/DashSpec.Surface.Blazor/Services/Rendering/CardRenderService.cs
       - tests/DashSpec.Modeling.Parse.Tests/SourcedClickParseTests.fs
       - tests/DashSpec.Core.Tests/CardClickBehaviourTests.cs
+      - tests/DashSpec.Core.Tests/ClickGraphTests.cs
     exclude: []
 
 decision:
@@ -146,6 +148,12 @@ invariants:
       Report-scope flow keeps slot-level granularity in v1; dotted targets there fail with a loud
       error.
     enforcement: manual
+  - id: switch-slot.drill-into-another-card
+    rule: >-
+      A drill may name a slot of another card — `card.<card>.<slot>[.<payload>]`; the card must be
+      on the dashboard and must declare the slot and the payload the way the clicked card would;
+      the overlay and the interior-slot refresh go to that card.
+    enforcement: test
 
 supersedes: []
 superseded_by: []
@@ -269,3 +277,30 @@ end data flow
 
 The `peak_concurrent_proxy` card: `[ heatmap:3 drill:1 ]`, one switch slot, both tables in one cell;
 verified live (awaiting → `Запуски: AVEVA E3D` → cell click → `AspenTech · 21.10`).
+
+## Drill into another card
+
+**Дополнено по коду.** Цель клика может называть слот другой карточки — `drill table
+card.<card>.<slot>[.<payload>]` в `on <source> click`, и так же в `action flow` карточки
+(`<slot> [click] -> [<payload>] card.<card>.<slot>`):
+
+```text
+action flow
+  __diagram__ [click] -> [users] card.detail.detail
+end action flow
+```
+
+У цели из другой карточки нет ячейки, из которой берутся значения, и клик по диаграмме целиком
+координат не несёт (`ClickSurface.needsSet`), поэтому `set` для неё не обязателен; клик по элементу
+(`click.<element>`) по-прежнему пишется как `on <element> click` со своим `set`. Цель проверяется по
+всему отчёту в `ClickBindingAnalyzer.Validate`: карточка есть на дашборде, слот объявлен, payload
+объявлен; голое имя слота с payload — ошибка. Слот этой же карточки проверяется там же, где и
+раньше (`CardParser`). Оверлей и обновление слотов после клика уходят в карточку-цель
+(`DashboardPageController.ApplyCardClickNavigationAsync`). Карточка знает, какие её слоты наполняют
+клики других карточек (`CardDrillSlotTargets.Resolve(document, card)`), — до первого клика такой
+слот показывает подсказку. На графе это event-ребро из слота нажатой карточки в слот цели, порт
+приёмника — payload (`DocumentWiringGraphBuilder.lowerCardClicks`).
+
+Тесты: `ClickGraphTests` — разбор `action flow` и `on diagram click`, необязательный `set`, ошибки
+цели, поверхности цели, event-рёбра и `WiringGraph.validate`; `CardClickBehaviourTests` — список
+целей слота. Тестами не покрыты: маршрут оверлея в контроллере и ветка отрисовки.

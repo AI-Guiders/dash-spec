@@ -3,9 +3,10 @@ type: ADR
 schema_version: 2
 title: "Sourced clicks — `on <source> click` + the click table"
 description: >-
-  A click handler names its source: the click table (`source | drill | set`) desugars into
-  `on <source> click` handlers, sources are plugin-declared and validated at parse, the drill
-  effect targets a slot, and the source-less `on click` stays the generic fallback.
+  A click is an event edge of the wiring graph leaving a slot; the handler names its surface
+  (the diagram as a whole — `diagram` — or a renderer's element), the click table (`source | drill | set`)
+  desugars into `on <source> click` handlers, sources are plugin-declared and validated at parse, the
+  card's `action flow` writes a reaction on a slot, and the source-less `on click` stays the generic fallback.
 status: accepted
 implementation: >-
   Current state. In the code: the click table desugars into sourced handlers (tests
@@ -23,13 +24,16 @@ implementation: >-
   declared; the target slot on CardCellDrillOverlay (TargetSlot / SetTargetSlot, plus
   TargetPayload for a switch slot) with the test CardDrillSlotTargets_block_drill_targets_named_slot;
   the category-item click is emitted by the matrix renderers through
-  CardVizRenderContext.OnHeatmapCategoryItemSelected and carried by the existing
-  HeatmapCellContext.ClickSource (no separate context type). Since the decision the table
-  renderers gained the source `row` (TableClickSources.Row). Not in the code: no test covers the
-  renderer emission; OnCategoryClick and the `.matrix-canvas-y-label` class are absent — axis
-  labels are rendered by the viz plugins (`ech-y-label`, `heatmap-y-label`); the Chart.js
-  category-click migration has no code to trace (no `charts.js` in the tree). See the paragraph
-  "Changed by the code" below.
+  CardVizRenderContext.OnHeatmapCategoryItemSelected and carried by
+  HeatmapCellContext.Origin (ClickOrigin — card, slot, clicked surface). The typed click model lives in
+  src/DashSpec.Modeling.Core/Click.fs (ClickElementId, ClickSurface, ClickOrigin, ClickPort); a
+  handler is CardClickHandler { Surface; Slot; Effects } and the dispatcher is
+  CardClickResolution.resolve (slot reaction for the surface, then card reaction, then generic on click).
+  Since the decision the table renderers gained the source `row` (TableClickSources.Row). Not in the
+  code: no test covers the renderer emission; OnCategoryClick and the `.matrix-canvas-y-label` class
+  are absent — axis labels are rendered by the viz plugins (`ech-y-label`, `heatmap-y-label`); the
+  Chart.js category-click migration has no code to trace (no `charts.js` in the tree). See the
+  paragraph "Changed by the code" below.
 language: en-US
 tags: [dashspec, adr, presentation, card-click]
 
@@ -80,13 +84,20 @@ decision:
     form. The dispatcher tries the source-specific handler first, then the generic one. Event
     module boundary: registry — click sources are plugin-declared and validated at parse (the
     same channel as `KnownActionHandlers`); contexts — a click is carried by `HeatmapCellContext`
-    (`DashSpec.Core.Interaction`) with a `ClickSource` field: a category-item click satisfies
+    (`DashSpec.Core.Interaction`) with a typed `ClickOrigin` (card, slot, `ClickSurface`): the
+    diagram as a whole (`diagram`) or a renderer's element; a category-item click satisfies
     `set … from y` (Y-axis items), `from x` stays unset for it; dispatch — source → the card's
     handler for that source, with the generic fallback. Drill slot targeting: the cell-drill
     overlay gains a target slot ref; a targeted overlay applies only to its slot, an untargeted
     overlay applies to all interior drill slots (backward compatible, runtime only). Renderer
     (matrix): Y-axis labels become clickable when the card declares a `category item` handler;
-    the click emits the category-item event (`OnHeatmapCategoryItemSelected`).
+    the click emits the category-item event (`OnHeatmapCategoryItemSelected`). Clicks on the
+    graph: a click reaction is an event edge leaving the slot it is written on (`ClickPort`:
+    `click`, `click.diagram`, `click.<element>`, optional field), a drill is an event edge to
+    the slot it opens (the payload is the port), and the card's `action flow` writes a reaction
+    on a slot (`<slot> [click] -> [<payload>] <slot>`); a click on the diagram as a whole needs
+    no `set`, an element click does (`ClickSurface.needsSet`). A drill may name another card's
+    slot (`card.<card>.<slot>[.<payload>]`).
   trade_off: ""
 
 alternatives: []
@@ -236,10 +247,47 @@ end click
 category-item context (axis, index, label); the category-item click mirrors the Chart.js
 `OnCategoryClick` on a `.matrix-canvas-y-label` label; an unnamed drill slot keeps the legacy
 apply-to-all-drill-slots behavior. Now: the category-item click is carried by the existing
-`HeatmapCellContext` with `ClickSource = "category item"` and an empty `XLabel`
+`HeatmapCellContext` with `Origin = ClickOrigin(... diagram or element ...)` and an empty `XLabel`
 (`src/DashSpec.Execution.Runtime/HeatmapCellContext.cs`, `MatrixEChartsCardViz.razor`), emitted
 through `CardVizRenderContext.OnHeatmapCategoryItemSelected`; the labels are rendered by the viz
 plugins (`ech-y-label`, `heatmap-y-label`). The slot ref of `drill table <slot>` is required
 (`CardClickParser.parseDrillTableFromCellEffect`: "drill table requires a slot ref"); in the
 click table an empty `drill` cell is a set-only click without drill; the untargeted overlay
 (apply to all interior drill slots) remains only in the runtime (`CardCellDrillOverlay.TargetSlot`).
+
+## Clicks on the graph
+
+**The turn to one graph model.** Was: the click source travelled as a string (`ClickSource` /
+`HeatmapCellContext.ClickSource`), and a reaction could name only a click source of the card.
+Now: a click is an event edge of the wiring graph going out of a slot, and everything that
+reads a click goes through the same typed model in `src/DashSpec.Modeling.Core/Click.fs`:
+
+- `ClickElementId` — a renderer's element word (`cell`, `row`, `point`, `category item`); the
+  words belong to renderers, `ClickSurface.Diagram` is the platform's word for the whole diagram
+  (`on diagram click`, port `click.diagram`). `ClickSurface.needsSet`: an element click carries
+  coordinates, so a drill from it requires a `set`; a diagram click has none to read.
+- `ClickOrigin { Card; Slot; Surface }` — where the click came from, typed; the slot node is
+  `ClickOrigin.slotNodeId` (`<card>.<slot>`), the same name the wiring graph gives a slot.
+  `HeatmapCellContext.Origin` and `CardVizRenderContext.Place` carry it; renderers ask
+  `Context.At(ClickSurfaces...)` / `Context.Answers(...)` instead of naming a source string.
+- `ClickPort` — the one language of a click edge's port: `click`, `click.diagram`,
+  `click.<element>` (a word with a space is written with an underscore, `category_item`), plus an
+  optional `.x | .y | .value` field.
+- `CardClickHandler { Surface; Slot; Effects }` — `Slot = None` is a reaction on the card
+  (`on <source> click`), answering a click in any diagram of the card; `Slot = Some slot` is a
+  reaction written on a slot by the card's `action flow`. `CardClickResolution.resolve` picks it
+  from the slot outward: slot reaction for that surface, then card reaction for that surface, then
+  the generic `on click`.
+- A card's `action flow` writes a slot reaction: `<slot> [click] -> [<payload>] <slot>` (drill;
+  `[click]` is the slot's diagram as a whole, another card is `-> [<payload>] card.<card>.<slot>`),
+  `<slot> [click.<field>] -> [value] <filter>` (set a filter). A drill from an element click is
+  written as `on <element> click` with its `set`, not as a link.
+- `DocumentWiringGraphBuilder.lowerCardClicks` lowers reactions to event edges of
+  `DashboardDocument.WiringGraph`: `slot -> filter` with port `click.<field>`, `slot -> phase`,
+  `slot -> page`, and `slot -> slot` with the payload as the receiver's port (the pair `Slot ->
+  Slot` is allowed for `Event` in `WiringGraph.fs`).
+
+Tests: `tests/DashSpec.Core.Tests/ClickModelTests.cs` (`ClickSurface.needsSet`, `ClickPort.write/parse`,
+`ClickOrigin`) and `tests/DashSpec.Core.Tests/ClickGraphTests.cs` (`action flow` forms and rejections,
+`on diagram click`, cross-card target, surfaces of a target slot, event edges and
+`WiringGraph.validate`). `ClickTable` tests stay in `tests/DashSpec.Modeling.Parse.Tests/SourcedClickParseTests.fs`.
