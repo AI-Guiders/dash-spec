@@ -749,7 +749,9 @@ module CardParser =
         tooltip.Value <-
             resolveCardTooltip inspect.Value inlineTooltips includeFragment.Value.Tooltips tooltip.Value
 
-        if diagram.Value.IsNone && useCardPreset.IsNone then
+        // A card may consist of diagram slots alone — e.g. a drill card whose whole content is one switch slot
+        // (presentation/card-interior/switch-slot-payloads): it needs no separate diagram block beside them.
+        if diagram.Value.IsNone && useCardPreset.IsNone && slotBuilder.Slots.Count = 0 then
             raise (DashSpecParseException("Card requires a diagram block or use <card-preset>."))
 
         if slotBuilder.Slots.Count = 0 then

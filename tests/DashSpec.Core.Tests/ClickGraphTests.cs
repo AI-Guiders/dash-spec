@@ -247,6 +247,32 @@ public class ClickGraphTests
     }
 
     [Fact]
+    public void A_card_whose_only_diagram_is_a_switch_slot_needs_no_separate_diagram()
+    {
+        // A drill card (presentation/card-interior/switch-slot-payloads): its whole content is one switch slot —
+        // the card must not need a dummy diagram beside it.
+        var document = DashSpecTestRowTypes.ParseDashboard("""
+            module section t
+              report
+              title = "T"
+              card drill as "Drill"
+                diagram ref detail
+                  payload util_max util_table
+                data flow
+                  fixture_src [rows] -> [rows] detail.util_max
+                end data flow
+              end card
+              end report
+            end section t
+            """);
+
+        var card = Assert.Single(document.Cards);
+        var slot = Assert.Single(card.DiagramSlots.Values);
+        Assert.Equal("detail", slot.SlotRef);
+        Assert.Equal("util_max", Assert.Single(slot.Payloads).Name);
+    }
+
+    [Fact]
     public void A_click_is_an_event_edge_from_the_clicked_slot_to_the_slot_it_opens()
     {
         var document = Parse("""
