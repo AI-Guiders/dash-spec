@@ -73,7 +73,9 @@
   /* [presentation/layout/assembled-slot-plane, slot-plane.viewport-class-variants]: fluid gap — same as .cards */
   gap: clamp(0.5rem, 1.2vw, 1.5rem);
   grid-auto-flow: dense;
-  align-items: stretch;
+  /* start, not stretch: a row is as tall as its tallest card, shorter tiles hug their
+     content instead of growing holes into a uniform matrix */
+  align-items: start;
   min-width: 0;
 }
 
