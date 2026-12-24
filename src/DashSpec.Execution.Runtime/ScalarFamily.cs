@@ -26,6 +26,7 @@ public static class ScalarFamily
                 context.CardFilterNames,
                 context.Filters,
                 context.FilterIndex,
+                context.Card.PageId?.Value,
                 out var priorFilters) &&
             KpiPriorPeriod.TryReadScalar(context.Rows, diagram, out var current))
         {

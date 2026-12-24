@@ -482,6 +482,7 @@ public sealed class DashboardPageController : IDisposable
                 context,
                 _session.FilterIndex,
                 queryFilters,
+                cardDef?.PageId?.Value,
                 anchorDates,
                 HeatmapCellFilterResolver.ResolveDrillTarget(effects));
 
@@ -1351,7 +1352,7 @@ public sealed class DashboardPageController : IDisposable
         _cardViewState.ClearAll();
         _vizDisplayState.ClearAll();
         _cardFold.Clear();
-        _filters.LoadFromSession(_session, PlacedFilterCollector.CollectSessionScoped(_session.Document));
+        _filters.LoadFromSession(_session, PlacedFilterCollector.CollectSessionScoped(_session.Document), ActivePageId);
         _cardLocalFilters.SeedFromDocument(_session);
         SnapAllGrainAnchoredDates();
         _refresh.SeedAllCardSkeletons();
@@ -1608,7 +1609,9 @@ public sealed class DashboardPageController : IDisposable
         var to = PeriodAnchorResolver.ResolvePeriodEnd(from, grain);
         DateFrom[derive.TargetFilter] = from;
         DateTo[derive.TargetFilter] = to;
-        _session.Filters.SetDate(derive.TargetFilter, from, to);
+        // presentation/filter/derive-from-source-grain: display-only. The derived bounds land in the UI
+        // mirror above, never in the session filter state — the stored value belongs to the page that
+        // holds it, and a page without its own derive rule reads that stored value (scope page).
     }
 
     private IReadOnlyList<ReportPageDefinition> ResolveActiveTabPages()

@@ -289,11 +289,20 @@ type ModuleExtensionsDefinition =
 
     static member Empty = { EnabledPluginIds = []; Imports = [] }
 
+/// presentation/filter/derive-from-source-grain: where a derive rule applies.
+/// Page (default) — only the declaring page's cards read the derived value; Report —
+/// every card of the merged document does. Without a scope the rule of one page must
+/// not hijack the same filter on pages that never declared it.
+type FilterDeriveScope =
+    | Page
+    | Report
+
 [<CLIMutable>]
 type FilterDeriveDefinition =
     { TargetFilter: string
       SourceFilter: string
-      GrainFilterName: string option }
+      GrainFilterName: string option
+      Scope: FilterDeriveScope }
 
 [<CLIMutable>]
 type CardFlowInput =

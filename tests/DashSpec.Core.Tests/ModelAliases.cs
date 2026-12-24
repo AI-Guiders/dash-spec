@@ -16,6 +16,7 @@ global using CatalogEntryDefinition = DashSpec.Modeling.Parse.Catalog.CatalogEnt
 global using LayoutBoardGroupDefinition = DashSpec.Modeling.Parse.Layout.LayoutBoardGroupDefinition;
 global using LegendDefinition = DashSpec.Modeling.Parse.Card.LegendDefinition;
 global using FilterDeriveDefinition = DashSpec.Modeling.Parse.Card.FilterDeriveDefinition;
+global using FilterDeriveScope = DashSpec.Modeling.Parse.Card.FilterDeriveScope;
 global using ReportFormatDefaults = DashSpec.Modeling.Parse.Document.ReportFormatDefaults;
 global using ReportTimePolicy = DashSpec.Modeling.Parse.Document.ReportTimePolicy;
 global using ReportTimeBasis = DashSpec.Modeling.Parse.Document.ReportTimeBasis;
@@ -51,3 +52,4 @@ global using DataFlowModuleDefinition = DashSpec.Modeling.Parse.DataFlow.DataFlo
 global using WiringGraph = DashSpec.Modeling.Core.WiringGraph;
 global using DataFlowTransformStepDefinition = DashSpec.Modeling.Parse.DataFlow.DataFlowTransformStepDef;
 global using DataFlowTransformerDefinition = DashSpec.Modeling.Parse.DataFlow.DataFlowTransformerDef;
+

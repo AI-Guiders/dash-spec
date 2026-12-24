@@ -97,8 +97,17 @@ module FilterDeriveParser =
         let grainFilter =
             if reader.TryKeyword "grain" then Some(reader.ReadIdent())
             else None
+        // presentation/filter/derive-from-source-grain: `scope page|report` — a rule without
+        // a scope word stays on the declaring page (the default the ADR names: the rules of the pages).
+        let scope =
+            if reader.TryKeyword "scope" then
+                match reader.ReadIdent() with
+                | "page" -> FilterDeriveScope.Page
+                | "report" -> FilterDeriveScope.Report
+                | other -> raise (DashSpecParseException($"Page '{pageId}': derive scope must be 'page' or 'report', not '{other}'."))
+            else FilterDeriveScope.Page
         reader.SkipNewlines()
-        { TargetFilter = target; SourceFilter = source; GrainFilterName = grainFilter }
+        { TargetFilter = target; SourceFilter = source; GrainFilterName = grainFilter; Scope = scope }
 
 module ToolbarBoardFactory =
 

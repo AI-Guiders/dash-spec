@@ -28,7 +28,7 @@ public class DeriveToolbarExpanderTests
     [Fact]
     public void Expand_replaces_derived_target_with_source_and_grain()
     {
-        var derive = new FilterDeriveDefinition("usage_date", "period_start", "period_grain");
+        var derive = new FilterDeriveDefinition("usage_date", "period_start", "period_grain", FilterDeriveScope.Page);
         var visible = DeriveToolbarExpander.Expand(
             ["usage_date", "user_name"],
             derive,
@@ -40,13 +40,14 @@ public class DeriveToolbarExpanderTests
     [Fact]
     public void DeriveControls_lists_grain_then_source_and_skips_the_ones_that_are_not_filters()
     {
-        var withGrain = new FilterDeriveDefinition("usage_date", "period_start", "period_grain");
+        var withGrain = new FilterDeriveDefinition("usage_date", "period_start", "period_grain", FilterDeriveScope.Page);
         Assert.Equal(["period_grain", "period_start"], DeriveToolbarExpander.DeriveControls(withGrain, Index));
 
-        var withoutGrain = new FilterDeriveDefinition("usage_date", "period_start", null);
+        var withoutGrain = new FilterDeriveDefinition("usage_date", "period_start", null, FilterDeriveScope.Page);
         Assert.Equal(["period_start"], DeriveToolbarExpander.DeriveControls(withoutGrain, Index));
 
-        var unknownGrain = new FilterDeriveDefinition("usage_date", "period_start", "no_such_grain");
+        var unknownGrain = new FilterDeriveDefinition("usage_date", "period_start", "no_such_grain", FilterDeriveScope.Page);
         Assert.Equal(["period_start"], DeriveToolbarExpander.DeriveControls(unknownGrain, Index));
     }
 }
+

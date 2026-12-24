@@ -10,13 +10,14 @@ public static class DataFlowCardDataPipeline
         CardDefinition card,
         TypedRowBatch rows,
         FilterState? filters = null) =>
-        ApplyTransforms(document, card.FlowInput?.Value, rows, filters);
+        ApplyTransforms(document, card.FlowInput?.Value, rows, filters, card.PageId?.Value);
 
     public static TypedRowBatch ApplyTransforms(
         DashboardDocument document,
         CardFlowInputDefinition? flowInput,
         TypedRowBatch rows,
-        FilterState? filters = null)
+        FilterState? filters = null,
+        string? pageId = null)
     {
         if (flowInput is null || document.DataFlow is null || rows.IsEmpty)
         {
@@ -26,6 +27,6 @@ public static class DataFlowCardDataPipeline
         var path = DataFlowPathResolver.Resolve(document.DataFlow!.Value, flowInput);
         return path.Transformers.Count == 0
             ? rows
-            : DataFlowBatchExecutor.Apply(rows, path.Transformers, filters);
+            : DataFlowBatchExecutor.Apply(rows, path.Transformers, filters, pageId);
     }
 }

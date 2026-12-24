@@ -41,10 +41,12 @@ public class QueryCompilerAnchorParamTests
             ["period_start"] = FilterTestData.Create(FilterKind.Date, "period_start", columnReference: "period_start", grainFilterName: "period_grain"),
             ["period_grain"] = FilterTestData.Create(FilterKind.Field, "period_grain", columnReference: "period_grain"),
         };
-        var derives = new Dictionary<string, DashSpec.Modeling.Parse.Card.FilterDeriveDefinition>(StringComparer.OrdinalIgnoreCase)
-        {
-            ["usage_date"] = new() { TargetFilter = "usage_date", SourceFilter = "period_start" },
-        };
+        var derives = new FilterDeriveRules(
+            new Dictionary<string, IReadOnlyDictionary<string, DashSpec.Modeling.Parse.Card.FilterDeriveDefinition>>(StringComparer.OrdinalIgnoreCase),
+            new Dictionary<string, DashSpec.Modeling.Parse.Card.FilterDeriveDefinition>(StringComparer.OrdinalIgnoreCase)
+            {
+                ["usage_date"] = new() { TargetFilter = "usage_date", SourceFilter = "period_start" },
+            });
         var filters = new FilterState();
         filters.SetDate("usage_date", new DateOnly(2026, 12, 1), new DateOnly(2026, 12, 31));
         filters.SetDate("period_start", new DateOnly(2026, 12, 1), new DateOnly(2026, 12, 31));

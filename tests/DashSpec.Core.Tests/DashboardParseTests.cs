@@ -1047,6 +1047,7 @@ public class DashboardParseTests
                 context,
                 index,
                 filters,
+                pageId: null,
                 ["activity_slot"]);
 
             Assert.True(overlay.TryGetField(filter.Name, out var values));

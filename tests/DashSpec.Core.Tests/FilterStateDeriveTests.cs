@@ -7,19 +7,42 @@ namespace DashSpec.Core.Tests;
 /// <summary>
 /// presentation/filter/derive-from-source-grain: a derived date filter is resolved when read — the period
 /// bounds of its source filter for the grain. A stored value counts only while the source has none, so a
-/// card follows a change of the period or the grain at once.
+/// card follows a change of the period or the grain at once. The rule is scoped: a page-scoped derive
+/// (the default) resolves on its declaring page only; a report-scoped derive resolves on every page.
 /// </summary>
 public class FilterStateDeriveTests
 {
-    private static readonly FilterDeriveDefinition Derive = new("usage_date", "period_start", "period_grain");
+    private const string PageId = "p";
 
-    private static FilterState StateWithSource(string grain)
+    private static readonly FilterDeriveDefinition Derive = new("usage_date", "period_start", "period_grain", FilterDeriveScope.Page);
+
+    private static FilterDeriveRules Rules(FilterDeriveDefinition derive, string pageId = PageId)
+    {
+        if (derive.Scope?.IsReport == true)
+        {
+            return new FilterDeriveRules(
+                new Dictionary<string, IReadOnlyDictionary<string, FilterDeriveDefinition>>(StringComparer.OrdinalIgnoreCase),
+                new Dictionary<string, FilterDeriveDefinition>(StringComparer.OrdinalIgnoreCase)
+                {
+                    [derive.TargetFilter] = derive,
+                });
+        }
+
+        return new FilterDeriveRules(
+            new Dictionary<string, IReadOnlyDictionary<string, FilterDeriveDefinition>>(StringComparer.OrdinalIgnoreCase)
+            {
+                [pageId] = new Dictionary<string, FilterDeriveDefinition>(StringComparer.OrdinalIgnoreCase)
+                {
+                    [derive.TargetFilter] = derive,
+                },
+            },
+            new Dictionary<string, FilterDeriveDefinition>(StringComparer.OrdinalIgnoreCase));
+    }
+
+    private static FilterState StateWithSource(string grain, string readPageId = PageId)
     {
         var filters = new FilterState();
-        filters.SetDerives(new Dictionary<string, FilterDeriveDefinition>(StringComparer.OrdinalIgnoreCase)
-        {
-            [Derive.TargetFilter] = Derive,
-        });
+        filters.SetDerives(Rules(Derive, readPageId));
         filters.SetDate("period_start", new DateOnly(2026, 12, 22), new DateOnly(2026, 12, 22));
         filters.SetField("period_grain", [grain]);
         return filters;
@@ -31,7 +54,7 @@ public class FilterStateDeriveTests
     [InlineData("year", "2026-01-01", "2026-12-31")]
     public void GetDate_of_a_derived_filter_is_the_period_of_its_source_for_the_grain(string grain, string from, string to)
     {
-        var range = StateWithSource(grain).GetDate("usage_date");
+        var range = StateWithSource(grain).GetDate("usage_date", PageId);
 
         Assert.NotNull(range);
         Assert.Equal(DateOnly.ParseExact(from, "yyyy-MM-dd", CultureInfo.InvariantCulture), range.Value.From);
@@ -44,11 +67,11 @@ public class FilterStateDeriveTests
         // The copy the surface wrote on page entry is that day; the scale changed to month on the page.
         var filters = StateWithSource("day");
         filters.SetDate("usage_date", new DateOnly(2026, 12, 22), new DateOnly(2026, 12, 22));
-        Assert.Equal(new DateOnly(2026, 12, 22), filters.GetDate("usage_date")!.Value.To);
+        Assert.Equal(new DateOnly(2026, 12, 22), filters.GetDate("usage_date", PageId)!.Value.To);
 
         filters.SetField("period_grain", ["month"]);
 
-        var range = filters.GetDate("usage_date")!.Value;
+        var range = filters.GetDate("usage_date", PageId)!.Value;
         Assert.Equal(new DateOnly(2026, 12, 1), range.From);
         Assert.Equal(new DateOnly(2026, 12, 31), range.To);
     }
@@ -60,7 +83,7 @@ public class FilterStateDeriveTests
 
         filters.SetDate("period_start", new DateOnly(2026, 11, 5), new DateOnly(2026, 11, 5));
 
-        var range = filters.GetDate("usage_date")!.Value;
+        var range = filters.GetDate("usage_date", PageId)!.Value;
         Assert.Equal(new DateOnly(2026, 11, 1), range.From);
         Assert.Equal(new DateOnly(2026, 11, 30), range.To);
     }
@@ -69,22 +92,48 @@ public class FilterStateDeriveTests
     public void GetDate_of_a_derived_filter_keeps_its_own_value_while_the_source_has_none()
     {
         var filters = new FilterState();
-        filters.SetDerives(new Dictionary<string, FilterDeriveDefinition>(StringComparer.OrdinalIgnoreCase)
-        {
-            [Derive.TargetFilter] = Derive,
-        });
+        filters.SetDerives(Rules(Derive));
         filters.SetDate("usage_date", new DateOnly(2026, 12, 15), new DateOnly(2026, 12, 21));
 
-        var range = filters.GetDate("usage_date")!.Value;
+        var range = filters.GetDate("usage_date", PageId)!.Value;
 
         Assert.Equal(new DateOnly(2026, 12, 15), range.From);
         Assert.Equal(new DateOnly(2026, 12, 21), range.To);
     }
 
     [Fact]
+    public void GetDate_of_a_page_derive_does_not_apply_on_another_page()
+    {
+        // The derive of page p must not hijack the same filter on a page that never declared it —
+        // the other page reads the stored value (scope page).
+        var filters = StateWithSource("day");
+        filters.SetDate("usage_date", new DateOnly(2026, 12, 15), new DateOnly(2026, 12, 21));
+
+        var range = filters.GetDate("usage_date", "another_page")!.Value;
+
+        Assert.Equal(new DateOnly(2026, 12, 15), range.From);
+        Assert.Equal(new DateOnly(2026, 12, 21), range.To);
+    }
+
+    [Fact]
+    public void GetDate_of_a_report_derive_applies_on_every_page()
+    {
+        var filters = new FilterState();
+        filters.SetDerives(Rules(new FilterDeriveDefinition("usage_date", "period_start", "period_grain", FilterDeriveScope.Report)));
+        filters.SetDate("period_start", new DateOnly(2026, 12, 22), new DateOnly(2026, 12, 22));
+        filters.SetField("period_grain", ["day"]);
+        filters.SetDate("usage_date", new DateOnly(2026, 12, 15), new DateOnly(2026, 12, 21));
+
+        var range = filters.GetDate("usage_date", "any_page")!.Value;
+
+        Assert.Equal(new DateOnly(2026, 12, 22), range.From);
+        Assert.Equal(new DateOnly(2026, 12, 22), range.To);
+    }
+
+    [Fact]
     public void Clone_keeps_the_derive_rules()
     {
-        var range = StateWithSource("month").Clone().GetDate("usage_date");
+        var range = StateWithSource("month").Clone().GetDate("usage_date", PageId);
 
         Assert.Equal(new DateOnly(2026, 12, 1), range!.Value.From);
     }
@@ -152,6 +201,6 @@ public class FilterStateDeriveTests
         filters.SetDate("period_start", new DateOnly(2026, 12, 22), new DateOnly(2026, 12, 22));
         filters.SetField("period_grain", ["month"]);
 
-        Assert.Equal(new DateOnly(2026, 12, 1), filters.GetDate("usage_date")!.Value.From);
+        Assert.Equal(new DateOnly(2026, 12, 1), filters.GetDate("usage_date", "p")!.Value.From);
     }
 }

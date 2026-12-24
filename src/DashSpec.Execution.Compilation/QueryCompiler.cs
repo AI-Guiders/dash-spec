@@ -95,7 +95,7 @@ public static class QueryCompiler
         string? specDirectory = null,
         CardCellDrillOverlay? cellDrillOverlay = null,
         ReportTimePolicy? reportTimePolicy = null,
-        IReadOnlyDictionary<string, FilterDeriveDefinition>? filterDerives = null,
+        FilterDeriveRules? filterDerives = null,
         GroupByStepSpec? groupByStep = null,
         OrderByStepSpec? orderByStep = null,
         RowTypeSchema? filterRowSchema = null)
@@ -820,8 +820,11 @@ public static class QueryCompiler
         ISqlDialectBackend dialect,
         CardCellDrillOverlay? cellDrillOverlay,
         RowTypeSchema rowSchema,
-        IReadOnlyDictionary<string, FilterDeriveDefinition>? filterDerives)
+        FilterDeriveRules? filterDerives)
     {
+        // presentation/filter/derive-from-source-grain (scope page): the derive rules of the card's own page —
+        // a page-scoped rule resolves for its page only, so the page id rides with the card.
+        var pageId = card.PageId?.Value;
         // presentation/filter/click-wiring-ssot (click wiring SSOT): the overlay is scoped by its own click binds —
         // it applies even when the filter is not flow-bound to this slot. A missing
         // flow line used to silently drop the overlay and render the drill unfiltered.
@@ -847,7 +850,7 @@ public static class QueryCompiler
             var derived = false;
             if (!SchemaContainsColumn(rowSchema, ResolveColumnName(definition.ColumnReference?.Value, definition.Name)) &&
                 filterDerives is not null &&
-                filterDerives.TryGetValue(filterName, out var derive) &&
+                filterDerives.TryResolve(filterName, pageId, out var derive) &&
                 !string.IsNullOrWhiteSpace(derive.SourceFilter))
             {
                 FilterDefinition? sourceDefinition = null;
@@ -873,8 +876,8 @@ public static class QueryCompiler
             }
 
             var clause = derived
-                ? BuildDerivedClause(definition, sqlDefinition, filters, parameters, dialect, cellDrillOverlay)
-                : BuildClause(definition, filters, parameters, dialect, cellDrillOverlay);
+                ? BuildDerivedClause(definition, sqlDefinition, filters, parameters, dialect, cellDrillOverlay, pageId)
+                : BuildClause(definition, filters, parameters, dialect, cellDrillOverlay, pageId);
             if (clause is null)
             {
                 continue;
@@ -890,7 +893,8 @@ public static class QueryCompiler
         FilterState filters,
         List<QueryParameter> parameters,
         ISqlDialectBackend dialect,
-        CardCellDrillOverlay? cellDrillOverlay)
+        CardCellDrillOverlay? cellDrillOverlay,
+        string? pageId)
     {
         return target.Kind switch
         {
@@ -898,7 +902,7 @@ public static class QueryCompiler
                 BuildDateClause(drillDate, source, filters, parameters, dialect),
             FilterKind.Field when cellDrillOverlay?.TryGetField(target.Name, out var drillField) == true =>
                 BuildFieldClause(new FieldFilterValue(drillField.ToList()), source, parameters),
-            FilterKind.Date => BuildDateClause(filters.GetDate(target.Name), source, filters, parameters, dialect),
+            FilterKind.Date => BuildDateClause(filters.GetDate(target.Name, pageId), source, filters, parameters, dialect),
             FilterKind.Field => BuildFieldClause(filters.GetField(target.Name), source, parameters),
             _ => null,
         };
@@ -923,8 +927,8 @@ public static class QueryCompiler
         return false;
     }
 
-    // presentation/filter/derive-from-source-grain: the same map the session's filter state was built with.
-    private static IReadOnlyDictionary<string, FilterDeriveDefinition> ResolveFilterDerives(DashboardDocument document) =>
+    // presentation/filter/derive-from-source-grain: the same scoped rules the session's filter state was built with.
+    private static FilterDeriveRules ResolveFilterDerives(DashboardDocument document) =>
         FilterDeriveIndex.Of(document);
 
     private static string? BuildClause(
@@ -932,7 +936,8 @@ public static class QueryCompiler
         FilterState filters,
         List<QueryParameter> parameters,
         ISqlDialectBackend dialect,
-        CardCellDrillOverlay? cellDrillOverlay)
+        CardCellDrillOverlay? cellDrillOverlay,
+        string? pageId)
     {
         return definition.Kind switch
         {
@@ -942,7 +947,7 @@ public static class QueryCompiler
                 BuildDateClause(drillDate, definition, filters, parameters, dialect),
             FilterKind.Field when cellDrillOverlay?.TryGetField(definition.Name, out var drillField) == true =>
                 BuildFieldClause(new FieldFilterValue(drillField.ToList()), definition, parameters),
-            FilterKind.Date => BuildDateClause(filters.GetDate(definition.Name), definition, filters, parameters, dialect),
+            FilterKind.Date => BuildDateClause(filters.GetDate(definition.Name, pageId), definition, filters, parameters, dialect),
             FilterKind.Field => BuildFieldClause(filters.GetField(definition.Name), definition, parameters),
             _ => null,
         };

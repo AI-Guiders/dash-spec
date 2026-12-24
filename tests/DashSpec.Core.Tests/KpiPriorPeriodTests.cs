@@ -19,6 +19,7 @@ public sealed class KpiPriorPeriodTests
             ["usage_date"],
             filters,
             index,
+            pageId: null,
             out var prior));
 
         var range = prior.GetDate("usage_date");
