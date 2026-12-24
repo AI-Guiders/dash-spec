@@ -9,7 +9,7 @@ public sealed record CardRenderResult(
     string DiagramKind,
     string DataFamily,
     string RenderPluginId,
-    string? Error = null,
+    DashSpec.Compiler.Contract.DashSpecError? Error = null,
     bool Loading = false,
     IReadOnlyList<string>? BoundFilters = null,
     IReadOnlyList<string>? LocalFilters = null,

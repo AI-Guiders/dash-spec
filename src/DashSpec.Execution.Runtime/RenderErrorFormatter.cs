@@ -4,6 +4,17 @@ namespace DashSpec.Execution.Runtime;
 /// <summary>Human-readable card/slot render failures for Host UI (not bare ADO column tokens).</summary>
 public static class RenderErrorFormatter
 {
+    /// <summary>Типизированная деградация: код 'render.exception', текст читателю,
+    /// субъект (карточка/слот) и тип исключения-источника. Текст совпадает с ForCard.</summary>
+    public static DashSpec.Compiler.Contract.DashSpecError Describe(
+        Exception exception,
+        CardDefinition card,
+        string? slotRef = null) => new(
+        Code: "render.exception",
+        Message: ForCard(exception, card, slotRef),
+        Subject: string.IsNullOrWhiteSpace(slotRef) ? card.Id : $"{card.Id}/{slotRef}",
+        Origin: Unwrap(exception).GetType().Name);
+
     public static string ForCard(Exception exception, CardDefinition card, string? slotRef = null)
     {
         ArgumentNullException.ThrowIfNull(exception);

@@ -62,7 +62,7 @@ public static class CardRenderSkeletonFactory
         SpecLibrary? library,
         VizPluginRegistry vizPlugins,
         IReadOnlyList<string> dashboardFilters,
-        string error,
+        DashSpec.Compiler.Contract.DashSpecError error,
         DashboardDocument? document = null)
     {
         var resolved = CardResolver.Resolve(card, library, dashboardFilters);
@@ -91,3 +91,4 @@ public static class CardRenderSkeletonFactory
             EmptyMessage: card.EmptyMessage?.Value);
     }
 }
+

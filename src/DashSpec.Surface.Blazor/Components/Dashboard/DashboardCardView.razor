@@ -282,7 +282,7 @@
             {
                 <span class="card-status muted">@Loc.T("Loading…")</span>
             }
-            else if (!string.IsNullOrEmpty(Card.Error))
+            else if (Card.Error is not null)
             {
                 <span class="card-status card-status-error">@Loc.T("Error")</span>
             }
@@ -390,7 +390,7 @@
         Card.ExtensionBlocks is { Count: > 0 } ||
         (UsesInteriorLayout && HasHeadChromeLocalFilters) ||
         Card.Loading ||
-        !string.IsNullOrEmpty(Card.Error);
+        Card.Error is not null;
 
     private bool HasHeadMeta =>
         (!UsesInteriorLayout && HasHeadChromeLocalFilters) ||
@@ -558,7 +558,7 @@
 
         _vizToolbarType = Card.IsVisibilityPlaceholder ||
                           Card.Loading ||
-                          !string.IsNullOrEmpty(Card.Error)
+                          Card.Error is not null
             ? null
             : VizToolbars.TryGet(Card.RenderPluginId);
         _vizToolbarParameters = _vizToolbarType is null
@@ -576,7 +576,7 @@
 
         _cardChromeTypes = Card.IsVisibilityPlaceholder ||
                            Card.Loading ||
-                           !string.IsNullOrEmpty(Card.Error)
+                           Card.Error is not null
             ? []
             : Contributors.CardChromeComponents.Values.ToList();
         _cardChromeParameters = _cardChromeTypes.Count == 0
@@ -848,3 +848,5 @@
                           Parameters="filterWidgetParameters" />
     };
 }
+
+

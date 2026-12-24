@@ -532,7 +532,10 @@ public sealed class CardRenderService(
                         effective.Diagram.Kind,
                         kind.DataFamily,
                         renderPluginId,
-                        Error: $"Unsupported interior slot family '{kind.DataFamily}'; declared: {string.Join(", ", DataFamilyBuilders.Ids)}.");
+                        Error: new DashSpec.Compiler.Contract.DashSpecError(
+                            Code: "render.unsupported-family",
+                            Message: $"Unsupported interior slot family '{kind.DataFamily}'; declared: {string.Join(", ", DataFamilyBuilders.Ids)}.",
+                            Subject: $"{effective.Id}/{slotRef}"));
                 renders[slotRef] = slotResult with
                 {
                     Role = Microsoft.FSharp.Core.OptionModule.ToObj(slot.Role),
@@ -556,7 +559,7 @@ public sealed class CardRenderService(
                     slot.Diagram.Kind,
                     errorKind?.DataFamily ?? string.Empty,
                     errorKind is null ? string.Empty : vizPlugins.Resolve(errorKind.DataFamily),
-                    Error: RenderErrorFormatter.ForCard(ex, errorContext, slotRef),
+                    Error: RenderErrorFormatter.Describe(ex, errorContext, slotRef),
                     FormatDefaults: document.ResolvedFormatDefaults);
             }
         }

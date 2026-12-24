@@ -66,7 +66,9 @@ public static class DashboardCommandEndpoints
         kind = r.DiagramKind,
         family = r.DataFamily,
         rows = r.RowsRead,
-        error = r.Error,
+        error = r.Error is null
+            ? null
+            : new { code = r.Error.Code, message = r.Error.Message, severity = r.Error.Severity.ToString(), subject = r.Error.Subject, origin = r.Error.Origin },
         empty = r.EmptyMessage,
         payload = PayloadJson(r.Payload),
     };

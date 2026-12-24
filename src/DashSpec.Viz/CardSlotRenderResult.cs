@@ -13,7 +13,7 @@ public sealed record CardSlotRenderResult(
     /// <summary>The surfaces a click that fills this slot comes from (null — any surface, the generic <c>on click</c>);
     /// several — a switch slot served by several reactions. The awaiting hint names them.</summary>
     IReadOnlyList<ClickSurface?>? AwaitingSurfaces = null,
-    string? Error = null,
+    DashSpec.Compiler.Contract.DashSpecError? Error = null,
     ReportFormatDefaults? FormatDefaults = null,
     DataFlowExecutionPath? FlowPath = null,
     string? EmptyMessage = null,

@@ -9,9 +9,9 @@
         <div class="spinner" aria-hidden="true"></div>
     </div>
 }
-else if (!string.IsNullOrEmpty(EffectiveCard.Error))
+else if (EffectiveCard.Error is not null)
 {
-    <div class="card-error">@EffectiveCard.Error</div>
+    <div class="card-error">@EffectiveCard.Error?.Message</div>
 }
 else if (Slot is not null && Slot.AwaitingClick)
 {
@@ -112,3 +112,5 @@ else
             FlowPath: slot.FlowPath ?? Card.FlowPath,
             Payload: slot.Payload);
 }
+
+
