@@ -20,22 +20,12 @@
 
 @if (IsNumberFamily && !IsEmptyForFamily)
 {
-    @* KPI number (presentation/render-stack/stack-choice-and-theme-token: Radzen speaks it natively): a percent rides a RadialGauge
-       with traffic ranges, everything else (counts, dates) is a value tile. The value
+    @* KPI number (presentation/render-stack/stack-choice-and-theme-token: Radzen speaks it natively): every number — count, percent, date —
+       is a plain value tile (the gauge variant is gone; percent keeps the " %" suffix in the text). The value
        text is the resolver's formatted Number — one formatting path for every stack. *@
-    <div class="rviz-kpi @(IsPercentGauge ? "rviz-kpi--gauge" : "rviz-kpi--tile") @(TileClickEnabled ? "rviz-kpi--clickable" : null)"
+    <div class="rviz-kpi rviz-kpi--tile @(TileClickEnabled ? "rviz-kpi--clickable" : null)"
          style="@TileHeightStyle"
          @onclick="OnTileClickAsync">
-        @if (IsPercentGauge && !string.IsNullOrWhiteSpace(NumberText))
-        {
-            <RadzenRadialGauge Style="width:100%;height:120px">
-                <RadzenRadialGaugeScale Min="0" Max="100" StartAngle="-120" EndAngle="120" Step="25" TickPosition="GaugeTickPosition.Inside">
-                    <RadzenRadialGaugeScalePointer Value="@GaugeValue" Length="0.62" ShowValue="false" />
-                    <RadzenRadialGaugeScaleRange From="0" To="50" Fill="var(--rz-success)" />
-                    <RadzenRadialGaugeScaleRange From="50" To="80" Fill="var(--rz-warning)" />
-                    <RadzenRadialGaugeScaleRange From="80" To="100" Fill="var(--rz-danger)" />
-                </RadzenRadialGaugeScale>
-            </RadzenRadialGauge>
         }
         <div class="rviz-kpi-value" data-testid="kpi-@Context.EffectiveCard.Id">@(string.IsNullOrWhiteSpace(NumberText) ? NoDataText : NumberText)</div>
     </div>
@@ -324,15 +314,6 @@ else
 
     /// <summary><c>when | no data | message |</c> — the author's empty-state wording.</summary>
     private string? EmptyMessage => Context.EffectiveCard.EmptyMessage;
-
-    /// <summary><c>scale_value = percent</c> numbers ride a radial gauge (0..100 traffic).</summary>
-    private bool IsPercentGauge =>
-        string.Equals(Context.EffectiveCard.PayloadOf(ScalarFamily.Key)?.Scale, "percent", StringComparison.OrdinalIgnoreCase);
-
-    private double GaugeValue =>
-        double.TryParse((NumberText ?? "0").Replace(',', '.').TrimEnd('%'), System.Globalization.CultureInfo.InvariantCulture, out var v)
-            ? Math.Clamp(v, 0, 100)
-            : 0;
 
     /// <summary>Horizontal bars (bar/histogram): RadzenBarSeries vs the default vertical columns.</summary>
     private bool IsHorizontal =>
