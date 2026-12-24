@@ -998,7 +998,13 @@ public static class QueryCompiler
             var grain = PeriodAnchorResolver.TryReadGrain(filters, definition.GrainFilterName?.Value);
             var anchor = PeriodAnchorResolver.ResolveAnchor(range.Value.From, grain);
             var param = $"@{variable}_anchor";
-            parameters.Add(new QueryParameter(param, anchor));
+            // Один и тот же якорный фильтр доходит до цепочки дважды — как производный (usage_date
+            // through period_start) и как собственный period_start; предикат одинаковый, поэтому
+            // объявление параметра в батче должно остаться одним, иначе SQL отклоняет запрос.
+            if (!parameters.Any(p => string.Equals(p.Name, param, StringComparison.OrdinalIgnoreCase)))
+            {
+                parameters.Add(new QueryParameter(param, anchor));
+            }
             return $"{column} = {param}";
         }
 
