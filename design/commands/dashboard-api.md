@@ -1,87 +1,104 @@
 ---
-type: Design
+type: ADR
 schema_version: 2
-title: "Dashboard API: headless command plane + state reads"
+title: "Dashboard API: типовые команды на Modeling + Execution"
 description: >-
-  HTTP API over the dashboard command layer and model state for agents and automation.
-  The API composes model-rich results (route, filters, affected card payload) on the session
-  and document; it never proxies the UI's CommandRunResult breadcrumbs.
-status: draft-implementation
-language: ru-RU
-tags: [dashspec, design, commands, api, mcp]
-
+  HTTP API над моделью дашборда для агентов и автоматизации: каталог из документа,
+  типовые команды на FilterState, чтение payload'ов. Без Surface-типов и без браузера.
+status: proposed
+implementation: >-
+  Verified against the code. Modeling: DashboardDocument / ReportPageDefinition /
+  CardDefinition / FilterDefinition (src/DashSpec.Modeling.Parse/Document/DocumentTypes.fs,
+  src/DashSpec.Modeling.Parse/Card/CardTypes.fs). Execution: FilterState + DashboardBootstrap
+  (src/DashSpec.Execution.Runtime/FilterState.cs, DashboardBootstrap.cs), QueryCompiler
+  (src/DashSpec.Execution.Compilation/QueryCompiler.cs), DataFlowCardDataPipeline
+  (src/DashSpec.Execution.Runtime/DataFlowCardDataPipeline.cs). Endpoint pattern:
+  src/DashSpec.Host/Endpoints/AccessEndpoints.cs; corpus compile path:
+  src/DashSpec.Host/Services/Health/DashSpecCatalogHealthService.cs. Командный слой
+  используется полностью (headlessly: DashboardFilterUiState — словари без Blazor,
+  место в неймспейсе Surface — не связанность). Отклонено: браузерная автоматизация
+  (Blazor Server держит состояние в циркуитах) и проксирование CommandRunResult
+  (UI-breadcrumbs) как результата.
+dod:
+  domain: presentation
+  object: api
+  decision: dashboard-api-on-modeling
+boundaries:
+  why: >-
+    Агентам и автоматизации нужен доступ к дашборду без UI. Командный слой как есть
+    Surface-coupled: контекст типизирован на UiState, результат — UI-breadcrumbs.
+  when: >-
+    Applies to the Host's HTTP surface and to the MCP wrapper (tools/dashspec-mcp).
+  where:
+    include:
+      - src/DashSpec.Host/Endpoints/DashboardApiEndpoints.cs
+      - src/DashSpec.Host/Services/DashboardApi/DashboardApiSessionHolder.cs
+      - src/DashSpec.Execution.Runtime/FilterState.cs
+      - src/DashSpec.Execution.Compilation/QueryCompiler.cs
+      - src/DashSpec.Execution.Runtime/DataFlowCardDataPipeline.cs
+    exclude:
+      - src/DashSpec.Surface.Blazor
+decision:
+  what: >-
+    API исполняет командный слой headlessly и возвращает модель после команды. Контекст
+    команд собирается без UI: DashboardFilterUiState — словари без Blazor (usings —
+    Execution.Runtime / Abstractions / Viz.Platform; место в неймспейсе Surface — не
+    связанность), DashboardFilterContext — record, executor — обычный класс. Поток:
+    построить контекст по сессии → TryExecute(line) → UiState → SyncToSession →
+    FilterState → RenderCardAsync задетой карточки → payload. Каталог — BuildCatalog
+    по тому же контексту (динамический: карточки, виды, фильтры, даты). Результат —
+    модель: route {entry, page, card, view} + filters + payload. Эндпоинты:
+    GET /api/dashboard/{entry}/commands, POST /api/dashboard/{entry}/command,
+    GET /api/dashboard/{entry}/state. Типовые команды параллельно командному слою
+    не вводить — дублируют каталог и алиасы.
+  trade_off: ""
+alternatives:
+  - >-
+    Браузерная автоматизация (Playwright) — отклонено: Blazor Server держит состояние
+    в циркуитах, инструмент получается кожевным и хрупким.
+  - >-
+    Результат команды как CommandRunResult-проксирование — отклонено: там
+    UI-breadcrumbs (pending-строки); API возвращает модель после команды.
+    Сам командный слой — используется полностью (headlessly).
+invariants:
+  - id: dashboard-api.framework-free-command-path
+    rule: >-
+      Путь API не трогает Blazor: контекст команд, UiState-словари, executor и каталог —
+      framework-free классы; связан с поверхностью только пользовательский ввод/вывод
+      (палитра, рендер), в путь API не входящий.
+    enforcement: review
+  - id: dashboard-api.command-plane-reuse
+    rule: >-
+      API исполняет существующий командный слой (каталог + executor + алиасы);
+      параллельные типовые команды не вводить — дубликат работающей машины.
+    enforcement: review
+  - id: dashboard-api.model-rich-result
+    rule: >-
+      Результат команды несёт маршрут, состояние фильтров и payload задетой
+      карточки; UI-breadcrumbs (CommandRunResult) в ответ не попадают.
+    enforcement: review
+supersedes: []
+superseded_by: []
+depends_on: []
+related: []
+code_correspondence:
+  anchors: []
 ---
 
-# Dashboard API: headless командный слой + чтение состояния
+## Формат
 
-## Задача
+Командные эндпоинты уже существуют в плагине
+(`Endpoints/DashboardCommandEndpoints.cs`): `/api/v1/commands/capabilities`,
+`/complete`, `/execute` — каталог, дополнения, исполнение
+(LoadFromSession → TryExecute → SyncToSession: команда меняет состояние,
+UI следует за ним). Остаток работы:
 
-Агентам и автоматизации нужен доступ к дашборду без UI: тестирование отчётов,
-регресс-проверки, интеграции. Слой команд уже существует
-(`DashboardCommandExecutor.TryExecuteSlashLine`, каталог команд с `card.view`,
-фильтрами, датами); Host уже имеет паттерн минимальных эндпоинтов. Не хватает
-тонкого HTTP-фасада и MCP-обёртки над ним.
+1. Provision сессии для API-запроса: scoped `IDashboardSession` свеж при каждом
+   запросе и не загружен — нужен LoadCatalogEntryAsync в рамках запроса либо холдер.
+2. Богатый результат execute: сейчас `{ success }` — добавить route + filters +
+   payload задетой карточки.
+3. `GET /api/v1/commands/state` — payload'ы карточек (RenderCardAsync).
 
-## Принципы (проверены разбором)
-
-1. **API = командный слой целиком, без ручного выбора глаголов.** Каталог
-   динамический (экспандер строит команды по карточкам/видам страницы), поэтому
-   новые команды появляются в API сами.
-2. **Результат команды — модель после команды, не `CommandRunResult`.**
-   `CommandRunResult` — навигационная записка UI-слоя (pending id-строки для
-   Blazor-роутинга): богатство модели в нём потеряно. API собирает свой результат
-   на сессии и документе (см. контракт ниже) и не проксирует UI-тип.
-3. **Headless-сессия собирается теми же службами, что и viewer.**
-   `DashboardSessionService` (IDashboardSession) — scoped-сервис viewer'а;
-   для API держим singleton-холдер сессий по catalog entry, собранных
-   `CatalogSourceState` + `IReportCompiler` (как `DashSpecCatalogHealthService`).
-4. **Blazor Server ⇒ не HTTP-переводчик кожи, а ход в модель.** Состояние
-   дашборда живёт в циркуитах; API работает с моделью (документ + фильтры +
-   компиляция запросов), а не с UI-объектами.
-
-## Контракт
-
-```
-GET  /api/dashboard/{entry}/commands   → каталог: глаголы + аргументы (динамический)
-POST /api/dashboard/{entry}/command    { line }  →
-    outcome
-    route     { entry, page, card, view }        — структурно, не id-строки
-    filters   { dates: {name: {from,to}}, fields: {name: [values]} }
-    affected  { card, view?, payload }           — payload задетой карточки:
-                                                   matrix { xLabels, yLabels, cells }
-                                                   | scalar { number, scale }
-GET  /api/dashboard/{entry}/state         → все карточки + payload'ы + активный маршрут
-```
-
-MCP-обёртка (тонкий stdio-сервер, `tools/dashspec-mcp/`) — три инструмента,
-не меняющиеся при росте каталога:
-`dash_catalog(entry)`, `dash_command(entry, line)`, `dash_state(entry)`.
-
-## Слой сборки
-
-- Сессия: `IDashboardSession.LoadAsync(entry)` тем же путём, что viewer
-  (`DashboardSessionService` — scoped у UI; для API — singleton-холдер
-  `DashboardApiSessionHolder` с ленивым кэшем по entry).
-- Контекст команд: `DashboardFilterContext` — обычный record, собирается
-  headlessly (ReportId, FilterIndex, ToolbarFilterNames, CommandAliases,
-  UiState, GetFieldOptions, ReportPages, ActivePageId, TodayUtc).
-- Исполнение: `DashboardFilterCommandService.TryExecute(line, context)` →
-  `UiState` мутируется → `SyncToSession` → `FilterState` → компиляция запросов
-  карточек (`QueryCompiler` + `DataFlowCardDataPipeline`) → payload'ы.
-- Записи в `Endpoints/DashboardApiEndpoints.cs` — по дому Host
-  (как `AccessEndpoints`/`DevSpecEndpoints`).
-
-## Этапы
-
-1. [x] Разведка: командный слой, сессия, контекст, катал Health-паттерн.
-2. [ ] `DashboardApiSessionHolder` + эндпоинты `commands`/`state` (чтение).
-3. [ ] Эндпоинт `command` + богатый результат (route/filters/affected).
-4. [ ] MCP-обёртка `tools/dashspec-mcp/`.
-5. [ ] Живая проверка на рабочем каталоге (перепись тепловых карт одной командой).
-
-## Открытое
-
-- Клетки календаря RadzenDatePicker не штампуются data-testid (внутренности
-  Radzen); для API-пути не нужно — даты задаются командами, не кликами.
-- Сериализация payload'ов: v1 отдаёт матрицы (xLabels/yLabels/cells) и
-  скаляры; тултипы и форматирование — позже по потребности.
+MCP-обёртка (`tools/dashspec-mcp/`) — три неизменяемых инструмента поверх этих
+эндпоинтов: `dash_capabilities(entry)`, `dash_execute(entry, line)`,
+`dash_state(entry)`.
