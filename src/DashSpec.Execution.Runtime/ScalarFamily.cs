@@ -86,6 +86,9 @@ public static class ScalarFamily
         var preferPercent =
             diagram.Properties.TryGetValue("scale_value", out var percentScale) &&
             percentScale.Equals("percent", StringComparison.OrdinalIgnoreCase);
+        var preferDecimal =
+            diagram.Properties.TryGetValue("scale_value", out var decimalScale) &&
+            decimalScale.Equals("decimal", StringComparison.OrdinalIgnoreCase);
 
         if (preferPercent)
         {
@@ -93,6 +96,16 @@ public static class ScalarFamily
             {
                 IFormattable formattable => formattable.ToString("N1", culture) + " %",
                 _ => Convert.ToString(value, culture) + " %",
+            };
+        }
+
+        if (preferDecimal)
+        {
+            // Один знак после запятой: «6,5» часов на компьютер — измеренные доли, не отсутствие данных.
+            return value switch
+            {
+                IFormattable formattable => formattable.ToString("N1", culture),
+                _ => Convert.ToString(value, culture) ?? "0",
             };
         }
 

@@ -120,6 +120,21 @@ public sealed class DataFamilyBuilderTests
     }
 
     [Fact]
+    public async Task A_decimal_scale_formats_one_fraction_digit()
+    {
+        Assert.True(DataFamilyBuilders.TryGet(DataFamilyIds.Scalar, out var builder));
+        var diagram = new DiagramDefinition("number", new Dictionary<string, string> { ["value"] = "v", ["scale_value"] = "decimal" }, null);
+        var card = CardTestData.Create(
+            "kpi", "KPI", diagram,
+            DashSpec.Execution.Parsing.DataSourceDefinitionFactory.Create(DataSourceKind.View, "dbo.t"),
+            [], []);
+
+        var payload = Assert.IsType<ScalarPayload>(await builder.BuildAsync(Context(card, Rows(6.8m))));
+
+        Assert.Equal(6.8m.ToString("N1", LabelFormat.ResolveReportCulture()), payload.Number);
+    }
+
+    [Fact]
     public void Scalar_payload_reads_back_through_its_key()
     {
         var result = new CardRenderResult(
