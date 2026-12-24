@@ -87,18 +87,24 @@ code_correspondence:
 
 ## Формат
 
-Командные эндпоинты уже существуют в плагине
-(`Endpoints/DashboardCommandEndpoints.cs`): `/api/v1/commands/capabilities`,
-`/complete`, `/execute` — каталог, дополнения, исполнение
-(LoadFromSession → TryExecute → SyncToSession: команда меняет состояние,
-UI следует за ним). Остаток работы:
+Командные эндпоинты в плагине (`Endpoints/DashboardCommandEndpoints.cs`):
+`/api/v1/commands/capabilities`, `/complete`, `/execute`, `/state` — каталог,
+дополнения, исполнение и чтение payload'ов (LoadFromSession → TryExecute →
+SyncToSession: команда меняет состояние, UI следует за ним).
 
-1. Provision сессии для API-запроса: scoped `IDashboardSession` свеж при каждом
-   запросе и не загружен — нужен LoadCatalogEntryAsync в рамках запроса либо холдер.
-2. Богатый результат execute: сейчас `{ success }` — добавить route + filters +
-   payload задетой карточки.
-3. `GET /api/v1/commands/state` — payload'ы карточек (RenderCardAsync).
+Реализовано (v1):
 
-MCP-обёртка (`tools/dashspec-mcp/`) — три неизменяемых инструмента поверх этих
-эндпоинтов: `dash_capabilities(entry)`, `dash_execute(entry, line)`,
-`dash_state(entry)`.
+1. Provision сессии по entry: несовпадение `ActiveCatalogEntryId` →
+   `LoadCatalogEntryAsync` (default entry — из каталога).
+2. Execute возвращает модель после команды: route (entry/page/card/view) +
+   filters (dates/fields/top) + affected — payload задетой карточки.
+3. State отдаёт все карточки с их страницами и payload'ами.
+
+Остаток:
+
+1. MCP-обёртка `tools/dashspec-mcp/` — три инструмента поверх эндпоинтов:
+   `dash_capabilities(entry)`, `dash_execute(entry, line)`, `dash_state(entry)`.
+2. PageId части карточек null (секционные карточки) — серверный фильтр page
+   матчит по равенству; страница каждой карточки есть в выдаче state.
+3. Payload сериализуется как данные модели (матрицы/скаляры); тултипы и
+   форматирование — позже по потребности.
