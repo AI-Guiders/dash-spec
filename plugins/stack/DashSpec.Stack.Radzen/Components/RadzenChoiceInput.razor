@@ -15,7 +15,14 @@
                     Placeholder="@Context.Placeholder"
                     Disabled="@Context.Disabled"
                     Change="@(value => Context.Changed.InvokeAsync(value as string))"
-                    data-testid="@Context.TestId" />
+                    data-testid="@Context.TestId">
+        <Template>
+            @{
+                var choice = (StackChoice)context;
+            }
+            <span data-testid="@($"{Context.TestId ?? "choice"}-item-{choice.Value}")">@choice.Label</span>
+        </Template>
+    </RadzenDropDown>
 </RadzenFormField>
 
 @code {

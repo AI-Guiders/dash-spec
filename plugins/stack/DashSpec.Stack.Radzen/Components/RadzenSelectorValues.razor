@@ -19,7 +19,11 @@
                     Disabled="@Disabled"
                     Name="@Label"
                     Style="width:100%"
-                    AriaLabel="@Label" />
+                    AriaLabel="@Label">
+        <Template>
+            <span data-testid="@($"{TestIdPrefix}-item-{context}")">@context</span>
+        </Template>
+    </RadzenDropDown>
 }
 else if (Density == "inline")
 {
@@ -35,7 +39,11 @@ else if (Density == "inline")
                     Disabled="@Disabled"
                     Name="@Label"
                     Style="width:100%"
-                    AriaLabel="@Label" />
+                    AriaLabel="@Label">
+        <Template>
+            <span data-testid="@($"{TestIdPrefix}-item-{context}")">@context</span>
+        </Template>
+    </RadzenDropDown>
 }
 else
 {
@@ -52,7 +60,11 @@ else
                     Disabled="@Disabled"
                     Name="@Label"
                     Style="width:100%"
-                    AriaLabel="@Label" />
+                    AriaLabel="@Label">
+        <Template>
+            <span data-testid="@($"{TestIdPrefix}-item-{context}")">@context</span>
+        </Template>
+    </RadzenDropDown>
 }
 
 @code {
@@ -69,6 +81,10 @@ else
     [Parameter, EditorRequired] public bool SingleSelect { get; set; }
 
     [Parameter] public string Label { get; set; } = string.Empty;
+
+    /// <summary>Prefix of the AI-facing data-testid of the popup items (<c>{prefix}-item-{option}</c>) —
+    /// the items render in a body-level overlay and cannot borrow the wrapper's <c>filter-{name}</c>.</summary>
+    [Parameter] public string TestIdPrefix { get; set; } = "filter";
 
     private List<string> SelectedList
     {
