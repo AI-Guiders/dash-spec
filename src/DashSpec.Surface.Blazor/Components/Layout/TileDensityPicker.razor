@@ -1,0 +1,17 @@
+@namespace DashSpec.Surface.Blazor.Components.Layout
+@inject DashSpec.Surface.Blazor.Services.Localization.DashboardLocalizer Loc
+
+@* Per-viewer tile density (viewer layer): the picker writes a cookie and the root
+   attribute via dashspecTileDensity — the kpi tiles read --tile-density-h, so the
+   viewer's choice applies instantly, beats the report's authored height, and
+   survives reloads. Empty = the report/engine default. *@
+<select class="theme-picker"
+        title="@Loc.T("viewer.tiles.title")"
+        aria-label="@Loc.T("viewer.tiles.title")"
+        data-tile-density-picker
+        data-testid="tile-density-picker"
+        onchange="dashspecTileDensity.set(this.value)">
+    <option value="">@Loc.T("viewer.tiles.default")</option>
+    <option value="compact">@Loc.T("viewer.tiles.compact")</option>
+    <option value="large">@Loc.T("viewer.tiles.large")</option>
+</select>

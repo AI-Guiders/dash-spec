@@ -3,9 +3,10 @@ using DashSpec.Abstractions.Data;
 namespace DashSpec.Execution.Runtime;
 
 /// <summary>Payload of the scalar family: the formatted number, the optional prior-period delta,
-/// and the authored no-data mark (a missing value is «данных нет», not a zero — the viewer prints
-/// this mark in the value position instead of a number).</summary>
-public sealed record ScalarPayload(string? Number, string? Scale, string? Delta, string? DeltaTone, string? NoDataText = null);
+/// the authored no-data mark (a missing value is «данных нет», not a zero — the viewer prints
+/// this mark in the value position instead of a number), and the authored tile height
+/// (report layer; the viewer's density choice overrides it).</summary>
+public sealed record ScalarPayload(string? Number, string? Scale, string? Delta, string? DeltaTone, string? NoDataText = null, string? TileHeight = null);
 
 /// <summary>The scalar family (KPI number), declared through the same registry as any family.</summary>
 public static class ScalarFamily
@@ -40,7 +41,8 @@ public static class ScalarFamily
             diagram.Properties.TryGetValue("scale_value", out var scale) ? scale : null,
             delta,
             tone,
-            diagram.Properties.TryGetValue("no_data_text", out var noDataText) ? noDataText : null);
+            diagram.Properties.TryGetValue("no_data_text", out var noDataText) ? noDataText : null,
+            diagram.Properties.TryGetValue("height", out var tileHeight) ? tileHeight : null);
     }
 
     internal static string? FormatNumber(

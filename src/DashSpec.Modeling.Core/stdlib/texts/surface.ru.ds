@@ -86,3 +86,7 @@ language = "ru-RU"
 | spec.col.param                                | Параметр                                                                                                 |
 | spec.col.value                                | Значение                                                                                                 |
 | spec.col.group                                | Группа                                                                                                   |
+| viewer.tiles.title                            | Размер плиток                                                                                            |
+| viewer.tiles.default                          | По умолчанию (из отчёта)                                                                                 |
+| viewer.tiles.compact                          | Компактно                                                                                                |
+| viewer.tiles.large                            | Крупно                                                                                                   |

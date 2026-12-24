@@ -135,6 +135,21 @@ public sealed class DataFamilyBuilderTests
     }
 
     [Fact]
+    public async Task An_authored_height_rides_the_payload_for_the_viewer_layer_to_override()
+    {
+        Assert.True(DataFamilyBuilders.TryGet(DataFamilyIds.Scalar, out var builder));
+        var diagram = new DiagramDefinition("number", new Dictionary<string, string> { ["value"] = "v", ["height"] = "120" }, null);
+        var card = CardTestData.Create(
+            "kpi", "KPI", diagram,
+            DashSpec.Execution.Parsing.DataSourceDefinitionFactory.Create(DataSourceKind.View, "dbo.t"),
+            [], []);
+
+        var payload = Assert.IsType<ScalarPayload>(await builder.BuildAsync(Context(card, Rows(5m))));
+
+        Assert.Equal("120", payload.TileHeight);
+    }
+
+    [Fact]
     public void Scalar_payload_reads_back_through_its_key()
     {
         var result = new CardRenderResult(

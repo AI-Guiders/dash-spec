@@ -24,6 +24,7 @@
        with traffic ranges, everything else (counts, dates) is a value tile. The value
        text is the resolver's formatted Number — one formatting path for every stack. *@
     <div class="rviz-kpi @(IsPercentGauge ? "rviz-kpi--gauge" : "rviz-kpi--tile") @(TileClickEnabled ? "rviz-kpi--clickable" : null)"
+         style="@TileHeightStyle"
          @onclick="OnTileClickAsync">
         @if (IsPercentGauge && !string.IsNullOrWhiteSpace(NumberText))
         {
@@ -308,6 +309,13 @@ else
         Context.EffectiveCard.PayloadOf(ScalarFamily.Key)?.NoDataText is { } authored && !string.IsNullOrWhiteSpace(authored)
             ? authored
             : "—";
+
+    /// <summary>Report layer tile height (number `height`): rides the payload as the
+    /// --kpi-min-h var; the viewer's density choice (--tile-density-h) overrides it.</summary>
+    private string? TileHeight => Context.EffectiveCard.PayloadOf(ScalarFamily.Key)?.TileHeight;
+
+    private string? TileHeightStyle =>
+        string.IsNullOrWhiteSpace(TileHeight) ? null : $"--kpi-min-h:{TileHeight.Trim()}px";
 
     /// <summary>KPI number family: the resolver's formatted value (scalar payload).</summary>
     private bool IsNumberFamily => DiagramKind == "number";

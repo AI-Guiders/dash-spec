@@ -261,6 +261,7 @@ module PropertySchemas =
           spec "aggregate" Scalar
           spec "scale_value" Scalar
           spec "no_data_text" Scalar
+          spec "height" Scalar
           spec "delta" Scalar ]
 
     let heatmapDiagram =

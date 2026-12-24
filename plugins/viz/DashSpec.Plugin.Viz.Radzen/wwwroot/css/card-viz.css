@@ -113,9 +113,15 @@
   align-items: center;
   justify-content: center;
   gap: 0.25rem;
-  min-height: 72px;
+  /* Viewer layer: the tile-density picker writes --tile-density-h on the root and it wins;
+     the report's authored height (number `height`) rides --kpi-min-h on the tile;
+     the engine default closes the chain. */
+  min-height: var(--tile-density-h, var(--kpi-min-h, 72px));
   padding: 0.3rem 0.5rem;
 }
+
+:root[data-tile-density="compact"] { --tile-density-h: 56px; }
+:root[data-tile-density="large"] { --tile-density-h: 110px; }
 
 .rviz-kpi-value {
   font-size: 1.9rem;
