@@ -1,4 +1,6 @@
+using System.Data;
 using DashSpec.Abstractions.Data;
+using DashSpec.Abstractions.Data.Acquisition;
 using DashSpec.Execution.Runtime;
 using DashSpec.Viz;
 using Xunit;
@@ -94,6 +96,27 @@ public sealed class DataFamilyBuilderTests
         var payload = Assert.IsType<ScalarPayload>(await builder.BuildAsync(Context(NumberCard(), Rows())));
 
         Assert.Null(payload.Number);
+    }
+
+    [Fact]
+    public async Task A_null_aggregate_is_no_data_while_a_real_zero_stays_zero()
+    {
+        // Минимум по пустому периоду приходит одной строкой с NULL — это «данных нет», а не ноль.
+        Assert.True(DataFamilyBuilders.TryGet(DataFamilyIds.Scalar, out var builder));
+
+        var schema = new RowTypeSchema("r", [new RowFieldSchema("v", DashPrimitiveKind.Decimal)]);
+        var nullTable = new DataTable();
+        nullTable.Columns.Add("v", typeof(decimal));
+        nullTable.Rows.Add(DBNull.Value);
+        using var nullReader = nullTable.CreateDataReader();
+        var nullRows = SqlRowMaterializer.ReadAll(nullReader, 10, schema);
+        var nullPayload = Assert.IsType<ScalarPayload>(await builder.BuildAsync(Context(NumberCard(), nullRows)));
+
+        Assert.Null(nullPayload.Number);
+
+        var zeroPayload = Assert.IsType<ScalarPayload>(await builder.BuildAsync(Context(NumberCard(), Rows(0m))));
+
+        Assert.Equal("0", zeroPayload.Number);
     }
 
     [Fact]

@@ -27,7 +27,7 @@ public sealed class DiagramBuiltinPlugin : IDashSpecPlugin
         RegisterKind(registry, Id, "scatter", "Chart", ["x", "y", "size"]);
         RegisterKind(registry, Id, "histogram", "Chart", ["value", "x", "bins", "bin_width"]);
         RegisterKind(registry, Id, "table", "Table", ["columns", "sort", "limit"], supportsTopLimit: true);
-        RegisterKind(registry, Id, "number", "Scalar", ["value", "aggregate", "scale_value", "delta"]);
+        RegisterKind(registry, Id, "number", "Scalar", ["value", "aggregate", "scale_value", "no_data_text", "delta"]);
         RegisterKind(registry, Id, "heatmap", "Matrix", ["x", "y", "value"]);
         RegisterKind(registry, Id, "gantt", "Gantt", ["y", "from", "to", "color"], supportsTopLimit: true);
     }

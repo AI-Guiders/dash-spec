@@ -2,8 +2,10 @@ using DashSpec.Abstractions.Data;
 
 namespace DashSpec.Execution.Runtime;
 
-/// <summary>Payload of the scalar family: the formatted number and the optional prior-period delta.</summary>
-public sealed record ScalarPayload(string? Number, string? Scale, string? Delta, string? DeltaTone);
+/// <summary>Payload of the scalar family: the formatted number, the optional prior-period delta,
+/// and the authored no-data mark (a missing value is «данных нет», not a zero — the viewer prints
+/// this mark in the value position instead of a number).</summary>
+public sealed record ScalarPayload(string? Number, string? Scale, string? Delta, string? DeltaTone, string? NoDataText = null);
 
 /// <summary>The scalar family (KPI number), declared through the same registry as any family.</summary>
 public static class ScalarFamily
@@ -37,7 +39,8 @@ public static class ScalarFamily
             FormatNumber(context.Rows, diagram),
             diagram.Properties.TryGetValue("scale_value", out var scale) ? scale : null,
             delta,
-            tone);
+            tone,
+            diagram.Properties.TryGetValue("no_data_text", out var noDataText) ? noDataText : null);
     }
 
     internal static string? FormatNumber(
@@ -52,7 +55,9 @@ public static class ScalarFamily
         var value = rows[0].GetClr(DiagramBindings.Column(diagram, "value"));
         if (value is null or DBNull)
         {
-            return "0";
+            // Данных нет (агрегат по пустому периоду вернул NULL) — это не ноль: ноль —
+            // измеренное значение и доходит сюда числом. Пустое место рисует прочерк зрителя.
+            return null;
         }
 
         return value switch

@@ -25,7 +25,7 @@
        text is the resolver's formatted Number — one formatting path for every stack. *@
     <div class="rviz-kpi @(IsPercentGauge ? "rviz-kpi--gauge" : "rviz-kpi--tile") @(TileClickEnabled ? "rviz-kpi--clickable" : null)"
          @onclick="OnTileClickAsync">
-        @if (IsPercentGauge)
+        @if (IsPercentGauge && !string.IsNullOrWhiteSpace(NumberText))
         {
             <RadzenRadialGauge Style="width:100%;height:120px">
                 <RadzenRadialGaugeScale Min="0" Max="100" StartAngle="-120" EndAngle="120" Step="25" TickPosition="GaugeTickPosition.Inside">
@@ -36,7 +36,7 @@
                 </RadzenRadialGaugeScale>
             </RadzenRadialGauge>
         }
-        <div class="rviz-kpi-value" data-testid="kpi-@Context.EffectiveCard.Id">@NumberText</div>
+        <div class="rviz-kpi-value" data-testid="kpi-@Context.EffectiveCard.Id">@(string.IsNullOrWhiteSpace(NumberText) ? NoDataText : NumberText)</div>
     </div>
 }
 else if (IsEmptyForFamily)
@@ -289,15 +289,25 @@ else
         DiagramKind is "heatmap" or "gantt" or "gantt_timeline";
 
     /// <summary>Emptiness per family: a heatmap card has no Chart, a chart card has no Matrix.
-    /// The square heatmap handles its own all-empty-cells and oversize states.</summary>
+    /// The square heatmap handles its own all-empty-cells and oversize states.
+    /// A number without a value renders the no-data dash in the value position (not this branch)
+    /// unless the author wrote a `when no data` message — then the paragraph keeps the author's wording.</summary>
     private bool IsEmptyForFamily => DiagramKind switch
     {
-        "number" => string.IsNullOrWhiteSpace(NumberText),
+        "number" => string.IsNullOrWhiteSpace(NumberText) && !string.IsNullOrWhiteSpace(EmptyMessage),
         "heatmap" => Context.EffectiveCard.PayloadOf(MatrixFamily.Key)?.Matrix is null,
         "table" or "browse" => Context.EffectiveCard.PayloadOf(TableFamily.Key)?.Table is null || Table.Rows.Count == 0,
         "gantt" or "gantt_timeline" => Context.EffectiveCard.PayloadOf(GanttFamily.Key) is null || Gantt.Rows.Count == 0,
         _ => Context.EffectiveCard.PayloadOf(ChartFamily.Key)?.Chart is null || IsEmpty(Chart),
     };
+
+    /// <summary>Viewer's no-data mark for a number tile: the authored `no_data_text` rides the
+    /// scalar payload, by default the dash. A dash means «данных нет»; a real zero is a
+    /// measured value and prints as 0.</summary>
+    private string NoDataText =>
+        Context.EffectiveCard.PayloadOf(ScalarFamily.Key)?.NoDataText is { } authored && !string.IsNullOrWhiteSpace(authored)
+            ? authored
+            : "—";
 
     /// <summary>KPI number family: the resolver's formatted value (scalar payload).</summary>
     private bool IsNumberFamily => DiagramKind == "number";
