@@ -9,7 +9,7 @@
          artifacts attached to the GitHub release. The public SDK contract
          (DashSpec.Abstractions) versions on its own line — semver, bumped only when the
          contract itself changes (ARCHITECTURE_RU §4.4, plugins/abstractions/sdk) — and overrides this value. -->
-    <VersionPrefix>0.7.0</VersionPrefix>
+    <VersionPrefix>0.6.0</VersionPrefix>
 
     <NoWarn>$(NoWarn);MSB3277;NU1608;NU1701</NoWarn>
 
