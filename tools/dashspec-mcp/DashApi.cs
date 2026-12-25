@@ -37,12 +37,7 @@ public sealed class DashApi
     private HttpClient Client(string? host)
     {
         var client = new HttpClient();
-        var key = ResolveApiKey(host);
-        if (!string.IsNullOrWhiteSpace(key))
-        {
-            client.DefaultRequestHeaders.Add("X-Api-Key", key);
-        }
-
+        client.DefaultRequestHeaders.Add("X-Api-Key", ResolveApiKey(host) ?? string.Empty);
         client.DefaultRequestHeaders.Add("Accept", "application/json");
         return client;
     }
@@ -73,11 +68,7 @@ public sealed class DashApi
     public static async Task<string> ProbeHealthAsync(string url, string? apiKey, CancellationToken ct = default)
     {
         using var client = new HttpClient();
-        if (!string.IsNullOrWhiteSpace(apiKey))
-        {
-            client.DefaultRequestHeaders.Add("X-Api-Key", apiKey);
-        }
-
+        client.DefaultRequestHeaders.Add("X-Api-Key", apiKey ?? string.Empty);
         var text = await client.GetStringAsync(url.TrimEnd('/') + "/health", ct).ConfigureAwait(false);
         var json = JsonDocument.Parse(text);
         return json.RootElement.TryGetProperty("status", out var status) ? status.GetString() ?? "" : "";
