@@ -84,7 +84,11 @@ public static class DashboardCommandEndpoints
 
     static object CardPageJson(CardDefinition card, CardRenderResult r) => new
     {
-        page = card.PageId?.Value,
+        // Отсутствие страницы — пустой список, не null: карточка секции без page-блока
+        // честно показывает, что страниц у неё нет (PageId: string option, None в модели).
+        pages = string.IsNullOrWhiteSpace(card.PageId?.Value)
+            ? Array.Empty<string>()
+            : new[] { card.PageId.Value },
         card = CardJson(r),
     };
 
