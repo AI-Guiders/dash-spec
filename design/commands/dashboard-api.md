@@ -108,12 +108,14 @@ SyncToSession: команда меняет состояние, UI следует
    `default_host`), per-call `host` переопределяет (паттерн forge). Stateless v1:
    execute самодостаточен (возвращает модель после команды); при потребности
    «фильтр → читать всё» — параметры фильтров прямо в state.
-2. Авторизация — как у forge: CLI `dashspec auth login --host remote` пишет
-   `~/.dashspec-mcp/credentials.json` (url + apiKey после проверки живым
-   вызовом `/health` с `X-Api-Key`); разрешение ключа инструментом: env
-   (`DASHSPEC_HOST_API_KEY_<ИМЯ>`) → credentials → без ключа. Host менять не
-   нужно: `DashSpecAccessMiddleware` уже принимает `X-Api-Key` / cookie /
-   `?api_key=`, ключ — `[access] api_key` в ops TOML.
+2. Авторизация — как у forge, обязательная для remote: на проде gate включён
+   (требование ITSec — авторизация нужна независимо от VPN-периметра). CLI
+   `dashspec auth login --host remote` пишет `~/.dashspec-mcp/credentials.json`
+   (url + apiKey после проверки живым вызовом `/health` с `X-Api-Key`);
+   разрешение ключа инструментом: env (`DASHSPEC_HOST_API_KEY_<ИМЯ>`) →
+   credentials → без ключа (только для хостов с выключенным gate, локальный
+   дев). Host менять не нужно: `DashSpecAccessMiddleware` принимает
+   `X-Api-Key` / cookie / `?api_key=`, ключ — `[access] api_key` в ops TOML.
 3. PageId части карточек null (секционные карточки) — серверный фильтр page
    матчит по равенству; страницы карточек в выдаче state — `pages: []` при
    отсутствии (absence выражена, не скрыта).
