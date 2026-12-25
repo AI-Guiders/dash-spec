@@ -102,9 +102,20 @@ SyncToSession: команда меняет состояние, UI следует
 
 Остаток:
 
-1. MCP-обёртка `tools/dashspec-mcp/` — три инструмента поверх эндпоинтов:
-   `dash_capabilities(entry)`, `dash_execute(entry, line)`, `dash_state(entry)`.
-2. PageId части карточек null (секционные карточки) — серверный фильтр page
-   матчит по равенству; страница каждой карточки есть в выдаче state.
-3. Payload сериализуется как данные модели (матрицы/скаляры); тултипы и
+1. MCP-обёртка `tools/dashspec-mcp/` — инструменты поверх эндпоинтов:
+   `dash_capabilities(entry, host?)`, `dash_execute(entry, line, host?)`,
+   `dash_state(entry, page?, host?)`. Хосты — из TOML (`[hosts] local/remote`,
+   `default_host`), per-call `host` переопределяет (паттерн forge). Stateless v1:
+   execute самодостаточен (возвращает модель после команды); при потребности
+   «фильтр → читать всё» — параметры фильтров прямо в state.
+2. Авторизация — как у forge: CLI `dashspec auth login --host remote` пишет
+   `~/.dashspec-mcp/credentials.json` (url + apiKey после проверки живым
+   вызовом `/health` с `X-Api-Key`); разрешение ключа инструментом: env
+   (`DASHSPEC_HOST_API_KEY_<ИМЯ>`) → credentials → без ключа. Host менять не
+   нужно: `DashSpecAccessMiddleware` уже принимает `X-Api-Key` / cookie /
+   `?api_key=`, ключ — `[access] api_key` в ops TOML.
+3. PageId части карточек null (секционные карточки) — серверный фильтр page
+   матчит по равенству; страницы карточек в выдаче state — `pages: []` при
+   отсутствии (absence выражена, не скрыта).
+4. Payload сериализуется как данные модели (матрицы/скаляры); тултипы и
    форматирование — позже по потребности.
