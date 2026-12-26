@@ -78,18 +78,7 @@ public static class ChartColorResolver
             ApplyPaletteReference(dashboardColorPalette, library, ordered, bySeries, ref defaultColor);
         }
 
-        Absorb(card.Diagram.Properties);
-
-        if (card.Presentation?.Value?.UsePreset?.Value is { } presentationPreset &&
-            library?.TryGetPresentation(presentationPreset) is { } presentationProps)
-        {
-            Absorb(presentationProps);
-        }
-
-        if (card.Presentation?.Value is { } cardPresentation)
-        {
-            Absorb(cardPresentation.Properties);
-        }
+        Absorb(ChartChromeProperties.Merge(card, library));
 
         if (ordered.Count == 0)
         {
@@ -99,22 +88,8 @@ public static class ChartColorResolver
         return new ChartColorScheme(ordered, bySeries, defaultColor ?? ordered[^1]);
     }
 
-    private static bool IsSingleColorMode(CardDefinition card, SpecLibrary? library)
-    {
-        if (HasSingleColorMode(card.Diagram.Properties))
-        {
-            return true;
-        }
-
-        if (card.Presentation?.Value?.UsePreset?.Value is { } presetName &&
-            library?.TryGetPresentation(presetName) is { } preset &&
-            HasSingleColorMode(preset))
-        {
-            return true;
-        }
-
-        return card.Presentation?.Value is { } presentation && HasSingleColorMode(presentation.Properties);
-    }
+    private static bool IsSingleColorMode(CardDefinition card, SpecLibrary? library) =>
+        HasSingleColorMode(ChartChromeProperties.Merge(card, library));
 
     private static bool HasSingleColorMode(IReadOnlyDictionary<string, string> props) =>
         props.TryGetValue("color_mode", out var mode) &&

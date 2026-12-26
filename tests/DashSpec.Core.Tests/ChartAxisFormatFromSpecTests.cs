@@ -27,7 +27,6 @@ public sealed class ChartAxisFormatFromSpecTests
                     x = usage_date
                     x_format = date.short
                     y = peak_concurrent_proxy
-                    scale_y = integer
                     series = user_sam
                   end line
                   data flow { fixture_src [rows] -> [rows] __diagram__ }

@@ -5,6 +5,13 @@ namespace DashSpec.Execution.Runtime;
 /// <summary>Diagram / chart composition merge entry point (compiler/resolution/registry, Registry v1 — composition &amp; chrome; presentation/card/chart-chrome-merge).</summary>
 public static class CompositionResolution
 {
+    public static EffectivePresentation ResolvePresentation(
+        CardDefinition card,
+        SpecLibrary? library,
+        IReadOnlyDictionary<string, string>? viewerFamily = null,
+        IReadOnlyDictionary<string, string>? viewerKind = null) =>
+        PresentationResolver.Resolve(card, library, viewerFamily, viewerKind);
+
     public static IReadOnlyDictionary<string, string> ResolveChartChromeProperties(
         CardDefinition card,
         SpecLibrary? library) =>

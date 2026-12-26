@@ -41,6 +41,15 @@ public sealed class ViewerDeclarationsAreAppliedTests
         _ => throw new InvalidOperationException($"family '{family}' has no presentation the viewer could change"),
     };
 
+    private static CardDefinition Viewed(CardDefinition card, Dictionary<string, string> viewerLayer)
+    {
+        var effective = PresentationResolver.Resolve(card, null, viewerFamily: viewerLayer);
+        var block = new DashSpec.Modeling.Parse.Presentation.PresentationBlock(
+            null,
+            new Dictionary<string, string>(effective.Properties, StringComparer.OrdinalIgnoreCase));
+        return card.WithPresentation(Microsoft.FSharp.Core.FSharpOption<DashSpec.Modeling.Parse.Presentation.PresentationBlock>.Some(block));
+    }
+
     private static IEnumerable<string> Candidates(ViewerPropertyDeclaration declaration) => declaration.Input switch
     {
         ViewerInputKind.Number => new[] { declaration.Min!.Value, declaration.Max!.Value, (declaration.Min.Value + declaration.Max.Value) / 2 }
@@ -83,10 +92,9 @@ public sealed class ViewerDeclarationsAreAppliedTests
             var baseline = Effective(Card(kind), family);
             var changed = Candidates(declaration).Any(value =>
             {
-                var viewed = ViewerCardOverlay.Apply(
+                var viewed = Viewed(
                     Card(kind),
-                    new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase) { [declaration.Name] = value },
-                    [declaration]);
+                    new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase) { [declaration.Name] = value });
                 return !Equals(baseline, Effective(viewed, family));
             });
 

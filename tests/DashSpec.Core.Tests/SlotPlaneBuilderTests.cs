@@ -522,6 +522,7 @@ public sealed class SlotPlaneBuilderTests
         // 2. Card layout preset (`scope card` with `@filters` and `@primary`) + PropertyBlock written as a pipe table!
         var tempDir = Path.Combine(Path.GetTempPath(), "dashspec-universal-" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(tempDir);
+        Directory.CreateDirectory(Path.Combine(tempDir, "diagrams"));
         try
         {
             File.WriteAllText(Path.Combine(tempDir, "card-preset.ds"), """
@@ -533,11 +534,28 @@ public sealed class SlotPlaneBuilderTests
                 @primary
                 """);
 
+            File.WriteAllText(Path.Combine(tempDir, "diagrams", "peak.ds"), """
+                module diagram peak
+                namespace Custom.Diagrams
+
+                presentation
+                    | colors  | height |
+                    | #4e79a7 | 320    |
+                end presentation
+
+                bar
+                    | key | value      |
+                    | x   | usage_date |
+                    | y   | value      |
+                end bar
+                """);
+
             var dashText = """
                 module dashboard preset_probe
                 namespace Custom.Dashboard
 
                 import layouts from Custom.CardLayouts
+                import diagrams from Custom.Diagrams
                 import types from Fixtures.QueryRowTypes
 
                 report
@@ -569,15 +587,7 @@ public sealed class SlotPlaneBuilderTests
                             app_name -> [toolbar] chrome.card.peak
                         end show flow
                         layout = card_filters_top
-                        diagram bar
-                            | key | value      |
-                            | x   | usage_date |
-                            | y   | value      |
-                        end bar
-                        presentation
-                            | colors  | height |
-                            | #4e79a7 | 320    |
-                        end presentation
+                        diagram peak
                         data flow { fixture_src [rows] -> [rows] __diagram__ }
                         bind
                             usage_date, app_name

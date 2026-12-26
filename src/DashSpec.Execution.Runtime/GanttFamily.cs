@@ -9,7 +9,10 @@ public static class GanttFamily
         DataFamilyBuilders.Declare(DataFamilyIds.Gantt, BuildAsync);
 
     private static Task<GanttPayload> BuildAsync(FamilyBuildContext context) =>
-        Task.FromResult(ChartDataBuilder.BuildGantt(context.Rows, context.Card.Diagram) with
+        Task.FromResult(ChartDataBuilder.BuildGantt(
+            context.Rows,
+            context.Card.Diagram,
+            ChartChromeProperties.Merge(context.Card, context.Library)) with
         {
             VisibleRows = CompositionResolution.ResolveVisibleRows(context.Card, context.Library),
         });

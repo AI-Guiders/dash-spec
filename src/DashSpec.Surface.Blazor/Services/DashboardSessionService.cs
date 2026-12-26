@@ -5,7 +5,9 @@ using DashSpec.Execution.Parsing;
 using DashSpec.Execution.Runtime;
 using DashSpec.Execution.Runtime.Platform;
 using DashSpec.Modeling.Parse.Layout;
+using DashSpec.Modeling.Parse.Presentation;
 using DashSpec.Surface.Blazor.Services.Loading;
+using Microsoft.FSharp.Core;
 using IDashboardSpecLoader = DashSpec.Surface.Blazor.Services.Loading.IDashboardSpecLoader;
 using DashSpec.Surface.Blazor.Services.Presentation;
 using DashSpec.Viz;
@@ -211,7 +213,11 @@ public sealed class DashboardSessionService(
     public CardDefinition ApplyViewerPreferences(CardDefinition card)
     {
         var (kind, family) = ViewerTargets(card);
-        return viewerPreferences.Apply(card, kind, family);
+        var effective = viewerPreferences.Resolve(card, _specLibrary, kind, family);
+        var block = new PresentationBlock(
+            FSharpOption<string>.None,
+            new Dictionary<string, string>(effective.Properties, StringComparer.OrdinalIgnoreCase));
+        return card.WithPresentation(FSharpOption<PresentationBlock>.Some(block));
     }
 
     private readonly Dictionary<string, (string Key, IReadOnlyList<DashSpec.Modeling.Parse.Layout.Slot>? Slots)> _viewerInteriors =

@@ -20,8 +20,8 @@ public sealed record ViewerSavedLayer(string Target, IReadOnlyDictionary<string,
 
 /// <summary>
 /// The viewer's saved layer for the session (presentation/viewer/local-overrides). A layer belongs to a
-/// diagram kind (<c>heatmap</c>) or family (<c>matrix</c>), never to one card, so every card of a kind looks
-/// the same. For a card the family layer applies first and the kind layer over it.
+/// diagram kind (<c>heatmap</c>) or family (<c>matrix</c>), never to one card, so every card of a kind in the
+/// viewer's session looks the same. For a card the family layer applies first and the kind layer over it.
 /// </summary>
 public sealed class ViewerPreferences(
     IReadOnlyList<ViewerPropertyDeclaration> declarations,
@@ -63,20 +63,9 @@ public sealed class ViewerPreferences(
     public IReadOnlyList<ViewerSavedLayer> All() =>
         [.. _layers.Select(p => new ViewerSavedLayer(p.Key, p.Value))];
 
-    /// <summary>The card with the family layer applied, then the kind layer over it.</summary>
-    public CardDefinition Apply(CardDefinition card, string kind, string family)
-    {
-        var result = card;
-        foreach (var target in new[] { family, kind })
-        {
-            if (_layers.TryGetValue(target, out var layer))
-            {
-                result = ViewerCardOverlay.Apply(result, layer, declarations);
-            }
-        }
-
-        return result;
-    }
+    /// <summary>The effective presentation with the family layer applied, then the kind layer over it.</summary>
+    public EffectivePresentation Resolve(CardDefinition card, SpecLibrary? library, string kind, string family) =>
+        PresentationResolver.Resolve(card, library, LayerFor(family), LayerFor(kind));
 
     /// <summary>Saves <paramref name="value"/> for the property, or clears it when null.</summary>
     public async Task<ViewerSetOutcome> SetAsync(string target, string property, string? value)

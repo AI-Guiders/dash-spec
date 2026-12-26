@@ -3,12 +3,12 @@ namespace Ai.Landscape.Diagrams
 
     chrome
         use kpi_compact
+        scale_value = integer
 
     end chrome
 
     number
     value = parameters_b as "Max parameters, B"
     aggregate = max
-    scale_value = integer
 
     end number

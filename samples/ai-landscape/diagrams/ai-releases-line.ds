@@ -3,12 +3,12 @@ namespace Ai.Landscape.Diagrams
 
     chrome
         use kpi_compact
+        scale_value = integer
 
     end chrome
 
     line
     category = released
     value = value
-    scale_value = integer
 
     end line

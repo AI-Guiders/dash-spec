@@ -128,22 +128,6 @@ public sealed class ResolutionLintTests
     }
 
     [Fact]
-    public void Composition_warns_legacy_diagram_chrome_with_card_presentation()
-    {
-        var card = CardTestData.Create(
-            "c",
-            "",
-            new DiagramDefinition("bar", new Dictionary<string, string> { ["legend"] = "bottom" }, null),
-            DashSpec.Execution.Parsing.DataSourceDefinitionFactory.Create(DataSourceKind.View, "dbo.t"),
-            [],
-            [],
-            Presentation: new PresentationBlock(null, new Dictionary<string, string> { ["legend"] = "top" }));
-        var doc = Doc("x").WithCards([card]);
-        var findings = ResolutionLint.Analyze(doc);
-        Assert.Contains(findings, f => f.Slot == "diagram.chart_chrome");
-    }
-
-    [Fact]
     public void Placement_information_when_place_and_board_both_set()
     {
         var card = CardTestData.Create(

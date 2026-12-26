@@ -1,0 +1,10 @@
+module diagram diag_telemetry_kpi_thread_pool
+namespace DashSpec.Std.Monitoring.Diagrams
+
+presentation
+  scale_value = integer
+end presentation
+
+number
+  value = ThreadPoolThreads
+end number

@@ -30,17 +30,6 @@ module CardParser =
         | true, _ -> Some true
         | false, _ -> None
 
-    let private parsePresentation (reader: TokenReader) =
-        let props = PropertyBlockParser.parse reader (PropertySchemas.presentation ()) "presentation" false false
-        let usePreset = propValue props "use"
-        let inlineProps =
-            let map = Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
-            for kv in props do
-                if not (kv.Key.Equals("use", StringComparison.OrdinalIgnoreCase)) then
-                    map.[kv.Key] <- kv.Value
-            map :> IReadOnlyDictionary<_, _>
-        { UsePreset = usePreset; Properties = inlineProps }
-
     let private parseSeriesTransform (reader: TokenReader) =
         let props = PropertyBlockParser.parse reader PropertySchemas.seriesTransform "transform series" false false
         let usePreset = propValue props "use"
@@ -191,14 +180,6 @@ module CardParser =
                                     { UnitFragmentResolver.emptyFragment with Diagram = Some current }
                                     { UnitFragmentResolver.emptyFragment with Diagram = inlineDelta.Diagram }).Diagram
                     if inlineDelta.Legend.IsSome then legend.Value <- inlineDelta.Legend
-                    if inlineDelta.Presentation.IsSome then
-                        presentation.Value <-
-                            match presentation.Value with
-                            | None -> inlineDelta.Presentation
-                            | Some current ->
-                                (UnitFragmentResolver.merge
-                                    { UnitFragmentResolver.emptyFragment with Presentation = Some current }
-                                    { UnitFragmentResolver.emptyFragment with Presentation = inlineDelta.Presentation }).Presentation
                     if inlineDelta.SeriesTransform.IsSome then
                         seriesTransform.Value <-
                             match seriesTransform.Value with
@@ -626,10 +607,6 @@ module CardParser =
             legend.Value <- Some(parseLegend reader)
             reader.SkipNewlines()
 
-        let onPresentation () =
-            presentation.Value <- Some(parsePresentation reader)
-            reader.SkipNewlines()
-
         let onInspect () =
             inspect.Value <-
                 InspectPresentationParser.merge inspect.Value (Some(InspectPresentationParser.parse reader $"Card '{id}'"))
@@ -675,7 +652,6 @@ module CardParser =
               BlockGrammar.ChildKeyword("place", fun _ -> onPlace ())
               BlockGrammar.ChildKeyword("layout", fun _ -> onLayout ())
               BlockGrammar.ChildKeyword("legend", fun _ -> onLegend ())
-              BlockGrammar.ChildKeyword("presentation", fun _ -> onPresentation ())
               BlockGrammar.ChildKeyword("inspect", fun _ -> onInspect ())
               BlockGrammar.ChildKeyword("tooltip", fun _ -> onTooltip ())
               BlockGrammar.ChildKeyword("transform", fun _ -> onTransform ())

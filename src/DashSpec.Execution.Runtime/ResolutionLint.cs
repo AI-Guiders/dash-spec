@@ -42,13 +42,6 @@ public static class ResolutionLint
         return "DS" + (571 + index).ToString(System.Globalization.CultureInfo.InvariantCulture).PadLeft(4, '0');
     }
 
-    private static readonly string[] LegacyChartChromeKeys =
-    [
-        "legend", "height", "visible_rows", "stacked", "orientation", "fill",
-        "scale_value", "scale_measure", "scale_x", "scale_y", "value_scale", "y_format",
-        "y_max", "value_axis_max", "color_mode", "default", "colors",
-    ];
-
     public static IReadOnlyList<ResolutionLintFinding> Analyze(
         DashboardDocument document,
         CatalogEntryDefinition? catalogEntry = null)
@@ -450,22 +443,6 @@ public static class ResolutionLint
     {
         foreach (var card in document.Cards)
         {
-            if (card.Presentation is not null)
-            {
-                foreach (var key in LegacyChartChromeKeys)
-                {
-                    if (card.Diagram.Properties.ContainsKey(key))
-                    {
-                        yield return Finding(
-                            "diagram.chart_chrome",
-                            null,
-                            $"diagram.{key}",
-                            "card.presentation",
-                            $"card '{card.Id}': inline diagram '{key}' is shadowed by card presentation block.");
-                    }
-                }
-            }
-
             if (card.SeriesTransform is not null &&
                 card.Diagram.Properties.ContainsKey("max_series"))
             {

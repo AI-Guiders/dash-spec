@@ -12,7 +12,8 @@ internal static class GanttPayloadBuilder
 
     public static GanttPayload Build(
         TypedRowBatch rows,
-        DiagramDefinition diagram)
+        DiagramDefinition diagram,
+        IReadOnlyDictionary<string, string>? presentation = null)
     {
         var yColumn = DiagramBindings.Column(diagram, "y");
         var startColumn = DiagramBindings.Column(diagram, "from");
@@ -20,7 +21,8 @@ internal static class GanttPayloadBuilder
         DiagramBindings.TryGetColumn(diagram, "color", out var colorColumn);
 
         var heightPx = 360;
-        if (diagram.Properties.TryGetValue("height", out var heightRaw) &&
+        if (presentation is not null &&
+            presentation.TryGetValue("height", out var heightRaw) &&
             int.TryParse(heightRaw, out var parsedHeight) &&
             parsedHeight is > 80 and < 2000)
         {
