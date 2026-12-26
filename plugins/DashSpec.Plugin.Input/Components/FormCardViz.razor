@@ -1,21 +1,25 @@
 @namespace DashSpec.Plugin.Input.Components
 @using DashSpec.Abstractions.Connectors
 @using DashSpec.Abstractions.Viewer
+@using DashSpec.Execution.Runtime
+@implements IDisposable
 @inject IRenderStackControlsSpecification StackControls
 @inject DataSinkRegistry Sinks
+@inject ViewerPropertyAvailability Availability
 
 @* A form (plugins/input/input-module, presentation/layout/form-field-slots): one setting of the data sink is one
    control. Rows are placed through PlacementSlotGrid and PlacementSlot; the unit rides inside the stack control. *@
 
 @{
-    var rowSlots = RowPlan();
+    var fields = Fields;
+    var rowSlots = RowPlan(fields);
 }
 <div class="form-slot-container" data-testid="viz-form-@Context.Card.Id">
     <PlacementSlotGrid CssClass="form-slot-grid"
                        GridStyle="@PlacementGridCss.FormGridStyle()">
-        @for (var i = 0; i < Fields.Count; i++)
+        @for (var i = 0; i < fields.Count; i++)
         {
-            var field = Fields[i];
+            var field = fields[i];
             var slot = rowSlots[i];
             @if (slot.LabelPlacement is { } labelPlacement)
             {
@@ -47,15 +51,23 @@
     private FormShape Shape => Context.EffectiveCard.PayloadOf(FormFamily.Key)?.Shape ?? FormShape.Table;
 
     private IReadOnlyList<FormField> Fields =>
-        Context.EffectiveCard.PayloadOf(FormFamily.Key)?.Fields ?? [];
+        (Context.EffectiveCard.PayloadOf(FormFamily.Key)?.Fields ?? [])
+            .Where(item => Availability.IsAvailable(item.Targets, item.Property))
+            .ToList();
 
     // What the sink holds now: the rows the card was rendered from, plus every write it accepted since.
     private readonly Dictionary<FormField, string?> _saved = [];
     private readonly Dictionary<FormField, string> _rejected = [];
 
-    private IReadOnlyList<FormRowSlot> RowPlan() =>
+    protected override void OnInitialized() => Availability.Changed += OnAvailabilityChanged;
+
+    public void Dispose() => Availability.Changed -= OnAvailabilityChanged;
+
+    private void OnAvailabilityChanged() => _ = InvokeAsync(StateHasChanged);
+
+    private IReadOnlyList<FormRowSlot> RowPlan(IReadOnlyList<FormField> fields) =>
         FormRowSlotPlan.Plan(
-            Fields.Select(f => _rejected.ContainsKey(f)).ToList(),
+            fields.Select(f => _rejected.ContainsKey(f)).ToList(),
             Shape == FormShape.Table);
 
     private Type ControlFor(FormField field) => field.Input switch
@@ -65,6 +77,11 @@
         _ => StackControls.ChoiceInputComponent,
     };
 
+    private string? ValueOf(FormField field) =>
+        _saved.TryGetValue(field, out var saved)
+            ? saved ?? Availability.CurrentValue(field.Targets, field.Property)
+            : field.Value ?? Availability.CurrentValue(field.Targets, field.Property);
+
     private Dictionary<string, object?> ParametersFor(FormField field) => new()
     {
         ["Context"] = new StackValueInputContext
@@ -72,10 +89,11 @@
             Label = field.Label,
             Captionless = Shape == FormShape.Table,
             Unit = field.Unit,
-            Value = _saved.TryGetValue(field, out var saved) ? saved : field.Value,
+            Value = ValueOf(field),
             Min = field.Min,
             Max = field.Max,
             Options = field.Options,
+            Placeholder = field.Placeholder,
             TestId = $"form-input-{field.Key}-{field.Property}",
             Changed = EventCallback.Factory.Create<string?>(this, value => ChangedAsync(field, value)),
         },
