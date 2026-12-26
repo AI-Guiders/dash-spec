@@ -39,11 +39,11 @@
         {
             <DashboardCardSlot Card="preview" Page="_page" PlacementStyle="" />
         }
-        else if (_located)
+        else if (_located && !_hideParentTabWhenMissing)
         {
             <p class="dash-embedded-nocard">@MissingCardMessage</p>
         }
-        else
+        else if (!_located)
         {
             <div class="page-loading">
                 <div class="spinner" aria-hidden="true"></div>
@@ -54,7 +54,7 @@
     {
         var chrome = _page.Session.Document.FiltersChrome;
 
-        <DashboardTabBar Tabs="_page.Session.Document.Tabs"
+        <DashboardTabBar Tabs="_page.VisibleTabs"
                          ActiveTabId="_page.ActiveTabId"
                          ResolveLabel="_page.ResolveTabLabel"
                          Sticky="chrome.IsSticky"
@@ -98,10 +98,12 @@
                                  OnFieldChanged="_page.OnDashboardFieldChanged"
                                  OnTopChanged="_page.OnDashboardTopChanged" />
 
-        <DashboardTabBoard Slots="_page.HostTabBoardSlots()"
-                           Page="_page"
-                           Layout="_page.Session.Document.Layout"
-                           AutoApply="chrome.IsAutoApply" />
+        <CascadingValue Value="_page">
+            <DashboardTabBoard Slots="_page.HostTabBoardSlots()"
+                               Page="_page"
+                               Layout="_page.Session.Document.Layout"
+                               AutoApply="chrome.IsAutoApply" />
+        </CascadingValue>
     }
 </div>
 
@@ -112,6 +114,8 @@
     private string[] _catalogEntryIds = [];
     private int _nextCatalogEntryIndex;
     private bool _searchCatalog;
+    private bool _hideParentTabWhenMissing;
+    private string? _parentTabId;
     private bool _advancingCatalogSearch;
 
     /// <summary>Optional catalog entry ID to load in the isolated embedded session.</summary>
@@ -135,6 +139,8 @@
     /// <summary>What to say when the report has no card of <see cref="CardKind"/>.</summary>
     [Parameter] public string? MissingCardMessage { get; set; }
 
+    [CascadingParameter] public DashboardPageController? ParentPage { get; set; }
+
     private bool _located;
 
     private string[] Kinds =>
@@ -152,11 +158,13 @@
         }
 
         _loadedSpecKey = key;
+        _parentTabId = ParentPage?.ActiveTabId;
         _located = false;
-        _searchCatalog = CardKind is not null
+        _hideParentTabWhenMissing = CardKind is not null
             && Kinds.Length > 0
             && string.IsNullOrWhiteSpace(CatalogEntryId)
             && string.IsNullOrWhiteSpace(SpecText);
+        _searchCatalog = _hideParentTabWhenMissing;
         _catalogEntryIds = [];
         _nextCatalogEntryIndex = 0;
         EnsureIsolatedController();
@@ -237,6 +245,10 @@
             {
                 await LoadNextCatalogEntryAsync();
             }
+            else if (cardsRead && _hideParentTabWhenMissing)
+            {
+                await HideParentTabAsync();
+            }
 
             return;
         }
@@ -270,6 +282,11 @@
         }
     }
 
+    private Task HideParentTabAsync() =>
+        ParentPage is { } parent && _hideParentTabWhenMissing
+            ? parent.HideTabAsync(_parentTabId)
+            : Task.CompletedTask;
+
     private async Task LoadNextCatalogEntryAsync()
     {
         if (_page is null || _advancingCatalogSearch)
@@ -281,6 +298,7 @@
         {
             _searchCatalog = false;
             _located = true;
+            await HideParentTabAsync();
             return;
         }
 
