@@ -3,8 +3,7 @@ namespace DashSpec.Execution.Runtime;
 /// <summary>Which layer supplied an effective presentation property.</summary>
 public enum PresentationSource
 {
-    NamedPreset,
-    Card,
+    Author,
     ViewerFamily,
     ViewerKind,
 }
@@ -41,8 +40,9 @@ public sealed class EffectivePresentation
 public static class PresentationResolver
 {
     /// <summary>
-    /// Merges the author layers and optional viewer layers in order: named preset → card inline
-    /// properties → viewer family → viewer kind. Each property keeps the layer that supplied it.
+    /// Merges the diagram author presentation and optional viewer layers in order:
+    /// author preset/inline diagram presentation → viewer family → viewer kind. Each property
+    /// keeps the layer that supplied it.
     /// </summary>
     public static EffectivePresentation Resolve(
         CardDefinition card,
@@ -61,7 +61,7 @@ public static class PresentationResolver
             {
                 foreach (var (key, value) in preset)
                 {
-                    values[key] = new EffectivePresentationValue(value, PresentationSource.NamedPreset);
+                    values[key] = new EffectivePresentationValue(value, PresentationSource.Author);
                 }
             }
 
@@ -69,7 +69,7 @@ public static class PresentationResolver
             {
                 if (!string.Equals(key, "use", StringComparison.OrdinalIgnoreCase))
                 {
-                    values[key] = new EffectivePresentationValue(value, PresentationSource.Card);
+                    values[key] = new EffectivePresentationValue(value, PresentationSource.Author);
                 }
             }
         }

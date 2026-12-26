@@ -1,5 +1,6 @@
 using DashSpec.Execution.Parsing;
 using DashSpec.Execution.Runtime;
+using Microsoft.FSharp.Core;
 using Xunit;
 
 namespace DashSpec.Core.Tests;
@@ -7,29 +8,20 @@ namespace DashSpec.Core.Tests;
 public sealed class EffectivePresentationTests
 {
     private static CardDefinition Card() =>
-        DashSpecTestRowTypes.ParseDashboard("""
-            module dashboard t
-                  import types from Fixtures.QueryRowTypes
-              configuration
-              diagramlibrary = "lib.toml"
-              end configuration
-              report
-              title = "T"
-              card c as "C"
-              presentation
-              use = line_base
-              legend = right
-              stacked = true
-              end presentation
-              diagram line
-              x = usage_date
-              y = value
-              end line
-              data flow { fixture_src [rows] -> [rows] __diagram__ }
-              end card
-              end report
-            end dashboard
-            """).Cards[0];
+        CardTestData.Create(
+            "c",
+            "C",
+            new DiagramDefinition("line", new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase), null),
+            DashSpec.Execution.Parsing.DataSourceDefinitionFactory.Create(DataSourceKind.View, "dbo.t"),
+            BoundFilters: [],
+            LocalFilters: [],
+            Presentation: new PresentationBlock(
+                FSharpOption<string>.Some("line_base"),
+                new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+                {
+                    ["legend"] = "right",
+                    ["stacked"] = "true",
+                }));
 
     private static SpecLibrary Library() => SpecLibraryLoader.Parse(
     [
@@ -39,17 +31,18 @@ public sealed class EffectivePresentationTests
     ]);
 
     [Fact]
-    public void Resolve_names_each_property_value_and_its_layer()
+    public void Resolve_names_each_property_value_and_its_author_layer()
     {
         var effective = PresentationResolver.Resolve(Card(), Library());
 
-        Assert.Equal(new EffectivePresentationValue("right", PresentationSource.Card), effective.Get("legend"));
-        Assert.Equal(new EffectivePresentationValue("320", PresentationSource.NamedPreset), effective.Get("height"));
+        Assert.Equal(new EffectivePresentationValue("right", PresentationSource.Author), effective.Get("legend"));
+        Assert.Equal(new EffectivePresentationValue("320", PresentationSource.Author), effective.Get("height"));
+        Assert.Equal(new EffectivePresentationValue("true", PresentationSource.Author), effective.Get("stacked"));
         Assert.Null(effective.Get("width"));
     }
 
     [Fact]
-    public void Resolve_viewer_layers_over_card_and_keeps_kind_over_family()
+    public void Resolve_viewer_layers_over_author_and_keeps_kind_over_family()
     {
         var effective = PresentationResolver.Resolve(
             Card(),
@@ -59,6 +52,6 @@ public sealed class EffectivePresentationTests
 
         Assert.Equal(new EffectivePresentationValue("top", PresentationSource.ViewerKind), effective.Get("legend"));
         Assert.Equal(new EffectivePresentationValue("300", PresentationSource.ViewerFamily), effective.Get("height"));
-        Assert.Equal(new EffectivePresentationValue("true", PresentationSource.Card), effective.Get("stacked"));
+        Assert.Equal(new EffectivePresentationValue("true", PresentationSource.Author), effective.Get("stacked"));
     }
 }

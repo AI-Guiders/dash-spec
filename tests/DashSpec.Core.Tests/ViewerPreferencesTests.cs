@@ -58,6 +58,20 @@ public sealed class ViewerPreferencesTests
 
     private static int? Rows(CardDefinition card) => MatrixPresentation.FromCard(card).VisibleRows;
 
+    private static CardDefinition Viewed(ViewerPreferences prefs, CardDefinition card, string kind, string family)
+    {
+        if (prefs.LayerFor(family).Count == 0 && prefs.LayerFor(kind).Count == 0)
+        {
+            return card;
+        }
+
+        var effective = prefs.Resolve(card, null, kind, family);
+        var block = new PresentationBlock(
+            null,
+            new Dictionary<string, string>(effective.Properties, StringComparer.OrdinalIgnoreCase));
+        return card.WithPresentation(Microsoft.FSharp.Core.FSharpOption<PresentationBlock>.Some(block));
+    }
+
     [Fact]
     public async Task Saved_value_applies_to_every_card_of_that_kind()
     {
@@ -65,8 +79,8 @@ public sealed class ViewerPreferencesTests
 
         Assert.Equal(ViewerSetOutcome.Saved, await prefs.SetAsync("heatmap", "visible_rows", "25"));
 
-        Assert.Equal(25, Rows(prefs.Apply(Heatmap("a", "6"), "heatmap", "matrix")));
-        Assert.Equal(25, Rows(prefs.Apply(Heatmap("b", "9"), "heatmap", "matrix")));
+        Assert.Equal(25, Rows(Viewed(prefs, Heatmap("a", "6"), "heatmap", "matrix")));
+        Assert.Equal(25, Rows(Viewed(prefs, Heatmap("b", "9"), "heatmap", "matrix")));
     }
 
     [Fact]
@@ -75,7 +89,7 @@ public sealed class ViewerPreferencesTests
         var prefs = new ViewerPreferences(Declarations, new FakeWriter());
         await prefs.SetAsync("table", "visible_rows", "25");
 
-        Assert.Equal(6, Rows(prefs.Apply(Heatmap("a", "6"), "heatmap", "matrix")));
+        Assert.Equal(6, Rows(Viewed(prefs, Heatmap("a", "6"), "heatmap", "matrix")));
     }
 
     [Fact]
@@ -85,12 +99,12 @@ public sealed class ViewerPreferencesTests
         await prefs.SetAsync("matrix", "visible_rows", "11");
         await prefs.SetAsync("matrix", "height", "400");
 
-        var viaFamily = prefs.Apply(Heatmap("a", "6", "300"), "heatmap", "matrix");
+        var viaFamily = Viewed(prefs, Heatmap("a", "6", "300"), "heatmap", "matrix");
         Assert.Equal(11, Rows(viaFamily));
         Assert.Equal(400, MatrixPresentation.FromCard(viaFamily).HeightPx);
 
         await prefs.SetAsync("heatmap", "visible_rows", "30");
-        var viaKind = prefs.Apply(Heatmap("a", "6", "300"), "heatmap", "matrix");
+        var viaKind = Viewed(prefs, Heatmap("a", "6", "300"), "heatmap", "matrix");
         Assert.Equal(30, Rows(viaKind));
         Assert.Equal(400, MatrixPresentation.FromCard(viaKind).HeightPx);
     }
@@ -130,7 +144,7 @@ public sealed class ViewerPreferencesTests
 
         await prefs.SetAsync("heatmap", "visible_rows", null);
 
-        Assert.Equal(6, Rows(prefs.Apply(Heatmap("a", "6"), "heatmap", "matrix")));
+        Assert.Equal(6, Rows(Viewed(prefs, Heatmap("a", "6"), "heatmap", "matrix")));
         Assert.Empty(writer.Cookies);
     }
 
@@ -164,7 +178,7 @@ public sealed class ViewerPreferencesTests
             [ViewerPreferenceCookies.Prefix + "zz"] = "broken",
         });
 
-        Assert.Equal(12, Rows(prefs.Apply(Heatmap("a", "6"), "heatmap", "matrix")));
+        Assert.Equal(12, Rows(Viewed(prefs, Heatmap("a", "6"), "heatmap", "matrix")));
         Assert.Single(prefs.LayerFor("heatmap"));
     }
 
@@ -198,10 +212,10 @@ public sealed class ViewerPreferencesTests
         var prefs = new ViewerPreferences(Declarations, new FakeWriter());
         var card = Heatmap("a", "6");
 
-        Assert.Same(card, prefs.Apply(card, "heatmap", "matrix"));
+        Assert.Same(card, Viewed(prefs, card, "heatmap", "matrix"));
         await prefs.SetAsync("heatmap", "visible_rows", "25");
         await prefs.ResetTargetAsync("heatmap");
-        Assert.Same(card, prefs.Apply(card, "heatmap", "matrix"));
+        Assert.Same(card, Viewed(prefs, card, "heatmap", "matrix"));
     }
 
     [Fact]
