@@ -33,6 +33,9 @@ public static class BlazorViewerSessionServiceCollectionExtensions
         services.AddScoped<CardLocalFilterUiStore>();
         services.AddScoped<IViewerCookieWriter, JsViewerCookieWriter>();
         services.AddScoped<ViewerPreferencesShare>();
+        services.AddScoped<ViewerPropertyAvailabilityShare>();
+        services.AddScoped(sp =>
+            sp.GetRequiredService<ViewerPropertyAvailabilityShare>().Shared ?? new ViewerPropertyAvailability());
         services.AddScoped<CardPreviewMode>();
         services.AddScoped(sp =>
         {

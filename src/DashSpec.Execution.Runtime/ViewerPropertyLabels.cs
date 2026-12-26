@@ -21,9 +21,13 @@ public static class ViewerPropertyLabels
     public static string LabelFor(string kind, string family, string property, string language) =>
         TryLabel(kind, property, language) ?? TryLabel(family, property, language) ?? property;
 
-    /// <summary>The unit the value is counted in (<c>chart.frame_width.unit</c>): kind first, then family; null when none is written.</summary>
+    /// <summary>The unit the value is counted in (<c>chart.width.unit</c>): kind first, then family; null when none is written.</summary>
     public static string? TryUnit(string kind, string family, string property, string language) =>
         TryLabel(kind, $"{property}.unit", language) ?? TryLabel(family, $"{property}.unit", language);
+
+    /// <summary>What a setting means when the card carries no explicit value (<c>chart.width.auto</c>): kind first, then family.</summary>
+    public static string? TryPlaceholder(string kind, string family, string property, string language) =>
+        TryLabel(kind, $"{property}.auto", language) ?? TryLabel(family, $"{property}.auto", language);
 
     /// <summary>The name of one value of a choice (<c>chart.legend.top</c>): kind first, then family.</summary>
     public static string? TryOptionLabel(string kind, string family, string property, string value, string language) =>

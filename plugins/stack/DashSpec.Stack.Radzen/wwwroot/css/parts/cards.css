@@ -645,6 +645,26 @@
   user-select: none;
 }
 
+.stack-input-wrap {
+  position: relative;
+  width: 100%;
+  min-width: 0;
+}
+
+.stack-input-placeholder {
+  position: absolute;
+  inset-inline-start: 0.7rem;
+  top: 50%;
+  transform: translateY(-50%);
+  max-width: calc(100% - 1.4rem);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 0.9rem;
+  color: var(--muted);
+  pointer-events: none;
+}
+
 @media (max-width: 1200px) {
   .form-slot-grid {
     grid-template-columns: var(--tracks-mid, repeat(12, minmax(0, 1fr)));

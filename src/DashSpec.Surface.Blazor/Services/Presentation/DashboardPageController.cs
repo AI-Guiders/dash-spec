@@ -43,6 +43,7 @@ public sealed class DashboardPageController : IDisposable
     private readonly ICardFoldState _cardFold;
     private readonly CardLocalFilterUiStore _cardLocalFilters;
     private readonly ReportFormatDefaultsAmbient _reportFormatDefaults;
+    private readonly HashSet<string> _hiddenTabIds = new(StringComparer.OrdinalIgnoreCase);
 
     public DashboardPageController(
         IDashboardSession session,
@@ -156,7 +157,10 @@ public sealed class DashboardPageController : IDisposable
     public IReadOnlyList<CatalogGroupDefinition> CatalogGroups =>
         _catalogState.Current.Document.Groups?.Value ?? [];
 
-    public bool HasTabs => DisplayResolution.ShouldShowTabBar(_session.Document);
+    public IReadOnlyList<SectionDefinition> VisibleTabs =>
+        _session.Document.Tabs.Where(tab => !_hiddenTabIds.Contains(tab.Id)).ToArray();
+
+    public bool HasTabs => VisibleTabs.Count > 1;
 
     public bool HasPages => DisplayResolution.ShouldShowPagePicker(ActiveTabPages());
 
@@ -387,9 +391,37 @@ public sealed class DashboardPageController : IDisposable
         }
     }
 
+    public async Task HideTabAsync(string? tabId)
+    {
+        if (string.IsNullOrWhiteSpace(tabId)
+            || !_session.Document.Tabs.Any(tab => string.Equals(tab.Id, tabId, StringComparison.OrdinalIgnoreCase))
+            || !_hiddenTabIds.Add(tabId))
+        {
+            return;
+        }
+
+        if (string.Equals(ActiveTabId, tabId, StringComparison.OrdinalIgnoreCase))
+        {
+            if (VisibleTabs.FirstOrDefault() is { } nextTab)
+            {
+                await SelectTab(nextTab.Id);
+                return;
+            }
+
+            ActiveTabId = null;
+            ActivePageId = null;
+            RecomputeTabPlacements();
+            RecomputeToolbarPlacements();
+        }
+
+        Notify();
+    }
+
     public async Task SelectTab(string tabId)
     {
-        if (string.Equals(ActiveTabId, tabId, StringComparison.OrdinalIgnoreCase))
+        if (_hiddenTabIds.Contains(tabId)
+            || !VisibleTabs.Any(tab => string.Equals(tab.Id, tabId, StringComparison.OrdinalIgnoreCase))
+            || string.Equals(ActiveTabId, tabId, StringComparison.OrdinalIgnoreCase))
         {
             return;
         }
@@ -1344,6 +1376,7 @@ public sealed class DashboardPageController : IDisposable
 
     private async Task InitializeDashboardStateAsync()
     {
+        _hiddenTabIds.Clear();
         // Phase P1 (presentation/layout/assembled-slot-plane): the initial route is the recorded default from the plane.
         ActiveTabId = _session.SlotPlane?.InitialRoute.TabId
             ?? _session.Document.Tabs.FirstOrDefault()?.Id;

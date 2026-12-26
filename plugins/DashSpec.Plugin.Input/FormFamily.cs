@@ -22,7 +22,8 @@ public sealed record FormField(
     int? Min,
     int? Max,
     IReadOnlyList<StackChoice> Options,
-    string? Unit = null)
+    string? Unit = null,
+    string? Placeholder = null)
 {
     /// <summary>The setting's handle for tests and the DOM: its kinds and its property.</summary>
     public string Key => string.Join("-", Targets);
@@ -159,6 +160,7 @@ public static class FormFamily
             [.. options.Select(value => new StackChoice(
                 value,
                 ViewerPropertyLabels.TryOptionLabel(labelKind, family, property, value, language) ?? value))],
-            ViewerPropertyLabels.TryUnit(labelKind, family, property, language));
+            ViewerPropertyLabels.TryUnit(labelKind, family, property, language),
+            ViewerPropertyLabels.TryPlaceholder(labelKind, family, property, language));
     }
 }
