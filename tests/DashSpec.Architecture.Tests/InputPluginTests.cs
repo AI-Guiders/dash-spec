@@ -335,7 +335,7 @@ public sealed class InputPluginTests
                 Row("bar", "stacked", null, "flag", options: "true,false"),
                 Row("bar", "legend", null, "choice", options: "hidden,top,bottom"))));
 
-            Assert.Equal("Накопление (столбики друг на друге)", payload.Fields[0].Label);
+            Assert.Equal("Суммировать серии (stack)", payload.Fields[0].Label);
             var legend = payload.Fields[1];
             Assert.Equal("Легенда", legend.Label);
             Assert.Equal(["Скрыта", "Сверху", "Снизу"], legend.Options.Select(o => o.Label));

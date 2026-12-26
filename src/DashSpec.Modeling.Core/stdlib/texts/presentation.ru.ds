@@ -10,11 +10,10 @@ language = "ru-RU"
 | table.max_height       | Максимальная высота |
 | table.page_size        | Строк на странице |
 | table.density          | Плотность строк |
-| chart.stacked          | Накопление (столбики друг на друге) |
+| chart.stacked          | Суммировать серии (stack) |
 | heatmap.color_scale                | Цветовая шкала |
 | heatmap.color_scale.heat           | Тёплая (от синего к красному) |
 | heatmap.color_scale.mono           | Одноцветная |
-| chart.stacked                      | Накопление (столбики друг на друге) |
 | chart.orientation                  | Направление столбцов |
 | chart.orientation.vertical         | Вертикальные |
 | chart.orientation.horizontal       | Горизонтальные |
