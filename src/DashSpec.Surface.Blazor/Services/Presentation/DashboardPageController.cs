@@ -196,7 +196,10 @@ public sealed class DashboardPageController : IDisposable
     private ResolutionContext DisplayContext =>
         DisplayResolutionHost.CreateContext(_session, _catalogState.Current, ActiveTabId);
 
-    public async Task InitializeAsync(CancellationToken cancellationToken = default, string? requestedCatalogEntryId = null)
+    public async Task InitializeAsync(
+        CancellationToken cancellationToken = default,
+        string? requestedCatalogEntryId = null,
+        bool recordCatalogUsage = true)
     {
         using var trace = _loadTrace.Begin("ui:initialize");
         var fastLoad = new SpecLoadOptions { LoadFieldOptions = false };
@@ -229,7 +232,11 @@ public sealed class DashboardPageController : IDisposable
                 await _session.LoadAsync(cancellationToken: cancellationToken, options: fastLoad).ConfigureAwait(false);
             }
 
-            RecordCatalogUsage();
+            if (recordCatalogUsage)
+            {
+                RecordCatalogUsage();
+            }
+
             var loadSw = System.Diagnostics.Stopwatch.StartNew();
 
             trace.Step("load_spec", loadSw.ElapsedMilliseconds, true, _session.LoadedSpecSource);

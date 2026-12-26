@@ -109,6 +109,10 @@
     private IServiceScope? _scope;
     private DashboardPageController? _page;
     private string? _loadedSpecKey;
+    private string[] _catalogEntryIds = [];
+    private int _nextCatalogEntryIndex;
+    private bool _searchCatalog;
+    private bool _advancingCatalogSearch;
 
     /// <summary>Optional catalog entry ID to load in the isolated embedded session.</summary>
     [Parameter] public string? CatalogEntryId { get; set; }
@@ -123,8 +127,8 @@
     [Parameter] public string SourceLabel { get; set; } = "embedded";
 
     /// <summary>
-    /// Optional diagram kinds or data families, comma-separated: the report then shows only its first card of
-    /// one of them that has rows, bare — a preview of the report inside another page (plugins/input/input-module).
+    /// Optional diagram kinds or data families, comma-separated: the embedded preview searches catalog entries
+    /// and shows the first matching card with rows, bare — or a specific report when CatalogEntryId is supplied.
     /// </summary>
     [Parameter] public string? CardKind { get; set; }
 
@@ -149,18 +153,38 @@
 
         _loadedSpecKey = key;
         _located = false;
+        _searchCatalog = CardKind is not null
+            && Kinds.Length > 0
+            && string.IsNullOrWhiteSpace(CatalogEntryId)
+            && string.IsNullOrWhiteSpace(SpecText);
+        _catalogEntryIds = [];
+        _nextCatalogEntryIndex = 0;
         EnsureIsolatedController();
 
         if (!string.IsNullOrWhiteSpace(SpecText) && !string.IsNullOrWhiteSpace(SpecFullPath))
         {
             await _page!.LoadSpecTextAsync(SpecText, SpecFullPath, SourceLabel);
+            await LocateCardKindAsync();
+        }
+        else if (_searchCatalog)
+        {
+            _catalogEntryIds = _page!.CatalogEntries.Select(entry => entry.Id).ToArray();
+            if (_catalogEntryIds.Length == 0)
+            {
+                _searchCatalog = false;
+                await _page.InitializeAsync(recordCatalogUsage: false);
+                await LocateCardKindAsync();
+            }
+            else
+            {
+                await LoadNextCatalogEntryAsync();
+            }
         }
         else
         {
             await _page!.InitializeAsync(requestedCatalogEntryId: CatalogEntryId);
+            await LocateCardKindAsync();
         }
-
-        await LocateCardKindAsync();
     }
 
     private CardRenderResult? PreviewCard
@@ -207,7 +231,13 @@
         if (results.Count == 0)
         {
             // Nothing of the kind is drawn yet; the report has none at all once every card has been read.
-            _located = _page.Cards.Count > 0 && !_page.Busy && _page.Cards.All(card => !card.Loading);
+            var cardsRead = !_page.Busy && _page.Cards.All(card => !card.Loading);
+            _located = cardsRead;
+            if (cardsRead && _searchCatalog)
+            {
+                await LoadNextCatalogEntryAsync();
+            }
+
             return;
         }
 
@@ -237,6 +267,34 @@
         if (definition.PageId?.Value is { } page)
         {
             await _page.SelectPageAsync(page);
+        }
+    }
+
+    private async Task LoadNextCatalogEntryAsync()
+    {
+        if (_page is null || _advancingCatalogSearch)
+        {
+            return;
+        }
+
+        if (_nextCatalogEntryIndex >= _catalogEntryIds.Length)
+        {
+            _searchCatalog = false;
+            _located = true;
+            return;
+        }
+
+        _advancingCatalogSearch = true;
+        try
+        {
+            var entryId = _catalogEntryIds[_nextCatalogEntryIndex++];
+            _located = false;
+            await _page.InitializeAsync(requestedCatalogEntryId: entryId, recordCatalogUsage: false);
+            await LocateCardKindAsync();
+        }
+        finally
+        {
+            _advancingCatalogSearch = false;
         }
     }
 
