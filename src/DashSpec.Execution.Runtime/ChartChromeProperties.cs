@@ -4,12 +4,8 @@ namespace DashSpec.Execution.Runtime;
 
 public static class ChartChromeProperties
 {
-    public static Dictionary<string, string> Merge(CardDefinition card, SpecLibrary? library)
-    {
-        var merged = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
-        AbsorbPresentationChain(card.Presentation?.Value, library, merged);
-        return merged;
-    }
+    public static Dictionary<string, string> Merge(CardDefinition card, SpecLibrary? library) =>
+        new(PresentationResolver.Resolve(card, library).Properties, StringComparer.OrdinalIgnoreCase);
 
     public static bool TryGetPercentCap(
         CardDefinition card,
@@ -20,52 +16,6 @@ public static class ChartChromeProperties
         var merged = Merge(card, library);
         return TryReadAxisMax(merged, "y_max", out cap) ||
                TryReadAxisMax(merged, "value_axis_max", out cap);
-    }
-
-    private static void AbsorbPresentationChain(
-        PresentationBlock? block,
-        SpecLibrary? library,
-        Dictionary<string, string> merged)
-    {
-        if (block is null)
-        {
-            return;
-        }
-
-        if (!string.IsNullOrWhiteSpace(block.UsePreset?.Value))
-        {
-            AbsorbPresentationPreset(block.UsePreset.Value, library, merged, visited: []);
-        }
-
-        foreach (var (key, value) in block.Properties)
-        {
-            if (!string.Equals(key, "use", StringComparison.OrdinalIgnoreCase))
-            {
-                merged[key] = value;
-            }
-        }
-    }
-
-    private static void AbsorbPresentationPreset(
-        string presetName,
-        SpecLibrary? library,
-        Dictionary<string, string> merged,
-        HashSet<string> visited)
-    {
-        if (!visited.Add(presetName))
-        {
-            return;
-        }
-
-        if (library?.TryGetPresentation(presetName) is not { } preset)
-        {
-            return;
-        }
-
-        foreach (var (key, value) in preset)
-        {
-            merged[key] = value;
-        }
     }
 
     private static bool TryReadAxisMax(
