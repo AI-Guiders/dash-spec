@@ -3,14 +3,14 @@ namespace Demo.Diagrams
 
     chrome
         use bar_horizontal_360
+        orientation = horizontal
+        scale_value = integer
 
     end chrome
 
     bar
-    orientation = horizontal
     category = app_name
     value = peak_concurrent_proxy
-    scale_value = integer
     sort = "peak_concurrent_proxy DESC, app_name"
 
     end bar

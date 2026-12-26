@@ -8,24 +8,6 @@ public static class ChartChromeProperties
     {
         var merged = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         AbsorbPresentationChain(card.Presentation?.Value, library, merged);
-
-        foreach (var legacyKey in new[]
-        {
-            "legend", "height", "max_height", "visible_rows", "stretch_mode", "stretch_direction",
-            "stacked", "orientation", "fill",
-            "scale_value", "scale_measure", "scale_x", "scale_y", "value_scale", "y_format",
-            "y_max", "value_axis_max", "color_mode", "default", "colors",
-            "width", "size", "column_size", "density", "column_filters", "frozen_columns", "grouping", "page_size", "align",
-            "grid_lines", "markers", "color_scale", "cell_size",
-        })
-        {
-            if (!merged.ContainsKey(legacyKey) &&
-                card.Diagram.Properties.TryGetValue(legacyKey, out var legacyValue))
-            {
-                merged[legacyKey] = legacyValue;
-            }
-        }
-
         return merged;
     }
 

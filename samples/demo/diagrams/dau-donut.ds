@@ -3,6 +3,7 @@ namespace Demo.Diagrams
 
     chrome
         use donut_right_360
+        scale_value = integer
 
     end chrome
 
@@ -15,7 +16,6 @@ namespace Demo.Diagrams
     donut
     category = app_name as "Product"
     value = distinct_users as "Users"
-    scale_value = integer
     sort = "distinct_users DESC, app_name"
 
     end donut

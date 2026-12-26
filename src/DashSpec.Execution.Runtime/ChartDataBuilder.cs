@@ -116,8 +116,9 @@ public static class ChartDataBuilder
 
     public static GanttPayload BuildGantt(
         TypedRowBatch rows,
-        DiagramDefinition diagram) =>
-        GanttPayloadBuilder.Build(rows, diagram);
+        DiagramDefinition diagram,
+        IReadOnlyDictionary<string, string>? presentation = null) =>
+        GanttPayloadBuilder.Build(rows, diagram, presentation);
 }
 
 public sealed record ChartPayload(

@@ -79,9 +79,11 @@ report "DashSpec Self-Monitoring (WitDB)"
     chrome
       bound_filters = hidden
     end chrome
+    presentation
+      scale_value = integer
+    end presentation
     diagram number
       value = ThreadPoolThreads
-      scale_value = integer
     end number
     data flow
       tr_latest_metrics_rounded [rows] -> [rows] __diagram__
@@ -93,9 +95,11 @@ report "DashSpec Self-Monitoring (WitDB)"
     chrome
       bound_filters = hidden
     end chrome
+    presentation
+      scale_value = integer
+    end presentation
     diagram number
       value = TotalQueries
-      scale_value = integer
     end number
     data flow
       tr_query_kpis_rounded [rows] -> [rows] __diagram__
@@ -127,9 +131,11 @@ report "DashSpec Self-Monitoring (WitDB)"
     chrome
       bound_filters = hidden
     end chrome
+    presentation
+      scale_value = integer
+    end presentation
     diagram number
       value = FailedQueries
-      scale_value = integer
     end number
     data flow
       tr_query_kpis_rounded [rows] -> [rows] __diagram__

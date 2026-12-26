@@ -97,7 +97,7 @@ public class ChartRuntimeTests
     }
 
     [Fact]
-    public void ChartPresentation_reads_orientation_from_diagram_and_presentation()
+    public void ChartPresentation_reads_orientation_from_presentation()
     {
         var library = SpecLibraryLoader.Parse(
         [
@@ -123,7 +123,6 @@ public class ChartRuntimeTests
               diagram bar
               x = a
               y = value
-              orientation = vertical
               end bar
               presentation
               use = bar_horizontal_320
@@ -166,7 +165,7 @@ public class ChartRuntimeTests
     }
 
     [Fact]
-    public void ChartPresentation_reads_scale_value_from_diagram()
+    public void ChartPresentation_reads_scale_value_from_presentation()
     {
         var presentation = ChartPresentation.FromProperties(
             new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
@@ -181,10 +180,12 @@ public class ChartRuntimeTests
               report
               title = "T"
               card c as "C"
+              presentation
+              scale_value = integer
+              end presentation
               diagram bar
               category = app_name
               value = value
-              scale_value = integer
               end bar
               data flow { fixture_src [rows] -> [rows] __diagram__ }
               end card
@@ -279,18 +280,14 @@ public class ChartRuntimeTests
     }
 
     [Fact]
-    public void ChartPresentation_reads_scale_y_from_diagram()
+    public void ChartPresentation_ignores_legacy_diagram_scale_y()
     {
-        var fromDiagram = ChartPresentation.FromProperties(
+        var fromLegacyKey = ChartPresentation.FromProperties(
             new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
             {
                 ["scale_y"] = "integer",
             });
-        Assert.Equal(ChartAxisScale.Integer, fromDiagram.ValueAxisScale);
-
-        var decimalDefault = ChartPresentation.FromProperties(
-            new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase));
-        Assert.Equal(ChartAxisScale.Decimal, decimalDefault.ValueAxisScale);
+        Assert.Equal(ChartAxisScale.Decimal, fromLegacyKey.ValueAxisScale);
 
         var card = DashSpecTestRowTypes.ParseDashboard("""
             module dashboard t
@@ -310,43 +307,7 @@ public class ChartRuntimeTests
 """).Cards[0];
 
         var presentation = CardChromeResolver.ResolveChartPresentation(card, null);
-        Assert.Equal(ChartAxisScale.Integer, presentation.ValueAxisScale);
-    }
-
-    [Fact]
-    public void ChartPresentation_scale_x_fallback_when_scale_y_absent()
-    {
-        var presentation = ChartPresentation.FromProperties(
-            new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
-            {
-                ["scale_x"] = "integer",
-            });
-        Assert.Equal(ChartAxisScale.Integer, presentation.ValueAxisScale);
-    }
-
-    [Fact]
-    public void ChartPresentation_deprecated_value_scale_and_y_format_integer_aliases()
-    {
-        var fromValueScale = ChartPresentation.FromProperties(
-            new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
-            {
-                ["value_scale"] = "integer",
-            });
-        Assert.Equal(ChartAxisScale.Integer, fromValueScale.ValueAxisScale);
-
-        var fromYFormat = ChartPresentation.FromProperties(
-            new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
-            {
-                ["y_format"] = "integer",
-            });
-        Assert.Equal(ChartAxisScale.Integer, fromYFormat.ValueAxisScale);
-
-        var labelFormatIgnored = ChartPresentation.FromProperties(
-            new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
-            {
-                ["y_format"] = "user.short",
-            });
-        Assert.Equal(ChartAxisScale.Decimal, labelFormatIgnored.ValueAxisScale);
+        Assert.Equal(ChartAxisScale.Decimal, presentation.ValueAxisScale);
     }
 
     [Fact]
@@ -361,7 +322,6 @@ public class ChartRuntimeTests
               diagram bar
               category = app_name as "Продукт"
               value = peak_concurrent_proxy as "Пик (proxy)"
-              orientation = horizontal
               end bar
               data flow { fixture_src [rows] -> [rows] __diagram__ }
               end card
@@ -431,6 +391,7 @@ public class ChartRuntimeTests
             "[presentation.bar_utilization_percent]",
             "color_mode = \"single\"",
             "default = \"#60a5fa\"",
+            "scale_value = \"percent\"",
             "y_max = \"100\"",
         ]);
 
@@ -446,7 +407,6 @@ public class ChartRuntimeTests
               diagram bar
               category = app_name
               value = utilization_pct
-              scale_value = percent
               end bar
               presentation
               use = bar_utilization_percent

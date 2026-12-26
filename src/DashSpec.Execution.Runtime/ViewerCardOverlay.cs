@@ -5,9 +5,9 @@ namespace DashSpec.Execution.Runtime;
 
 /// <summary>
 /// Applies the viewer layer to one card (presentation/viewer/local-overrides). Accepted viewer
-/// values are written over the card's own presentation block, which already outranks the diagram's
-/// legacy keys and the preset in the existing cascade; the card's data (source, filters, diagram)
-/// is never touched and the original card is returned unchanged when nothing applies.
+/// values are written over the card's own presentation block, which already outranks the preset in
+/// the existing cascade; the card's data (source, filters, diagram) is never touched and the
+/// original card is returned unchanged when nothing applies.
 /// </summary>
 public static class ViewerCardOverlay
 {
