@@ -123,11 +123,12 @@ public sealed class DataFamilyBuilderTests
     public async Task A_decimal_scale_formats_one_fraction_digit()
     {
         Assert.True(DataFamilyBuilders.TryGet(DataFamilyIds.Scalar, out var builder));
-        var diagram = new DiagramDefinition("number", new Dictionary<string, string> { ["value"] = "v", ["scale_value"] = "decimal" }, null);
+        var diagram = new DiagramDefinition("number", new Dictionary<string, string> { ["value"] = "v" }, null);
         var card = CardTestData.Create(
             "kpi", "KPI", diagram,
             DashSpec.Execution.Parsing.DataSourceDefinitionFactory.Create(DataSourceKind.View, "dbo.t"),
-            [], []);
+            [], [],
+            Presentation: new PresentationBlock(null, new Dictionary<string, string> { ["scale_value"] = "decimal" }));
 
         var payload = Assert.IsType<ScalarPayload>(await builder.BuildAsync(Context(card, Rows(6.8m))));
 
@@ -138,11 +139,12 @@ public sealed class DataFamilyBuilderTests
     public async Task An_authored_height_rides_the_payload_for_the_viewer_layer_to_override()
     {
         Assert.True(DataFamilyBuilders.TryGet(DataFamilyIds.Scalar, out var builder));
-        var diagram = new DiagramDefinition("number", new Dictionary<string, string> { ["value"] = "v", ["height"] = "120" }, null);
+        var diagram = new DiagramDefinition("number", new Dictionary<string, string> { ["value"] = "v" }, null);
         var card = CardTestData.Create(
             "kpi", "KPI", diagram,
             DashSpec.Execution.Parsing.DataSourceDefinitionFactory.Create(DataSourceKind.View, "dbo.t"),
-            [], []);
+            [], [],
+            Presentation: new PresentationBlock(null, new Dictionary<string, string> { ["height"] = "120" }));
 
         var payload = Assert.IsType<ScalarPayload>(await builder.BuildAsync(Context(card, Rows(5m))));
 

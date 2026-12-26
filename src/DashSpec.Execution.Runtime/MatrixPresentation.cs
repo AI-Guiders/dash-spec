@@ -53,8 +53,8 @@ public sealed record MatrixPresentation(
         var toolbarAxisLabelsY = VizAxisPresentationParser.ParseToolbarLabel(diagram.Properties, "toolbar_axis_labels_y");
         var axisScroll = VizAxisPresentationParser.ParseAxisScroll(diagram.Properties);
 
-        var stretchProps = ChartChromeProperties.Merge(card, library);
-        var colorScale = ResolveKnob(stretchProps, diagram.Properties, "color_scale") ?? "heat";
+        var presentationProps = ChartChromeProperties.Merge(card, library);
+        var colorScale = ResolveKnob(presentationProps, "color_scale") ?? "heat";
 
         return new MatrixPresentation(
             height,
@@ -78,13 +78,13 @@ public sealed record MatrixPresentation(
             toolbarAxisLabelsY,
             card.Legend?.Value,
             card.Tooltip is not null,
-            VizStretch.ResolveMode(stretchProps),
-            VizStretch.ResolveDirection(stretchProps),
-            ParsePlacement(ResolveKnob(stretchProps, diagram.Properties, "x_axis_placement"), "x_axis_placement", "top", "bottom"),
-            ParsePlacement(ResolveKnob(stretchProps, diagram.Properties, "y_axis_placement"), "y_axis_placement", "left", "right"),
-            ParsePlacement(ResolveKnob(stretchProps, diagram.Properties, "align"), "align", "left", "center"),
-            ResolveCellPx(ResolveKnob(stretchProps, diagram.Properties, "cell_size")),
-            int.TryParse(ResolveKnob(stretchProps, diagram.Properties, "width")?.Trim(), out var widthCells) && widthCells > 0 ? widthCells : null);
+            VizStretch.ResolveMode(presentationProps),
+            VizStretch.ResolveDirection(presentationProps),
+            ParsePlacement(ResolveKnob(presentationProps, "x_axis_placement"), "x_axis_placement", "top", "bottom"),
+            ParsePlacement(ResolveKnob(presentationProps, "y_axis_placement"), "y_axis_placement", "left", "right"),
+            ParsePlacement(ResolveKnob(presentationProps, "align"), "align", "left", "center"),
+            ResolveCellPx(ResolveKnob(presentationProps, "cell_size")),
+            int.TryParse(ResolveKnob(presentationProps, "width")?.Trim(), out var widthCells) && widthCells > 0 ? widthCells : null);
     }
 
     private static int ResolveCellPx(string? raw) =>
@@ -96,19 +96,9 @@ public sealed record MatrixPresentation(
     /// never reaches the renderer and the loud "align is not declared" gate fires on
     /// every spec that only uses the preset.</summary>
     private static string? ResolveKnob(
-        IReadOnlyDictionary<string, string> chromeProps,
-        IReadOnlyDictionary<string, string> diagramProps,
-        string key)
-    {
-        if (chromeProps.TryGetValue(key, out var fromChrome) && !string.IsNullOrWhiteSpace(fromChrome))
-        {
-            return fromChrome;
-        }
-
-        return diagramProps.TryGetValue(key, out var fromDiagram) && !string.IsNullOrWhiteSpace(fromDiagram)
-            ? fromDiagram
-            : null;
-    }
+        IReadOnlyDictionary<string, string> presentationProps,
+        string key) =>
+        presentationProps.TryGetValue(key, out var value) && !string.IsNullOrWhiteSpace(value) ? value : null;
 
     /// <summary>Placement knobs (<c>x_axis_placement = top|bottom</c>,
     /// <c>y_axis_placement = left|right</c>, <c>align = left|center</c>): no silent

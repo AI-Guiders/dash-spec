@@ -124,18 +124,15 @@ public class SpecModulesTests
         var card = CardTestData.Create(
             "c",
             "C",
-            new DiagramDefinition("line", new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
-            {
-                ["color_palette"] = "brand",
-                ["series_colors"] = "AVEVA:#2563eb",
-            }, null),
+            new DiagramDefinition("line", new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase), null),
             DashSpec.Execution.Parsing.DataSourceDefinitionFactory.Create(DataSourceKind.View, "dbo.t"),
             [],
             [],
-            null,
-            null,
-            null,
-            null);
+            Presentation: new PresentationBlock(null, new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+            {
+                ["color_palette"] = "brand",
+                ["series_colors"] = "AVEVA:#2563eb",
+            }));
 
         var series = new[]
         {
@@ -183,13 +180,14 @@ public class SpecModulesTests
         var card = CardTestData.Create(
             "c",
             "C",
-            new DiagramDefinition("line", new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
-            {
-                ["color_palette"] = "brand",
-            }, null),
+            new DiagramDefinition("line", new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase), null),
             DashSpec.Execution.Parsing.DataSourceDefinitionFactory.Create(DataSourceKind.View, "dbo.t"),
             [],
-            []);
+            [],
+            Presentation: new PresentationBlock(null, new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+            {
+                ["color_palette"] = "brand",
+            }));
 
         var colored = ChartColorResolver.ApplySeriesColors(
             [new ChartSeries("Cursor IDE", [1d])],

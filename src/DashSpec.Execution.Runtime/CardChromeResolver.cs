@@ -34,13 +34,6 @@ public static class CardChromeResolver
             return parsedHeight;
         }
 
-        if (card.Diagram.Properties.TryGetValue("height", out var legacyHeight) &&
-            int.TryParse(legacyHeight, out var legacyParsed) &&
-            legacyParsed > 0)
-        {
-            return legacyParsed;
-        }
-
         return 320;
     }
 
@@ -50,11 +43,6 @@ public static class CardChromeResolver
         if (TryParsePositiveInt(props, "visible_rows", out var fromChrome))
         {
             return fromChrome;
-        }
-
-        if (TryParsePositiveInt(card.Diagram.Properties, "visible_rows", out var fromDiagram))
-        {
-            return fromDiagram;
         }
 
         return null;

@@ -9,30 +9,18 @@ namespace DashSpec.Core.Tests;
 /// registerPresentationProperties — the bridge the kernel feeds from active plugins.</summary>
 public class PresentationVocabularyTests
 {
-    private const string CardWithKnob = """
-        module dashboard vocab_probe
+    private const string PresentationWithKnob = """
+        module presentation vocab_probe
         namespace Vocab.Probe
 
-        report
-        title = "T"
-        card a as "A"
-          presentation
-            lane_height = 42
-          end presentation
-          diagram number
-          value = x
-          end number
-          data flow { fixture_src [rows] -> [rows] __diagram__ }
-        end card
-        end report
-        end dashboard
+        lane_height = 42
         """;
 
     [Fact]
     public void Unknown_presentation_property_is_a_loud_parse_error()
     {
         var ex = Assert.Throws<DashSpecParseException>(
-            () => DashSpecParser.Parse(CardWithKnob, DashSpecTestRowTypes.FixtureDir));
+            () => DashSpecParser.ParsePresentationFileWithId(PresentationWithKnob, null));
         Assert.Contains("Unknown property 'lane_height'", ex.Message);
     }
 
@@ -40,8 +28,9 @@ public class PresentationVocabularyTests
     public void Declared_plugin_property_parses()
     {
         DashSpec.Modeling.Parse.PropertySchemas.registerPresentationProperties(["lane_height"]);
-        var document = DashSpecParser.Parse(CardWithKnob, DashSpecTestRowTypes.FixtureDir);
-        Assert.Equal("vocab_probe", document.Id);
+        var (id, block) = DashSpecParser.ParsePresentationFileWithId(PresentationWithKnob, null);
+        Assert.Equal("vocab_probe", id);
+        Assert.Equal("42", block.Properties["lane_height"]);
         // Registry is process-wide by design (kernels only extend); the unique knob
         // name keeps this declaration from loosening other tests.
     }

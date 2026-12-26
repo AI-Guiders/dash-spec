@@ -3,14 +3,14 @@ namespace Ai.Landscape.Diagrams
 
     chrome
         use bar_horizontal_360
+        orientation = horizontal
+        scale_value = integer
 
     end chrome
 
     bar
-    orientation = horizontal
     category = domain
     value = value
-    scale_value = integer
     sort = "value DESC, domain"
 
     end bar

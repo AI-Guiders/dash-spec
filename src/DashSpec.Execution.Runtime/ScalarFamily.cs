@@ -37,18 +37,20 @@ public static class ScalarFamily
             }
         }
 
+        var presentation = ChartChromeProperties.Merge(context.Card, context.Library);
         return new ScalarPayload(
-            FormatNumber(context.Rows, diagram),
-            diagram.Properties.TryGetValue("scale_value", out var scale) ? scale : null,
+            FormatNumber(context.Rows, diagram, presentation),
+            presentation.TryGetValue("scale_value", out var scale) ? scale : null,
             delta,
             tone,
             diagram.Properties.TryGetValue("no_data_text", out var noDataText) ? noDataText : null,
-            diagram.Properties.TryGetValue("height", out var tileHeight) ? tileHeight : null);
+            presentation.TryGetValue("height", out var tileHeight) ? tileHeight : null);
     }
 
     internal static string? FormatNumber(
         TypedRowBatch rows,
-        DiagramDefinition diagram)
+        DiagramDefinition diagram,
+        IReadOnlyDictionary<string, string> presentation)
     {
         if (rows.IsEmpty)
         {
@@ -76,21 +78,21 @@ public static class ScalarFamily
                 dt.TimeOfDay == TimeSpan.Zero
                     ? LabelFormat.ResolveDateFormat(null)
                     : LabelFormat.ResolveDateTimeFormat(null)),
-            _ => FormatScalarMeasure(value, diagram),
+            _ => FormatScalarMeasure(value, presentation),
         };
     }
 
-    private static string FormatScalarMeasure(object value, DiagramDefinition diagram)
+    private static string FormatScalarMeasure(object value, IReadOnlyDictionary<string, string> presentation)
     {
         var culture = LabelFormat.ResolveReportCulture();
         var preferInteger =
-            diagram.Properties.TryGetValue("scale_value", out var scale) &&
+            presentation.TryGetValue("scale_value", out var scale) &&
             scale.Equals("integer", StringComparison.OrdinalIgnoreCase);
         var preferPercent =
-            diagram.Properties.TryGetValue("scale_value", out var percentScale) &&
+            presentation.TryGetValue("scale_value", out var percentScale) &&
             percentScale.Equals("percent", StringComparison.OrdinalIgnoreCase);
         var preferDecimal =
-            diagram.Properties.TryGetValue("scale_value", out var decimalScale) &&
+            presentation.TryGetValue("scale_value", out var decimalScale) &&
             decimalScale.Equals("decimal", StringComparison.OrdinalIgnoreCase);
 
         if (preferPercent)

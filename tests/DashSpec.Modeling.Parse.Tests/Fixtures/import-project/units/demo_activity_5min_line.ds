@@ -1,5 +1,9 @@
 module diagram demo_activity_5min_line
 
+    chrome
+        scale_value = integer
+    end chrome
+
     series
         max = 6
         other = "Other"
@@ -11,7 +15,6 @@ module diagram demo_activity_5min_line
     x_format = time.short
     x_step = 5m
     y = event_count
-    scale_y = integer
     series = app_name
 
     end line

@@ -15,21 +15,7 @@ module CardDiagramOverrideParser =
     type DiagramDelta =
         { Diagram: DiagramDefinition option
           Legend: LegendDefinition option
-          Presentation: PresentationBlock option
           SeriesTransform: SeriesTransformBlock option }
-
-    let private toPresentationBlock (props: IDictionary<string, string>) =
-        let usePreset =
-            match props.TryGetValue "use" with
-            | true, value -> Some value
-            | false, _ -> None
-        let inlineProps =
-            let map = Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
-            for kv in props do
-                if not (kv.Key.Equals("use", StringComparison.OrdinalIgnoreCase)) then
-                    map.[kv.Key] <- kv.Value
-            map :> IReadOnlyDictionary<_, _>
-        { UsePreset = usePreset; Properties = inlineProps }
 
     let private propValue (props: IDictionary<string, string>) key =
         match props.TryGetValue key with
@@ -48,11 +34,6 @@ module CardDiagramOverrideParser =
             | true, value when value.Equals("true", StringComparison.OrdinalIgnoreCase) -> Some true
             | true, _ -> Some true
             | false, _ -> None }
-
-    let private parsePresentationOverride (reader: TokenReader) =
-        let props =
-            PropertyBlockParser.parseWithEndKind reader (PropertySchemas.presentation ()) "presentation" "presentation" false false None
-        toPresentationBlock props
 
     let private parseSeriesOverride (reader: TokenReader) (cardId: string) (diagramId: string) =
         if reader.TryKeyword "max" then
@@ -82,7 +63,6 @@ module CardDiagramOverrideParser =
         reader.SkipNewlines()
         let props = Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
         let mutable legend: LegendDefinition option = None
-        let mutable presentation: PresentationBlock option = None
         let mutable seriesTransform: SeriesTransformBlock option = None
 
         while not (BlockSyntax.isBlockEnd reader endKind endId) && not reader.IsEof do
@@ -93,7 +73,9 @@ module CardDiagramOverrideParser =
             elif reader.TryKeyword "legend" then
                 legend <- Some(parseLegendOverride reader)
             elif reader.TryKeyword "presentation" then
-                presentation <- Some(parsePresentationOverride reader)
+                raise (
+                    DashSpecParseException(
+                        $"Card '{cardId}': 'presentation' on a card is not supported — define presentation on the diagram/preset instead."))
             elif reader.TryPeekIdent().IsSome && reader.RawKind = TokenKind.Ident then
                 let key = reader.ReadIdent()
                 reader.Expect TokenKind.Eq
@@ -110,7 +92,7 @@ module CardDiagramOverrideParser =
             else
                 None
 
-        { Diagram = diagram; Legend = legend; Presentation = presentation; SeriesTransform = seriesTransform }
+        { Diagram = diagram; Legend = legend; SeriesTransform = seriesTransform }
 
     let private applyDelta
         (diagram: DiagramDefinition option ref)
@@ -136,14 +118,6 @@ module CardDiagramOverrideParser =
                         { UnitFragmentResolver.emptyFragment with Diagram = delta.Diagram }).Diagram
 
         if delta.Legend.IsSome then legend.Value <- delta.Legend
-        if delta.Presentation.IsSome then
-            presentation.Value <-
-                match presentation.Value with
-                | None -> delta.Presentation
-                | Some current ->
-                    (UnitFragmentResolver.merge
-                        { UnitFragmentResolver.emptyFragment with Presentation = Some current }
-                        { UnitFragmentResolver.emptyFragment with Presentation = delta.Presentation }).Presentation
         if delta.SeriesTransform.IsSome then
             seriesTransform.Value <-
                 match seriesTransform.Value with

@@ -6,17 +6,13 @@ description: >-
   Именованные пресеты chart chrome — юниты `module presentation <id>` (`*.ds`), попадающие в
   документ импортом `presentations`; на diagram module они подключаются явным блоком
   `chrome … use <пресет> … end chrome`; итоговый chrome собирается детерминированным merge:
-  пресет → inline → legacy-ключи → умолчания host.
+  пресет → inline → умолчания host.
 status: accepted
 implementation: >-
   Состояние на сегодня. Порядок merge исполняет `ChartChromeProperties.Merge`: пресет по `use`
-  (презентации из `SpecLibrary`) → inline-свойства блока `presentation` карточки → legacy-ключи
-  kind-блока diagram (`legend`, `height`, `max_height`, `visible_rows`, `stretch_mode`,
-  `stretch_direction`, `stacked`, `orientation`, `fill`, `scale_value`, `scale_measure`,
-  `scale_x`, `scale_y`, `value_scale`, `y_format`, `y_max`, `value_axis_max`, `color_mode`,
-  `default`, `colors`, `width`, `size`, `column_size`, `density`, `column_filters`,
-  `frozen_columns`, `grouping`, `page_size`, `align`, `grid_lines`, `markers`, `color_scale`,
-  `cell_size`) → умолчания в `ChartPresentation.FromProperties` (кап 100 для percent). Chrome
+  (презентации из `SpecLibrary`) → inline-свойства блока `presentation` карточки → умолчания
+  в решателях семейств. Presentation-ключи kind-блока diagram (legacy) runtime больше не
+  читает: карточка получает их только из блока `presentation`/`chrome` или пресета. Chrome
   юнита diagram сливается с блоком карточки в `CardDiagramResolver.Resolve` (блок карточки
   важнее). Разбор: блоки `presentation` и `chrome` юнита diagram — функция `parseChartChrome`
   (`UnitFragment.fs`), блок `presentation` карточки — `PropertySchemas.presentation`
@@ -65,16 +61,17 @@ decision:
     `chrome … use <пресет> … end chrome`: `chrome` на уровне diagram module — синоним chart
     `presentation` (не путать с `card chrome` для `bound_filters`). Порядок merge для итогового
     chart chrome на карточке: library preset (chrome use / presentation use) → inline overrides в
-    chrome/presentation block (diagram module или card) → legacy keys в diagram kind block
-    (deprecated) → host defaults (percent cap 100 при `scale_value=percent`). Блок
+    chrome/presentation block (diagram module или card) → host defaults (percent cap 100 при
+    `scale_value=percent`). Legacy-ключи в diagram kind block runtime не читаются. Блок
     `override for <diagram_id>` на карточке (с подблоком `presentation`) — по-прежнему поверх
     chrome юнита diagram. На `card` блок по-прежнему `presentation`
     (`presentation/card/transform-diagramlibrary`); `chrome` на card — только card shell
     (`bound_filters`, `title`, `fold`, `slot_expand`). `SpecLibraryComposer` загружает module
     chart chrome presets до module diagram definitions.
   trade_off: >-
-    На время миграции у одного подключения остаются два имени — `chrome` и deprecated
-    `include presentation`; миграция diagram modules выполняется вручную.
+    Presentation-ключи живут только в блоке `presentation`/`chrome` и пресетах; старые
+    diagram kind block с такими ключами больше не влияют на вид и требуют переноса в блок
+    `presentation`/`chrome`.
 
 alternatives: []
 
@@ -92,8 +89,8 @@ invariants:
     enforcement: manual
   - id: chart-chrome.merge-order
     rule: >-
-      Merge: library preset → inline overrides блока chrome / presentation → legacy keys в
-      diagram kind block → host defaults.
+      Merge: library preset → inline overrides блока chrome / presentation → host defaults;
+      presentation-ключи diagram kind block runtime не читает.
     enforcement: test
   - id: chart-chrome.card-level-block-is-presentation
     rule: >-
@@ -218,6 +215,5 @@ end bar
 ```text
 library preset (chrome use / presentation use)
   → inline overrides в chrome/presentation block (diagram module или card)
-  → legacy keys в diagram kind block (deprecated)
   → host defaults (percent cap 100 при scale_value=percent)
 ```

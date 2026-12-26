@@ -3,12 +3,12 @@ namespace Ai.Landscape.Diagrams
 
     chrome
         use kpi_compact
+        scale_value = integer
 
     end chrome
 
     number
     value = cost_musd as "Max training cost, $M"
     aggregate = max
-    scale_value = integer
 
     end number

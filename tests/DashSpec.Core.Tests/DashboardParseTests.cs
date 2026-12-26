@@ -753,7 +753,6 @@ public class DashboardParseTests
               x = usage_date
               y = user_name
               value = peak_concurrent_apps
-              height = 360
               end heatmap
               data flow { fixture_src [rows] -> [rows] __diagram__ }
               end card

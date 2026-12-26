@@ -1,9 +1,12 @@
 module diagram demo_dau_bar
 namespace Demo.Diagrams
 
+    chrome
+        scale_value = integer
+    end chrome
+
     bar
     category = app_name
     value = distinct_users
-    scale_value = integer
 
     end bar

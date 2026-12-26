@@ -3,12 +3,12 @@ namespace Demo.Diagrams
 
     chrome
         use histogram_320
+        scale_value = integer
 
     end chrome
 
     histogram
     value = idle_minutes as "Idle minutes"
     bins = 10
-    scale_value = integer
 
     end histogram

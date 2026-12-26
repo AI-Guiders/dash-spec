@@ -9,7 +9,7 @@ namespace DashSpec.Core.Tests;
 public class ChartRuntimeTests
 {
     [Fact]
-    public void Parse_presentation_and_transform_blocks()
+    public void Parse_transform_series_block()
     {
         var doc = DashSpecTestRowTypes.ParseDashboard("""
 
@@ -26,10 +26,6 @@ public class ChartRuntimeTests
               y = value
               series = app_name
               end line
-              presentation
-              use = line_bottom
-              legend = right
-              end presentation
               transform series
               other = "Прочее"
               max = 4
@@ -42,12 +38,33 @@ public class ChartRuntimeTests
 
         var card = doc.Cards[0];
         Assert.Equal("lib.toml", doc.DiagramLibraryPath);
-        Assert.NotNull(card.Presentation);
-        Assert.Equal("line_bottom", card.Presentation!.Value.UsePreset?.Value);
-        Assert.Equal("right", card.Presentation.Value.Properties["legend"]);
+        Assert.Null(card.Presentation);
         Assert.NotNull(card.SeriesTransform);
         Assert.Equal(4, card.SeriesTransform!.Value.Max);
         Assert.Equal("Прочее", card.SeriesTransform.Value.OtherLabel?.Value);
+    }
+
+    [Fact]
+    public void Parse_rejects_presentation_block_on_card()
+    {
+        Assert.Throws<DashSpecParseException>(() => DashSpecTestRowTypes.ParseDashboard("""
+            module dashboard t
+                  import types from Fixtures.QueryRowTypes
+              report
+              title = "T"
+              card c as "C"
+              presentation
+              legend = right
+              end presentation
+              diagram line
+              x = usage_date
+              y = value
+              end line
+              data flow { fixture_src [rows] -> [rows] __diagram__ }
+              end card
+              end report
+            end dashboard
+            """));
     }
 
     [Fact]
@@ -74,9 +91,6 @@ public class ChartRuntimeTests
               y = value
               series = s
               end line
-              presentation
-              use = line_bottom_300
-              end presentation
               transform series
               use = top5
               end transform
@@ -84,7 +98,12 @@ public class ChartRuntimeTests
               end card
               end report
             end dashboard
-""").Cards[0];
+""").Cards[0].WithPresentation(Microsoft.FSharp.Core.FSharpOption<PresentationBlock>.Some(
+            new PresentationBlock
+            {
+                UsePreset = Microsoft.FSharp.Core.FSharpOption<string>.Some("line_bottom_300"),
+                Properties = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase),
+            }));
 
         var presentation = CardChromeResolver.ResolveChartPresentation(card, library);
         Assert.Equal("bottom", presentation.Legend);
@@ -97,7 +116,7 @@ public class ChartRuntimeTests
     }
 
     [Fact]
-    public void ChartPresentation_reads_orientation_from_diagram_and_presentation()
+    public void ChartPresentation_reads_orientation_from_presentation()
     {
         var library = SpecLibraryLoader.Parse(
         [
@@ -123,16 +142,17 @@ public class ChartRuntimeTests
               diagram bar
               x = a
               y = value
-              orientation = vertical
               end bar
-              presentation
-              use = bar_horizontal_320
-              end presentation
               data flow { fixture_src [rows] -> [rows] __diagram__ }
               end card
               end report
             end dashboard
-""").Cards[0];
+""").Cards[0].WithPresentation(Microsoft.FSharp.Core.FSharpOption<PresentationBlock>.Some(
+            new PresentationBlock
+            {
+                UsePreset = Microsoft.FSharp.Core.FSharpOption<string>.Some("bar_horizontal_320"),
+                Properties = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase),
+            }));
 
         var presentation = CardChromeResolver.ResolveChartPresentation(card, library);
         Assert.True(presentation.IsHorizontal);
@@ -166,7 +186,7 @@ public class ChartRuntimeTests
     }
 
     [Fact]
-    public void ChartPresentation_reads_scale_value_from_diagram()
+    public void ChartPresentation_reads_scale_value_from_presentation()
     {
         var presentation = ChartPresentation.FromProperties(
             new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
@@ -184,13 +204,19 @@ public class ChartRuntimeTests
               diagram bar
               category = app_name
               value = value
-              scale_value = integer
               end bar
               data flow { fixture_src [rows] -> [rows] __diagram__ }
               end card
               end report
             end dashboard
-""").Cards[0];
+""").Cards[0].WithPresentation(Microsoft.FSharp.Core.FSharpOption<PresentationBlock>.Some(
+            new PresentationBlock
+            {
+                Properties = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+                {
+                    ["scale_value"] = "integer",
+                },
+            }));
 
         var resolved = CardChromeResolver.ResolveChartPresentation(card, null);
         Assert.Equal(ChartAxisScale.Integer, resolved.ValueAxisScale);
@@ -279,18 +305,14 @@ public class ChartRuntimeTests
     }
 
     [Fact]
-    public void ChartPresentation_reads_scale_y_from_diagram()
+    public void ChartPresentation_ignores_legacy_diagram_scale_y()
     {
-        var fromDiagram = ChartPresentation.FromProperties(
+        var fromLegacyKey = ChartPresentation.FromProperties(
             new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
             {
                 ["scale_y"] = "integer",
             });
-        Assert.Equal(ChartAxisScale.Integer, fromDiagram.ValueAxisScale);
-
-        var decimalDefault = ChartPresentation.FromProperties(
-            new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase));
-        Assert.Equal(ChartAxisScale.Decimal, decimalDefault.ValueAxisScale);
+        Assert.Equal(ChartAxisScale.Decimal, fromLegacyKey.ValueAxisScale);
 
         var card = DashSpecTestRowTypes.ParseDashboard("""
             module dashboard t
@@ -310,43 +332,7 @@ public class ChartRuntimeTests
 """).Cards[0];
 
         var presentation = CardChromeResolver.ResolveChartPresentation(card, null);
-        Assert.Equal(ChartAxisScale.Integer, presentation.ValueAxisScale);
-    }
-
-    [Fact]
-    public void ChartPresentation_scale_x_fallback_when_scale_y_absent()
-    {
-        var presentation = ChartPresentation.FromProperties(
-            new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
-            {
-                ["scale_x"] = "integer",
-            });
-        Assert.Equal(ChartAxisScale.Integer, presentation.ValueAxisScale);
-    }
-
-    [Fact]
-    public void ChartPresentation_deprecated_value_scale_and_y_format_integer_aliases()
-    {
-        var fromValueScale = ChartPresentation.FromProperties(
-            new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
-            {
-                ["value_scale"] = "integer",
-            });
-        Assert.Equal(ChartAxisScale.Integer, fromValueScale.ValueAxisScale);
-
-        var fromYFormat = ChartPresentation.FromProperties(
-            new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
-            {
-                ["y_format"] = "integer",
-            });
-        Assert.Equal(ChartAxisScale.Integer, fromYFormat.ValueAxisScale);
-
-        var labelFormatIgnored = ChartPresentation.FromProperties(
-            new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
-            {
-                ["y_format"] = "user.short",
-            });
-        Assert.Equal(ChartAxisScale.Decimal, labelFormatIgnored.ValueAxisScale);
+        Assert.Equal(ChartAxisScale.Decimal, presentation.ValueAxisScale);
     }
 
     [Fact]
@@ -361,7 +347,6 @@ public class ChartRuntimeTests
               diagram bar
               category = app_name as "Продукт"
               value = peak_concurrent_proxy as "Пик (proxy)"
-              orientation = horizontal
               end bar
               data flow { fixture_src [rows] -> [rows] __diagram__ }
               end card
@@ -408,13 +393,15 @@ public class ChartRuntimeTests
               value = utilization_pct
               end bar
               data flow { fixture_src [rows] -> [rows] __diagram__ }
-              presentation
-                use bar_utilization_percent
-              end presentation
               end card
               end report
             end dashboard
-            """).Cards[0];
+            """).Cards[0].WithPresentation(Microsoft.FSharp.Core.FSharpOption<PresentationBlock>.Some(
+            new PresentationBlock
+            {
+                UsePreset = Microsoft.FSharp.Core.FSharpOption<string>.Some("bar_utilization_percent"),
+                Properties = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase),
+            }));
 
         var resolved = CardDiagramResolver.Resolve(card, library);
         var presentation = CardChromeResolver.ResolveChartPresentation(resolved.Card, library);
@@ -431,31 +418,30 @@ public class ChartRuntimeTests
             "[presentation.bar_utilization_percent]",
             "color_mode = \"single\"",
             "default = \"#60a5fa\"",
+            "scale_value = \"percent\"",
             "y_max = \"100\"",
         ]);
 
         var card = DashSpecTestRowTypes.ParseDashboard("""
             module dashboard t
                   import types from Fixtures.QueryRowTypes
-              configuration
-              diagramlibrary = "lib.toml"
-              end configuration
               report
               title = "T"
               card c as "C"
               diagram bar
               category = app_name
               value = utilization_pct
-              scale_value = percent
               end bar
-              presentation
-              use = bar_utilization_percent
-              end presentation
               data flow { fixture_src [rows] -> [rows] __diagram__ }
               end card
               end report
             end dashboard
-""").Cards[0];
+""").Cards[0].WithPresentation(Microsoft.FSharp.Core.FSharpOption<PresentationBlock>.Some(
+            new PresentationBlock
+            {
+                UsePreset = Microsoft.FSharp.Core.FSharpOption<string>.Some("bar_utilization_percent"),
+                Properties = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase),
+            }));
 
         var resolved = CardDiagramResolver.Resolve(card, library).Card;
         var payload = ChartDataBuilder.BuildLineOrBar(
@@ -543,17 +529,21 @@ public class ChartRuntimeTests
               diagram table
               columns = a, b
               end table
-              presentation
-              width = content
-              density = compact
-              column_filters = false
-              height = 280
-              end presentation
               data flow { fixture_src [rows] -> [rows] __diagram__ }
               end card
               end report
             end dashboard
-            """).Cards[0];
+            """).Cards[0].WithPresentation(Microsoft.FSharp.Core.FSharpOption<PresentationBlock>.Some(
+            new PresentationBlock
+            {
+                Properties = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+                {
+                    ["width"] = "content",
+                    ["density"] = "compact",
+                    ["column_filters"] = "false",
+                    ["height"] = "280",
+                },
+            }));
 
         var presentation = CardChromeResolver.ResolveTablePresentation(card, library: null);
         Assert.Equal(TableWidthMode.Content, presentation.Width);
