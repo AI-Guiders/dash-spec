@@ -57,19 +57,23 @@ else
                               Groups="Page.CatalogGroups"
                               ActiveEntryId="@Page.ActiveCatalogEntryId"
                               Busy="Page.Switching"
-                              Tabs="Page.Session.Document.Tabs"
+                              Tabs="Page.VisibleTabs"
                               ResolveTabLabel="Page.ResolveTabLabel"
                               ActiveTabId="@Page.ActiveTabId"
+                              Pages="Page.ActiveTabPages()"
+                              ResolvePageLabel="Page.ResolvePageNavTitle"
+                              ActivePageId="@Page.ActivePageId"
                               SectionsMode="HostShell.Menu.Sections"
                               CollapseDuplicateSection="HostShell.Menu.CollapseDuplicateSection"
                               OnSelectEntry="Page.SelectCatalogEntryAsync"
-                              OnSelectTab="Page.SelectTab" />
+                              OnSelectTab="Page.SelectTab"
+                              OnSelectPage="Page.SelectPageAsync" />
         }
         else
         {
-            @if (Page.Session.Document.Tabs.Count > 1)
+            @if (Page.VisibleTabs.Count > 1)
             {
-                <DashboardTabBar Tabs="Page.Session.Document.Tabs"
+                <DashboardTabBar Tabs="Page.VisibleTabs"
                                  ActiveTabId="Page.ActiveTabId"
                                  ResolveLabel="Page.ResolveTabLabel"
                                  Sticky="chrome.IsSticky"
@@ -145,10 +149,12 @@ else
         </div>
     }
 
-    <DashboardTabBoard Slots="Page.HostTabBoardSlots()"
-                       Page="Page"
-                       Layout="Page.Session.Document.Layout"
-                       AutoApply="chrome.IsAutoApply" />
+    <CascadingValue Value="Page">
+        <DashboardTabBoard Slots="Page.HostTabBoardSlots()"
+                           Page="Page"
+                           Layout="Page.Session.Document.Layout"
+                           AutoApply="chrome.IsAutoApply" />
+    </CascadingValue>
         </div>
     </div>
 }

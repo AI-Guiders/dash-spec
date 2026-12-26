@@ -81,7 +81,7 @@ internal static class TabAnalyzer
         }
     }
 
-    private static void ValidateLayoutRefs(TabDefinition tab, IReadOnlyList<CardDefinition> tabCards)
+    private static void ValidateLayoutRefs(SectionDefinition tab, IReadOnlyList<CardDefinition> tabCards)
     {
         var refs = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
@@ -102,7 +102,7 @@ internal static class TabAnalyzer
     }
 
     private static void ValidateLayoutBoard(
-        TabDefinition tab,
+        SectionDefinition tab,
         IReadOnlyList<CardDefinition> tabCards,
         LayoutBoardDefinition board,
         int columns)

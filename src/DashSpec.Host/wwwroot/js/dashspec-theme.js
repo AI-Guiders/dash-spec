@@ -55,9 +55,37 @@
     })();
   }
 
+  // Per-viewer tile density (viewer layer): the picker writes a cookie and the root
+  // attribute; the kpi tiles read --tile-density-h, so the choice applies instantly
+  // (no reload) and survives reloads. Empty value = the report's authored height wins.
+  window.dashspecTileDensity = {
+    set: function (value) {
+      if (value) {
+        document.cookie = 'dashspec_tile_density=' + encodeURIComponent(value) + ';path=/;max-age=' + YEAR + ';SameSite=Lax';
+        document.documentElement.setAttribute('data-tile-density', value);
+      } else {
+        document.cookie = COOKIE + '=;path=/;max-age=0;SameSite=Lax';
+        document.documentElement.removeAttribute('data-tile-density');
+      }
+      var sel = document.querySelector('[data-tile-density-picker]');
+      if (sel) sel.value = value || '';
+    },
+    init: function () {
+      var value = read();
+      if (value) document.documentElement.setAttribute('data-tile-density', value);
+      document.querySelectorAll('[data-tile-density-picker]').forEach(function (sel) {
+        sel.value = value || '';
+      });
+    },
+  };
+
   if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', window.dashspecTheme.init);
+    document.addEventListener('DOMContentLoaded', function () {
+      window.dashspecTheme.init();
+      window.dashspecTileDensity.init();
+    });
   } else {
     window.dashspecTheme.init();
+    window.dashspecTileDensity.init();
   }
 })();

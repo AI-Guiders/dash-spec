@@ -111,7 +111,7 @@ internal static class ModelOption
 | **W5** | Диаграмма и источник: `DiagramDefinition`, `DiagramDataFamily`, `DataSourceDefinition`, `DataSourceKind`, `DataSourceSqlCarrier` | ~30 файлов |
 | **W6** | Клики: `CardClickBehaviour`, `CardClickEffect` (снять 8 зеркал) | ~20 файлов |
 | **W7** | Dashflow: 8 типов `DataFlow` + `DashflowExecutionPath` | ~20 файлов |
-| **W8** | Ядро: `DashboardDocument`, `CardDefinition`, `TabDefinition`, `ReportPageDefinition`, `ReportTimePolicy`, `ReportFormatDefaults`, `WorkCalendarDefinition`, `SqlDialect` | ~50 файлов |
+| **W8** | Ядро: `DashboardDocument`, `CardDefinition`, `SectionDefinition`, `ReportPageDefinition`, `ReportTimePolicy`, `ReportFormatDefaults`, `WorkCalendarDefinition`, `SqlDialect` | ~50 файлов |
 | **W9** | Удаление `src/DashSpec.Core/Model/*` и `DocumentModelMapper` (маппинг больше не нужен) | — |
 | **W10** | Перенос не-модельных частей `Core` в `Execution.*` (Layout 1525, Resolution 613, Analysis 529, Validation 616, Authoring 884, Runtime 565, Transforms 245 строк) и удаление проекта | 167 файлов |
 

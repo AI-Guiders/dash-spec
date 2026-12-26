@@ -39,6 +39,9 @@ public static class DashboardBootstrap
             }
         }
 
+        // presentation/filter/derive-from-source-grain: the state learns the derive rules of the pages once —
+        // a derived date filter is the period bounds of its source for the grain, resolved when it is read.
+        state.SetDerives(FilterDeriveIndex.Of(document));
         return state;
     }
 

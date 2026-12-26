@@ -203,7 +203,7 @@ module rec DocumentProjector =
 
         DocumentCompilePipeline.attachFilterFlowWiringAndValidate documentWithoutGraph
 
-    let private resolveTabModules (includes: ModuleImportState) (tabs: IReadOnlyList<TabDefinition>) : IReadOnlyList<TabDefinition> =
+    let private resolveTabModules (includes: ModuleImportState) (tabs: IReadOnlyList<SectionDefinition>) : IReadOnlyList<SectionDefinition> =
         let resolved =
             tabs |> Seq.map (fun tab -> if tab.CardIds.Count > 0 then tab else { tab with ModulePath = includes.TryGetTabModule tab.Id })
         Seq.toList resolved :> IReadOnlyList<_>

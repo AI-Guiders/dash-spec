@@ -86,3 +86,7 @@ language = "en-US"
 | spec.col.param                                | Parameter                                                                                                |
 | spec.col.value                                | Value                                                                                                    |
 | spec.col.group                                | Group                                                                                                    |
+| viewer.tiles.title                            | Tile size                                                                                                |
+| viewer.tiles.default                          | Default (from report)                                                                                    |
+| viewer.tiles.compact                          | Compact                                                                                                  |
+| viewer.tiles.large                            | Large                                                                                                    |

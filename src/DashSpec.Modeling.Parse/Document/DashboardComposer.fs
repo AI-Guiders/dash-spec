@@ -135,7 +135,7 @@ module rec DashboardComposer =
         let filters = ResizeArray<FilterDefinition>(document.Filters)
         let dashboardFilters = ResizeArray<string>(document.DashboardFilters)
         let cards = ResizeArray<CardDefinition>(document.Cards)
-        let mergedTabs = ResizeArray<TabDefinition>()
+        let mergedTabs = ResizeArray<SectionDefinition>()
         let pages =
             match document.Pages with
             | None -> ResizeArray<ReportPageDefinition>()

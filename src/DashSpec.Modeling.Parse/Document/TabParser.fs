@@ -97,7 +97,7 @@ module TabParser =
             BlockSyntax.expectBlockEnd reader moduleWord (Some expectedTabId)
             label, filters :> IReadOnlyList<_>, layoutBoard
 
-    let assignTabs (resolveName: string -> string) (cards: IReadOnlyList<CardDefinition>) (tabs: IReadOnlyList<TabDefinition>) =
+    let assignTabs (resolveName: string -> string) (cards: IReadOnlyList<CardDefinition>) (tabs: IReadOnlyList<SectionDefinition>) =
         if tabs.Count = 0 then
             cards |> Seq.toList
         else

@@ -5,7 +5,7 @@ namespace DashSpec.Execution.Runtime;
 
 /// <summary>Resolved tab cards and layout board for placement.</summary>
 public sealed record TabLayoutContext(
-    TabDefinition Tab,
+    SectionDefinition Tab,
     IReadOnlyList<CardDefinition> TabCards,
     LayoutBoardDefinition? Board,
     int Columns);

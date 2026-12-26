@@ -13,6 +13,7 @@ public static class HeatmapCellFilterResolver
         HeatmapCellContext context,
         IReadOnlyDictionary<string, FilterDefinition> filterIndex,
         FilterState filters,
+        string? pageId,
         IEnumerable<string>? anchorDateFilterNames = null,
         DrillTarget? drillTarget = null)
     {
@@ -81,11 +82,11 @@ public static class HeatmapCellFilterResolver
             {
                 case FilterKind.Date when TryOverlayBucketRange(filter, context, overlay, filterName):
                     break;
-                case FilterKind.Date when TryParseHeatmapDateFilter(raw, filterName, filters, out var day):
+                case FilterKind.Date when TryParseHeatmapDateFilter(raw, filterName, filters, pageId, out var day):
                     overlay.SetDate(filterName, day, day);
                     break;
                 case FilterKind.Field:
-                    var wire = ResolveFieldWireValue(filter, raw, context, filters, anchorDateFilterNames);
+                    var wire = ResolveFieldWireValue(filter, raw, context, filters, pageId, anchorDateFilterNames);
                     if (!string.IsNullOrWhiteSpace(wire))
                     {
                         overlay.SetField(filterName, wire);
@@ -123,10 +124,13 @@ public static class HeatmapCellFilterResolver
             return null;
         }
 
+        // presentation/filter/derive-from-source-grain (scope page): the anchor reads follow the clicked
+        // card's page — the card's own derive rule, not another page's.
+        var pageId = sourceCard?.PageId?.Value;
         var scope = CardClickFilterScopeResolver.Resolve(sourceCard, filterName);
         switch (filter.Kind)
         {
-            case FilterKind.Date when TryParseHeatmapDateFilter(raw, filterName, filters, out var day):
+            case FilterKind.Date when TryParseHeatmapDateFilter(raw, filterName, filters, pageId, out var day):
                 if (scope is CardClickFilterScope.CardLocal)
                 {
                     setCardLocalDate(filterName, day, day);
@@ -138,7 +142,7 @@ public static class HeatmapCellFilterResolver
 
                 return scope;
             case FilterKind.Field:
-                var wire = ResolveFieldWireValue(filter, raw, context, filters, anchorDateFilterNames);
+                var wire = ResolveFieldWireValue(filter, raw, context, filters, pageId, anchorDateFilterNames);
                 if (string.IsNullOrWhiteSpace(wire))
                 {
                     return null;
@@ -221,6 +225,7 @@ public static class HeatmapCellFilterResolver
         string raw,
         string filterName,
         FilterState filters,
+        string? pageId,
         out DateOnly day)
     {
         if (DateValueCodec.TryParseWireDay(raw, out day))
@@ -228,7 +233,7 @@ public static class HeatmapCellFilterResolver
             return true;
         }
 
-        var range = filters.GetDate(filterName);
+        var range = filters.GetDate(filterName, pageId);
         var anchorYear = range?.To.Year ?? range?.From.Year ?? DateTime.UtcNow.Year;
         return DateValueCodec.TryParseChartAxisDayLabel(raw, anchorYear, out day);
     }
@@ -238,6 +243,7 @@ public static class HeatmapCellFilterResolver
         string raw,
         HeatmapCellContext context,
         FilterState filters,
+        string? pageId,
         IEnumerable<string>? anchorDateFilterNames)
     {
         var column = filter.ColumnReference?.Value ?? filter.Name;
@@ -256,7 +262,7 @@ public static class HeatmapCellFilterResolver
 
         if (column.Contains("bucket_start_utc", StringComparison.OrdinalIgnoreCase))
         {
-            var anchor = ResolveAnchorDay(anchorDateFilterNames, filters);
+            var anchor = ResolveAnchorDay(anchorDateFilterNames, filters, pageId);
             if (anchor is null)
             {
                 return raw;
@@ -318,13 +324,13 @@ public static class HeatmapCellFilterResolver
         return true;
     }
 
-    private static DateOnly? ResolveAnchorDay(IEnumerable<string>? anchorDateFilterNames, FilterState filters)
+    private static DateOnly? ResolveAnchorDay(IEnumerable<string>? anchorDateFilterNames, FilterState filters, string? pageId)
     {
         if (anchorDateFilterNames is not null)
         {
             foreach (var name in anchorDateFilterNames)
             {
-                var range = filters.GetDate(name);
+                var range = filters.GetDate(name, pageId);
                 if (range is not null)
                 {
                     return range.Value.To;

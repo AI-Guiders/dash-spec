@@ -84,13 +84,13 @@ end heatmap
             Assert.Equal(2, card.ClickHandlers.Count)
 
             let cell = card.ClickHandlers.[0]
-            Assert.Equal("cell", cell.Source)
+            Assert.Equal("cell", ClickSurface.word cell.Surface)
             let cellDrill = cell.Effects.[0]
             Assert.Equal("drill", cellDrill.TryGetDrillTarget.Value.SlotId)
             Assert.True(cellDrill.TryGetDrillTarget.Value.PayloadId.IsNone)
 
             let category = card.ClickHandlers.[1]
-            Assert.Equal("category item", category.Source)
+            Assert.Equal("category item", ClickSurface.word category.Surface)
             let appDrill = category.Effects.[0]
             Assert.Equal("app_drill", appDrill.TryGetDrillTarget.Value.SlotId)
             Assert.True(appDrill.TryGetDrillTarget.Value.PayloadId.IsNone)
@@ -292,16 +292,17 @@ end section sourced_click
         let spec = blockSpecText.Replace("on cell click", "on cel click", StringComparison.Ordinal)
 
         let ex =
-            Assert.Throws<DashSpecParseException>(fun () -> checkFirstCard spec ignore)
+            Assert.Throws<DashSpecUnknownPropertyException>(fun () -> checkFirstCard spec ignore)
 
+        Assert.Equal("cel", ex.PropertyName)
         Assert.StartsWith("Card 'act': unknown click source 'cel'", ex.Message)
 
     [<Fact>]
     let ``click table parses the sources the renderers declare`` () =
         checkFirstCard specText (fun card ->
             Assert.Equal(2, card.ClickHandlers.Count)
-            Assert.Equal("cell", card.ClickHandlers.[0].Source)
-            Assert.Equal("category item", card.ClickHandlers.[1].Source))
+            Assert.Equal("cell", ClickSurface.word card.ClickHandlers.[0].Surface)
+            Assert.Equal("category item", ClickSurface.word card.ClickHandlers.[1].Surface))
 
     [<Fact>]
     let ``on source click block parses the sources the renderers declare`` () =
@@ -309,9 +310,9 @@ end section sourced_click
             Assert.Equal(2, card.ClickHandlers.Count)
 
             let cell = card.ClickHandlers.[0]
-            Assert.Equal("cell", cell.Source)
+            Assert.Equal("cell", ClickSurface.word cell.Surface)
             Assert.Equal("drill", cell.Effects.[0].TryGetDrillTarget.Value.SlotId)
 
             let category = card.ClickHandlers.[1]
-            Assert.Equal("category item", category.Source)
+            Assert.Equal("category item", ClickSurface.word category.Surface)
             Assert.Equal("app_drill", category.Effects.[0].TryGetDrillTarget.Value.SlotId))

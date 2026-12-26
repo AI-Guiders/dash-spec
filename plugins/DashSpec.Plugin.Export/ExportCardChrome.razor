@@ -40,7 +40,7 @@
     private bool CanExport =>
         !Card.IsVisibilityPlaceholder &&
         !Card.Loading &&
-        string.IsNullOrEmpty(Card.Error) &&
+        Card.Error is not null &&
         Card.DataFamily is not DataFamilyIds.Scalar &&
         (Card.PayloadOf(TableFamily.Key)?.Table is { Fields.Count: > 0 } ||
          Card.PayloadOf(MatrixFamily.Key)?.Matrix is not null ||
@@ -72,3 +72,4 @@
         </svg>
     };
 }
+

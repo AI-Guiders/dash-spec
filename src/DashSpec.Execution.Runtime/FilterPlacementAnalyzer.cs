@@ -167,11 +167,22 @@ internal static class FilterPlacementAnalyzer
 
         try
         {
-            return DashSpec.Modeling.Parse.Document.ToolbarPlacementResolver.resolveFilterNames(
+            var placed = DashSpec.Modeling.Parse.Document.ToolbarPlacementResolver.resolveFilterNames(
                     document.Filters,
                     [],
-                    Microsoft.FSharp.Core.FSharpOption<DashSpec.Modeling.Parse.Layout.LayoutBoardDefinition>.Some(page.ToolbarBoard.Value))
-                .Contains(filterName, StringComparer.OrdinalIgnoreCase);
+                    Microsoft.FSharp.Core.FSharpOption<DashSpec.Modeling.Parse.Layout.LayoutBoardDefinition>.Some(page.ToolbarBoard.Value));
+
+            if (placed.Contains(filterName, StringComparer.OrdinalIgnoreCase))
+            {
+                return true;
+            }
+
+            // A derived date stands on the toolbar as its grain and source controls (DeriveToolbarExpander):
+            // a card of the page may bind those two as well as the derived date itself.
+            return page.UsageDateDerive?.Value is { } derive
+                && placed.Contains(derive.TargetFilter, StringComparer.OrdinalIgnoreCase)
+                && (string.Equals(filterName, derive.GrainFilterName?.Value, StringComparison.OrdinalIgnoreCase)
+                    || string.Equals(filterName, derive.SourceFilter, StringComparison.OrdinalIgnoreCase));
         }
         catch (DashSpec.Modeling.Core.DashSpecParseException ex)
         {

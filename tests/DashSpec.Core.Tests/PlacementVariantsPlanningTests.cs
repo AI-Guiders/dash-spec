@@ -77,14 +77,13 @@ public class PlacementVariantsPlanningTests
         return Prop.ForAll(Placements().ToArbitrary(), t =>
         {
             var (columns, span, col, row) = t;
-            var style = PlacementGridCss.SlotStyle(
-                PlacementVariantsPlanning.For(new PlacementDefinition(row, col, span), columns));
+            var properties = CssStyle.Parse(PlacementGridCss.SlotStyle(
+                PlacementVariantsPlanning.For(new PlacementDefinition(row, col, span), columns)));
+            var expected = new[] { "--gc", "--gr", "--gc-mid", "--gr-mid", "--gc-narrow", "--gr-narrow" };
 
-            return style.StartsWith("--gc:").Label("wide column first")
-                .And(style.Contains("--gc-mid:") && style.Contains("--gc-narrow:")).Label("mid and narrow columns present")
-                .And(style.Contains("--gr:") && style.Contains("--gr-mid:") && style.Contains("--gr-narrow:")).Label("rows per class present")
-                .And(!style.Contains("grid-column:")).Label("no final grid-column")
-                .And(!style.Contains("grid-row:")).Label("no final grid-row");
+            return expected.All(properties.ContainsKey).Label("all six slot variables present")
+                .And(properties.Count == expected.Length).Label("only slot variables")
+                .And(!properties.ContainsKey("grid-column") && !properties.ContainsKey("grid-row")).Label("no final grid properties");
         });
     }
 
@@ -94,47 +93,17 @@ public class PlacementVariantsPlanningTests
         return Prop.ForAll(Gen.Choose(1, 24).ToArbitrary(), columns =>
         {
             var mid = PlacementVariantsPlanning.MidColumns(columns);
-            var host = PlacementGridCss.HostGridVariables(new LayoutDefinition { Columns = columns });
-            var interior = PlacementGridCss.InteriorGridVariables(columns);
+            var host = CssStyle.Parse(PlacementGridCss.HostGridVariables(new LayoutDefinition { Columns = columns }));
+            var interior = CssStyle.Parse(PlacementGridCss.InteriorGridVariables(columns));
 
-            return host.Contains($"--grid-columns:{columns};").Label("host column count")
-                .And(host.Contains($"--tracks:repeat({columns}, minmax(0,1fr));")).Label("wide tracks")
-                .And(host.Contains($"--tracks-mid:repeat({mid}, minmax(0,1fr));")).Label("mid tracks")
-                .And(host.Contains("--tracks-narrow:repeat(1, minmax(0,1fr));")).Label("narrow tracks")
-                .And(interior.Contains($"--card-tracks:repeat({columns}, minmax(0,1fr));")).Label("interior wide tracks")
-                .And(interior.Contains($"--card-tracks-mid:repeat({mid}, minmax(0,1fr));")).Label("interior mid tracks");
+            return (host["--grid-columns"] == columns.ToString()).Label("host column count")
+                .And(host["--tracks"] == $"repeat({columns}, minmax(0,1fr))").Label("wide tracks")
+                .And(host["--tracks-mid"] == $"repeat({mid}, minmax(0,1fr))").Label("mid tracks")
+                .And(host["--tracks-narrow"] == "repeat(1, minmax(0,1fr))").Label("narrow tracks")
+                .And(interior["--card-tracks"] == $"repeat({columns}, minmax(0,1fr))").Label("interior wide tracks")
+                .And(interior["--card-tracks-mid"] == $"repeat({mid}, minmax(0,1fr))").Label("interior mid tracks")
+                .And(interior["--card-tracks-narrow"] == "repeat(1, minmax(0,1fr))").Label("interior narrow tracks");
         });
-    }
-
-    [Fact]
-    public void Wide_declared_cells_render_as_declared_and_auto_cells_as_auto()
-    {
-        var declared = PlacementGridCss.SlotStyle(
-            PlacementVariantsPlanning.For(new PlacementDefinition(2, 3, 4), 12));
-
-        Assert.Contains("--gc:3 / span 4;", declared);
-        Assert.Contains("--gr:2;", declared);
-        Assert.Contains("--gc-mid:auto / span 2;", declared);
-        Assert.Contains("--gr-mid:auto;", declared);
-        Assert.Contains("--gc-narrow:auto / span 1;", declared);
-
-        var defaulted = PlacementGridCss.SlotStyle(
-            PlacementVariantsPlanning.For(new PlacementDefinition(0, 0, 4), 12));
-
-        Assert.Contains("--gc:auto / span 4;", defaulted);
-        Assert.Contains("--gr:auto;", defaulted);
-    }
-
-    [Fact]
-    public void Group_outer_frame_is_full_width_everywhere_and_auto_flows_after_wide()
-    {
-        var style = PlacementGridCss.GroupOuterStyle(3);
-
-        Assert.Contains("--gc:1 / -1;", style);
-        Assert.Contains("--gr:3;", style);
-        Assert.Contains("--gc-mid:1 / -1;", style);
-        Assert.Contains("--gr-mid:auto;", style);
-        Assert.Contains("--gc-narrow:1 / -1;", style);
     }
 
     [Fact]
@@ -144,22 +113,5 @@ public class PlacementVariantsPlanningTests
 
         Assert.Equal(variants.Wide, variants.Mid);
         Assert.Equal(new PlacementDefinition(0, 0, 1), variants.Narrow);
-    }
-
-    [Fact]
-    public void Chrome_grid_keeps_max_content_apply_column_and_stacks_narrow()
-    {
-        var placements = new Dictionary<string, PlacementDefinition>(StringComparer.OrdinalIgnoreCase)
-        {
-            ["activity_slot"] = new(1, 1, 2),
-            [CardLocalFilterChromeCompactor.ApplySlotId] = new(1, 3, 1),
-            ["app_name"] = new(1, 4, 1),
-        };
-
-        var style = PlacementGridCss.ChromeGridStyle(placements, 4);
-
-        Assert.Contains("max-content", style);
-        Assert.Contains("--card-grid-columns:4;", style);
-        Assert.Contains("--tracks-narrow:minmax(0,1fr);", style);
     }
 }

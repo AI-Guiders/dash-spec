@@ -31,6 +31,7 @@
     <Compile Include="GraphIds.fs" />
     <Compile Include="DataFlowGraph.fs" />
     <Compile Include="WiringGraph.fs" />
+    <Compile Include="Click.fs" />
     <Compile Include="UtcOffsetZoneLiteral.fs" />
     <Compile Include="IanaZoneConverter.fs" />
     <Compile Include="TimeShiftToIanaResolver.fs" />

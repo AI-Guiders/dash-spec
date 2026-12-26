@@ -8,6 +8,7 @@ using DashSpec.Abstractions.Viewer;
 using DashSpec.Composition.Plugins;
 using DashSpec.Surface.Blazor.Composition;
 using DashSpec.Modeling.Core;
+using DashSpec.Modeling.Parse.Card;
 using DashSpec.Modeling.Parse.Layout;
 using DashSpec.Surface.Blazor.Commands;
 using DashSpec.Surface.Blazor.Services.Diagnostics;
@@ -42,6 +43,7 @@ public sealed class DashboardPageController : IDisposable
     private readonly ICardFoldState _cardFold;
     private readonly CardLocalFilterUiStore _cardLocalFilters;
     private readonly ReportFormatDefaultsAmbient _reportFormatDefaults;
+    private readonly HashSet<string> _hiddenTabIds = new(StringComparer.OrdinalIgnoreCase);
 
     public DashboardPageController(
         IDashboardSession session,
@@ -155,7 +157,10 @@ public sealed class DashboardPageController : IDisposable
     public IReadOnlyList<CatalogGroupDefinition> CatalogGroups =>
         _catalogState.Current.Document.Groups?.Value ?? [];
 
-    public bool HasTabs => DisplayResolution.ShouldShowTabBar(_session.Document);
+    public IReadOnlyList<SectionDefinition> VisibleTabs =>
+        _session.Document.Tabs.Where(tab => !_hiddenTabIds.Contains(tab.Id)).ToArray();
+
+    public bool HasTabs => VisibleTabs.Count > 1;
 
     public bool HasPages => DisplayResolution.ShouldShowPagePicker(ActiveTabPages());
 
@@ -171,7 +176,7 @@ public sealed class DashboardPageController : IDisposable
             ? "DashSpec"
             : DisplayResolutionHost.ResolveReportHeaderTitle(DisplayContext);
 
-    public string ResolveTabLabel(TabDefinition tab) =>
+    public string ResolveTabLabel(SectionDefinition tab) =>
         DisplayResolutionHost.ResolveTabLabel(
             DisplayResolutionHost.CreateContext(_session, _catalogState.Current, tab.Id));
 
@@ -195,7 +200,10 @@ public sealed class DashboardPageController : IDisposable
     private ResolutionContext DisplayContext =>
         DisplayResolutionHost.CreateContext(_session, _catalogState.Current, ActiveTabId);
 
-    public async Task InitializeAsync(CancellationToken cancellationToken = default, string? requestedCatalogEntryId = null)
+    public async Task InitializeAsync(
+        CancellationToken cancellationToken = default,
+        string? requestedCatalogEntryId = null,
+        bool recordCatalogUsage = true)
     {
         using var trace = _loadTrace.Begin("ui:initialize");
         var fastLoad = new SpecLoadOptions { LoadFieldOptions = false };
@@ -228,7 +236,11 @@ public sealed class DashboardPageController : IDisposable
                 await _session.LoadAsync(cancellationToken: cancellationToken, options: fastLoad).ConfigureAwait(false);
             }
 
-            RecordCatalogUsage();
+            if (recordCatalogUsage)
+            {
+                RecordCatalogUsage();
+            }
+
             var loadSw = System.Diagnostics.Stopwatch.StartNew();
 
             trace.Step("load_spec", loadSw.ElapsedMilliseconds, true, _session.LoadedSpecSource);
@@ -379,9 +391,37 @@ public sealed class DashboardPageController : IDisposable
         }
     }
 
+    public async Task HideTabAsync(string? tabId)
+    {
+        if (string.IsNullOrWhiteSpace(tabId)
+            || !_session.Document.Tabs.Any(tab => string.Equals(tab.Id, tabId, StringComparison.OrdinalIgnoreCase))
+            || !_hiddenTabIds.Add(tabId))
+        {
+            return;
+        }
+
+        if (string.Equals(ActiveTabId, tabId, StringComparison.OrdinalIgnoreCase))
+        {
+            if (VisibleTabs.FirstOrDefault() is { } nextTab)
+            {
+                await SelectTab(nextTab.Id);
+                return;
+            }
+
+            ActiveTabId = null;
+            ActivePageId = null;
+            RecomputeTabPlacements();
+            RecomputeToolbarPlacements();
+        }
+
+        Notify();
+    }
+
     public async Task SelectTab(string tabId)
     {
-        if (string.Equals(ActiveTabId, tabId, StringComparison.OrdinalIgnoreCase))
+        if (_hiddenTabIds.Contains(tabId)
+            || !VisibleTabs.Any(tab => string.Equals(tab.Id, tabId, StringComparison.OrdinalIgnoreCase))
+            || string.Equals(ActiveTabId, tabId, StringComparison.OrdinalIgnoreCase))
         {
             return;
         }
@@ -426,20 +466,22 @@ public sealed class DashboardPageController : IDisposable
         Notify();
     }
 
-    private static IReadOnlyList<CardClickEffect>? ResolveClickEffects(CardRenderResult card, string? clickSource)
+    /// <summary>presentation/card-click: the reaction answering the click — looked up from the clicked slot outward
+    /// (CardClickResolution: the slot's own reaction, the card's, then the generic <c>on click</c>). Null when the click
+    /// does not say where it came from or nothing answers it.</summary>
+    private static IReadOnlyList<CardClickEffect>? ResolveClickEffects(CardRenderResult card, ClickOrigin? origin)
     {
-        if (!string.IsNullOrEmpty(clickSource) && card.ClickHandlers is { Count: > 0 })
+        if (origin is null)
         {
-            var handler = card.ClickHandlers.FirstOrDefault(h =>
-                string.Equals(h.Source, clickSource, StringComparison.OrdinalIgnoreCase));
-
-            if (handler is not null)
-            {
-                return handler.Effects;
-            }
+            return null;
         }
 
-        return card.ClickBehaviour?.Effects;
+        var effects = CardClickResolution.resolve(
+            card.ClickHandlers ?? [],
+            Microsoft.FSharp.Core.OptionModule.OfObj(card.ClickBehaviour),
+            origin);
+
+        return Microsoft.FSharp.Core.OptionModule.ToObj(effects)?.ToList();
     }
 
     public async Task ApplyCardClickNavigationAsync(
@@ -452,9 +494,9 @@ public sealed class DashboardPageController : IDisposable
             return;
         }
 
-        // presentation/card-click/sourced-clicks: the source-specific handler first (from context.ClickSource),
-        // then the generic `on click` fallback.
-        var clickEffects = ResolveClickEffects(card, context.ClickSource);
+        // presentation/card-click: the reaction comes from where the click did — the slot's own, then the card's,
+        // then the generic `on click`.
+        var clickEffects = ResolveClickEffects(card, context.Origin);
 
         if (clickEffects is null)
         {
@@ -479,10 +521,18 @@ public sealed class DashboardPageController : IDisposable
                 context,
                 _session.FilterIndex,
                 queryFilters,
+                cardDef?.PageId?.Value,
                 anchorDates,
                 HeatmapCellFilterResolver.ResolveDrillTarget(effects));
-            _cellDrill.Set(card.Id, overlay);
-            await _refresh.RefreshCardInteriorSlotsAsync(card.Id, cancellationToken).ConfigureAwait(false);
+
+            // A drill may name a slot of another card (`drill table card.<card>.<slot>`): the overlay and the
+            // refresh go to that card — it is the one whose slot shows the table.
+            var drillTarget = HeatmapCellFilterResolver.ResolveDrillTarget(effects);
+            var drillCardId = drillTarget is null
+                ? card.Id
+                : Microsoft.FSharp.Core.OptionModule.ToObj(drillTarget.CardId) ?? card.Id;
+            _cellDrill.Set(drillCardId, overlay);
+            await _refresh.RefreshCardInteriorSlotsAsync(drillCardId, cancellationToken).ConfigureAwait(false);
             return;
         }
 
@@ -1326,6 +1376,7 @@ public sealed class DashboardPageController : IDisposable
 
     private async Task InitializeDashboardStateAsync()
     {
+        _hiddenTabIds.Clear();
         // Phase P1 (presentation/layout/assembled-slot-plane): the initial route is the recorded default from the plane.
         ActiveTabId = _session.SlotPlane?.InitialRoute.TabId
             ?? _session.Document.Tabs.FirstOrDefault()?.Id;
@@ -1341,7 +1392,7 @@ public sealed class DashboardPageController : IDisposable
         _cardViewState.ClearAll();
         _vizDisplayState.ClearAll();
         _cardFold.Clear();
-        _filters.LoadFromSession(_session, PlacedFilterCollector.CollectSessionScoped(_session.Document));
+        _filters.LoadFromSession(_session, PlacedFilterCollector.CollectSessionScoped(_session.Document), ActivePageId);
         _cardLocalFilters.SeedFromDocument(_session);
         SnapAllGrainAnchoredDates();
         _refresh.SeedAllCardSkeletons();
@@ -1598,7 +1649,9 @@ public sealed class DashboardPageController : IDisposable
         var to = PeriodAnchorResolver.ResolvePeriodEnd(from, grain);
         DateFrom[derive.TargetFilter] = from;
         DateTo[derive.TargetFilter] = to;
-        _session.Filters.SetDate(derive.TargetFilter, from, to);
+        // presentation/filter/derive-from-source-grain: display-only. The derived bounds land in the UI
+        // mirror above, never in the session filter state — the stored value belongs to the page that
+        // holds it, and a page without its own derive rule reads that stored value (scope page).
     }
 
     private IReadOnlyList<ReportPageDefinition> ResolveActiveTabPages()
@@ -1762,6 +1815,7 @@ public sealed class DashboardPageController : IDisposable
         foreach (var kv in qs)
         {
             if (!string.Equals(kv.Key, "report", StringComparison.OrdinalIgnoreCase) &&
+                !string.Equals(kv.Key, "section", StringComparison.OrdinalIgnoreCase) &&
                 !string.Equals(kv.Key, "tab", StringComparison.OrdinalIgnoreCase) &&
                 !string.Equals(kv.Key, "page", StringComparison.OrdinalIgnoreCase))
             {
@@ -1779,7 +1833,7 @@ public sealed class DashboardPageController : IDisposable
 
         if (!string.IsNullOrWhiteSpace(ActiveTabId))
         {
-            pairs.Add(new("tab", ActiveTabId));
+            pairs.Add(new("section", ActiveTabId));
         }
 
         if (!string.IsNullOrWhiteSpace(ActivePageId) && HasPages)

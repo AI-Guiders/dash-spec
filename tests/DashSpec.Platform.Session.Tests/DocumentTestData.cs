@@ -16,7 +16,7 @@ internal static class DocumentTestData
         FiltersChromeDefinition filtersChrome,
         IReadOnlyList<FilterDefinition> filters,
         IReadOnlyList<string> dashboardFilters,
-        IReadOnlyList<TabDefinition> tabs,
+        IReadOnlyList<SectionDefinition> tabs,
         IReadOnlyList<CardDefinition> cards)
     {
         var document = new DashboardDocument

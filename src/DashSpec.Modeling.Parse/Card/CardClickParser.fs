@@ -10,18 +10,30 @@ open DashSpec.Modeling.Parse.Syntax
 
 module CardClickParser =
 
-    let private parseDrillTarget (cardId: string) (raw: string) : DrillTarget =
+    let internal parseDrillTarget (cardId: string) (raw: string) : DrillTarget =
         let path = DotSyntax.parse raw
-        match path with
-        | DotSyntax.Ident slot when not (String.IsNullOrWhiteSpace slot) ->
+        let segments = path.Segments
+        let nonEmpty (value: string) = not (String.IsNullOrWhiteSpace value)
+        let isCardHead (value: string) = String.Equals(value, "card", StringComparison.OrdinalIgnoreCase)
+
+        // `<slot>` and `<slot>.<payload>` name a slot of the clicked card;
+        // `card.<card>.<slot>` and `card.<card>.<slot>.<payload>` name a slot of another card
+        // (presentation/card-interior/switch-slot-payloads, a drill into another card).
+        match segments with
+        | [| head; card; slot |] when isCardHead head && nonEmpty card && nonEmpty slot ->
+            { Path = path; SlotId = slot; PayloadId = None; CardId = Some card }
+        | [| head; card; slot; payload |] when isCardHead head && nonEmpty card && nonEmpty slot && nonEmpty payload ->
+            { Path = path; SlotId = slot; PayloadId = Some payload; CardId = Some card }
+        | [| slot |] when nonEmpty slot ->
             { Path = path
               SlotId = slot
-              PayloadId = None }
-        | DotSyntax.Member(DotSyntax.Ident slot, payload)
-            when not (String.IsNullOrWhiteSpace slot) && not (String.IsNullOrWhiteSpace payload) ->
+              PayloadId = None
+              CardId = None }
+        | [| slot; payload |] when nonEmpty slot && nonEmpty payload ->
             { Path = path
               SlotId = slot
-              PayloadId = Some payload }
+              PayloadId = Some payload
+              CardId = None }
         | _ ->
             raise (
                 DashSpecInvalidValueException(
@@ -117,7 +129,7 @@ module CardClickParser =
         let filterName, field = parseSetBinding reader cardId
         SetFilterFromField(filterName, field)
 
-    let private parseDrillTableFromCellEffect (reader: TokenReader) (cardId: string) =
+    let private parseDrillTableFromCellEffect (reader: TokenReader) (cardId: string) (surface: ClickSurface option) =
         if not (reader.TryKeyword "table") then
             raise (DashSpecMissingMemberException("table", $"Card '{cardId}': drill requires 'table <slot>'."))
 
@@ -131,9 +143,46 @@ module CardClickParser =
         while reader.TryKeyword "set" do
             binds.Add(parseSetBinding reader cardId)
             reader.SkipNewlines()
-        if binds.Count = 0 then
+        // A click on an element carries coordinates — the drill is narrowed by them (`set`); the diagram as a whole
+        // has none to read (ClickSurface.needsSet). The generic `on click` keeps the rule of an element.
+        if binds.Count = 0 && surface |> Option.forall ClickSurface.needsSet then
             raise (DashSpecMissingMemberException("set", $"Card '{cardId}': drill table requires at least one 'set <filter> from x|y|value'."))
         DrillTableFromCell(binds :> IReadOnlyList<_>, targetSlot)
+
+    /// <summary>The known word an element is written as. A port is a dotted identifier, so in a port (<paramref name="portForm"/>)
+    /// an element word with a space is written with an underscore (<c>category_item</c>).</summary>
+    let private knownElementWord (knownSources: IReadOnlySet<string>) (portForm: bool) (word: string) : string option =
+        if knownSources.Count = 0 then
+            Some word
+        else
+            knownSources
+            |> Seq.tryFind (fun known ->
+                String.Equals(known, word, StringComparison.OrdinalIgnoreCase)
+                || (portForm
+                    && String.Equals(known.Replace(' ', '_'), word, StringComparison.OrdinalIgnoreCase)))
+
+    /// <summary>The surface a click comes from, by its word: <c>diagram</c> — the diagram as a whole, a word of the
+    /// platform; any other word names an element a renderer declares, so it must be known. One place for the word
+    /// of <c>on &lt;source&gt; click</c> and for the port of an <c>action flow</c> link.</summary>
+    let parseSurface
+        (cardId: string)
+        (knownSources: IReadOnlySet<string>)
+        (portForm: bool)
+        (word: string)
+        : ClickSurface =
+        if String.Equals(word, ClickSurface.diagramWord, StringComparison.OrdinalIgnoreCase) then
+            ClickSurface.Diagram
+        else
+            match knownElementWord knownSources portForm word with
+            | Some known -> ClickSurface.element known
+            | None ->
+                let declaredList = String.Join(", ", knownSources)
+
+                raise (
+                    DashSpecUnknownPropertyException(
+                        word,
+                        DashSpecRules.formatMessage("rule.UnknownPropertyOrColumn.click_source", cardId, word, declaredList))
+                )
 
     // --- Sourced clicks (presentation/card-click/sourced-clicks): the `on click` table form, via Construct (language/construct/multi-form-constructs) ---
 
@@ -187,19 +236,10 @@ module CardClickParser =
         (addHandler: CardClickHandler -> unit)
         (rows: string list)
         =
-        let validateSource (source: string) =
-            if knownSources.Count > 0 && not (knownSources.Contains source) then
-                let declaredList = String.Join(", ", knownSources)
-                raise (
-                    DashSpecUnknownPropertyException(
-                        source,
-                        DashSpecRules.formatMessage("rule.UnknownPropertyOrColumn.click_source", cardId, source, declaredList)))
-            source
-
         let cellsToHandler (m: Map<string, string>) : CardClickHandler =
-            let source =
+            let surface =
                 match Construct.tryCell m "source" with
-                | Some s -> validateSource (s.Trim())
+                | Some s -> parseSurface cardId knownSources false (s.Trim())
                 | None ->
                     raise (
                         DashSpecMissingMemberException(
@@ -215,19 +255,22 @@ module CardClickParser =
 
             match Construct.tryCell m "drill" with
             | Some slot ->
-                if binds.Count = 0 then
+                let targetSlot = parseDrillTarget cardId (slot.Trim())
+
+                // The diagram as a whole has no coordinates to narrow the drill by — `set` is optional there.
+                if binds.Count = 0 && ClickSurface.needsSet surface then
                     raise (
                         DashSpecMissingMemberException(
                             "set",
-                            DashSpecRules.formatMessage("rule.MissingRequiredMember.click_drill_set", cardId, source)))
+                            DashSpecRules.formatMessage("rule.MissingRequiredMember.click_drill_set", cardId, ClickSurface.word surface)))
 
-                let targetSlot = parseDrillTarget cardId (slot.Trim())
                 effects.Add(DrillTableFromCell(binds :> IReadOnlyList<_>, targetSlot))
             | None ->
                 for filterName, field in binds do
                     effects.Add(SetFilterFromField(filterName, field))
 
-            { Source = source
+            { Surface = surface
+              Slot = None
               Effects = effects :> IReadOnlyList<_> }
 
         let declaration : Construct.Declaration<CardClickHandler> =
@@ -297,7 +340,9 @@ module CardClickParser =
                 | None ->
                     raise (DashSpecParseException($"Card '{cardId}': unrecognized phrase in on click block."))
 
-    let parseClickBlock (reader: TokenReader) (cardId: string) (parseOptions: DashSpecParseOptions) =
+    /// <summary>The block form of a reaction: <c>on &lt;source&gt; click … end click</c>. <paramref name="surface"/> is what
+    /// the click comes from; None — the generic <c>on click</c>, which answers any surface.</summary>
+    let parseClickBlock (reader: TokenReader) (cardId: string) (parseOptions: DashSpecParseOptions) (surface: ClickSurface option) =
         BlockSyntax.beginBlock reader
         reader.SkipNewlines()
         let effects = ResizeArray<CardClickEffect>()
@@ -316,7 +361,7 @@ module CardClickParser =
                 effects.Add(parseSetEffect reader cardId)
                 reader.SkipNewlines()
             elif reader.TryKeyword "drill" then
-                effects.Add(parseDrillTableFromCellEffect reader cardId)
+                effects.Add(parseDrillTableFromCellEffect reader cardId surface)
                 reader.SkipNewlines()
             elif reader.TryKeyword "goto" then
                 effects.Add(parseGotoEffect reader cardId)

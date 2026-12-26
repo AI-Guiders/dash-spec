@@ -3,6 +3,7 @@
 namespace DashSpec.Core.Interaction;
 
 using DashSpec.Execution.Runtime;
+using DashSpec.Modeling.Core;
 
 public sealed record HeatmapCellContext(
     int Yi,
@@ -13,9 +14,9 @@ public sealed record HeatmapCellContext(
     string? TooltipRaw,
     DateTime? XBucketUtc = null,
     DateTime? XBucketEndUtc = null,
-    // presentation/card-click/sourced-clicks: click source — the plugin-declared surface that was clicked
-    // (e.g. matrix "category item"); null = the generic click (cells, chart categories).
-    string? ClickSource = null,
+    // presentation/card-click: where the click came from — the slot of the card and what was clicked in it (the
+    // diagram as a whole or one of its elements). Which reaction answers it is CardClickResolution.
+    ClickOrigin? Origin = null,
     // Граф (G), которым были получены данные этой ячейки: клик-значения — в его
     // display-кадре, поэтому для фильтров по storage-колонкам применяется G⁻¹.
     DataFlowExecutionPath? FlowPath = null,

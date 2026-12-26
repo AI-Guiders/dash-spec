@@ -77,6 +77,23 @@ public class GroupByStepTests
     }
 
     [Fact]
+    public void Compile_puts_the_order_step_into_the_query_as_order_by()
+    {
+        // runtime-grouping.order-step-arrives-as-order-by: the dialect appends the order clause as it is —
+        // the step arrives as "ORDER BY …", the way a diagram's own sort does, or the query does not read.
+        var (document, card) = Card();
+        var query = QueryCompiler.Compile(
+            card,
+            new FilterState(),
+            new Dictionary<string, FilterDefinition>(),
+            document,
+            groupByStep: new GroupByStepSpec("app_name", "count", null),
+            orderByStep: new OrderByStepSpec("value", "desc"));
+
+        Assert.Contains("GROUP BY app_name ORDER BY value DESC", query.Sql);
+    }
+
+    [Fact]
     public void Parse_is_loud_about_a_missing_by()
     {
         var ex = Assert.Throws<DashSpec.Execution.Runtime.DashSpecParseException>(() =>

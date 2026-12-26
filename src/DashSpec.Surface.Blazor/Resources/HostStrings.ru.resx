@@ -249,4 +249,16 @@
   <data name="Close drill table" xml:space="preserve">
     <value>Закрыть таблицу детализации</value>
   </data>
+  <data name="viewer.tiles.title" xml:space="preserve">
+    <value>Размер плиток</value>
+  </data>
+  <data name="viewer.tiles.default" xml:space="preserve">
+    <value>По умолчанию (из отчёта)</value>
+  </data>
+  <data name="viewer.tiles.compact" xml:space="preserve">
+    <value>Компактно</value>
+  </data>
+  <data name="viewer.tiles.large" xml:space="preserve">
+    <value>Крупно</value>
+  </data>
 </root>

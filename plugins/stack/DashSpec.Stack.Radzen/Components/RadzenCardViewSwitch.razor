@@ -17,7 +17,14 @@
                 Disabled="@Context.Disabled"
                 Name="@Context.AriaLabel"
                 Style="width:auto;min-width:7.5rem;"
-                AriaLabel="@Context.AriaLabel" />
+                AriaLabel="@Context.AriaLabel">
+    <Template>
+        @{
+            var option = (CardViewOption)context;
+        }
+        <span data-testid="@($"{Context.TestIdPrefix}-item-{option.Id}")">@option.Label</span>
+    </Template>
+</RadzenDropDown>
 
 @code {
     [Parameter, EditorRequired] public StackViewSwitchContext Context { get; set; } = default!;

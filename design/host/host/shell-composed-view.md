@@ -168,7 +168,7 @@ code_correspondence:
 |-----------|--------|---------------------------|
 | Скрыть nav, если один child | `Tabs.Count > 1`, `Pages.Count > 1` | UI решает за автора |
 | Выбрать активный экран | `ResetActivePageForTab()` → first page | Нет явного `initial` |
-| Синтетическая вкладка | `@tab` module → один `TabDefinition` | Author tree ≠ runtime tree |
+| Синтетическая вкладка | `@tab` module → один `SectionDefinition` | Author tree ≠ runtime tree |
 | Видимость toolbar-фильтров | пересечение с картами на странице | Toolbar не как в спеке |
 | Embed vs entry | `standalone` игнорируется при merge | Два мира в одном файле без composer |
 

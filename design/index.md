@@ -45,6 +45,7 @@ language: ru-RU
 | [data/transform/port-type-inference](data/transform/port-type-inference.md) | Transform port type inference — компилятор выводит типы портов трансформеров из входных рёбер и алгебры шагов | accepted |
 | [data/transform/runtime-grouping](data/transform/runtime-grouping.md) | Группировка и порядок — runtime-шаги потока; сводка — отдельный database-шаг | accepted |
 | [data/types/dashflow-type-system](data/types/dashflow-type-system.md) | Dashflow type system — strict static, value-only | accepted |
+| [data/types/optional-field-columns](data/types/optional-field-columns.md) | optional — только про пустое значение: тип строки называет колонки, которые источник возвращает | draft |
 | [data/types/plugins](data/types/plugins.md) | Semantic types as plugins | accepted |
 | [data/views/managed-views](data/views/managed-views.md) | DashSpec-managed views — публикация создаёт view в БД из флоу-графа (dsc build views) | accepted |
 | [host/catalog/dashcatalog](host/catalog/dashcatalog.md) | `.dashcatalog` and report catalog | accepted |
@@ -132,6 +133,7 @@ language: ru-RU
 | [presentation/card/chrome-contributor-family](presentation/card/chrome-contributor-family.md) | Card chrome is a plugin contributor family | accepted |
 | [presentation/card/fold-chrome](presentation/card/fold-chrome.md) | Card fold chrome (BI viewport) | accepted |
 | [presentation/card/fullscreen-detail-payload](presentation/card/fullscreen-detail-payload.md) | Fullscreen detail payload (без Other) | accepted |
+| [presentation/card/missing-column-hint](presentation/card/missing-column-hint.md) | Ошибка «нет такой колонки» называет фильтр, который попросил колонку | draft |
 | [presentation/card/transform-diagramlibrary](presentation/card/transform-diagramlibrary.md) | `presentation`, `transform` и `@diagramlibrary` | accepted |
 | [presentation/category-chart/bar-reference-markers](presentation/category-chart/bar-reference-markers.md) | Bar reference markers (purchased seats / entitlement) | accepted |
 | [presentation/category-chart/color-column](presentation/category-chart/color-column.md) | Category chart color — column binding | accepted |

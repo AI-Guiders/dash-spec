@@ -2,8 +2,11 @@ using DashSpec.Abstractions.Data;
 
 namespace DashSpec.Execution.Runtime;
 
-/// <summary>Payload of the scalar family: the formatted number and the optional prior-period delta.</summary>
-public sealed record ScalarPayload(string? Number, string? Scale, string? Delta, string? DeltaTone);
+/// <summary>Payload of the scalar family: the formatted number, the optional prior-period delta,
+/// the authored no-data mark (a missing value is «данных нет», not a zero — the viewer prints
+/// this mark in the value position instead of a number), and the authored tile height
+/// (report layer; the viewer's density choice overrides it).</summary>
+public sealed record ScalarPayload(string? Number, string? Scale, string? Delta, string? DeltaTone, string? NoDataText = null, string? TileHeight = null);
 
 /// <summary>The scalar family (KPI number), declared through the same registry as any family.</summary>
 public static class ScalarFamily
@@ -23,6 +26,7 @@ public static class ScalarFamily
                 context.CardFilterNames,
                 context.Filters,
                 context.FilterIndex,
+                context.Card.PageId?.Value,
                 out var priorFilters) &&
             KpiPriorPeriod.TryReadScalar(context.Rows, diagram, out var current))
         {
@@ -37,7 +41,9 @@ public static class ScalarFamily
             FormatNumber(context.Rows, diagram),
             diagram.Properties.TryGetValue("scale_value", out var scale) ? scale : null,
             delta,
-            tone);
+            tone,
+            diagram.Properties.TryGetValue("no_data_text", out var noDataText) ? noDataText : null,
+            diagram.Properties.TryGetValue("height", out var tileHeight) ? tileHeight : null);
     }
 
     internal static string? FormatNumber(
@@ -52,7 +58,9 @@ public static class ScalarFamily
         var value = rows[0].GetClr(DiagramBindings.Column(diagram, "value"));
         if (value is null or DBNull)
         {
-            return "0";
+            // Данных нет (агрегат по пустому периоду вернул NULL) — это не ноль: ноль —
+            // измеренное значение и доходит сюда числом. Пустое место рисует прочерк зрителя.
+            return null;
         }
 
         return value switch
@@ -81,6 +89,9 @@ public static class ScalarFamily
         var preferPercent =
             diagram.Properties.TryGetValue("scale_value", out var percentScale) &&
             percentScale.Equals("percent", StringComparison.OrdinalIgnoreCase);
+        var preferDecimal =
+            diagram.Properties.TryGetValue("scale_value", out var decimalScale) &&
+            decimalScale.Equals("decimal", StringComparison.OrdinalIgnoreCase);
 
         if (preferPercent)
         {
@@ -88,6 +99,16 @@ public static class ScalarFamily
             {
                 IFormattable formattable => formattable.ToString("N1", culture) + " %",
                 _ => Convert.ToString(value, culture) + " %",
+            };
+        }
+
+        if (preferDecimal)
+        {
+            // Один знак после запятой: «6,5» часов на компьютер — измеренные доли, не отсутствие данных.
+            return value switch
+            {
+                IFormattable formattable => formattable.ToString("N1", culture),
+                _ => Convert.ToString(value, culture) ?? "0",
             };
         }
 

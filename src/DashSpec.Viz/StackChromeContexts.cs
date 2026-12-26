@@ -39,6 +39,11 @@ public sealed class StackViewSwitchContext
     public bool Disabled { get; init; }
 
     public string AriaLabel { get; init; } = string.Empty;
+
+    /// <summary>Prefix of the AI-facing data-testid surface: the popup items render in a body-level
+    /// overlay and cannot borrow the wrapper's <c>views-{card id}</c>, so each item carries
+    /// <c>{TestIdPrefix}-item-{view id}</c>.</summary>
+    public string TestIdPrefix { get; init; } = "views";
 }
 
 /// <summary>Typed parameter contract for stack-bound sidebar navigation (presentation/render-stack/stack-choice-and-theme-token, render-stack.one-owner-per-surface).</summary>
@@ -54,11 +59,18 @@ public sealed class StackSidebarContext
 
     public string SidebarLabel { get; init; } = string.Empty;
 
-    public IReadOnlyList<TabDefinition> Tabs { get; init; } = [];
+    public IReadOnlyList<SectionDefinition> Tabs { get; init; } = [];
 
-    public Func<TabDefinition, string>? ResolveTabLabel { get; init; }
+    public Func<SectionDefinition, string>? ResolveTabLabel { get; init; }
 
     public string? ActiveTabId { get; init; }
+
+    /// <summary>Pages of the active section (section → page, language/report/author-navigation-surface); empty — no third level.</summary>
+    public IReadOnlyList<ReportPageDefinition> Pages { get; init; } = [];
+
+    public Func<ReportPageDefinition, string>? ResolvePageLabel { get; init; }
+
+    public string? ActivePageId { get; init; }
 
     public ViewerMenuSectionsMode SectionsMode { get; init; } = ViewerMenuSectionsMode.All;
 
@@ -67,14 +79,16 @@ public sealed class StackSidebarContext
     public EventCallback<string> OnSelectEntry { get; init; }
 
     public EventCallback<string> OnSelectTab { get; init; }
+
+    public EventCallback<string> OnSelectPage { get; init; }
 }
 
 /// <summary>Typed parameter contract for stack-bound horizontal tab bar (presentation/render-stack/stack-choice-and-theme-token, render-stack.one-owner-per-surface).</summary>
 public sealed class StackTabBarContext
 {
-    public IReadOnlyList<TabDefinition> Tabs { get; init; } = [];
+    public IReadOnlyList<SectionDefinition> Tabs { get; init; } = [];
 
-    public Func<TabDefinition, string>? ResolveLabel { get; init; }
+    public Func<SectionDefinition, string>? ResolveLabel { get; init; }
 
     public string? ActiveTabId { get; init; }
 

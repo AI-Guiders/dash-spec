@@ -74,6 +74,83 @@ public class QueryCompilerTests
     }
 
     [Fact]
+    public void Compile_derived_date_filter_takes_period_bounds_of_its_source()
+    {
+        // presentation/filter/derive-from-source-grain: the state still carries what the surface wrote when
+        // the page was entered (that one day); the scale changed to month on the page. A card bound to the
+        // derived filter reads the source filter's period for the grain.
+        var document = DashSpecTestRowTypes.ParseDashboard("""
+            module section t
+                  import types from Fixtures.QueryRowTypes
+                  connect
+                    use flow fixture_flow
+                  end connect
+              report
+              title = "R"
+              defaults
+                filter.usage_date.range = -7d..today
+                filter.period_start.range = today..today
+              end defaults
+              filter usage_date
+                bind date
+                  column = usage_date
+                end bind
+                show
+                  label = "Дата"
+                end show
+              end filter
+              filter period_start
+                bind date
+                  column = period_start
+                  grain_filter = period_grain
+                end bind
+                show
+                  label = "Период"
+                end show
+              end filter
+              filter period_grain
+                bind field
+                  column = period_grain
+                end bind
+                show
+                  label = "Масштаб"
+                end show
+              end filter
+              page p
+              show flow
+                usage_date -> [toolbar] chrome.page.p
+              end show flow
+              derive usage_date from period_start grain period_grain
+              card c as "C"
+              diagram number
+                value = peak_concurrent_proxy
+              end number
+              data flow { fixture_src [rows] -> [rows] __diagram__ }
+              bind
+                usage_date
+              end bind
+              end card
+              end page
+              end report
+            end section
+            """);
+        var card = document.Cards[0];
+
+        var filters = DashboardBootstrap.CreateInitialFilters(document, new DateOnly(2026, 12, 22));
+        filters.SetDate("period_start", new DateOnly(2026, 12, 22), new DateOnly(2026, 12, 22));
+        filters.SetField("period_grain", ["month"]);
+        filters.SetDate("usage_date", new DateOnly(2026, 12, 22), new DateOnly(2026, 12, 22));
+
+        var index = document.Filters.ToDictionary(f => f.Name, f => f, StringComparer.OrdinalIgnoreCase);
+
+        var query = QueryCompiler.Compile(card, filters, index, document);
+
+        Assert.Contains("usage_date >= @usage_date_from", query.Sql);
+        Assert.Equal(new DateOnly(2026, 12, 1), (DateOnly)query.Parameters.First(p => p.Name == "@usage_date_from").Value!);
+        Assert.Equal(new DateOnly(2026, 12, 31), (DateOnly)query.Parameters.First(p => p.Name == "@usage_date_to").Value!);
+    }
+
+    [Fact]
     public void Compile_skips_filter_whose_column_is_absent_from_the_row_type()
     {
         var document = DashSpecTestRowTypes.ParseDashboard("""
@@ -124,6 +201,61 @@ public class QueryCompilerTests
         // The row type (FixtureRow) does not carry vendor_region — the filter does not apply.
         Assert.DoesNotContain("vendor_region", query.Sql);
         Assert.Empty(query.Parameters);
+    }
+
+    [Fact]
+    public void Compile_applies_a_field_filter_to_an_optional_row_type_column_only_once_a_value_is_selected()
+    {
+        var document = DashSpecTestRowTypes.ParseDashboard("""
+            module dashboard t
+                  import types from Fixtures.QueryRowTypes
+                  connect
+                    use flow fixture_flow
+                  end connect
+            report
+            title = "T"
+            filter user_name
+              bind field
+                column = demo.v_source.user_sam
+              end bind
+              show
+                label = "User"
+              end show
+            end filter
+            filters dashboard
+            user_name
+            end dashboard
+            card peak as "Peak"
+            bind dashboard
+            diagram line
+            x = usage_date
+            y = peak_concurrent_proxy
+            end line
+            data flow { fixture_src [rows] -> [rows] __diagram__ }
+            end card
+            end report
+        end dashboard
+    """); var card = document.Cards[0];
+
+        var index = new Dictionary<string, FilterDefinition>
+        {
+            ["user_name"] = FilterTestData.Create(FilterKind.Field, "user_name", null, "demo.v_source.user_sam"),
+        };
+
+        // The runtime path expands `bind dashboard` into the dashboard filter names before compiling.
+        var resolvedCard = card.WithBoundFilters(
+            CardBindResolver.Expand(card.BoundFilters, card.LocalFilters, document.DashboardFilters));
+
+        var unselected = QueryCompiler.Compile(resolvedCard, new FilterState(), index, document);
+        var selectedFilters = new FilterState();
+        selectedFilters.SetField("user_name", ["u1"]);
+        var selected = QueryCompiler.Compile(resolvedCard, selectedFilters, index, document);
+
+        // user_sam is optional in the row type: nothing names it until a user is picked, then the
+        // clause names it — invalid on a source that does not return the column.
+        Assert.Equal(["user_name"], resolvedCard.BoundFilters);
+        Assert.DoesNotContain("user_sam", unselected.Sql);
+        Assert.Contains("user_sam = @user_name_0", selected.Sql);
     }
 
     [Fact]

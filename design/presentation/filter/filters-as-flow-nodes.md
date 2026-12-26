@@ -18,7 +18,10 @@ implementation: >-
   `transforms on <узел>` (трансформации автора записываются как `transform use <id> { … }` внутри
   `data flow`) и явная узловая форма фильтра. Список `card filters a, b` на карточке удалён из
   синтаксиса: фильтр на карточку проводится блоком потока (`presentation/placement/flow`) и попадает
-  в `LocalFilters`, откуда `FilterFlowSynthesis` берёт card-scope.
+  в `LocalFilters`, откуда `FilterFlowSynthesis` берёт card-scope. План `FilterFlowPlan` строится при
+  компиляции документа (`DocumentCompilePipeline`), но исполнение его не читает: условия привязанных
+  фильтров по-прежнему собирает `QueryCompiler.AppendBoundFilters`, а `FilterFlowHoisting.hoist`
+  вызывается только из тестов.
 language: ru-RU
 tags: [dashspec, adr, filter, dashflow]
 

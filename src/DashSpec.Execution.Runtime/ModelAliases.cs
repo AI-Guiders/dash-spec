@@ -3,6 +3,7 @@
 global using PlacementDefinition = DashSpec.Modeling.Parse.Layout.PlacementDefinition;
 global using LayoutDefinition = DashSpec.Modeling.Parse.Layout.LayoutDefinition;
 global using FilterDeriveDefinition = DashSpec.Modeling.Parse.Card.FilterDeriveDefinition;
+global using FilterDeriveScope = DashSpec.Modeling.Parse.Card.FilterDeriveScope;
 global using DataFamilyIds = DashSpec.Modeling.Parse.Diagram.DataFamilyIds;
 global using LayoutBoardEntry = DashSpec.Modeling.Parse.Layout.LayoutBoardEntry;
 global using DiagramKindInfo = DashSpec.Modeling.Parse.Diagram.DiagramKindRegistry.DiagramKindSpec;
@@ -41,4 +42,5 @@ global using MatrixRenderLimitsDefinition = DashSpec.Modeling.Parse.Card.MatrixR
 global using DiagramDefinition = DashSpec.Modeling.Parse.Diagram.DiagramDefinition;
 global using FilterDefinition = DashSpec.Modeling.Parse.Filter.FilterDefinition;
 global using FilterKind = DashSpec.Modeling.Parse.Filter.FilterKind;
-global using TabDefinition = DashSpec.Modeling.Parse.Document.TabDefinition;
+global using SectionDefinition = DashSpec.Modeling.Parse.Document.SectionDefinition;
+

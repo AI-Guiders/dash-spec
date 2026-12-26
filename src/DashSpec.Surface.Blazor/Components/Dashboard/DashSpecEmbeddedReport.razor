@@ -1,6 +1,7 @@
 @namespace DashSpec.Surface.Blazor.Components.Dashboard
 @implements IDisposable
 @using DashSpec.Execution.Runtime
+@using DashSpec.Abstractions.Viewer
 @using DashSpec.Surface.Blazor.Services.Localization
 @using DashSpec.Surface.Blazor.Services.Presentation
 @using DashSpec.Surface.Blazor.Services
@@ -8,6 +9,7 @@
 @inject IServiceScopeFactory ScopeFactory
 @inject DashboardLocalizer Loc
 @inject ViewerPreferences Preferences
+@inject ViewerPropertyAvailability Availability
 
 <div class="dash-embedded-report">
     @if (_page is null)
@@ -39,11 +41,11 @@
         {
             <DashboardCardSlot Card="preview" Page="_page" PlacementStyle="" />
         }
-        else if (_located)
+        else if (_located && !_hideParentTabWhenMissing)
         {
             <p class="dash-embedded-nocard">@MissingCardMessage</p>
         }
-        else
+        else if (!_located)
         {
             <div class="page-loading">
                 <div class="spinner" aria-hidden="true"></div>
@@ -54,7 +56,7 @@
     {
         var chrome = _page.Session.Document.FiltersChrome;
 
-        <DashboardTabBar Tabs="_page.Session.Document.Tabs"
+        <DashboardTabBar Tabs="_page.VisibleTabs"
                          ActiveTabId="_page.ActiveTabId"
                          ResolveLabel="_page.ResolveTabLabel"
                          Sticky="chrome.IsSticky"
@@ -98,10 +100,12 @@
                                  OnFieldChanged="_page.OnDashboardFieldChanged"
                                  OnTopChanged="_page.OnDashboardTopChanged" />
 
-        <DashboardTabBoard Slots="_page.HostTabBoardSlots()"
-                           Page="_page"
-                           Layout="_page.Session.Document.Layout"
-                           AutoApply="chrome.IsAutoApply" />
+        <CascadingValue Value="_page">
+            <DashboardTabBoard Slots="_page.HostTabBoardSlots()"
+                               Page="_page"
+                               Layout="_page.Session.Document.Layout"
+                               AutoApply="chrome.IsAutoApply" />
+        </CascadingValue>
     }
 </div>
 
@@ -109,6 +113,12 @@
     private IServiceScope? _scope;
     private DashboardPageController? _page;
     private string? _loadedSpecKey;
+    private string[] _catalogEntryIds = [];
+    private int _nextCatalogEntryIndex;
+    private bool _searchCatalog;
+    private bool _hideParentTabWhenMissing;
+    private string? _parentTabId;
+    private bool _advancingCatalogSearch;
 
     /// <summary>Optional catalog entry ID to load in the isolated embedded session.</summary>
     [Parameter] public string? CatalogEntryId { get; set; }
@@ -123,13 +133,15 @@
     [Parameter] public string SourceLabel { get; set; } = "embedded";
 
     /// <summary>
-    /// Optional diagram kinds or data families, comma-separated: the report then shows only its first card of
-    /// one of them that has rows, bare — a preview of the report inside another page (plugins/input/input-module).
+    /// Optional diagram kinds or data families, comma-separated: the embedded preview searches catalog entries
+    /// and shows the first matching card with rows, bare — or a specific report when CatalogEntryId is supplied.
     /// </summary>
     [Parameter] public string? CardKind { get; set; }
 
     /// <summary>What to say when the report has no card of <see cref="CardKind"/>.</summary>
     [Parameter] public string? MissingCardMessage { get; set; }
+
+    [CascadingParameter] public DashboardPageController? ParentPage { get; set; }
 
     private bool _located;
 
@@ -148,19 +160,41 @@
         }
 
         _loadedSpecKey = key;
+        _parentTabId = ParentPage?.ActiveTabId;
         _located = false;
+        _hideParentTabWhenMissing = CardKind is not null
+            && Kinds.Length > 0
+            && string.IsNullOrWhiteSpace(CatalogEntryId)
+            && string.IsNullOrWhiteSpace(SpecText);
+        _searchCatalog = _hideParentTabWhenMissing;
+        _catalogEntryIds = [];
+        _nextCatalogEntryIndex = 0;
         EnsureIsolatedController();
 
         if (!string.IsNullOrWhiteSpace(SpecText) && !string.IsNullOrWhiteSpace(SpecFullPath))
         {
             await _page!.LoadSpecTextAsync(SpecText, SpecFullPath, SourceLabel);
+            await LocateCardKindAsync();
+        }
+        else if (_searchCatalog)
+        {
+            _catalogEntryIds = _page!.CatalogEntries.Select(entry => entry.Id).ToArray();
+            if (_catalogEntryIds.Length == 0)
+            {
+                _searchCatalog = false;
+                await _page.InitializeAsync(recordCatalogUsage: false);
+                await LocateCardKindAsync();
+            }
+            else
+            {
+                await LoadNextCatalogEntryAsync();
+            }
         }
         else
         {
             await _page!.InitializeAsync(requestedCatalogEntryId: CatalogEntryId);
+            await LocateCardKindAsync();
         }
-
-        await LocateCardKindAsync();
     }
 
     private CardRenderResult? PreviewCard
@@ -207,7 +241,17 @@
         if (results.Count == 0)
         {
             // Nothing of the kind is drawn yet; the report has none at all once every card has been read.
-            _located = _page.Cards.Count > 0 && !_page.Busy && _page.Cards.All(card => !card.Loading);
+            var cardsRead = !_page.Busy && _page.Cards.All(card => !card.Loading);
+            _located = cardsRead;
+            if (cardsRead && _searchCatalog)
+            {
+                await LoadNextCatalogEntryAsync();
+            }
+            else if (cardsRead && _hideParentTabWhenMissing)
+            {
+                await HideParentTabAsync();
+            }
+
             return;
         }
 
@@ -218,6 +262,7 @@
         }
 
         _located = true;
+        PublishSettingAvailability();
         var wanted = results.FirstOrDefault(card => DrawsKind(card) && card.RowsRead > 0)
             ?? results.FirstOrDefault(HoldsKind)
             ?? results[0];
@@ -240,6 +285,148 @@
         }
     }
 
+    private Task HideParentTabAsync() =>
+        ParentPage is { } parent && _hideParentTabWhenMissing
+            ? parent.HideTabAsync(_parentTabId)
+            : Task.CompletedTask;
+
+    /// <summary>Settings whose effect depends on the report's cards: hide them for a kind that has none using them.</summary>
+    private void PublishSettingAvailability()
+    {
+        if (CardKind is null || _page is null)
+        {
+            return;
+        }
+
+        var cards = _page.Cards;
+        var current = CurrentSettings(PreviewCard);
+        foreach (var kind in Kinds)
+        {
+            Availability.Set(kind, HiddenSettings(cards, kind), current);
+        }
+
+        PublishSlotPositions();
+    }
+
+    private static readonly IReadOnlyDictionary<string, string> NoSettings =
+        new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+
+    private static IReadOnlyDictionary<string, string> CurrentSettings(CardRenderResult? card)
+    {
+        if (card is null)
+        {
+            return NoSettings;
+        }
+
+        if (card.PayloadOf(ChartFamily.Key) is { } chart)
+        {
+            return ViewerSettingValues.ForChart(chart.Presentation);
+        }
+
+        if (card.PayloadOf(MatrixFamily.Key) is { } matrix)
+        {
+            return ViewerSettingValues.ForMatrix(matrix.Presentation);
+        }
+
+        if (card.PayloadOf(TableFamily.Key) is { } table)
+        {
+            return ViewerSettingValues.ForTable(table.Presentation);
+        }
+
+        return NoSettings;
+    }
+
+    private void PublishSlotPositions()
+    {
+        if (_page is null)
+        {
+            return;
+        }
+
+        var document = _page.Session.Document;
+        foreach (var role in DashSpec.Modeling.Parse.Card.SlotRoles.roleWords)
+        {
+            var side = Preferences.SideOf(role) ?? CurrentSlotSide(document, role);
+            var target = SlotRoleTargets.For(role);
+            if (side is { } resolved)
+            {
+                Availability.Set(target, [], ViewerSettingValues.ForSlot(resolved));
+            }
+            else
+            {
+                Availability.Set(target, ["position"], NoSettings);
+            }
+        }
+    }
+
+    private static SlotSide? CurrentSlotSide(DashboardDocument document, string role)
+    {
+        foreach (var card in document.Cards)
+        {
+            if (SlotPositionCurrent.Resolve(card, role) is { } side)
+            {
+                return side;
+            }
+        }
+
+        return null;
+    }
+
+    private static IReadOnlyList<string> HiddenSettings(IReadOnlyList<CardRenderResult> cards, string kind)
+    {
+        if (kind is "pie" or "donut" or "doughnut")
+        {
+            // A circle has no width: the shared chart width only stretches the frame and stops at the height cap.
+            return ["width"];
+        }
+
+        if (kind is not ("bar" or "area" or "line" or "scatter" or "histogram"))
+        {
+            return [];
+        }
+
+        var multiSeries = cards.Any(card =>
+            string.Equals(card.DiagramKind, kind, StringComparison.OrdinalIgnoreCase) &&
+            card.PayloadOf(ChartFamily.Key)?.Chart.Series.Count > 1);
+        if (multiSeries)
+        {
+            return [];
+        }
+
+        return kind is "bar" or "area" or "line"
+            ? ["stacked", "legend"]
+            : ["legend"];
+    }
+
+    private async Task LoadNextCatalogEntryAsync()
+    {
+        if (_page is null || _advancingCatalogSearch)
+        {
+            return;
+        }
+
+        if (_nextCatalogEntryIndex >= _catalogEntryIds.Length)
+        {
+            _searchCatalog = false;
+            _located = true;
+            await HideParentTabAsync();
+            return;
+        }
+
+        _advancingCatalogSearch = true;
+        try
+        {
+            var entryId = _catalogEntryIds[_nextCatalogEntryIndex++];
+            _located = false;
+            await _page.InitializeAsync(requestedCatalogEntryId: entryId, recordCatalogUsage: false);
+            await LocateCardKindAsync();
+        }
+        finally
+        {
+            _advancingCatalogSearch = false;
+        }
+    }
+
     private void EnsureIsolatedController()
     {
         if (_page is not null)
@@ -252,6 +439,7 @@
         // The embedded page works on the same saved layer as the page it sits in: a Control Center section
         // writes the viewer's layer and the dashboard outside re-renders — not a copy seeded from the cookies.
         _scope.ServiceProvider.GetRequiredService<ViewerPreferencesShare>().Shared = Preferences;
+        _scope.ServiceProvider.GetRequiredService<ViewerPropertyAvailabilityShare>().Shared = Availability;
         // A preview shows each card of the previewed kinds in its simplified form (plugins/input/input-module).
         _scope.ServiceProvider.GetRequiredService<CardPreviewMode>().Kinds = Kinds;
         _page = _scope.ServiceProvider.GetRequiredService<DashboardPageController>();
@@ -263,6 +451,11 @@
         _ = InvokeAsync(async () =>
         {
             StateHasChanged();
+            if (_page is { Loaded: true })
+            {
+                PublishSettingAvailability();
+            }
+
             // The search runs while the card in view is not a card of the kind itself with rows: a card that
             // merely holds such a diagram in a slot is the fallback, not the goal.
             var shown = PreviewCard;

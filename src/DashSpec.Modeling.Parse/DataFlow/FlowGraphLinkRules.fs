@@ -39,6 +39,10 @@ module FlowGraphLinkRules =
         | DashSpec.Modeling.Parse.Syntax.FlowEndpointTarget.PageAnchor _
         | DashSpec.Modeling.Parse.Syntax.FlowEndpointTarget.CardAnchor _ ->
             InferredLinkRole.Placement
+        | _ when
+            source.Port
+            |> Option.exists (fun p -> p.RawText.Contains("click", StringComparison.OrdinalIgnoreCase)) ->
+            InferredLinkRole.Action
         | DashSpec.Modeling.Parse.Syntax.FlowEndpointTarget.CardSlot _ ->
             InferredLinkRole.Data
         | DashSpec.Modeling.Parse.Syntax.FlowEndpointTarget.HostTarget _ ->
@@ -50,10 +54,6 @@ module FlowGraphLinkRules =
         | DashSpec.Modeling.Parse.Syntax.FlowEndpointTarget.CardChrome _
             when not (toPortEquals "host") ->
             InferredLinkRole.Show
-        | _ when
-            source.Port
-            |> Option.exists (fun p -> p.RawText.Contains("click", StringComparison.OrdinalIgnoreCase)) ->
-            InferredLinkRole.Action
         | DashSpec.Modeling.Parse.Syntax.FlowEndpointTarget.PhaseTarget _ ->
             InferredLinkRole.Action
         | _ ->

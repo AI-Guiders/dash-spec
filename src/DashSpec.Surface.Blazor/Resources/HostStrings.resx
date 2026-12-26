@@ -249,4 +249,16 @@
   <data name="Close drill table" xml:space="preserve">
     <value>Close drill table</value>
   </data>
+  <data name="viewer.tiles.title" xml:space="preserve">
+    <value>Tile size</value>
+  </data>
+  <data name="viewer.tiles.default" xml:space="preserve">
+    <value>Default (from report)</value>
+  </data>
+  <data name="viewer.tiles.compact" xml:space="preserve">
+    <value>Compact</value>
+  </data>
+  <data name="viewer.tiles.large" xml:space="preserve">
+    <value>Large</value>
+  </data>
 </root>

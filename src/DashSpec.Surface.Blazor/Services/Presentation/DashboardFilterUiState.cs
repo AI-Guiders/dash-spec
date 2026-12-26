@@ -23,7 +23,7 @@ public sealed class DashboardFilterUiState
         TopLimits.Clear();
     }
 
-    public void LoadFromSession(IDashboardSession session, IEnumerable<string> placedFilterNames)
+    public void LoadFromSession(IDashboardSession session, IEnumerable<string> placedFilterNames, string? activePageId = null)
     {
         Clear();
         foreach (var filterName in placedFilterNames)
@@ -35,7 +35,7 @@ public sealed class DashboardFilterUiState
 
             if (filter.Kind is FilterKind.Date)
             {
-                var range = session.Filters.GetDate(filter.Name)
+                var range = session.Filters.GetDate(filter.Name, activePageId)
                     ?? DateDefaultRange.Resolve(filter.DefaultExpression?.Value!, DateOnly.FromDateTime(DateTime.UtcNow));
                 DateFrom[filter.Name] = range.From;
                 DateTo[filter.Name] = range.To;

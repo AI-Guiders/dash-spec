@@ -2,6 +2,7 @@
 @using System.Text.Json
 @using System.Text.Json.Serialization
 @using DashSpec.Plugin.Viz.EChartsUI.Resources
+@using DashSpec.Modeling.Core
 @using DashSpec.Presentation.Components
 @using Microsoft.Extensions.Localization
 @inject IJSRuntime JS
@@ -500,7 +501,7 @@
         _selectedRow = null;
         _selectedYi = yi;
         _selectedXi = xi;
-        await OnCellSelected.InvokeAsync(CellContext(yi, xi, value, MatrixClickSources.Cell, accumulate));
+        await OnCellSelected.InvokeAsync(CellContext(yi, xi, value, ClickSurfaces.Element(MatrixClickSources.Cell), accumulate));
     }
 
     private async Task SelectCategory(int yi, bool accumulate = false)
@@ -525,12 +526,12 @@
             null,
             null,
             null,
-            ClickSource: MatrixClickSources.CategoryItem,
+            Origin: Context.At(ClickSurfaces.Element(MatrixClickSources.CategoryItem)),
             FlowPath: FlowPath,
             AccumulateFilters: accumulate));
     }
 
-    private HeatmapCellContext CellContext(int yi, int xi, double? value, string clickSource, bool accumulate = false)
+    private HeatmapCellContext CellContext(int yi, int xi, double? value, ClickSurface surface, bool accumulate = false)
     {
         var (bucketStart, bucketEnd) = BucketInterval(xi);
 
@@ -543,7 +544,7 @@
             Matrix.Tooltips?[yi][xi],
             bucketStart,
             bucketEnd,
-            ClickSource: clickSource,
+            Origin: Context.At(surface),
             FlowPath: FlowPath,
             AccumulateFilters: accumulate);
     }
@@ -586,7 +587,7 @@
             null,
             bucketStart,
             bucketEnd,
-            ClickSource: MatrixClickSources.Cell,
+            Origin: Context.At(ClickSurfaces.Element(MatrixClickSources.Cell)),
             FlowPath: FlowPath,
             AccumulateFilters: accumulate));
     }

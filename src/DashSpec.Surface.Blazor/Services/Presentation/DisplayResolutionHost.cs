@@ -75,7 +75,7 @@ internal static class DisplayResolutionHost
             string.Equals(entry.Id, session.ActiveCatalogEntryId, StringComparison.OrdinalIgnoreCase));
     }
 
-    private static TabDefinition? ResolveTab(DashboardDocument document, string? activeTabId)
+    private static SectionDefinition? ResolveTab(DashboardDocument document, string? activeTabId)
     {
         if (document.Tabs.Count == 0)
         {

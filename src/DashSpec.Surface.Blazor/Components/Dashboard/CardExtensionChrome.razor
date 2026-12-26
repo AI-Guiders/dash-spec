@@ -73,6 +73,7 @@
                     id => SwitchViewAsync(id, switchActionId)),
                 Disabled = Card?.Loading == true,
                 AriaLabel = Loc.T("View"),
+                TestIdPrefix = $"views-{Card?.Id}",
             },
         };
 

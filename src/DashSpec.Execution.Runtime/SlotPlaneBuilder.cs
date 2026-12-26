@@ -321,6 +321,11 @@ public static class SlotPlaneBuilder
         }
 
         var recorded = unplaced.ToHashSet(StringComparer.OrdinalIgnoreCase);
+
+        // A derived filter stands on the toolbar as its grain and source controls — the list the render shows
+        // (DeriveToolbarExpander). The plane carries the same two controls in place of the target, sharing its slot.
+        ExpandDerivedTarget(document, tabId, pageId, names, placements, recorded);
+
         return LayoutSlotEngine.PlanHostPageToolbar(names, placements)
             .Select(descriptor => ToSlot(
                 descriptor,
@@ -330,6 +335,71 @@ public static class SlotPlaneBuilder
                     ? PlacementProvenance.RecordedDefault
                     : PlacementProvenance.Declared))
             .ToList();
+    }
+
+    /// <summary>
+    /// Replaces the derived filter of the toolbar with its grain and source controls and splits the derived
+    /// slot between them: a third of the span for the grain (a word), the rest for the source date. A slot too
+    /// narrow for both leaves the second control without a column (0 = the grid flows it after the first).
+    /// The controls keep the provenance of the derived slot.
+    /// </summary>
+    static void ExpandDerivedTarget(
+        DashboardDocument document,
+        string? tabId,
+        string? pageId,
+        List<string> names,
+        Dictionary<string, PlacementDefinition> placements,
+        HashSet<string> recorded)
+    {
+        var derive = PageToolbarResolver.ResolveUsageDateDerive(document, tabId, pageId);
+        if (derive is null)
+        {
+            return;
+        }
+
+        var index = names.FindIndex(name =>
+            string.Equals(name, derive.TargetFilter, StringComparison.OrdinalIgnoreCase));
+        if (index < 0 || !placements.TryGetValue(names[index], out var slot))
+        {
+            return;
+        }
+
+        var filterIndex = document.Filters.ToDictionary(
+            filter => filter.Name,
+            filter => filter,
+            StringComparer.OrdinalIgnoreCase);
+        var controls = DeriveToolbarExpander.DeriveControls(derive, filterIndex);
+        if (controls.Count == 0)
+        {
+            return;
+        }
+
+        var wasRecorded = recorded.Remove(names[index]);
+        names.RemoveAt(index);
+        placements.Remove(derive.TargetFilter);
+
+        var column = slot.Col;
+        var rest = slot.Span;
+        for (var i = 0; i < controls.Count; i++)
+        {
+            var isLast = i == controls.Count - 1;
+            var span = isLast
+                ? Math.Max(1, rest)
+                : Math.Clamp(slot.Span / (controls.Count + 1), 1, Math.Max(1, rest - 1));
+
+            placements[controls[i]] = new PlacementDefinition(
+                slot.Row,
+                span <= rest ? column : 0,
+                span);
+            names.Insert(index + i, controls[i]);
+            if (wasRecorded)
+            {
+                recorded.Add(controls[i]);
+            }
+
+            column += span;
+            rest -= span;
+        }
     }
 
     /// <summary>The interior of one card planned on its own, for a card whose board the viewer changed.</summary>

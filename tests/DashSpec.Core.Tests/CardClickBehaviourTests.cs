@@ -1,11 +1,15 @@
 using Xunit;
 
 using DashSpec.Execution.Runtime;
+using DashSpec.Modeling.Core;
+using DashSpecParseException = DashSpec.Execution.Runtime.DashSpecParseException;
 
 namespace DashSpec.Core.Tests;
 
 public class CardClickBehaviourTests
 {
+    private static string? Word(ClickSurface? surface) => surface is null ? null : ClickSurfaceModule.word(surface);
+
     [Fact]
     public void Parse_on_click_show_list_from_tooltip_copy()
     {
@@ -330,9 +334,9 @@ public class CardClickBehaviourTests
         Assert.True(targets.IsTarget("drill"));
         Assert.True(targets.IsTarget("app_drill"));
         Assert.False(targets.IsTarget("__diagram__"));
-        Assert.Equal("cell", targets.SourceOf("drill"));
-        Assert.Equal("category item", targets.SourceOf("app_drill"));
-        Assert.Null(targets.SourceOf("__diagram__"));
+        Assert.Equal("cell", Word(targets.SurfacesOf("drill")[0]));
+        Assert.Equal("category item", Word(targets.SurfacesOf("app_drill")[0]));
+        Assert.Empty(targets.SurfacesOf("__diagram__"));
     }
 
     [Fact]
@@ -378,10 +382,10 @@ public class CardClickBehaviourTests
         Assert.True(targets.IsTarget("drill"));
         Assert.False(targets.IsTarget("__diagram__"));
         // presentation/card-interior/switch-slot-payloads: both click sources fill the same switch slot.
-        Assert.Equal(2, targets.SourcesOf("drill").Count);
-        Assert.Contains("cell", targets.SourcesOf("drill"));
-        Assert.Contains("category item", targets.SourcesOf("drill"));
-        Assert.Equal("cell", targets.SourceOf("drill"));
+        Assert.Equal(2, targets.SurfacesOf("drill").Count);
+        Assert.Contains("cell", targets.SurfacesOf("drill").Select(Word));
+        Assert.Contains("category item", targets.SurfacesOf("drill").Select(Word));
+        Assert.Equal("cell", Word(targets.SurfacesOf("drill")[0]));
     }
 
     [Fact]
@@ -434,7 +438,9 @@ public class CardClickBehaviourTests
         var targets = CardDrillSlotTargets.Resolve(doc.Cards[0]);
         Assert.True(targets.IsTarget("drill"));
         Assert.False(targets.IsTarget("app_drill"));
-        Assert.Equal("cell", targets.SourceOf("drill"));
+        // The generic `on click` answers any surface — it has none of its own (null).
+        Assert.Single(targets.SurfacesOf("drill"));
+        Assert.Null(targets.SurfacesOf("drill")[0]);
     }
 
     [Fact]
@@ -472,11 +478,11 @@ public class CardClickBehaviourTests
 
         var card = doc.Cards[0];
         var handler = Assert.Single(card.ClickHandlers);
-        Assert.Equal("row", handler.Source);
+        Assert.Equal("row", ClickSurfaceModule.word(handler.Surface));
         Assert.Equal("users", handler.Effects[0].TryGetDrillTarget?.Value.SlotId);
         var targets = CardDrillSlotTargets.Resolve(card);
         Assert.True(targets.IsTarget("users"));
-        Assert.Equal("row", targets.SourceOf("users"));
+        Assert.Equal("row", Word(targets.SurfacesOf("users")[0]));
     }
 
     [Fact]

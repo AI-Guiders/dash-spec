@@ -12,7 +12,7 @@ public static class DisplayResolution
     public static ResolutionContext InferContext(
         DashboardDocument document,
         CatalogEntryDefinition? catalogEntry,
-        TabDefinition? tab = null)
+        SectionDefinition? tab = null)
     {
         if (catalogEntry is not null)
         {

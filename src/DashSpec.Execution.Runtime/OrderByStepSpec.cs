@@ -67,8 +67,4 @@ public sealed record OrderByStepSpec(string By, string Direction)
 
         return new OrderByStepSpec(by.Trim(), direction);
     }
-
-
-    /// <summary>The SQL tail for the query (e.g. <c>program DESC</c>).</summary>
-    public string SqlOrderBy => Direction == "desc" ? $"{By} DESC" : $"{By} ASC";
 }

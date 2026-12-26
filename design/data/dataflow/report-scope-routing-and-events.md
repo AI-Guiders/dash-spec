@@ -28,8 +28,14 @@ implementation: >-
   `card:<id>`, `module` (and `tab:<id>` for the layout nodes of tab modules). Test:
   tests/DashSpec.Modeling.Parse.Tests/ReportScopeWiringGraphTests.fs.
   `action flow` links reach the wiring graph (`addScopeFlowLinks`, `classifyScopeLink`), but
-  `ReportScopeFlowApplicator.applyRouteLink` applies no runtime field for them. Not checked: Studio
-  export and runtime binders reading the Graph IR.
+  `ReportScopeFlowApplicator.applyRouteLink` applies no runtime field for them. Clicks are event
+  edges: `CardInteriorFlowResolver.applyActionFlow` turns a card's `action flow` links into slot
+  reactions (`CardClickHandler { Surface; Slot; Effects }`), `DocumentWiringGraphBuilder.lowerCardClicks`
+  lowers every reaction (`on <source> click`, `on click`, `action flow`) to event edges with a
+  `ClickPort` (`Click.fs`: `click`, `click.diagram`, `click.<element>[.<field>]`), a drill is an event
+  edge to the target slot with the payload as its port, and the pair `Slot -> Slot` is allowed for
+  `Event` (`WiringGraph.fs`). Tests: tests/DashSpec.Core.Tests/ClickGraphTests.cs, ClickModelTests.cs.
+  Not checked: Studio export and runtime binders reading the Graph IR.
 language: en-US
 tags: [dashspec, adr, dataflow]
 
@@ -60,7 +66,11 @@ boundaries:
       - src/DashSpec.Modeling.Parse/Document/DocumentWiringGraphBuilder.fs
       - src/DashSpec.Modeling.Parse/DataFlow/FlowLinkParser.fs
       - src/DashSpec.Modeling.Core/WiringGraph.fs
+      - src/DashSpec.Modeling.Core/Click.fs
+      - src/DashSpec.Modeling.Parse/Card/CardClickResolution.fs
       - tests/DashSpec.Modeling.Parse.Tests/ReportScopeWiringGraphTests.fs
+      - tests/DashSpec.Core.Tests/ClickGraphTests.cs
+      - tests/DashSpec.Core.Tests/ClickModelTests.cs
     exclude: []
 
 decision:
@@ -80,7 +90,7 @@ decision:
     in `placement flow` with the anchors `report` / `page.<id>` / `card.<id>`
     (`presentation/placement/flow`). Definitions stay blocks, not
     link lines: `filter …`, `toolbar chrome …`, `derive …` (until migrated to links), `on click`
-    effect bodies (until migrated to event edges), `diagram`, `views`, `layout`, `limits`, `when`.
+    effect bodies (lowered into event edges), `diagram`, `views`, `layout`, `limits`, `when`.
     Compile / runtime: the parser accepts the qualified blocks on `report`, `page` and `card`;
     link-derived routes are merged into the same runtime fields as the legacy blocks
     (`DashboardFilters`, page `ToolbarBoard`, `LocalFilters`, `FilterHostCardId` / `HostedFilters`),
@@ -331,21 +341,31 @@ end flow
 `derive … from … grain …` lowers to the same edge plus edge attributes copied from the legacy
 block.
 
-Click / drill (event edges; behaviour details stay in `on click` until lowered):
+Click / drill (event edges; `action flow` on a card writes the reaction on a slot, `on <source> click`
+writes the reaction on the card):
 
 ```text
 card peak_concurrent_proxy {
-  flow
-    heatmap [click.app_name] -> [value] app_name
-    heatmap [click] -> focus phase detail
-  end flow
+  action flow
+    heatmap [click.cell] -> [value] app_name
+    __diagram__ [click] -> [users] card.detail.detail
+  end action flow
 
-  on click
-    set app_name from heatmap
-    focus phase detail
+  on cell click
+    drill table drill
+    set app_name from y
   end click
 }
 ```
+
+A click port is `click` (any surface — the generic `on click`), `click.diagram` (the slot's diagram as
+a whole), `click.<element>` (a renderer's element word; a space is written with an underscore) and an
+optional `.x | .y | .value` field. A click on a diagram as a whole needs no `set`; an element click
+does, so a drill from an element is written as `on <element> click` with its `set`. An `action flow`
+link into a slot is an event edge to that slot, the payload is the receiver's port; an `action flow`
+link into a filter sets it (`SetFilterFromField`). `CardClickResolution.resolve` picks the reaction
+from the slot outward: the slot's reaction for the surface, then the card's reaction for the surface,
+then the generic `on click`.
 
 ## Legacy → links (migration)
 
@@ -357,6 +377,7 @@ card peak_concurrent_proxy {
 | `derive A from B …` | `B -> A` (+ attrs) |
 | `on click set A from slot` | `slot [click…] -> [value] A` |
 | `focus` / `goto entry` | event edge to `phase` / `page` node |
+| `action flow` on a card | slot reaction `<slot> [click] -> [<payload>] <slot>` → event edge |
 
 **Changed by the code (no separate decision).** Was: a lowering pass materializes legacy blocks
 into route / event edges only when explicit links are absent. Now: `DocumentWiringGraphBuilder.build`
@@ -367,6 +388,23 @@ merged into the same fields by `ReportScopeFlowApplicator` / `ReportScopePlaceme
 (`DashboardFilters`, page `ToolbarBoard`, `LocalFilters`, `FilterHostCardId` / `HostedFilters`);
 `on click` effects are already event edges (`SetFilterFromField`, `FocusPhase`, `GotoPage`,
 `DrillTableFromCell`).
+
+**Clicks on the graph (changed by the code, no separate decision).** Was: only `on click` blocks
+lowered into event edges, without click ports, and there was no typed origin of a click. Now: a click
+is one event edge leaving the slot it is written on. `Click.fs` (`src/DashSpec.Modeling.Core/Click.fs`)
+owns `ClickElementId`, `ClickSurface` (`Diagram | Element`), `ClickOrigin { Card; Slot; Surface }` and
+`ClickPort`; `CardClickHandler` carries `Surface` and `Slot` (`None` — a card reaction, `Some slot` — a
+slot reaction written by the card's `action flow`); `CardClickResolution.resolve` (`CardClickResolution.fs`)
+selects the reaction from the slot outward; `CardInteriorFlowResolver.applyActionFlow` parses the card's
+`action flow` click links (`<slot> [click] -> [<payload>] <slot>`, `[click.<field>] -> [value] <filter>`,
+`card.<card>.<slot>` for another card) into slot reactions; `lowerCardClicks` writes `ClickPort`
+(`click`, `click.diagram`, `click.<element>[.<field>]`) on the edges and lowers a drill to a `Slot ->
+Slot` event edge whose receiver port is the payload. `FlowGraphLinkRules.inferRole` classifies a link
+whose source port carries `click` as `Action` before looking at the target. Runtime: renderers build
+`ClickOrigin` through `CardVizRenderContext.At` (`src/DashSpec.Viz/ClickSurfaces.cs`) and ask
+`Answers` instead of naming a source string; `HeatmapCellContext.Origin` carries it to
+`DashboardPageController.ResolveClickEffects`. Tests: `ClickGraphTests`, `ClickModelTests`,
+`SourcedClickParseTests`, `CardClickBehaviourTests`.
 
 Card interior legacy (`bind`, `input from`) remains in `presentation/card-interior/flow`.
 

@@ -10,14 +10,20 @@
 {
     <RadzenFormField Text="@(Context.Captionless ? null : Context.Label)" Variant="Variant.Outlined">
         <ChildContent>
-            <RadzenNumeric TValue="int?"
-                           Value="@Current"
-                           Min="@Context.Min"
-                           Max="@Context.Max"
-                           Placeholder="@Context.Placeholder"
-                           Disabled="@Context.Disabled"
-                           Change="@(value => Context.Changed.InvokeAsync(value?.ToString()))"
-                           data-testid="@Context.TestId" />
+            <div class="stack-input-wrap">
+                <RadzenNumeric TValue="int?"
+                               Value="@Current"
+                               Min="@Context.Min"
+                               Max="@Context.Max"
+                               Placeholder="@Context.Placeholder"
+                               Disabled="@Context.Disabled"
+                               Change="@(value => Context.Changed.InvokeAsync(value?.ToString()))"
+                               data-testid="@Context.TestId" />
+                @if (Current is null && !string.IsNullOrWhiteSpace(Context.Placeholder))
+                {
+                    <span class="stack-input-placeholder" aria-hidden="true">@Context.Placeholder</span>
+                }
+            </div>
         </ChildContent>
         <End>
             <span class="stack-input-unit">@Context.Unit</span>
@@ -27,14 +33,22 @@
 else
 {
     <RadzenFormField Text="@(Context.Captionless ? null : Context.Label)" Variant="Variant.Outlined">
-        <RadzenNumeric TValue="int?"
-                       Value="@Current"
-                       Min="@Context.Min"
-                       Max="@Context.Max"
-                       Placeholder="@Context.Placeholder"
-                       Disabled="@Context.Disabled"
-                       Change="@(value => Context.Changed.InvokeAsync(value?.ToString()))"
-                       data-testid="@Context.TestId" />
+        <ChildContent>
+            <div class="stack-input-wrap">
+                <RadzenNumeric TValue="int?"
+                               Value="@Current"
+                               Min="@Context.Min"
+                               Max="@Context.Max"
+                               Placeholder="@Context.Placeholder"
+                               Disabled="@Context.Disabled"
+                               Change="@(value => Context.Changed.InvokeAsync(value?.ToString()))"
+                               data-testid="@Context.TestId" />
+                @if (Current is null && !string.IsNullOrWhiteSpace(Context.Placeholder))
+                {
+                    <span class="stack-input-placeholder" aria-hidden="true">@Context.Placeholder</span>
+                }
+            </div>
+        </ChildContent>
     </RadzenFormField>
 }
 

@@ -27,6 +27,7 @@
         ["SingleSelect"] = SingleSelect,
         ["Density"] = NativeSelect ? "select" : (Combobox ? "collapsed" : "inline"),
         ["Label"] = Label,
+        ["TestIdPrefix"] = TestIdPrefix,
     };
 
     [Parameter, EditorRequired] public string Label { get; set; } = string.Empty;
@@ -50,4 +51,7 @@
     [Parameter] public HashSet<string> Selected { get; set; } = new(StringComparer.OrdinalIgnoreCase);
 
     [Parameter] public EventCallback<HashSet<string>> SelectedChanged { get; set; }
+
+    /// <summary>Prefix of the AI-facing data-testid of the popup items (<c>{prefix}-item-{option}</c>).</summary>
+    [Parameter] public string? TestIdPrefix { get; set; }
 }

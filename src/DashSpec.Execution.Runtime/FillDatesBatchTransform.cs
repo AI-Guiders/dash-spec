@@ -15,7 +15,8 @@ public static class FillDatesBatchTransform
     public static TypedRowBatch Apply(
         TypedRowBatch batch,
         IReadOnlyList<DataFlowTransformParameterDefinition> parameters,
-        FilterState? filters)
+        FilterState? filters,
+        string? pageId = null)
     {
         ArgumentNullException.ThrowIfNull(batch);
         ArgumentNullException.ThrowIfNull(parameters);
@@ -41,7 +42,7 @@ public static class FillDatesBatchTransform
             throw new InvalidOperationException($"fill_dates: column '{column}' must be date or datetime, not {dateKind}.");
         }
 
-        var range = ReadPeriod(filters, periodName);
+        var range = ReadPeriod(filters, periodName, pageId);
         var grain = ResolveGrain(Parameter(parameters, "grain"), filters);
         var fillZero = ParseFill(Parameter(parameters, "fill"));
 
@@ -131,7 +132,7 @@ public static class FillDatesBatchTransform
         return TypedRowBatch.Create(batch.Schema, ordered);
     }
 
-    private static DateRangeValue ReadPeriod(FilterState? filters, string periodName)
+    private static DateRangeValue ReadPeriod(FilterState? filters, string periodName, string? pageId)
     {
         if (filters is null)
         {
@@ -139,7 +140,7 @@ public static class FillDatesBatchTransform
                 $"fill_dates needs the period filter '{periodName}' but the step ran without filter state.");
         }
 
-        return filters.GetDate(periodName) ?? throw new InvalidOperationException(
+        return filters.GetDate(periodName, pageId) ?? throw new InvalidOperationException(
             $"fill_dates: period filter '{periodName}' has no value (give the date filter a default range).");
     }
 

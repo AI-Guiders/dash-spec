@@ -16,6 +16,7 @@ public static class KpiPriorPeriod
         IEnumerable<string> filterNames,
         FilterState filters,
         IReadOnlyDictionary<string, FilterDefinition> filterIndex,
+        string? pageId,
         out FilterState priorFilters)
     {
         ArgumentNullException.ThrowIfNull(filterNames);
@@ -31,7 +32,7 @@ public static class KpiPriorPeriod
                 continue;
             }
 
-            var range = filters.GetDate(name);
+            var range = filters.GetDate(name, pageId);
             if (range is null)
             {
                 continue;

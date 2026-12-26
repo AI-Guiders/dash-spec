@@ -73,7 +73,9 @@
   /* [presentation/layout/assembled-slot-plane, slot-plane.viewport-class-variants]: fluid gap — same as .cards */
   gap: clamp(0.5rem, 1.2vw, 1.5rem);
   grid-auto-flow: dense;
-  align-items: stretch;
+  /* start, not stretch: a row is as tall as its tallest card, shorter tiles hug their
+     content instead of growing holes into a uniform matrix */
+  align-items: start;
   min-width: 0;
 }
 
@@ -641,6 +643,26 @@
   padding: 0 0.5rem 0 0.25rem;
   white-space: nowrap;
   user-select: none;
+}
+
+.stack-input-wrap {
+  position: relative;
+  width: 100%;
+  min-width: 0;
+}
+
+.stack-input-placeholder {
+  position: absolute;
+  inset-inline-start: 0.7rem;
+  top: 50%;
+  transform: translateY(-50%);
+  max-width: calc(100% - 1.4rem);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 0.9rem;
+  color: var(--muted);
+  pointer-events: none;
 }
 
 @media (max-width: 1200px) {

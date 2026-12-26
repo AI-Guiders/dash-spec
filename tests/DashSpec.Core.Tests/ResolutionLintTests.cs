@@ -18,7 +18,7 @@ public sealed class ResolutionLintTests
             TestModelDefaults.FiltersChrome,
             [],
             [],
-            [new TabDefinition(
+            [new SectionDefinition(
                 "t",
                 tabLabel is null ? Microsoft.FSharp.Core.FSharpOption<string>.None : Microsoft.FSharp.Core.FSharpOption<string>.Some(tabLabel),
                 ["c"],
@@ -53,7 +53,7 @@ public sealed class ResolutionLintTests
             TestModelDefaults.FiltersChrome,
             [FilterTestData.Create(FilterKind.Field, "f1", null, "f1")],
             [],
-            [new TabDefinition(
+            [new SectionDefinition(
                 "t",
                 Microsoft.FSharp.Core.FSharpOption<string>.None,
                 ["c"],
@@ -159,7 +159,7 @@ public sealed class ResolutionLintTests
             .WithCards([card])
             .WithTabs(
             [
-                new TabDefinition(
+                new SectionDefinition(
                     "t",
                     Microsoft.FSharp.Core.FSharpOption<string>.None,
                     ["c"],

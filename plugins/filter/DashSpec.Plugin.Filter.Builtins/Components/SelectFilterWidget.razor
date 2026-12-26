@@ -11,7 +11,8 @@
                   SingleSelect="@Context.Filter.IsSingleSelectField"
                   Options="@Context.Options"
                   Selected="@Context.Selected"
-                  SelectedChanged="@Context.SelectedChanged" />
+                  SelectedChanged="@Context.SelectedChanged"
+                  TestIdPrefix="@("filter-" + Context.Filter.Name)" />
 
 @code {
     [Parameter, EditorRequired] public FilterWidgetRenderContext Context { get; set; } = default!;

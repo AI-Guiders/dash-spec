@@ -9,7 +9,8 @@ public static class DataFlowBatchExecutor
     public static TypedRowBatch Apply(
         TypedRowBatch batch,
         IReadOnlyList<DataFlowTransformerDefinition> transformers,
-        FilterState? filters = null)
+        FilterState? filters = null,
+        string? pageId = null)
     {
         ArgumentNullException.ThrowIfNull(batch);
         ArgumentNullException.ThrowIfNull(transformers);
@@ -19,7 +20,7 @@ public static class DataFlowBatchExecutor
         {
             foreach (var step in transformer.Steps)
             {
-                current = ApplyStep(current, step, transformer.Id, filters);
+                current = ApplyStep(current, step, transformer.Id, filters, pageId);
             }
         }
 
@@ -30,7 +31,8 @@ public static class DataFlowBatchExecutor
         TypedRowBatch batch,
         DataFlowTransformStepDefinition step,
         string transformerId,
-        FilterState? filters)
+        FilterState? filters,
+        string? pageId)
     {
         if (step.PluginId.Equals(BuiltinScalarTransformIds.ToZone, StringComparison.OrdinalIgnoreCase))
         {
@@ -81,7 +83,7 @@ public static class DataFlowBatchExecutor
 
         if (step.PluginId.Equals(BuiltinScalarTransformIds.FillDates, StringComparison.OrdinalIgnoreCase))
         {
-            return FillDatesBatchTransform.Apply(batch, step.Parameters, filters);
+            return FillDatesBatchTransform.Apply(batch, step.Parameters, filters, pageId);
         }
 
         throw new NotSupportedException(

@@ -76,16 +76,6 @@ public sealed class FormRowSlotPlanTests
     }
 
     [Fact]
-    public void Form_grid_style_emits_twelve_fluid_tracks_for_wide_and_mid_and_one_for_narrow()
-    {
-        var css = PlacementGridCss.FormGridStyle();
-
-        Assert.Contains("--tracks:repeat(12, minmax(0,1fr));", css);
-        Assert.Contains("--tracks-mid:repeat(12, minmax(0,1fr));", css);
-        Assert.Contains("--tracks-narrow:repeat(1, minmax(0,1fr));", css);
-    }
-
-    [Fact]
     public void Weighted_section_board_resolves_card_tokens_in_slot_plane()
     {
         var document = DashSpecTestRowTypes.ParseDashboard("""

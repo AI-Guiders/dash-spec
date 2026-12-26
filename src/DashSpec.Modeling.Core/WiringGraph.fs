@@ -124,7 +124,9 @@ module WiringGraph =
                 AllowedPairs =
                   [ WiringNodeKind.Slot, WiringNodeKind.Filter
                     WiringNodeKind.Slot, WiringNodeKind.Phase
-                    WiringNodeKind.Slot, WiringNodeKind.Page ] } ]
+                    WiringNodeKind.Slot, WiringNodeKind.Page
+                    // A drill: the click opens a slot — of this card or of another one.
+                    WiringNodeKind.Slot, WiringNodeKind.Slot ] } ]
 
     let private formatIssue (issue: GraphValidationIssue<WiringNodeId, WiringEdge>) : WiringGraphDiagnostic =
         let message =

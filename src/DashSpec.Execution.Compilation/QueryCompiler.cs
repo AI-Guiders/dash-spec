@@ -95,7 +95,7 @@ public static class QueryCompiler
         string? specDirectory = null,
         CardCellDrillOverlay? cellDrillOverlay = null,
         ReportTimePolicy? reportTimePolicy = null,
-        IReadOnlyDictionary<string, FilterDeriveDefinition>? filterDerives = null,
+        FilterDeriveRules? filterDerives = null,
         GroupByStepSpec? groupByStep = null,
         OrderByStepSpec? orderByStep = null,
         RowTypeSchema? filterRowSchema = null)
@@ -141,11 +141,11 @@ public static class QueryCompiler
                     fromClause,
                     whereBuilder.ToString(),
                     groupByStep.GroupByClause,
-                    orderByStep?.SqlOrderBy ?? ResolveOrderBy(card),
+                    ResolveQueryOrder(card, orderByStep, dialect),
                     tableLimit,
                     dialect),
                 parameters,
-                rowSchema,
+                ResultSchema(groupedSelect, rowSchema),
                 dateTimeFrame);
         }
 
@@ -161,7 +161,7 @@ public static class QueryCompiler
                     tableLimit,
                     dialect),
                 parameters,
-                rowSchema,
+                ResultSchema(scalarSelect, rowSchema),
                 dateTimeFrame);
         }
 
@@ -174,11 +174,11 @@ public static class QueryCompiler
                     fromClause,
                     whereBuilder.ToString(),
                     groupBy,
-                    orderByStep?.SqlOrderBy ?? ResolveOrderBy(card),
+                    ResolveQueryOrder(card, orderByStep, dialect),
                     tableLimit,
                     dialect),
                 parameters,
-                rowSchema,
+                ResultSchema(aggregateSelect, rowSchema),
                 dateTimeFrame);
         }
 
@@ -191,26 +191,58 @@ public static class QueryCompiler
                     fromClause,
                     whereBuilder.ToString(),
                     tableGroupBy,
-                    orderByStep?.SqlOrderBy ?? ResolveOrderBy(card),
+                    ResolveQueryOrder(card, orderByStep, dialect),
                     tableLimit,
                     dialect),
                 parameters,
-                rowSchema,
+                ResultSchema(tableSelect, rowSchema),
                 dateTimeFrame);
         }
 
+        var selectColumns = ResolveSelectColumns(card, rowSchema, filterDefinitions);
         return new CompiledQuery(
             BuildSelectSql(
-                ResolveSelectColumns(card, rowSchema, filterDefinitions),
+                selectColumns,
                 fromClause,
                 whereBuilder.ToString(),
                 groupBy: null,
-                orderByStep?.SqlOrderBy ?? ResolveOrderBy(card),
+                ResolveQueryOrder(card, orderByStep, dialect),
                 tableLimit,
                 dialect),
             parameters,
-            rowSchema,
+            ResultSchema(selectColumns, rowSchema),
             dateTimeFrame);
+    }
+
+    /// <summary>
+    /// The schema a query is read with names the row type's fields its select list returns, in the type's
+    /// order. <c>*</c> returns every column of the source, so its schema is the whole row type. The reader
+    /// requires each of these columns: there is no column that may be absent from a result
+    /// (data/types/optional-field-columns). A select list part that names no field of the type keeps the
+    /// whole row type, so the reader reports the mismatch instead of the card reading empty cells.
+    /// </summary>
+    private static RowTypeSchema ResultSchema(string selectList, RowTypeSchema rowSchema)
+    {
+        var names = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var part in selectList.Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries))
+        {
+            if (part == "*")
+            {
+                return rowSchema;
+            }
+
+            var asIndex = part.LastIndexOf(" AS ", StringComparison.OrdinalIgnoreCase);
+            var name = asIndex >= 0 ? part[(asIndex + 4)..].Trim() : part;
+            if (!IsSimpleSqlIdent(name) || !rowSchema.FieldOrdinals.ContainsKey(name))
+            {
+                return rowSchema;
+            }
+
+            names.Add(name);
+        }
+
+        var fields = rowSchema.Fields.Where(field => names.Contains(field.Name)).ToList();
+        return fields.Count == rowSchema.FieldCount ? rowSchema : new RowTypeSchema(rowSchema.TypeName, fields);
     }
 
     /// <summary>
@@ -739,6 +771,15 @@ public static class QueryCompiler
         return string.Empty;
     }
 
+    /// <summary>
+    /// The order of a query: the flow's <c>order</c> step hands the dialect a column and a direction
+    /// (runtime-grouping.order-step-arrives-as-order-by); without the step, the diagram's own sort.
+    /// </summary>
+    private static string ResolveQueryOrder(CardDefinition card, OrderByStepSpec? orderByStep, ISqlDialectBackend dialect) =>
+        orderByStep is not null
+            ? dialect.FormatOrderBy(orderByStep.By, orderByStep.Direction)
+            : ResolveOrderBy(card);
+
     private static int ResolveTableLimit(
         CardDefinition card,
         FilterState filters,
@@ -779,8 +820,11 @@ public static class QueryCompiler
         ISqlDialectBackend dialect,
         CardCellDrillOverlay? cellDrillOverlay,
         RowTypeSchema rowSchema,
-        IReadOnlyDictionary<string, FilterDeriveDefinition>? filterDerives)
+        FilterDeriveRules? filterDerives)
     {
+        // presentation/filter/derive-from-source-grain (scope page): the derive rules of the card's own page —
+        // a page-scoped rule resolves for its page only, so the page id rides with the card.
+        var pageId = card.PageId?.Value;
         // presentation/filter/click-wiring-ssot (click wiring SSOT): the overlay is scoped by its own click binds —
         // it applies even when the filter is not flow-bound to this slot. A missing
         // flow line used to silently drop the overlay and render the drill unfiltered.
@@ -806,7 +850,7 @@ public static class QueryCompiler
             var derived = false;
             if (!SchemaContainsColumn(rowSchema, ResolveColumnName(definition.ColumnReference?.Value, definition.Name)) &&
                 filterDerives is not null &&
-                filterDerives.TryGetValue(filterName, out var derive) &&
+                filterDerives.TryResolve(filterName, pageId, out var derive) &&
                 !string.IsNullOrWhiteSpace(derive.SourceFilter))
             {
                 FilterDefinition? sourceDefinition = null;
@@ -832,8 +876,8 @@ public static class QueryCompiler
             }
 
             var clause = derived
-                ? BuildDerivedClause(definition, sqlDefinition, filters, parameters, dialect, cellDrillOverlay)
-                : BuildClause(definition, filters, parameters, dialect, cellDrillOverlay);
+                ? BuildDerivedClause(definition, sqlDefinition, filters, parameters, dialect, cellDrillOverlay, pageId)
+                : BuildClause(definition, filters, parameters, dialect, cellDrillOverlay, pageId);
             if (clause is null)
             {
                 continue;
@@ -849,7 +893,8 @@ public static class QueryCompiler
         FilterState filters,
         List<QueryParameter> parameters,
         ISqlDialectBackend dialect,
-        CardCellDrillOverlay? cellDrillOverlay)
+        CardCellDrillOverlay? cellDrillOverlay,
+        string? pageId)
     {
         return target.Kind switch
         {
@@ -857,7 +902,7 @@ public static class QueryCompiler
                 BuildDateClause(drillDate, source, filters, parameters, dialect),
             FilterKind.Field when cellDrillOverlay?.TryGetField(target.Name, out var drillField) == true =>
                 BuildFieldClause(new FieldFilterValue(drillField.ToList()), source, parameters),
-            FilterKind.Date => BuildDateClause(filters.GetDate(target.Name), source, filters, parameters, dialect),
+            FilterKind.Date => BuildDateClause(filters.GetDate(target.Name, pageId), source, filters, parameters, dialect),
             FilterKind.Field => BuildFieldClause(filters.GetField(target.Name), source, parameters),
             _ => null,
         };
@@ -882,32 +927,17 @@ public static class QueryCompiler
         return false;
     }
 
-    private static IReadOnlyDictionary<string, FilterDeriveDefinition> ResolveFilterDerives(DashboardDocument document)
-    {
-        var map = new Dictionary<string, FilterDeriveDefinition>(StringComparer.OrdinalIgnoreCase);
-        if (document.Pages?.Value is not { } pages)
-        {
-            return map;
-        }
-
-        foreach (var page in pages)
-        {
-            var derive = page.UsageDateDerive?.Value;
-            if (derive is not null && !map.ContainsKey(derive.TargetFilter))
-            {
-                map[derive.TargetFilter] = derive;
-            }
-        }
-
-        return map;
-    }
+    // presentation/filter/derive-from-source-grain: the same scoped rules the session's filter state was built with.
+    private static FilterDeriveRules ResolveFilterDerives(DashboardDocument document) =>
+        FilterDeriveIndex.Of(document);
 
     private static string? BuildClause(
         FilterDefinition definition,
         FilterState filters,
         List<QueryParameter> parameters,
         ISqlDialectBackend dialect,
-        CardCellDrillOverlay? cellDrillOverlay)
+        CardCellDrillOverlay? cellDrillOverlay,
+        string? pageId)
     {
         return definition.Kind switch
         {
@@ -917,7 +947,7 @@ public static class QueryCompiler
                 BuildDateClause(drillDate, definition, filters, parameters, dialect),
             FilterKind.Field when cellDrillOverlay?.TryGetField(definition.Name, out var drillField) == true =>
                 BuildFieldClause(new FieldFilterValue(drillField.ToList()), definition, parameters),
-            FilterKind.Date => BuildDateClause(filters.GetDate(definition.Name), definition, filters, parameters, dialect),
+            FilterKind.Date => BuildDateClause(filters.GetDate(definition.Name, pageId), definition, filters, parameters, dialect),
             FilterKind.Field => BuildFieldClause(filters.GetField(definition.Name), definition, parameters),
             _ => null,
         };
@@ -973,7 +1003,13 @@ public static class QueryCompiler
             var grain = PeriodAnchorResolver.TryReadGrain(filters, definition.GrainFilterName?.Value);
             var anchor = PeriodAnchorResolver.ResolveAnchor(range.Value.From, grain);
             var param = $"@{variable}_anchor";
-            parameters.Add(new QueryParameter(param, anchor));
+            // Один и тот же якорный фильтр доходит до цепочки дважды — как производный (usage_date
+            // through period_start) и как собственный period_start; предикат одинаковый, поэтому
+            // объявление параметра в батче должно остаться одним, иначе SQL отклоняет запрос.
+            if (!parameters.Any(p => string.Equals(p.Name, param, StringComparison.OrdinalIgnoreCase)))
+            {
+                parameters.Add(new QueryParameter(param, anchor));
+            }
             return $"{column} = {param}";
         }
 

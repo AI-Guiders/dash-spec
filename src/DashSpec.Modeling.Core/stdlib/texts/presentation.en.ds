@@ -10,7 +10,7 @@ language = "en-US"
 | table.max_height       | Maximum height |
 | table.page_size        | Rows per page |
 | table.density          | Row density |
-| chart.stacked          | Stacked |
+| chart.stacked          | Sum series (stack) |
 | heatmap.color_scale                | Color scale |
 | heatmap.color_scale.heat           | Warm (blue to red) |
 | heatmap.color_scale.mono           | Single color |
@@ -66,5 +66,8 @@ language = "en-US"
 | table.frozen_columns.unit | columns |
 | chart.width | Width |
 | chart.width.unit | categories |
+| chart.width.auto | card width |
 | heatmap.width | Width |
 | heatmap.width.unit | cells |
+| heatmap.width.auto | card width |
+| heatmap.visible_rows.auto | all rows |

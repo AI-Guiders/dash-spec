@@ -16,5 +16,12 @@ public interface ISqlDialectBackend
     /// <summary>Exclusive upper bound for inclusive date-range filters (<c>col &lt; expr</c>).</summary>
     string FormatDateRangeUpperExclusive(string toParameter);
 
+    /// <summary>
+    /// Order clause of a query. The <c>order</c> step of a flow hands a column and a direction
+    /// (<c>asc</c> | <c>desc</c>); the dialect writes the clause for its SQL. Standard SQL unless a
+    /// dialect writes it its own way.
+    /// </summary>
+    string FormatOrderBy(string column, string direction) => $"ORDER BY {column} {direction}";
+
     void AppendSelect(StringBuilder sql, SqlSelectParts parts);
 }

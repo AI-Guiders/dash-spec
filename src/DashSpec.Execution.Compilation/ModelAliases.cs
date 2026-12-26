@@ -1,5 +1,6 @@
 // Ручная миграция: этот тип модели принадлежит F# IR.
 global using FilterDeriveDefinition = DashSpec.Modeling.Parse.Card.FilterDeriveDefinition;
+global using FilterDeriveScope = DashSpec.Modeling.Parse.Card.FilterDeriveScope;
 global using CatalogEntryDefinition = DashSpec.Modeling.Parse.Catalog.CatalogEntryDefinition;
 global using ReportTimeBasis = DashSpec.Modeling.Parse.Document.ReportTimeBasis;
 global using ReportTimeApply = DashSpec.Modeling.Parse.Document.ReportTimeApply;
@@ -13,3 +14,4 @@ global using DataSourceDefinition = DashSpec.Modeling.Parse.DataSource.DataSourc
 global using DataSourceKind = DashSpec.Modeling.Parse.DataSource.DataSourceKind;
 global using CardDefinition = DashSpec.Modeling.Parse.Card.CardDefinition;
 global using DashboardDocument = DashSpec.Modeling.Parse.Document.DashboardDocument;
+

@@ -85,7 +85,8 @@ public sealed class CardRenderService(
                 specDirectory,
                 primarySlotRef,
                 flowPath,
-                cancellationToken).ConfigureAwait(false);
+                cancellationToken,
+                includePrimarySwitch: true).ConfigureAwait(false);
         }
         finally
         {
@@ -137,6 +138,50 @@ public sealed class CardRenderService(
         var effective = DocumentFlowBinder.MaterializeCard(resolved.Card, document);
         var reportTime = ResolveReportTime(document);
         var flowPath = ResolveFlowPath(document, effective);
+        var primarySlotRef = CardDiagramSlotCatalog.ResolvePrimarySlotRef(effective);
+        var slots = CardDiagramSlotCatalog.ResolveSlots(effective);
+        if (slots.TryGetValue(primarySlotRef, out var primarySlot) &&
+            primarySlot.Payloads.Count > 0 &&
+            CardDrillSlotTargets.Resolve(document, effective).IsTarget(primarySlotRef))
+        {
+            // A switch card has no rows of its own: with or without a click that filled it, it renders through its
+            // slots — the overlay picks the payload there (RenderSecondarySlotsAsync). Reading a card datasource
+            // from it fails: such a card declares none.
+            var slotRenders = await RenderSecondarySlotsAsync(
+                effective,
+                document,
+                filters,
+                filterIndex,
+                library,
+                connector,
+                specDirectory,
+                primarySlotRef,
+                flowPath,
+                cancellationToken,
+                includePrimarySwitch: true).ConfigureAwait(false);
+            var diagramKind = DiagramKindRegistry.Resolve(primarySlot.Payloads[0].Diagram.Kind);
+            return new CardRenderResult(
+                card.Id,
+                card.Title,
+                primarySlot.Payloads[0].Diagram.Kind,
+                diagramKind.DataFamily,
+                vizPlugins.Resolve(diagramKind.DataFamily),
+                BoundFilters: effective.BoundFilters,
+                LocalFilters: effective.LocalFilters,
+                Placement: card.Placement?.Value,
+                FormatDefaults: document.ResolvedFormatDefaults,
+                ClickBehaviour: effective.ClickBehaviour?.Value,
+                ExtensionBlocks: effective.ExtensionBlocks,
+                LocalFiltersManualApply: effective.LocalFiltersManualApply,
+                LocalFiltersApplySplitIndex: effective.LocalFiltersApplySplitIndex?.Value,
+                MatrixLimits: effective.MatrixLimits?.Value,
+                OversizeMessage: effective.OversizeMessage?.Value,
+                EmptyMessage: effective.EmptyMessage?.Value,
+                InteriorSlotRenders: slotRenders,
+                ClickHandlers: effective.ClickHandlers,
+                FlowPath: flowPath,
+                PrimarySlotRef: primarySlotRef);
+        }
         var rows = await rowReader.ReadAsync(
             effective,
             () => QueryCompiler.Compile(
@@ -152,7 +197,6 @@ public sealed class CardRenderService(
         rows = DataFlowCardDataPipeline.ApplyTransforms(document, effective, rows, filters);
         var kind = DiagramKindRegistry.Resolve(effective.Diagram.Kind);
         var renderPluginId = vizPlugins.Resolve(kind.DataFamily);
-        var primarySlotRef = CardDiagramSlotCatalog.ResolvePrimarySlotRef(card);
 
         var (filterLinkHint, filterLinkCssClass) = CardFilterLinkHints.Resolve(card, document);
         var topFilterScopeHint = CardFilterScopeHints.ResolveTopFilterScope(card, document);
@@ -188,6 +232,7 @@ public sealed class CardRenderService(
                 FormatDefaults = document.ResolvedFormatDefaults,
                 FlowPath = flowPath,
                 LocalFieldOptions = localFieldOptions,
+                PrimarySlotRef = primarySlotRef,
             };
 
             var allSlotRenders = new Dictionary<string, CardSlotRenderResult>(
@@ -349,19 +394,25 @@ public sealed class CardRenderService(
         string? specDirectory,
         string primarySlotRef,
         DataFlowExecutionPath? flowPath,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        bool includePrimarySwitch = false)
     {
         var slots = CardDiagramSlotCatalog.ResolveSlots(card);
-        if (slots.Count <= 1)
+        if (slots.Count <= 1 &&
+            (!includePrimarySwitch ||
+             !slots.TryGetValue(primarySlotRef, out var primarySwitch) ||
+             primarySwitch.Payloads.Count == 0))
         {
             return new Dictionary<string, CardSlotRenderResult>(StringComparer.OrdinalIgnoreCase);
         }
 
-        var drillTargets = CardDrillSlotTargets.Resolve(card);
+        // The card's own clicks and the clicks of other cards that drill into it (card.<card>.<slot>).
+        var drillTargets = CardDrillSlotTargets.Resolve(document, card);
         var renders = new Dictionary<string, CardSlotRenderResult>(StringComparer.OrdinalIgnoreCase);
         foreach (var (slotRef, slot) in slots)
         {
-            if (string.Equals(slotRef, primarySlotRef, StringComparison.OrdinalIgnoreCase))
+            if (string.Equals(slotRef, primarySlotRef, StringComparison.OrdinalIgnoreCase) &&
+                (!includePrimarySwitch || slot.Payloads.Count == 0))
             {
                 continue;
             }
@@ -434,7 +485,7 @@ public sealed class CardRenderService(
                 if (switchSlotAwaiting || legacyAwaiting)
                 {
                     var awaitingKind = DiagramKindRegistry.Resolve(effectiveSlot.Diagram.Kind);
-                    var awaitingSources = drillTargets.SourcesOf(slotRef);
+                    var awaitingSurfaces = drillTargets.SurfacesOf(slotRef);
                     renders[slotRef] = new CardSlotRenderResult(
                         slotRef,
                         effectiveSlot.Diagram.Kind,
@@ -444,8 +495,8 @@ public sealed class CardRenderService(
                             effectiveSlot.Diagram.Properties.GetValueOrDefault("title"),
                             null),
                         AwaitingClick: true,
-                        // Several sources fill one switch slot — the generic hint covers them all.
-                        AwaitingSource: awaitingSources.Count == 1 ? awaitingSources[0] : "switch");
+                        // What to click to fill the slot — one surface or several (a switch slot).
+                        AwaitingSurfaces: awaitingSurfaces);
                     continue;
                 }
 
@@ -481,7 +532,10 @@ public sealed class CardRenderService(
                         effective.Diagram.Kind,
                         kind.DataFamily,
                         renderPluginId,
-                        Error: $"Unsupported interior slot family '{kind.DataFamily}'; declared: {string.Join(", ", DataFamilyBuilders.Ids)}.");
+                        Error: new DashSpec.Compiler.Contract.DashSpecError(
+                            Code: "render.unsupported-family",
+                            Message: $"Unsupported interior slot family '{kind.DataFamily}'; declared: {string.Join(", ", DataFamilyBuilders.Ids)}.",
+                            Subject: $"{effective.Id}/{slotRef}"));
                 renders[slotRef] = slotResult with
                 {
                     Role = Microsoft.FSharp.Core.OptionModule.ToObj(slot.Role),
@@ -505,7 +559,7 @@ public sealed class CardRenderService(
                     slot.Diagram.Kind,
                     errorKind?.DataFamily ?? string.Empty,
                     errorKind is null ? string.Empty : vizPlugins.Resolve(errorKind.DataFamily),
-                    Error: RenderErrorFormatter.ForCard(ex, errorContext, slotRef),
+                    Error: RenderErrorFormatter.Describe(ex, errorContext, slotRef),
                     FormatDefaults: document.ResolvedFormatDefaults);
             }
         }
