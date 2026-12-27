@@ -7,6 +7,15 @@ description: >-
   свои ассеты и свою секцию Control Center; виз-рендереры — самостоятельные плагины, не часть стека;
   активный стек выбирается после композиции плагинов.
 status: draft
+implementation: >-
+  Внедрено: `RadzenStackPlugin` (`plugins/stack/DashSpec.Stack.Radzen/RadzenStackPlugin.cs`), `Id = radzen`,
+  `Tier = Core`; `ConfigureServices` регистрирует `IRenderStack` и подтягивает сборку рендерера
+  `DashSpec.Plugin.Viz.Radzen` (её видит автодискавер `SurfaceCompositionServices`), `AddRadzenRenderStack`
+  удалён; `DashSpecPluginLoader` регистрирует стек как builtin до автодискавера; выбор стека в
+  `DashSpecHostApplicationBuilderExtensions` перенесён после `DashSpecPluginLoader.RegisterPlugins`. Тесты:
+  `RendererResolutionTests.The_stack_is_a_core_plugin_that_registers_its_render_stack`,
+  `The_host_builder_picks_the_stack_only_after_plugin_registration`. Секция стека в Control Center и тема —
+  presentation/render-stack/effective-theme (не внедрено).
 language: ru-RU
 tags: [dashspec, adr, render-stack, plugin-kernel]
 
@@ -39,7 +48,6 @@ boundaries:
     `VizPluginRegistry`), независимо от того, чей стек активен.
   where:
     include:
-      - plugins/stack/DashSpec.Stack.Radzen/RadzenStackServiceCollectionExtensions.cs
       - plugins/stack/DashSpec.Stack.Radzen/RadzenRenderStack.cs
       - plugins/stack/DashSpec.Stack.Radzen/RadzenStackPlugin.cs
       - src/DashSpec.Host/Configuration/DashSpecHostApplicationBuilderExtensions.cs

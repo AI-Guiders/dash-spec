@@ -4,6 +4,7 @@ using DashSpec.Viz;
 using DashSpec.Host.Configuration;
 using DashSpec.Host.Plugins.Builtins;
 using DashSpec.Plugin.Admin;
+using DashSpec.Stack.Radzen;
 using DashSpec.Surface.Blazor.Composition;
 using DashSpec.Surface.Blazor.Services.Presentation;
 using Microsoft.Extensions.Configuration;
@@ -68,6 +69,9 @@ public static class DashSpecPluginLoader
                 // after kernel builtins, before external loads, matching the pre-split order.
                 _ = typeof(AdminPlugin).Assembly;
                 _ = typeof(DashSpec.Plugin.Input.InputDashSpecPlugin).Assembly;
+                // The render stack is a core plugin (presentation/render-stack/stack-as-plugin-family): it registers its
+                // IRenderStack and loads the Radzen renderer assembly before the surface discovery below scans for it.
+                RegisterBuiltIn(new RadzenStackPlugin(), registry, svc, configuration);
                 SurfaceCompositionServices.RegisterBuiltInPlugins(
                     registry,
                     svc,
