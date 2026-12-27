@@ -125,9 +125,6 @@ public static class ThemeResolver
 /// <summary>Host-level render stack selection (presentation/render-stack/stack-choice-and-theme-token, host block): filled from host bootstrap.</summary>
 public interface IRenderStackSettings
 {
-    /// <summary>Viewer-layer cookie name carrying the viewer's theme word (presentation/render-stack/effective-theme).</summary>
-    public const string ViewerCookieName = "dashspec_color_scheme";
-
     /// <summary>Effective host stack name; must name a registered stack.</summary>
     string HostStack { get; }
 

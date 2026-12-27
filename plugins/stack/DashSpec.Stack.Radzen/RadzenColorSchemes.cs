@@ -18,10 +18,6 @@ public static class RadzenColorSchemes
 {
     public const string DefaultToken = "dark";
 
-    /// <summary>The viewer-layer cookie: a per-user override of the host default
-    /// (the shell picker writes it; App.razor reads it on every page load).</summary>
-    public const string ViewerCookieName = "dashspec_color_scheme";
-
     public static readonly IReadOnlyList<RadzenTheme> All =
     [
         new("dark", "Морская (тёмная)", "_content/Radzen.Blazor/css/dark.css",

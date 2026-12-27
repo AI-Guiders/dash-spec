@@ -5,7 +5,6 @@
   'use strict';
 
   var APP_LAYER_COOKIE = 'dsvp.617070'; // ViewerPreferenceCookies.Name(ViewerAppTargets.Target)
-  var LEGACY_TILE_COOKIE = 'dashspec_tile_density';
 
   function readCookie(name) {
     var m = document.cookie.match(new RegExp('(?:^|;\\s*)' + name + '=([^;]*)'));
@@ -55,7 +54,7 @@
   // Per-viewer tile density (viewer layer): the kpi tiles read --tile-density-h, so the root attribute applies the
   // choice at load; empty = the report's authored height wins.
   function applyTileDensity() {
-    var value = appLayerValue('tile_density') || readCookie(LEGACY_TILE_COOKIE);
+    var value = appLayerValue('tile_density');
     if (value) document.documentElement.setAttribute('data-tile-density', value);
   }
 

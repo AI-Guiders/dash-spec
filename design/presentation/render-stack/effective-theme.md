@@ -10,20 +10,21 @@ status: draft
 implementation: >-
   Внедрено. `EffectiveTheme`/`ThemeSource`/`ThemeResolver` и `IRenderStack.ResolveTheme` —
   `src/DashSpec.Abstractions/Viz/IRenderStack.cs`; из `IRenderStackSettings`/`RenderStackSettings`
-  убраны `Themes`, `DefaultThemeToken`, `ColorScheme`. Тема — viewer-свойство стека:
-  `RadzenStackPlugin.RegisterContributors` → `AddViewerProperty(Choice("theme", токены словаря),
-  AppliesTo app)` (`ViewerAppTargets`), `ViewerLayerSink` отдаёт строку `app/theme`, `my_view.ds`
-  получил вкладку «Тема» (`card theme_settings`, `target = [app]`), контрол — `ChoiceInputComponent`
-  стека, подписи — `presentation.ru/en.ds` (`app.theme*`), `my_view_texts.ds` (`section.theme`).
-  `App.razor` читает слово из viewer-layer cookie `dsvp.<hex(app)>` (fallback — прежняя
-  `dashspec_color_scheme`), словаря не знает; `JsViewerCookieWriter` после записи app-cookie
-  перезагружает страницу (`dashspecViewerPrefs.reload`); `dashspec-theme.js` лишился темы (и
-  починен: плотность плиток читает свою cookie). Текущее значение в форме — не поле-дефолт и не
-  плейсхолдер: `DashSpecEmbeddedReport.PublishAppSettings` публикует в `ViewerPropertyAvailability`
-  результат послойного резолвера стека `IRenderStack.ResolveTheme(слово зрителя)` — форма показывает
-  саму тему (`Морская (тёмная)` — одна из тем словаря, пока зритель не выбирал);
-  `ViewerPreferences.Seed` переносит прежнюю cookie `dashspec_color_scheme` в слой `app/theme`.
-  `ThemePicker` и секция стека `Theme` удалены.
+  убраны `Themes`, `DefaultThemeToken`, `ColorScheme`; убрана прежняя cookie темы
+  (`ViewerCookieName`). Тема — viewer-свойство стека: `RadzenStackPlugin.RegisterContributors` →
+  `AddViewerProperty(Choice("theme", токены словаря), AppliesTo app)` (`ViewerAppTargets`),
+  `ViewerLayerSink` отдаёт строку `app/theme`, `my_view.ds` получил вкладку «Интерфейс»
+  (`section.interface`, `card interface_settings`, `target = [app]`), контрол — `ChoiceInputComponent`
+  стека, подписи — `presentation.ru/en.ds` (`app.theme*`, `app.tile_density*`), `my_view_texts.ds`
+  (`section.interface`, `card.interface_settings`). `App.razor` читает слово из viewer-layer cookie
+  `dsvp.<hex(app)>`, словаря не знает; `JsViewerCookieWriter` после записи app-cookie перезагружает
+  страницу (`dashspecViewerPrefs.reload`); `dashspec-theme.js` лишился темы и читает плотность
+  плиток из viewer-layer cookie (`dsvp.<hex(app)>`), ставя корневой атрибут `data-tile-density`.
+  Текущее значение в форме — не поле-дефолт и не плейсхолдер: `DashSpecEmbeddedReport.PublishAppSettings`
+  публикует в `ViewerPropertyAvailability` результат послойного резолвера стека
+  `IRenderStack.ResolveTheme(слово зрителя)` — форма показывает саму тему (`Морская (тёмная)` — одна
+  из тем словаря, пока зритель не выбирал). `ThemePicker`, `TileDensityPicker` и секция стека
+  `Theme` удалены.
   `color_scheme` убран из host-модуля (`PropertySchemas.fs`, `UnitProjector.fs`,
   `GrammarGraphTransitions.fs`, `samples/*`), `host_settings` (`HostSettingsSections`,
   `HostSettingsService`, `HostSettingsOverlayService`, `HostBootstrapService`, `HostAdminSection`),
@@ -34,10 +35,8 @@ implementation: >-
   `HostModuleParserTests.Parse_host_rejects_color_scheme_as_a_host_setting`.
   Плотность плиток переведена тем же путём: `tile_density` — app-target viewer-свойство
   (`ViewerPresentationBuiltinPlugin`, choice `compact | large`), форма показывает его на той же
-  вкладке «Интерфейс»; `TileDensityPicker` из шапки удалён; `dashspec-theme.js` читает значение из
-  viewer-layer cookie (`dsvp.<hex(app)>`; fallback — прежняя `dashspec_tile_density`) и ставит
-  корневой атрибут `data-tile-density`; `ViewerPreferences.Seed` переносит обе легаси-cookie
-  (`dashspec_color_scheme`, `dashspec_tile_density`).
+  вкладке «Интерфейс». Никакого легаси-переноса старых cookie (`dashspec_color_scheme`,
+  `dashspec_tile_density`) нет — обе настройки читаются только из viewer-layer cookie.
 language: ru-RU
 tags: [dashspec, adr, render-stack, theme]
 
@@ -106,8 +105,9 @@ decision:
   what: >-
     Тема — домен стека. Стек (spine-плагин семейства) владеет словарём, дефолтом, резолвером и
     зрительским выбором: EffectiveTheme { Value, Source } (Source — ViewerCookie | StackDefault)
-    считает резолвер стека по двум слоям: слово зрителя (cookie `dashspec_color_scheme`) → дефолт
-    стека. Слово вне словаря стека в результат не попадает — применяется слой ниже (дефолт стека).
+    считает резолвер стека по двум слоям: слово зрителя (строка `app/theme` viewer-layer cookie
+    `dsvp.<hex(app)>`) → дефолт стека. Слово вне словаря стека в результат не попадает — применяется
+    слой ниже (дефолт стека).
     «Host default» нет: `color_scheme` убирается из host-модуля (схемы, грамматика, примеры), из
     `host_settings`, из Presentation-секции Control Center, из `IRenderStackSettings`/
     `RenderStackSettings` (`Themes`, `DefaultThemeToken`, `ColorScheme` уходят — там остаются имя
@@ -118,8 +118,8 @@ decision:
     `ViewerAppTargets`): приёмник `viewer_layer` отдаёт строку `app/theme`, встроенный `module input`
     «My view» показывает её вкладкой «Интерфейс» формой, контрол рисует `ChoiceInputComponent`
     стека (`RadzenDropDown`), выбор пишет viewer-layer cookie (`dsvp.<hex(app)>`, `v1|theme=…`) и
-    перечитывает head (reload); `App.razor` читает слово из этой строки viewer-слоя (fallback —
-    прежняя cookie `dashspec_color_scheme`). Тем же путём идёт плотность плиток (`tile_density`,
+    перечитывает head (reload); `App.razor` читает слово только из этой строки viewer-слоя. Тем же
+    путём идёт плотность плиток (`tile_density`,
     объявляет `ViewerPresentationBuiltinPlugin`, цель `app`): та же вкладка «Интерфейс», та же
     cookie-строка; корневой атрибут `data-tile-density` ставит клиент по viewer-layer cookie.
     Отдельной секции Control Center у стека, `ThemePicker` и `TileDensityPicker` в шапке нет.

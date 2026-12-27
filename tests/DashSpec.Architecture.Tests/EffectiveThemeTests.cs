@@ -80,23 +80,7 @@ public sealed class EffectiveThemeTests
     }
 
     [Fact]
-    public void A_legacy_theme_cookie_seeds_the_app_viewer_layer()
-    {
-        var declaration = DashSpec.Abstractions.Viewer.ViewerPropertyDeclaration
-            .Choice("theme", "dark", "light")
-            .WithAppliesTo(DashSpec.Abstractions.Viewer.ViewerAppTargets.Target);
-        var preferences = new DashSpec.Execution.Runtime.ViewerPreferences([declaration], new NullCookieWriter());
-
-        preferences.Seed(new Dictionary<string, string>
-        {
-            [DashSpec.Abstractions.Viz.IRenderStackSettings.ViewerCookieName] = "light",
-        });
-
-        Assert.Equal("light", preferences.LayerFor(DashSpec.Abstractions.Viewer.ViewerAppTargets.Target)["theme"]);
-    }
-
-    [Fact]
-    public void Tile_density_is_an_app_viewer_property_and_its_legacy_cookie_seeds_the_app_layer()
+    public void Tile_density_is_an_app_viewer_property()
     {
         var registry = new DashSpecContributorRegistry();
         registry.RegisterPlugin(new DashSpec.Composition.Plugins.Builtins.ViewerPresentationBuiltinPlugin());
@@ -107,11 +91,6 @@ public sealed class EffectiveThemeTests
         Assert.True(declaration.AppliesToDiagram(
             DashSpec.Abstractions.Viewer.ViewerAppTargets.Target,
             DashSpec.Abstractions.Viewer.ViewerAppTargets.Family));
-
-        var preferences = new DashSpec.Execution.Runtime.ViewerPreferences([declaration], new NullCookieWriter());
-        preferences.Seed(new Dictionary<string, string> { ["dashspec_tile_density"] = "compact" });
-
-        Assert.Equal("compact", preferences.LayerFor(DashSpec.Abstractions.Viewer.ViewerAppTargets.Target)["tile_density"]);
     }
 
     private sealed class NullCookieWriter : DashSpec.Execution.Runtime.IViewerCookieWriter
@@ -137,7 +116,8 @@ public sealed class EffectiveThemeTests
         Assert.DoesNotContain("Themes", app, StringComparison.Ordinal);
         Assert.DoesNotContain("DefaultThemeToken", app, StringComparison.Ordinal);
         Assert.DoesNotContain("ColorScheme", app, StringComparison.Ordinal);
-        Assert.Contains("ViewerCookieName", app, StringComparison.Ordinal);
+        Assert.Contains("ViewerPreferenceCookies", app, StringComparison.Ordinal);
+        Assert.DoesNotContain("dashspec_color_scheme", app, StringComparison.Ordinal);
     }
 
     [Fact]
