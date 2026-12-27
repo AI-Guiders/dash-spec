@@ -51,18 +51,26 @@ public sealed class ViewerPreferences(
             }
         }
 
-        // The theme lived in its own cookie before it became the app-target viewer property: carry that choice over
-        // (presentation/render-stack/effective-theme).
+        // Surface-wide viewer settings used to live in their own cookies before they became app-target viewer
+        // properties (presentation/render-stack/effective-theme): carry those choices over.
+        CarryLegacyCookie(cookies, DashSpec.Abstractions.Viz.IRenderStackSettings.ViewerCookieName, "theme");
+        CarryLegacyCookie(cookies, "dashspec_tile_density", "tile_density");
+    }
+
+    private void CarryLegacyCookie(
+        IReadOnlyCollection<KeyValuePair<string, string>> cookies,
+        string cookieName,
+        string property)
+    {
         foreach (var (name, value) in cookies)
         {
-            if (!string.Equals(name, DashSpec.Abstractions.Viz.IRenderStackSettings.ViewerCookieName, StringComparison.Ordinal)
-                || string.IsNullOrWhiteSpace(value))
+            if (!string.Equals(name, cookieName, StringComparison.Ordinal) || string.IsNullOrWhiteSpace(value))
             {
                 continue;
             }
 
-            var theme = declarations.FirstOrDefault(d => d.Name.Equals("theme", StringComparison.OrdinalIgnoreCase));
-            if (theme is null || !theme.Accepts(value.Trim()))
+            var declaration = declarations.FirstOrDefault(d => d.Name.Equals(property, StringComparison.OrdinalIgnoreCase));
+            if (declaration is null || !declaration.Accepts(value.Trim()))
             {
                 continue;
             }
@@ -73,7 +81,7 @@ public sealed class ViewerPreferences(
                 _layers[ViewerAppTargets.Target] = appLayer;
             }
 
-            appLayer.TryAdd("theme", value.Trim());
+            appLayer.TryAdd(property, value.Trim());
         }
     }
 

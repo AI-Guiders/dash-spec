@@ -95,6 +95,25 @@ public sealed class EffectiveThemeTests
         Assert.Equal("light", preferences.LayerFor(DashSpec.Abstractions.Viewer.ViewerAppTargets.Target)["theme"]);
     }
 
+    [Fact]
+    public void Tile_density_is_an_app_viewer_property_and_its_legacy_cookie_seeds_the_app_layer()
+    {
+        var registry = new DashSpecContributorRegistry();
+        registry.RegisterPlugin(new DashSpec.Composition.Plugins.Builtins.ViewerPresentationBuiltinPlugin());
+
+        var declaration = Assert.Single(registry.ViewerProperties, d => d.Name == "tile_density");
+        Assert.Equal(DashSpec.Abstractions.Viewer.ViewerInputKind.Choice, declaration.Input);
+        Assert.Equal(["compact", "large"], declaration.Options);
+        Assert.True(declaration.AppliesToDiagram(
+            DashSpec.Abstractions.Viewer.ViewerAppTargets.Target,
+            DashSpec.Abstractions.Viewer.ViewerAppTargets.Family));
+
+        var preferences = new DashSpec.Execution.Runtime.ViewerPreferences([declaration], new NullCookieWriter());
+        preferences.Seed(new Dictionary<string, string> { ["dashspec_tile_density"] = "compact" });
+
+        Assert.Equal("compact", preferences.LayerFor(DashSpec.Abstractions.Viewer.ViewerAppTargets.Target)["tile_density"]);
+    }
+
     private sealed class NullCookieWriter : DashSpec.Execution.Runtime.IViewerCookieWriter
     {
         public Task WriteAsync(string name, string? value) => Task.CompletedTask;

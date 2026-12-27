@@ -1,14 +1,30 @@
-// Host chrome scripts: click modifiers and per-viewer tile density. The theme choice is a viewer-layer
-// property drawn by the stack's form (presentation/render-stack/effective-theme) — no script here.
+// Host chrome scripts: click modifiers and per-viewer tile density. The tile density is the app-target viewer
+// property «tile_density» (presentation/render-stack/effective-theme): its value rides the viewer-layer cookie,
+// the KPI tiles read the root attribute; the choice itself is made in «My view».
 (function () {
   'use strict';
 
-  var TILE_COOKIE = 'dashspec_tile_density';
-  var YEAR = 60 * 60 * 24 * 365;
+  var APP_LAYER_COOKIE = 'dsvp.617070'; // ViewerPreferenceCookies.Name(ViewerAppTargets.Target)
+  var LEGACY_TILE_COOKIE = 'dashspec_tile_density';
 
   function readCookie(name) {
     var m = document.cookie.match(new RegExp('(?:^|;\\s*)' + name + '=([^;]*)'));
     return m ? decodeURIComponent(m[1]) : '';
+  }
+
+  // The viewer-layer cookie is `v1|key=value|key=value` (percent-encoded) — ViewerPreferenceCookies.Encode.
+  function appLayerValue(key) {
+    var raw = readCookie(APP_LAYER_COOKIE);
+    if (!raw) return '';
+    var parts = raw.split('|');
+    if (parts[0] !== 'v1') return '';
+    for (var i = 1; i < parts.length; i++) {
+      var eq = parts[i].indexOf('=');
+      if (eq > 0 && parts[i].substring(0, eq) === key) {
+        return decodeURIComponent(parts[i].substring(eq + 1));
+      }
+    }
+    return '';
   }
 
   if (!window.dashSpecClickModifiers) {
@@ -36,35 +52,16 @@
     })();
   }
 
-  // Per-viewer tile density (viewer layer): the picker writes a cookie and the root
-  // attribute; the kpi tiles read --tile-density-h, so the choice applies instantly
-  // (no reload) and survives reloads. Empty value = the report's authored height wins.
-  window.dashspecTileDensity = {
-    set: function (value) {
-      if (value) {
-        document.cookie = TILE_COOKIE + '=' + encodeURIComponent(value) + ';path=/;max-age=' + YEAR + ';SameSite=Lax';
-        document.documentElement.setAttribute('data-tile-density', value);
-      } else {
-        document.cookie = TILE_COOKIE + '=;path=/;max-age=0;SameSite=Lax';
-        document.documentElement.removeAttribute('data-tile-density');
-      }
-      var sel = document.querySelector('[data-tile-density-picker]');
-      if (sel) sel.value = value || '';
-    },
-    init: function () {
-      var value = readCookie(TILE_COOKIE);
-      if (value) document.documentElement.setAttribute('data-tile-density', value);
-      document.querySelectorAll('[data-tile-density-picker]').forEach(function (sel) {
-        sel.value = value || '';
-      });
-    },
-  };
+  // Per-viewer tile density (viewer layer): the kpi tiles read --tile-density-h, so the root attribute applies the
+  // choice at load; empty = the report's authored height wins.
+  function applyTileDensity() {
+    var value = appLayerValue('tile_density') || readCookie(LEGACY_TILE_COOKIE);
+    if (value) document.documentElement.setAttribute('data-tile-density', value);
+  }
 
   if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', function () {
-      window.dashspecTileDensity.init();
-    });
+    document.addEventListener('DOMContentLoaded', applyTileDensity);
   } else {
-    window.dashspecTileDensity.init();
+    applyTileDensity();
   }
 })();

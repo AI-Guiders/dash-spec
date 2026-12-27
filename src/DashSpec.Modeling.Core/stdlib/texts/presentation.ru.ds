@@ -76,3 +76,7 @@ language = "ru-RU"
 | app.theme.light | Морская (светлая) |
 | app.theme.material | Material (светлая) |
 | app.theme.material_dark | Material (тёмная) |
+| app.tile_density | Плотность плиток |
+| app.tile_density.compact | Компактно |
+| app.tile_density.large | Крупно |
+| app.tile_density.auto | из отчёта |

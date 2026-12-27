@@ -589,11 +589,11 @@ public sealed class InputPluginTests
                     PageId = null,
                 };
                 var slots = plane.Boards[route];
-                if (string.Equals(tab.Id, "theme", StringComparison.OrdinalIgnoreCase))
+                if (string.Equals(tab.Id, "interface", StringComparison.OrdinalIgnoreCase))
                 {
-                    // The theme tab is the stack's surface-wide form: one card, no preview.
-                    var themeSlot = Assert.Single(slots);
-                    Assert.Equal(midColumns, themeSlot.Placement.Mid.Span);
+                    // The interface tab holds the surface-wide viewer form (theme, tile density): one card, no preview.
+                    var interfaceSlot = Assert.Single(slots);
+                    Assert.Equal(midColumns, interfaceSlot.Placement.Mid.Span);
                     continue;
                 }
 

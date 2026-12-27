@@ -76,3 +76,7 @@ language = "en-US"
 | app.theme.light | Sea (light) |
 | app.theme.material | Material (light) |
 | app.theme.material_dark | Material (dark) |
+| app.tile_density | Tile density |
+| app.tile_density.compact | Compact |
+| app.tile_density.large | Large |
+| app.tile_density.auto | report default |

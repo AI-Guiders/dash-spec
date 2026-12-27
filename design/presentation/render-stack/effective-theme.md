@@ -30,10 +30,14 @@ implementation: >-
   `DashSpecTomlRoot`, `IViewerPresentationOptions` (и `MainLayout` scheme-классы),
   `HostOpsResolution.ResolveColorScheme`, stdlib-текстов `surface.*.ds`. Тесты: `EffectiveThemeTests`
   (резолвер, viewer-свойство стека, строка `app` в приёмнике, отсутствие словаря у хоста,
-  `App.razor`, отсутствие `ThemePicker`), `InputPluginTests` (вкладка «Тема»), 
+  `App.razor`, отсутствие `ThemePicker`), `InputPluginTests` (вкладка «Интерфейс»),
   `HostModuleParserTests.Parse_host_rejects_color_scheme_as_a_host_setting`.
-  Не сделано: плотность плиток (`TileDensityPicker` в шапке) всё ещё голый `<select>` и своя cookie —
-  кандидат на viewer-свойство `app/tile_density` тем же путём.
+  Плотность плиток переведена тем же путём: `tile_density` — app-target viewer-свойство
+  (`ViewerPresentationBuiltinPlugin`, choice `compact | large`), форма показывает его на той же
+  вкладке «Интерфейс»; `TileDensityPicker` из шапки удалён; `dashspec-theme.js` читает значение из
+  viewer-layer cookie (`dsvp.<hex(app)>`; fallback — прежняя `dashspec_tile_density`) и ставит
+  корневой атрибут `data-tile-density`; `ViewerPreferences.Seed` переносит обе легаси-cookie
+  (`dashspec_color_scheme`, `dashspec_tile_density`).
 language: ru-RU
 tags: [dashspec, adr, render-stack, theme]
 
@@ -67,7 +71,10 @@ boundaries:
       - src/DashSpec.Abstractions/Viewer/ViewerAppTargets.cs
       - src/DashSpec.Execution.Runtime/ViewerLayerSink.cs
       - src/DashSpec.Execution.Runtime/ViewerPreferences.cs
+      - src/DashSpec.Composition/Plugins/Builtins/ViewerPresentationBuiltinPlugin.cs
       - src/DashSpec.Surface.Blazor/Components/Dashboard/DashSpecEmbeddedReport.razor
+      - src/DashSpec.Surface.Blazor/Components/Layout/HostShellSlot.razor
+      - src/DashSpec.Surface.Blazor/Components/Layout/TileDensityPicker.razor
       - src/DashSpec.Surface.Blazor/Services/Presentation/JsViewerCookieWriter.cs
       - plugins/stack/DashSpec.Stack.Radzen/RadzenColorSchemes.cs
       - plugins/stack/DashSpec.Stack.Radzen/RadzenStackPlugin.cs
@@ -109,11 +116,13 @@ decision:
     сам его трактует и рисует свои CSS. Выбор темы — viewer-свойство, которое объявляет плагин
     стека (`AddViewerProperty`: `Choice("theme", …)` с токенами своего словаря, цель — `app`,
     `ViewerAppTargets`): приёмник `viewer_layer` отдаёт строку `app/theme`, встроенный `module input`
-    «My view» показывает её вкладкой «Тема» формой, контрол рисует `ChoiceInputComponent` стека
-    (`RadzenDropDown`), выбор пишет viewer-layer cookie (`dsvp.<hex(app)>`, `v1|theme=…`) и
+    «My view» показывает её вкладкой «Интерфейс» формой, контрол рисует `ChoiceInputComponent`
+    стека (`RadzenDropDown`), выбор пишет viewer-layer cookie (`dsvp.<hex(app)>`, `v1|theme=…`) и
     перечитывает head (reload); `App.razor` читает слово из этой строки viewer-слоя (fallback —
-    прежняя cookie `dashspec_color_scheme`). Отдельной секции Control Center у стека и
-    `ThemePicker` в шапке нет.
+    прежняя cookie `dashspec_color_scheme`). Тем же путём идёт плотность плиток (`tile_density`,
+    объявляет `ViewerPresentationBuiltinPlugin`, цель `app`): та же вкладка «Интерфейс», та же
+    cookie-строка; корневой атрибут `data-tile-density` ставит клиент по viewer-layer cookie.
+    Отдельной секции Control Center у стека, `ThemePicker` и `TileDensityPicker` в шапке нет.
   trade_off: >-
     Меняется язык (`color_scheme` уходит из host-блока — миграция схем и примеров) и настройки
     хоста (`color_scheme` исчезает из Control Center); тема зрителя живёт только в его cookie, до
@@ -159,9 +168,11 @@ invariants:
     enforcement: test
   - id: theme.viewer-property-in-my-view
     rule: >-
-      Тема — viewer-свойство стека с целью `app` (`AddViewerProperty`), её форма — вкладка «Тема»
-      встроенного модуля «My view», контрол — роль стека (`ChoiceInputComponent`); отдельной
-      секции Control Center и отдельного `ThemePicker` в шапке нет.
+      Поверхностные зрительские настройки — viewer-свойства с целью `app` (`AddViewerProperty`):
+      `theme` (объявляет плагин стека) и `tile_density` (объявляет `ViewerPresentationBuiltinPlugin`);
+      их форма — вкладка «Интерфейс» встроенного модуля «My view», контрол — роль стека
+      (`ChoiceInputComponent`); отдельной секции Control Center, `ThemePicker` и `TileDensityPicker`
+      в шапке нет.
     enforcement: test
 
 supersedes: []

@@ -35,6 +35,14 @@ public sealed class CoreViewerPropertiesTests
 
         foreach (var declaration in Registry().ViewerProperties)
         {
+            if (declaration.AppliesToDiagram(
+                    DashSpec.Abstractions.Viewer.ViewerAppTargets.Target,
+                    DashSpec.Abstractions.Viewer.ViewerAppTargets.Family))
+            {
+                // Surface-wide viewer settings (tile density) are not card presentation properties.
+                continue;
+            }
+
             Assert.Contains(declaration.Name, known);
         }
     }

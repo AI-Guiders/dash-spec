@@ -140,14 +140,14 @@ report "My view"
     end layout
   end section
 
-  section theme
+  section interface
     cards
-      theme_settings
+      interface_settings
     end cards
     layout
-      [ theme_settings:12 ]
+      [ interface_settings:12 ]
       mid
-        [ theme_settings ]
+        [ interface_settings ]
       end mid
     end layout
   end section
@@ -384,7 +384,7 @@ report "My view"
     end data flow
   end card
 
-  card theme_settings
+  card interface_settings
     chrome
       slot_expand = off
     end chrome

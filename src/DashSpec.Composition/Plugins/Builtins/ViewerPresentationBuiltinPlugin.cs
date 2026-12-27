@@ -44,5 +44,9 @@ public sealed class ViewerPresentationBuiltinPlugin : IDashSpecPlugin
         registry.AddViewerProperty(Id, ViewerPropertyDeclaration.Integer("frozen_columns", 0, 8).WithAppliesTo("table"));
         registry.AddViewerProperty(Id, ViewerPropertyDeclaration.Choice("column_size", "content", "header", "cells", "fill").WithAppliesTo("table"));
         registry.AddViewerProperty(Id, ViewerPropertyDeclaration.Choice("align", "left", "center", "right", "justify").WithAppliesTo("table"));
+
+        // Surface-wide viewer settings (app target, presentation/render-stack/effective-theme): they belong to the
+        // surface, not to a diagram kind — the form shows them on the «Interface» tab of «My view».
+        registry.AddViewerProperty(Id, ViewerPropertyDeclaration.Choice("tile_density", "compact", "large").WithAppliesTo(ViewerAppTargets.Target));
     }
 }

@@ -32,5 +32,5 @@ language = "ru-RU"
 | section.slots             | Положение подробностей  |
 | card.drill_settings      | Подробности по клику    |
 | card.detail_settings     | Подробности             |
-| section.theme            | Тема                    |
-| card.theme_settings      | Тема                    |
+| section.interface       | Интерфейс               |
+| card.interface_settings | Интерфейс               |

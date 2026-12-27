@@ -72,9 +72,10 @@ public sealed class ViewerDeclarationsAreAppliedTests
             new[]
             {
                 "align", "cell_size", "color_scale", "column_filters", "column_size", "density", "frozen_columns", "grid_lines", "grouping",
-                "legend", "markers", "orientation", "page_size", "stacked", "visible_rows", "width",
+                "legend", "markers", "orientation", "page_size", "stacked", "tile_density", "visible_rows", "width",
             },
             offered.Keys.Order(StringComparer.Ordinal).ToArray());
+        Assert.Equal(["app"], offered["tile_density"]);
         Assert.Equal(["area", "bar", "line"], offered["stacked"]);
         Assert.Equal(["heatmap"], offered["visible_rows"]);
         Assert.Equal(["bar", "histogram"], offered["orientation"]);
