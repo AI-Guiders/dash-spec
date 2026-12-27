@@ -1,11 +1,11 @@
 ---
 type: ADR
 schema_version: 2
-title: "Эффективная тема — один резолвер: слой, источник, откат"
+title: "Тема — домен стека: зрительский выбор и резолвер у стека, хост про стек не знает"
 description: >-
-  Эффективная тема (токен color_scheme) считается одним резолвером из слоёв «cookie зрителя →
-  host default → дефолт стека»; результат — EffectiveTheme(Value, Source), и никто больше не
-  собирает и не откатывает тему сам.
+  Словарь тем, дефолт и резолвер темы принадлежат стеку; хост передаёт в head стека только слово
+  зрителя (cookie) и не знает ни словаря, ни дефолта, ни host default; выбор темы — зрительская
+  секция стека в Control Center.
 status: draft
 language: ru-RU
 tags: [dashspec, adr, render-stack, theme]
@@ -17,107 +17,119 @@ dod:
 
 boundaries:
   why: >-
-    Эффективная тема сейчас собирается в трёх местах и из двух разных «host default».
-    `App.razor:46–59` берёт cookie `dashspec_color_scheme` (если токен есть в
-    `RenderStackSettings.Themes`), иначе `Bootstrap.ColorScheme` — сырой
-    `bootstrap.Presentation.ColorScheme` через адаптер `IViewerPresentationOptions`
-    (`ViewerHostPortAdapters.cs:54`). `DashSpecHostApplicationBuilderExtensions.cs:95–118`
-    кладёт в `RenderStackSettings.ColorScheme` тот же bootstrap-токен (или `DefaultThemeToken`, если
-    пусто) и один раз при старте пишет warning о токене вне словаря стека. `RadzenStackHead.razor:26–29`
-    тихо откатывает неизвестный токен на `RadzenColorSchemes.All[0]`. При этом host default живёт в
-    `bootstrap.Presentation.ColorScheme` и меняется на лету из Control Center
-    (`HostSettingsService.ApplyPresentationLive`, 150–156), а `RenderStackSettings.ColorScheme` —
-    снимок на старте, который для темы никто не читает. Чтобы ответить «какая тема эффективна и
-    почему», приходится читать три файла; живая смена host default не проходит проверку словаря
-    стека (она есть только на старте и только как warning), а откат делает стек молча.
+    Тема сейчас — достояние хоста. `App.razor:46–59` собирает `ViewerTheme` из cookie
+    `dashspec_color_scheme` и `Bootstrap.ColorScheme`; `IRenderStackSettings`/`RenderStackSettings`
+    держат `Themes`, `DefaultThemeToken`, `ColorScheme`; настройка хоста `color_scheme` живёт в
+    host-модуле (`samples/ai-landscape/ai-host.ds:12`, `PropertySchemas.fs:196/215`,
+    `UnitProjector.fs:1417`, `GrammarGraphTransitions.fs:38`), в `host_settings` (WitDB), в
+    Control Center (`HostAdminSection` → Presentation → Color scheme) и в `HostBootstrapService`;
+    warning о токене вне словаря стека — в host-билдере
+    (`DashSpecHostApplicationBuilderExtensions.cs:95–118`); `RadzenStackHead.razor:26–29` тихо
+    откатывает неизвестный токен на `RadzenColorSchemes.All[0]`. Это «host default», которого по
+    сути нет: по presentation/render-stack/stack-choice-and-theme-token тема — семантический токен
+    и словарь у стека, а по presentation/render-stack/stack-as-plugin-family стек — spine-плагин
+    со своей секцией Control Center (как `input` → `my-view`). Выбор темы исторически живёт в
+    шапке (`ThemePicker`, слот settings) — он создавался до появления зрительского слоя
+    (presentation/viewer/local-overrides); зрительские настройки теперь — секция Control Center.
   when: >-
-    Применяется к токену темы поверхности (color_scheme) — как его видят head (какие CSS темы
-    подключает стек), ThemePicker и сам стек. Не применяется к оформлению карточек
-    (presentation-свойства — это presentation/render-stack/stack-choice-and-theme-token и
-    EffectivePresentation).
+    Применяется к токену темы поверхности (`color_scheme`) и к выбору темы зрителем. Не
+    применяется к presentation-свойствам карточек (это EffectivePresentation).
   where:
     include:
       - src/DashSpec.Abstractions/Viz/IRenderStack.cs
-      - src/DashSpec.Host/Configuration/DashSpecHostApplicationBuilderExtensions.cs
-      - src/DashSpec.Host/Configuration/ViewerHostPortAdapters.cs
-      - src/DashSpec.Host/Services/Settings/HostSettingsService.cs
+      - plugins/stack/DashSpec.Stack.Radzen/RadzenColorSchemes.cs
+      - plugins/stack/DashSpec.Stack.Radzen/RadzenStackHead.razor
       - src/DashSpec.Host/Components/App.razor
       - src/DashSpec.Surface.Blazor/Components/Layout/ThemePicker.razor
+      - src/DashSpec.Host/Components/ControlCenter/HostAdminSection.razor
+      - src/DashSpec.Host/Services/Settings/HostSettingsSections.cs
+      - src/DashSpec.Host/Services/Settings/HostSettingsService.cs
+      - src/DashSpec.Host/Services/Settings/HostSettingsOverlayService.cs
+      - src/DashSpec.Host/Services/HostBootstrapService.cs
+      - src/DashSpec.Host/Configuration/DashSpecHostApplicationBuilderExtensions.cs
+      - src/DashSpec.Host/Configuration/ViewerHostPortAdapters.cs
+      - src/DashSpec.Host/Configuration/DashSpecTomlRoot.cs
+      - src/DashSpec.Modeling.Parse/PropertySchemas.fs
+      - src/DashSpec.Modeling.Parse/Document/UnitProjector.fs
+      - src/DashSpec.Modeling.Parse/Syntax/GrammarGraphTransitions.fs
       - src/DashSpec.Host/wwwroot/js/dashspec-theme.js
-      - plugins/stack/DashSpec.Stack.Radzen/RadzenStackHead.razor
-      - plugins/stack/DashSpec.Stack.Radzen/RadzenColorSchemes.cs
+      - samples/ai-landscape/ai-host.ds
+      - samples/demo/demo.ds
     exclude: []
 
 decision:
   what: >-
-    Тема считается одним резолвером: EffectiveTheme { Value, Source }, Source — ViewerCookie |
-    HostDefault | StackDefault. Входы — словарь и дефолт активного стека (Themes,
-    DefaultThemeToken), host default (color_scheme настроек хоста: Toml + WitDB overlay, живой),
-    токен cookie зрителя. Порядок фиксирован: cookie (если токен есть в словаре стека) → host
-    default (если в словаре) → DefaultThemeToken стека. Токен вне словаря стека в результат не
-    попадает: host default вне словаря — откат на StackDefault и предупреждение (и на старте, и
-    при живой смене); cookie вне словаря — игнорируется. Наружу отдаётся EffectiveTheme: head
-    стека получает Value (стек рисует CSS по токену и не откатывает молча), ThemePicker
-    показывает словарь стека, резолвер — единственное место, знающее слои и их приоритет.
-    Владение слоями не меняется: cookie пишет зритель (dashspec-theme.js), host default —
-    настройки хоста. `RenderStackSettings.ColorScheme` перестаёт быть вторым «host default»
-    (поле убирается из контракта; словарь и дефолт стека остаются).
+    Тема — домен стека. Стек (spine-плагин семейства) владеет словарём, дефолтом, резолвером и
+    зрительским выбором: EffectiveTheme { Value, Source } (Source — ViewerCookie | StackDefault)
+    считает резолвер стека по двум слоям: слово зрителя (cookie `dashspec_color_scheme`) → дефолт
+    стека. Слово вне словаря стека в результат не попадает — применяется слой ниже (дефолт стека).
+    «Host default» нет: `color_scheme` убирается из host-модуля (схемы, грамматика, примеры), из
+    `host_settings`, из Presentation-секции Control Center, из `IRenderStackSettings`/
+    `RenderStackSettings` (`Themes`, `DefaultThemeToken`, `ColorScheme` уходят — там остаются имя
+    стека и ассеты). Хост про стек не знает: `App.razor` не читает словарь, не валидирует cookie и
+    не выбирает тему — он передаёт в `HeadComponent` стека слово зрителя (значение cookie), стек
+    сам его трактует и рисует свои CSS. Выбор темы — зрительская секция стека в Control Center
+    (регистрирует spine-плагин через `AddControlCenterSection`, как `input` → `my-view`): список
+    тем — словарь стека, выбор пишет cookie зрителя; `ThemePicker` из шапки (слот settings)
+    убирается.
   trade_off: >-
-    Появляется тип и резолвер (EffectiveTheme, ThemeResolver) и источник в результате; App.razor
-    и стек теряют собственную логику отката, ThemePicker остаётся на словаре стека. Поведение
-    пользователя не меняется — те же приоритеты и fallback; меняется то, что их знает одно место.
+    Меняется язык (`color_scheme` уходит из host-блока — миграция схем и примеров) и настройки
+    хоста (`color_scheme` исчезает из Control Center); тема зрителя живёт только в его cookie, до
+    выбора — дефолт стека. Взамен один владелец (стек), нет двух «host default» и нет
+    хост-компонента, знающего словарь тем.
 
 alternatives:
-  - id: keep-three-places
-    option: Оставить сборку темы в App.razor, bootstrap и RadzenStackHead как есть.
+  - id: keep-host-default
+    option: Оставить `color_scheme` хоста и cookie зрителя, как сейчас.
     why: >-
-      Уже сейчас два «host default» (живой bootstrap и снимок RenderStackSettings), один из них
-      мёртв; живая смена в Control Center обходит проверку словаря, а откат живёт в стеке.
-  - id: theme-resolved-by-stack
-    option: Пусть стек сам собирает тему из cookie, настроек и своего словаря.
+      Два дефолта (стек и хост), хост знает словарь и дефолт стека; живая смена в Control Center
+      обходит проверку словаря.
+  - id: keep-theme-picker-in-topbar
+    option: Оставить `ThemePicker` в шапке, слово отдавать стеку.
     why: >-
-      Стек не видит ни cookie, ни настроек хоста — он получает токен и отвечает за выражение;
-      сборка слоёв — не его роль (render-stack.one-owner-per-surface).
-  - id: cookie-only-source
-    option: Единственным источником темы сделать cookie зрителя.
+      Хост-компонент перечисляет словарь стека (`RenderStackSettings.Themes`) — против «хост про
+      стек не знает»; зрительские настройки уже живут в секции Control Center (My view).
+  - id: theme-resolved-in-host
+    option: Оставить резолвер в хосте, стек только рисует CSS.
     why: >-
-      Host default нужен: у зрителя без cookie должна применяться тема хоста; cookie лишь
-      перекрывает её.
-  - id: effective-theme-object-per-request
-    option: Не резолвер, а «снимок эффективных настроек экрана» на каждый запрос.
+      Резолверу нужен словарь и дефолт стека — их хост знать не должен; стек сам трактует своё
+      слово.
+  - id: effective-theme-snapshot-per-request
+    option: «Снимок эффективных настроек экрана» на каждый запрос.
     why: >-
-      Больше, чем нужно: тема — один домен; снимок пришлось бы инвалидировать при живой смене
-      host settings и при куки-переключении.
+      Больше, чем нужно: тема — один домен, его слоёв два.
 
 invariants:
-  - id: theme.single-resolver
+  - id: theme.stack-owns-dictionary-and-default
     rule: >-
-      Эффективная тема считается в одном резолвере; App.razor, ThemePicker и стек не читают
-      cookie, словарь тем и Bootstrap для выбора токена.
+      Словарь тем, дефолт и резолвер — у стека; хост не держит `Themes`, `DefaultThemeToken`,
+      `ColorScheme` и `color_scheme` в host-модуле и в `host_settings`.
     enforcement: test
-  - id: theme.order-and-source
+  - id: theme.two-layers
     rule: >-
-      Порядок слоёв фиксирован: cookie зрителя → host default → дефолт стека; результат несёт
-      источник (ViewerCookie | HostDefault | StackDefault).
+      Порядок слоёв: слово зрителя (cookie, если оно из словаря стека) → дефолт стека; результат
+      несёт источник (ViewerCookie | StackDefault).
     enforcement: test
-  - id: theme.unknown-token-falls-back-loud
+  - id: theme.host-passes-raw-word
     rule: >-
-      Токен вне словаря стека не доходит до head: host default вне словаря — откат на дефолт
-      стека и предупреждение (старт и живая смена); cookie вне словаря игнорируется
-      (применяется слой ниже).
+      `App.razor` передаёт в head стека сырое слово зрителя (cookie) и не валидирует его по
+      словарю; откат делает стек (слово вне словаря → дефолт стека).
     enforcement: test
-  - id: theme.layers-keep-owners
+  - id: theme.viewer-choice-in-control-center
     rule: >-
-      Слой cookie пишет зритель (dashspec-theme.js), host default — настройки хоста (Toml +
-      WitDB); резолвер только складывает слои.
+      Выбор темы зрителем — в зрительской секции Control Center, которую регистрирует spine-плагин
+      стека; отдельного `ThemePicker` в шапке нет.
     enforcement: manual
 
 supersedes: []
 superseded_by: []
 depends_on: []
-implementation_after: []
+implementation_after:
+  - presentation/render-stack/stack-as-plugin-family
 related:
   - target: presentation/render-stack/stack-choice-and-theme-token
+    kind: extends
+  - target: presentation/render-stack/stack-as-plugin-family
     kind: extends
   - target: presentation/viewer/local-overrides
     kind: complements
