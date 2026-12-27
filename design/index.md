@@ -1,7 +1,7 @@
 ---
 type: Index
 title: "ADR index — dash-spec"
-description: "Автоматический индекс ADR (177 решений); генерируется scripts/gen-adr-index.py — не редактировать руками."
+description: "Автоматический индекс ADR (178 решений); генерируется scripts/gen-adr-index.py — не редактировать руками."
 tags: [adr, index, dashspec]
 language: ru-RU
 ---
@@ -180,6 +180,7 @@ language: ru-RU
 | [presentation/placement/flow](presentation/placement/flow.md) | Поток размещения (поверхности фильтров) | accepted |
 | [presentation/radzen/heatmap-feedback](presentation/radzen/heatmap-feedback.md) | Radzen-тепловая карта — паритет и размеры от контента | accepted |
 | [presentation/radzen/table-grid-extras](presentation/radzen/table-grid-extras.md) | Radzen-рендер — паритет фич с self-made | accepted |
+| [presentation/render-stack/effective-theme](presentation/render-stack/effective-theme.md) | Эффективная тема — один резолвер: слой, источник, откат | draft |
 | [presentation/render-stack/menu-role-without-business](presentation/render-stack/menu-role-without-business.md) | Меню — граф пунктов без бизнес-нагрузки: хост строит, стек рисует | draft |
 | [presentation/render-stack/renderer-resolution](presentation/render-stack/renderer-resolution.md) | One family, one renderer; a kind nobody draws does not exist; SelfMade and Chart.js are removed | accepted |
 | [presentation/render-stack/stack-choice-and-theme-token](presentation/render-stack/stack-choice-and-theme-token.md) | Рендер-стек — выбор визуального фреймворка и тема как токен | accepted |
