@@ -1,7 +1,7 @@
 ---
 type: Index
 title: "ADR index — dash-spec"
-description: "Автоматический индекс ADR (171 решений); генерируется scripts/gen-adr-index.py — не редактировать руками."
+description: "Автоматический индекс ADR (177 решений); генерируется scripts/gen-adr-index.py — не редактировать руками."
 tags: [adr, index, dashspec]
 language: ru-RU
 ---
@@ -50,6 +50,7 @@ language: ru-RU
 | [data/views/managed-views](data/views/managed-views.md) | DashSpec-managed views — публикация создаёт view в БД из флоу-графа (dsc build views) | accepted |
 | [host/catalog/dashcatalog](host/catalog/dashcatalog.md) | `.dashcatalog` and report catalog | accepted |
 | [host/control-center/plugin-owned-sections](host/control-center/plugin-owned-sections.md) | Control Center sections as plugin contributions | accepted |
+| [host/control-center/stack-menu](host/control-center/stack-menu.md) | Меню Control Center рисует роль меню активного рендер-стека | draft |
 | [host/control-center/witdb-settings](host/control-center/witdb-settings.md) | Host Control Center + WitDB settings SSOT | accepted |
 | [host/dev-spec/resolve-and-dashboard-palette](host/dev-spec/resolve-and-dashboard-palette.md) | Dev spec resolve, dashboard palette | accepted |
 | [host/git-catalog/plugin-owned-module](host/git-catalog/plugin-owned-module.md) | Git catalog lifecycle as a built-in plugin | accepted |
@@ -119,12 +120,13 @@ language: ru-RU
 | [plugins/studio/host-plugin](plugins/studio/host-plugin.md) | >- | accepted |
 | [plugins/viz/render-plugins](plugins/viz/render-plugins.md) | Diagram library presets and viz render plugins | superseded |
 | [plugins/viz/vertical-viz-plugins](plugins/viz/vertical-viz-plugins.md) | Vertical viz render plugins | accepted |
+| [presentation/api/dashboard-api-on-modeling](presentation/api/dashboard-api-on-modeling.md) | Dashboard API: типовые команды на Modeling + Execution | proposed |
 | [presentation/card-click/bounded-interactions](presentation/card-click/bounded-interactions.md) | Bounded `on click` interactions | accepted |
 | [presentation/card-click/eventsource-handler](presentation/card-click/eventsource-handler.md) | EventSource + Handler — the interaction subsystem | draft |
 | [presentation/card-click/sourced-clicks](presentation/card-click/sourced-clicks.md) | Sourced clicks — `on <source> click` + the click table | accepted |
 | [presentation/card-interior/flow](presentation/card-interior/flow.md) | Card wiring (links only) | accepted |
 | [presentation/card-interior/layout-board](presentation/card-interior/layout-board.md) | Доска раскладки внутренностей карточки | accepted |
-| [presentation/card-interior/legend-slot](presentation/card-interior/legend-slot.md) | Легенда — слот интерьера карточки; внутри она список, размещённый таблицей | draft |
+| [presentation/card-interior/legend-slot](presentation/card-interior/legend-slot.md) | Легенда — слот интерьера карточки; внутри она список, размещённый таблицей | accepted |
 | [presentation/card-interior/multi-slot](presentation/card-interior/multi-slot.md) | Несколько слотов диаграмм в карточке (без legacy-стека хоста) | accepted |
 | [presentation/card-interior/switch-slot-payloads](presentation/card-interior/switch-slot-payloads.md) | Switch slot — one diagram slot with several payloads | accepted |
 | [presentation/card/bound-filters-chrome](presentation/card/bound-filters-chrome.md) | Card chrome bound_filters: hidden, toolbar_only or chips | accepted |
@@ -167,7 +169,7 @@ language: ru-RU
 | [presentation/layout/form-field-slots](presentation/layout/form-field-slots.md) | Двухколоночная сетка настроек `shape = table` на слотах стека и доски секций My view | accepted |
 | [presentation/layout/host-shell-slot-plane](presentation/layout/host-shell-slot-plane.md) | Оболочка хоста как слотовая плоскость — nav-плагин и открытые контент-слоты | accepted |
 | [presentation/layout/module-scope](presentation/layout/module-scope.md) | mandatory `scope` in `.dashlayout` | accepted |
-| [presentation/layout/row-template](presentation/layout/row-template.md) | Области раскладки `slot` и `row` — доска внутри слота и строка элемента списка | draft |
+| [presentation/layout/row-template](presentation/layout/row-template.md) | Области раскладки `slot` и `row` — доска внутри слота и строка элемента списка | accepted |
 | [presentation/layout/single-declaration-and-layout-ids](presentation/layout/single-declaration-and-layout-ids.md) | Single declaration and layout by canonical id | draft |
 | [presentation/layout/slot-fill-and-fixed-frame](presentation/layout/slot-fill-and-fixed-frame.md) | Слот подробностей занимает высоту карточки, таблица берёт строки по высоте, диаграмма может стоять в фиксированной рамке | draft |
 | [presentation/layout/slot-position-by-viewer](presentation/layout/slot-position-by-viewer.md) | Зритель выбирает, с какой стороны карточки стоит слот с ролью | accepted |
@@ -178,12 +180,14 @@ language: ru-RU
 | [presentation/placement/flow](presentation/placement/flow.md) | Поток размещения (поверхности фильтров) | accepted |
 | [presentation/radzen/heatmap-feedback](presentation/radzen/heatmap-feedback.md) | Radzen-тепловая карта — паритет и размеры от контента | accepted |
 | [presentation/radzen/table-grid-extras](presentation/radzen/table-grid-extras.md) | Radzen-рендер — паритет фич с self-made | accepted |
+| [presentation/render-stack/menu-role-without-business](presentation/render-stack/menu-role-without-business.md) | Меню — граф пунктов без бизнес-нагрузки: хост строит, стек рисует | draft |
 | [presentation/render-stack/renderer-resolution](presentation/render-stack/renderer-resolution.md) | One family, one renderer; a kind nobody draws does not exist; SelfMade and Chart.js are removed | accepted |
 | [presentation/render-stack/stack-choice-and-theme-token](presentation/render-stack/stack-choice-and-theme-token.md) | Рендер-стек — выбор визуального фреймворка и тема как токен | accepted |
 | [presentation/tooltip/inspect-tooltip-presentation-split](presentation/tooltip/inspect-tooltip-presentation-split.md) | Tooltip as entity (content only) | accepted |
 | [presentation/viewer/local-overrides](presentation/viewer/local-overrides.md) | Локальные предпочтения зрителя перекрывают presentation отчёта | accepted |
 | [presentation/viz-axis/axis-presentation](presentation/viz-axis/axis-presentation.md) | Viz axis presentation (diagram-agnostic) | accepted |
 | [quality/analyzers/data-acquisition-boundary](quality/analyzers/data-acquisition-boundary.md) | Data Acquisition и Data Flow — границы и анализаторы DSPEC | accepted |
+| [quality/anchors/vscode-anchor-navigation](quality/anchors/vscode-anchor-navigation.md) | Навигация по якорям ADR в VS Code — расширение над библиотекой якорей экосистемы | draft |
 | [quality/architecture-tests/build-guards](quality/architecture-tests/build-guards.md) | Architecture build guards — analyzers + source rules | accepted |
 | [quality/architecture-tests/surfaces-read-ir-must-not-parse](quality/architecture-tests/surfaces-read-ir-must-not-parse.md) | Surfaces read the F# IR; they must not parse | accepted |
 | [quality/block-grammar/property-based-testing](quality/block-grammar/property-based-testing.md) | Property-based testing — парсеры и грамматики как исполняемые законы | draft |
