@@ -1,4 +1,5 @@
 using DashSpec.Abstractions.Plugins;
+using DashSpec.Abstractions.Viewer;
 using DashSpec.Abstractions.Viz;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -28,13 +29,11 @@ public sealed class RadzenStackPlugin : IDashSpecPlugin
 
     public void RegisterContributors(IDashSpecContributorRegistry registry)
     {
-        // The stack's viewer section: the theme dictionary and the viewer's choice live with the stack
-        // (presentation/render-stack/effective-theme) — like the Input plugin's «My view».
-        registry.AddControlCenterSection(new ControlCenterSectionDescriptor(
+        // The stack's theme is a surface-wide viewer property (presentation/render-stack/effective-theme): its options
+        // are the stack's own dictionary; «My view» shows the control with the stack's ChoiceInputComponent.
+        registry.AddViewerProperty(
             Id,
-            "theme",
-            "Theme",
-            "How the interface looks for you (stored in this browser only)",
-            typeof(Components.RadzenThemeSection)));
+            ViewerPropertyDeclaration.Choice("theme", [.. RadzenColorSchemes.All.Select(theme => theme.Token)])
+                .WithAppliesTo(ViewerAppTargets.Target));
     }
 }

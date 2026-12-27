@@ -45,6 +45,10 @@ public sealed class ViewerLayerSink(ViewerPreferences preferences) : IDataSink
         rows.AddRange(DashSpec.Modeling.Parse.Card.SlotRoles.roleWords.SelectMany(role => preferences.Declarations
             .Where(declaration => declaration.AppliesToDiagram(SlotRoleTargets.For(role), SlotRoleTargets.Family))
             .Select(declaration => Row(SlotRoleTargets.For(role), declaration))));
+        // Surface-wide settings (the stack's theme): one row per declaration addressed to the app target.
+        rows.AddRange(preferences.Declarations
+            .Where(declaration => declaration.AppliesToDiagram(ViewerAppTargets.Target, ViewerAppTargets.Family))
+            .Select(declaration => Row(ViewerAppTargets.Target, declaration)));
         return Task.FromResult(TypedRowBatch.Create(Schema, rows));
     }
 

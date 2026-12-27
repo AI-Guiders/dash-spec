@@ -63,8 +63,8 @@ decision:
     1. Стек — обычный `IDashSpecPlugin` (spine семейства визуального языка), `Id` = имя стека (`radzen`),
     `Tier = Core`; в активном наборе всегда, как прочие core-плагины. `ConfigureServices` регистрирует
     `IRenderStack` (нынешний `AddRadzenRenderStack` переезжает сюда); `RegisterContributors` — свой вклад в
-    реестры (зрительская секция Control Center для темы — presentation/render-stack/effective-theme;
-    прочие hook-дескрипторы, если появятся). Ассеты — `HeadComponent`/`ScriptsComponent` в `IRenderStack`,
+    реестры (viewer-свойство темы — presentation/render-stack/effective-theme; прочие hook-дескрипторы,
+    если появятся). Ассеты — `HeadComponent`/`ScriptsComponent` в `IRenderStack`,
     монтирует их `App.razor`, как сейчас.
     2. Рендереры в семейство стека **не входят**: `viz_radzen`, `viz_echarts` и прочие — самостоятельные
     плагины семейства viz, связанные со стеком только реестром семейств (renderer-resolution). Стек их не

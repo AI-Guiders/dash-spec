@@ -140,6 +140,18 @@ report "My view"
     end layout
   end section
 
+  section theme
+    cards
+      theme_settings
+    end cards
+    layout
+      [ theme_settings:12 ]
+      mid
+        [ theme_settings ]
+      end mid
+    end layout
+  end section
+
   card bar_settings
     chrome
       slot_expand = off
@@ -366,6 +378,18 @@ report "My view"
     end chrome
     diagram form
       target = [slot_detail]
+    end form
+    data flow
+      layer [rows] -> [rows] __diagram__
+    end data flow
+  end card
+
+  card theme_settings
+    chrome
+      slot_expand = off
+    end chrome
+    diagram form
+      target = [app]
     end form
     data flow
       layer [rows] -> [rows] __diagram__

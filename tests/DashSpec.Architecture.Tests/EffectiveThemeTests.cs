@@ -40,15 +40,48 @@ public sealed class EffectiveThemeTests
     }
 
     [Fact]
-    public void The_stack_registers_its_own_viewer_section_in_control_center()
+    public void The_stack_declares_its_theme_as_a_viewer_property()
     {
         var registry = new DashSpecContributorRegistry();
         var plugin = new DashSpec.Stack.Radzen.RadzenStackPlugin();
         registry.RegisterPlugin(plugin);
 
-        var section = Assert.Single(registry.ControlCenterSections, s => s.Id == "theme");
-        Assert.Equal(plugin.Id, section.PluginId);
-        Assert.Equal(typeof(DashSpec.Stack.Radzen.Components.RadzenThemeSection), section.ComponentType);
+        var declaration = Assert.Single(registry.ViewerProperties, d => d.Name == "theme");
+        Assert.Equal(plugin.Id, registry.ViewerPropertyProviders["theme"]);
+        Assert.Equal(DashSpec.Abstractions.Viewer.ViewerInputKind.Choice, declaration.Input);
+        Assert.Equal(
+            [.. DashSpec.Stack.Radzen.RadzenColorSchemes.All.Select(t => t.Token)],
+            declaration.Options);
+        Assert.True(declaration.AppliesToDiagram(
+            DashSpec.Abstractions.Viewer.ViewerAppTargets.Target,
+            DashSpec.Abstractions.Viewer.ViewerAppTargets.Family));
+        Assert.DoesNotContain(registry.ControlCenterSections, s => s.Id == "theme");
+    }
+
+    [Fact]
+    public async Task The_viewer_layer_offers_the_app_theme_row_to_a_form()
+    {
+        var declaration = DashSpec.Abstractions.Viewer.ViewerPropertyDeclaration
+            .Choice("theme", "dark", "light")
+            .WithAppliesTo(DashSpec.Abstractions.Viewer.ViewerAppTargets.Target);
+        var preferences = new DashSpec.Execution.Runtime.ViewerPreferences([declaration], new NullCookieWriter());
+        var sink = new DashSpec.Execution.Runtime.ViewerLayerSink(preferences);
+
+        var batch = await sink.ReadAsync();
+        var appRows = Enumerable.Range(0, batch.Count)
+            .Select(i => batch[i])
+            .Where(row => row.Get("target").AsString() == DashSpec.Abstractions.Viewer.ViewerAppTargets.Target)
+            .ToList();
+
+        var row = Assert.Single(appRows);
+        Assert.Equal("theme", row.Get("property").AsString());
+        Assert.Equal("choice", row.Get("input").AsString());
+        Assert.Equal("dark,light", row.Get("options").AsString());
+    }
+
+    private sealed class NullCookieWriter : DashSpec.Execution.Runtime.IViewerCookieWriter
+    {
+        public Task WriteAsync(string name, string? value) => Task.CompletedTask;
     }
 
     [Fact]

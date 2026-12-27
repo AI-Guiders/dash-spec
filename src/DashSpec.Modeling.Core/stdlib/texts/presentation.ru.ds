@@ -71,3 +71,9 @@ language = "ru-RU"
 | heatmap.width.unit | клеток |
 | heatmap.width.auto | по ширине карточки |
 | heatmap.visible_rows.auto | все строки |
+| app.theme | Тема |
+| app.theme.dark | Морская (тёмная) |
+| app.theme.light | Морская (светлая) |
+| app.theme.material | Material (светлая) |
+| app.theme.material_dark | Material (тёмная) |
+| app.theme.auto | по умолчанию (тема стека) |

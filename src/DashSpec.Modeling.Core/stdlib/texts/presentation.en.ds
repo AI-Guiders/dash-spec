@@ -71,3 +71,9 @@ language = "en-US"
 | heatmap.width.unit | cells |
 | heatmap.width.auto | card width |
 | heatmap.visible_rows.auto | all rows |
+| app.theme | Theme |
+| app.theme.dark | Sea (dark) |
+| app.theme.light | Sea (light) |
+| app.theme.material | Material (light) |
+| app.theme.material_dark | Material (dark) |
+| app.theme.auto | stack default |

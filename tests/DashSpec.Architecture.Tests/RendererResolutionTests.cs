@@ -134,9 +134,12 @@ public sealed class RendererResolutionTests
         Assert.True(pickAt > pluginsAt, "the stack is picked before plugins are registered");
         Assert.DoesNotContain("AddRadzenRenderStack", source, StringComparison.Ordinal);
         var stackPluginAt = loader.IndexOf("new RadzenStackPlugin()", StringComparison.Ordinal);
+        var rendererAssemblyAt = loader.IndexOf("RadzenVizDashSpecPlugin).Assembly", StringComparison.Ordinal);
         var surfaceScanAt = loader.IndexOf("SurfaceCompositionServices.RegisterBuiltInPlugins", StringComparison.Ordinal);
         Assert.True(stackPluginAt >= 0, "the stack plugin is not registered by the host plugin loader");
-        Assert.True(stackPluginAt < surfaceScanAt, "the stack plugin must load the renderer assembly before the surface plugin discovery");
+        Assert.True(
+            rendererAssemblyAt >= 0 && rendererAssemblyAt < surfaceScanAt,
+            "the renderer assembly must be loaded before the surface plugin discovery");
     }
 
     private static string RepoRoot()

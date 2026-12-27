@@ -43,10 +43,31 @@
 </html>
 
 @code {
-    /// <summary>The viewer's theme word (cookie), passed raw to the stack's head: the stack owns its dictionary and
-    /// default (presentation/render-stack/effective-theme). The root renders per request, so the cookie is read
-    /// server-side on every load — no flash, no restart.</summary>
-    private string ThemeWord =>
-        HttpContextAccessor?.HttpContext?.Request.Cookies[DashSpec.Abstractions.Viz.IRenderStackSettings.ViewerCookieName]
-        ?? string.Empty;
+    /// <summary>The viewer's theme word: the app-target viewer property «theme» (written by the «My view» form into the
+    /// viewer-layer cookie), falling back to the legacy <c>dashspec_color_scheme</c> cookie. The word is passed raw to
+    /// the stack's head: the stack owns its dictionary and default (presentation/render-stack/effective-theme). The root
+    /// renders per request, so the cookie is read server-side on every load — no flash, no restart.</summary>
+    private string ThemeWord
+    {
+        get
+        {
+            var cookies = HttpContextAccessor?.HttpContext?.Request.Cookies;
+            if (cookies is null)
+            {
+                return string.Empty;
+            }
+
+            var layerCookie = cookies[
+                DashSpec.Execution.Runtime.ViewerPreferenceCookies.Name(
+                    DashSpec.Abstractions.Viewer.ViewerAppTargets.Target)];
+            if (DashSpec.Execution.Runtime.ViewerPreferenceCookies.TryDecode(layerCookie, out var layer)
+                && layer.TryGetValue("theme", out var word)
+                && !string.IsNullOrWhiteSpace(word))
+            {
+                return word;
+            }
+
+            return cookies[DashSpec.Abstractions.Viz.IRenderStackSettings.ViewerCookieName] ?? string.Empty;
+        }
+    }
 }

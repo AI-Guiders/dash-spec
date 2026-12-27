@@ -10,16 +10,25 @@ status: draft
 implementation: >-
   Внедрено. `EffectiveTheme`/`ThemeSource`/`ThemeResolver` и `IRenderStack.ResolveTheme` —
   `src/DashSpec.Abstractions/Viz/IRenderStack.cs`; из `IRenderStackSettings`/`RenderStackSettings`
-  убраны `Themes`, `DefaultThemeToken`, `ColorScheme`; `App.razor` передаёт в head стека сырое слово
-  cookie (`ViewerCookieName`) и словаря не знает; `RadzenStackPlugin.RegisterContributors` регистрирует
-  зрительскую секцию Control Center «Theme» (`Components/RadzenThemeSection.razor`), выбор пишет cookie
-  через `dashspec-theme.js`; `ThemePicker` из шапки удалён. `color_scheme` убран из host-модуля
-  (`PropertySchemas.fs`, `UnitProjector.fs`, `GrammarGraphTransitions.fs`, `samples/*`), `host_settings`
-  (`HostSettingsSections`, `HostSettingsService`, `HostSettingsOverlayService`, `HostBootstrapService`,
-  `HostAdminSection`), `DashSpecTomlRoot`, `IViewerPresentationOptions` (и `MainLayout` scheme-классы),
+  убраны `Themes`, `DefaultThemeToken`, `ColorScheme`. Тема — viewer-свойство стека:
+  `RadzenStackPlugin.RegisterContributors` → `AddViewerProperty(Choice("theme", токены словаря),
+  AppliesTo app)` (`ViewerAppTargets`), `ViewerLayerSink` отдаёт строку `app/theme`, `my_view.ds`
+  получил вкладку «Тема» (`card theme_settings`, `target = [app]`), контрол — `ChoiceInputComponent`
+  стека, подписи — `presentation.ru/en.ds` (`app.theme*`), `my_view_texts.ds` (`section.theme`).
+  `App.razor` читает слово из viewer-layer cookie `dsvp.<hex(app)>` (fallback — прежняя
+  `dashspec_color_scheme`), словаря не знает; `JsViewerCookieWriter` после записи app-cookie
+  перезагружает страницу (`dashspecViewerPrefs.reload`); `dashspec-theme.js` лишился темы (и
+  починен: плотность плиток читает свою cookie). `ThemePicker` и секция стека `Theme` удалены.
+  `color_scheme` убран из host-модуля (`PropertySchemas.fs`, `UnitProjector.fs`,
+  `GrammarGraphTransitions.fs`, `samples/*`), `host_settings` (`HostSettingsSections`,
+  `HostSettingsService`, `HostSettingsOverlayService`, `HostBootstrapService`, `HostAdminSection`),
+  `DashSpecTomlRoot`, `IViewerPresentationOptions` (и `MainLayout` scheme-классы),
   `HostOpsResolution.ResolveColorScheme`, stdlib-текстов `surface.*.ds`. Тесты: `EffectiveThemeTests`
-  (резолвер, секция стека, отсутствие словаря у хоста, `App.razor`, отсутствие `ThemePicker`),
+  (резолвер, viewer-свойство стека, строка `app` в приёмнике, отсутствие словаря у хоста,
+  `App.razor`, отсутствие `ThemePicker`), `InputPluginTests` (вкладка «Тема»), 
   `HostModuleParserTests.Parse_host_rejects_color_scheme_as_a_host_setting`.
+  Не сделано: плотность плиток (`TileDensityPicker` в шапке) всё ещё голый `<select>` и своя cookie —
+  кандидат на viewer-свойство `app/tile_density` тем же путём.
 language: ru-RU
 tags: [dashspec, adr, render-stack, theme]
 
@@ -50,8 +59,17 @@ boundaries:
   where:
     include:
       - src/DashSpec.Abstractions/Viz/IRenderStack.cs
+      - src/DashSpec.Abstractions/Viewer/ViewerAppTargets.cs
+      - src/DashSpec.Execution.Runtime/ViewerLayerSink.cs
+      - src/DashSpec.Surface.Blazor/Services/Presentation/JsViewerCookieWriter.cs
       - plugins/stack/DashSpec.Stack.Radzen/RadzenColorSchemes.cs
+      - plugins/stack/DashSpec.Stack.Radzen/RadzenStackPlugin.cs
       - plugins/stack/DashSpec.Stack.Radzen/RadzenStackHead.razor
+      - plugins/DashSpec.Plugin.Input/stdlib/input/my_view.ds
+      - plugins/DashSpec.Plugin.Input/stdlib/input/my_view_texts.ds
+      - src/DashSpec.Modeling.Core/stdlib/texts/presentation.ru.ds
+      - src/DashSpec.Modeling.Core/stdlib/texts/presentation.en.ds
+      - src/DashSpec.Host/wwwroot/js/dashspec-viewer-prefs.js
       - src/DashSpec.Host/Components/App.razor
       - src/DashSpec.Surface.Blazor/Components/Layout/ThemePicker.razor
       - src/DashSpec.Host/Components/ControlCenter/HostAdminSection.razor
@@ -81,10 +99,14 @@ decision:
     `RenderStackSettings` (`Themes`, `DefaultThemeToken`, `ColorScheme` уходят — там остаются имя
     стека и ассеты). Хост про стек не знает: `App.razor` не читает словарь, не валидирует cookie и
     не выбирает тему — он передаёт в `HeadComponent` стека слово зрителя (значение cookie), стек
-    сам его трактует и рисует свои CSS. Выбор темы — зрительская секция стека в Control Center
-    (регистрирует spine-плагин через `AddControlCenterSection`, как `input` → `my-view`): список
-    тем — словарь стека, выбор пишет cookie зрителя; `ThemePicker` из шапки (слот settings)
-    убирается.
+    сам его трактует и рисует свои CSS. Выбор темы — viewer-свойство, которое объявляет плагин
+    стека (`AddViewerProperty`: `Choice("theme", …)` с токенами своего словаря, цель — `app`,
+    `ViewerAppTargets`): приёмник `viewer_layer` отдаёт строку `app/theme`, встроенный `module input`
+    «My view» показывает её вкладкой «Тема» формой, контрол рисует `ChoiceInputComponent` стека
+    (`RadzenDropDown`), выбор пишет viewer-layer cookie (`dsvp.<hex(app)>`, `v1|theme=…`) и
+    перечитывает head (reload); `App.razor` читает слово из этой строки viewer-слоя (fallback —
+    прежняя cookie `dashspec_color_scheme`). Отдельной секции Control Center у стека и
+    `ThemePicker` в шапке нет.
   trade_off: >-
     Меняется язык (`color_scheme` уходит из host-блока — миграция схем и примеров) и настройки
     хоста (`color_scheme` исчезает из Control Center); тема зрителя живёт только в его cookie, до
@@ -128,11 +150,12 @@ invariants:
       `App.razor` передаёт в head стека сырое слово зрителя (cookie) и не валидирует его по
       словарю; откат делает стек (слово вне словаря → дефолт стека).
     enforcement: test
-  - id: theme.viewer-choice-in-control-center
+  - id: theme.viewer-property-in-my-view
     rule: >-
-      Выбор темы зрителем — в зрительской секции Control Center, которую регистрирует spine-плагин
-      стека; отдельного `ThemePicker` в шапке нет.
-    enforcement: manual
+      Тема — viewer-свойство стека с целью `app` (`AddViewerProperty`), её форма — вкладка «Тема»
+      встроенного модуля «My view», контрол — роль стека (`ChoiceInputComponent`); отдельной
+      секции Control Center и отдельного `ThemePicker` в шапке нет.
+    enforcement: test
 
 supersedes: []
 superseded_by: []

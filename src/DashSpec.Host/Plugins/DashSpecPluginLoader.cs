@@ -69,15 +69,16 @@ public static class DashSpecPluginLoader
                 // after kernel builtins, before external loads, matching the pre-split order.
                 _ = typeof(AdminPlugin).Assembly;
                 _ = typeof(DashSpec.Plugin.Input.InputDashSpecPlugin).Assembly;
-                // The render stack is a core plugin (presentation/render-stack/stack-as-plugin-family): it registers its
-                // IRenderStack and loads the Radzen renderer assembly before the surface discovery below scans for it.
-                RegisterBuiltIn(new RadzenStackPlugin(), registry, svc, configuration);
+                // The render stack's renderer assembly is loaded before the surface discovery scans for plugins; the stack
+                // plugin itself is a core plugin (presentation/render-stack/stack-as-plugin-family) registered below.
+                _ = typeof(DashSpec.Plugin.Viz.RadzenUI.Plugins.RadzenVizDashSpecPlugin).Assembly;
                 SurfaceCompositionServices.RegisterBuiltInPlugins(
                     registry,
                     svc,
                     configuration,
                     _ => { });
                 RegisterBuiltIn(new HostControlCenterPlugin(), registry, svc, configuration);
+                RegisterBuiltIn(new RadzenStackPlugin(), registry, svc, configuration);
                 svc.AddSingleton<OnClickInteractionService>();
                 svc.AddSingleton<IOnClickInteractionService>(sp => sp.GetRequiredService<OnClickInteractionService>());
                 svc.AddScoped<ICardViewState, CardViewStateService>();

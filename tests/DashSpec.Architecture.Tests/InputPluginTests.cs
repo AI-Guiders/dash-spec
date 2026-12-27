@@ -514,11 +514,12 @@ public sealed class InputPluginTests
 
             Assert.True(ok);
 
-            // A tab per diagram kind the viewer can adjust, each with a form and a preview of the report's card.
+            // A tab per diagram kind the viewer can adjust, each with a form and a preview of the report's card;
+            // plus the surface-wide theme tab with its form (no preview card: the theme is not a diagram).
             var cards = compiled.Document.Cards;
-            Assert.Equal(18, cards.Count);
-            Assert.Equal(9, compiled.Document.Tabs.Count);
-            Assert.Equal(10, cards.Count(c => c.Diagram.Kind == "form" && c.Diagram.Properties.ContainsKey("target")));
+            Assert.Equal(19, cards.Count);
+            Assert.Equal(10, compiled.Document.Tabs.Count);
+            Assert.Equal(11, cards.Count(c => c.Diagram.Kind == "form" && c.Diagram.Properties.ContainsKey("target")));
             Assert.Equal(8, cards.Count(c => c.Diagram.Kind == "preview" && c.Diagram.Properties.ContainsKey("kind")));
             Assert.Contains(cards, c => c.Diagram.Kind == "form"
                 && c.Diagram.Properties["target"].Split(',').Select(t => t.Trim()).SequenceEqual(["pie", "donut", "doughnut"]));
@@ -588,6 +589,14 @@ public sealed class InputPluginTests
                     PageId = null,
                 };
                 var slots = plane.Boards[route];
+                if (string.Equals(tab.Id, "theme", StringComparison.OrdinalIgnoreCase))
+                {
+                    // The theme tab is the stack's surface-wide form: one card, no preview.
+                    var themeSlot = Assert.Single(slots);
+                    Assert.Equal(midColumns, themeSlot.Placement.Mid.Span);
+                    continue;
+                }
+
                 Assert.Equal(2, slots.Count);
                 Assert.Equal(compiled.Document.Layout.Columns, slots.Sum(s => s.Placement.Wide.Span));
 
