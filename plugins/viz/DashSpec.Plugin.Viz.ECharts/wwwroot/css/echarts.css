@@ -19,8 +19,7 @@
   margin: 0 auto;
 }
 
-/* One component root, two blocks: the heatmap and the legend. The gap is the
-   boundary — the gradient bar must never read as an extra matrix row. */
+/* One component root: the heatmap frame (the legend lives in the card interior's own slot). */
 .ech-root {
   display: flex;
   flex-direction: column;
@@ -29,8 +28,7 @@
 }
 
 /* Stretch fill (language/report/author-navigation-surface): the height comes from the card boundary through the flex
-   chain — the root is the flex child of card-viz-stack, the frame flexes inside it
-   and the legend below keeps its natural height. visible_rows steps aside. */
+   chain — the root is the flex child of card-viz-stack, the frame flexes inside it. visible_rows steps aside. */
 .ech-root:has(.ech-frame--fill) {
   flex: 1 1 auto;
   min-height: 0;
@@ -157,8 +155,3 @@
   margin: 0 auto;
 }
 
-/* Gradient legend (canvas parity: .heatmap-legend): a sibling below the frame —
-   the frame is fit-content of the matrix, the legend stretches to the card's slot
-   width and the bar flexes between the texts (min-width keeps it a gradient,
-   not a sliver, on narrow slots). The bar gradient mirrors HeatmapColorScale
-   per declared scale. */

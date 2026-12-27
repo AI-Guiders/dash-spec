@@ -16,7 +16,8 @@ type LegendDefinition =
     { MinLabel: string option
       MaxLabel: string option
       Title: string option
-      Show: bool option }
+      Show: bool option
+      Shape: string option }
 
 type ShowPlacement =
     | Below = 0

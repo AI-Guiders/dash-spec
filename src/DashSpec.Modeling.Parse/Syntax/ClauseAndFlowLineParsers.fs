@@ -12,6 +12,8 @@ module internal ClauseAndFlowLineParsers =
         | "page" -> Some LayoutScopeSyntax.Page
         | "card" -> Some LayoutScopeSyntax.Card
         | "host" -> Some LayoutScopeSyntax.Host
+        | "row" -> Some LayoutScopeSyntax.Row
+        | "slot" -> Some LayoutScopeSyntax.Slot
         | _ -> None
 
     /// <summary>Positional clause line (language/syntax/unified-graph-pipeline-and-typed-ast): dispatches `namespace`, `scope`, `use`,

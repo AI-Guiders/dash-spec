@@ -9,12 +9,16 @@ description: >-
   без границ — по строке на элемент — и раскладывается языком, как остальные доски, а не кодом.
   Первым шагом внедряется `row`; `slot` входит в модель и внедряется вместе с первым потребителем,
   которому нужна своя доска внутри слота.
-status: draft
+status: accepted
 implementation: >-
-  Не внедрено. Первым шагом — область `row` (`LayoutProjector.parseEnvelope`, регистрация модуля,
-  `RowListPlan`) и её первый потребитель, легенда
-  (presentation/card-interior/legend-slot). Область `slot` принята в модель этим решением и ждёт
-  первого потребителя со своей доской внутри слота.
+  Внедрено. Области `row` и `slot` приняты разбором (`LayoutScope`/`LayoutScopeSyntax`,
+  `LayoutProjector`, `LayoutModuleScopeValidator`); модули `scope row` регистрируются в
+  `ModuleImportState` по id (поздний импорт заменяет прежний) и выгружаются в `DashboardDocument`
+  (`ModuleRowLayouts`). План списка строит `RowListPlan`: одна строка на элемент, веса приводятся к
+  12 дорожкам, колонки ролей совпадают во всех строках, незаполненная роль — ошибка с именем
+  шаблона, роли и потребителя. Стандартные шаблоны лежат в stdlib (`stdlib/layouts/legend_row.ds`,
+  `legend_scale.ds`), отчёт заменяет их модулем с тем же именем; выбор — `RowTemplateCatalog`.
+  Тесты: `RowListPlanTests`.
 language: ru-RU
 tags: [dashspec, adr, presentation, layout, language]
 

@@ -14,6 +14,7 @@ public sealed class LayoutSlotRendererRegistry : ILayoutSlotRendererRegistry
         (LayoutSlotScope.HostTabBoard, WiringNodeKind.Group),
         (LayoutSlotScope.CardInterior, WiringNodeKind.Filter),
         (LayoutSlotScope.CardInterior, WiringNodeKind.Slot),
+        (LayoutSlotScope.CardInterior, WiringNodeKind.Chrome),
     ];
 
     public bool Supports(LayoutSlotScope scope, WiringNodeKind kind) =>

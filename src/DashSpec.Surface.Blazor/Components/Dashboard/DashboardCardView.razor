@@ -319,9 +319,17 @@
             <CardInteriorGrid GridColumns="GridColumns" ExtraStyle="@InteriorGridFillStyle()">
                 @{
                     var lastInteriorRow = 0;
+                    var legendHidden = VizDisplayState.GetLegendOverride(Card.Id) == false;
                 }
                 @foreach (var slot in InteriorSlots)
                 {
+                    if (legendHidden &&
+                        slot.Node.Kind == DashSpec.Modeling.Core.WiringNodeKind.Chrome &&
+                        string.Equals(DashSpec.Modeling.Core.WiringNodeIdModule.value(slot.Node.Id), CardInteriorSlots.Legend, StringComparison.OrdinalIgnoreCase))
+                    {
+                        continue;
+                    }
+
                     if (lastInteriorRow > 0 && slot.Placement.Wide.Row > lastInteriorRow)
                     {
                         <div class="card-interior-row-break" aria-hidden="true"></div>
@@ -336,42 +344,6 @@
                 }
             </CardInteriorGrid>
         </CascadingValue>
-    };
-
-    /// <summary>Renders the matrix gradient legend directly inside the matrix slot
-    /// so it belongs to its own slot and never overlaps the matrix on scroll or
-    /// stretches across sibling drill tables.</summary>
-    internal RenderFragment RenderSlotLegend(CardSlotRenderResult? slotPayload) => __builder =>
-    {
-        var matrix = slotPayload?.PayloadOf(MatrixFamily.Key)?.Matrix ?? (slotPayload is null ? Card.PayloadOf(MatrixFamily.Key)?.Matrix : null);
-        var presentation = slotPayload?.PayloadOf(MatrixFamily.Key)?.Presentation ?? (slotPayload is null ? Card.PayloadOf(MatrixFamily.Key)?.Presentation : null);
-        if (matrix is null || presentation is null)
-        {
-            return;
-        }
-
-        var visible = VizLabelDisplayResolver.EffectiveLegendVisible(
-            presentation.ShowsGradientLegend,
-            VizDisplayState.GetLegendOverride(Card.Id));
-        if (!visible)
-        {
-            return;
-        }
-
-        var minText = presentation.FormatLegendMin(matrix.Min, matrix.Max);
-        var maxText = presentation.FormatLegendMax(matrix.Min, matrix.Max);
-        <div class="card-legend-slot" data-testid="legend-@Card.Id"
-             data-color-scale="@HeatmapColorScale.Normalize(presentation.ColorScale)">
-            @if (!string.IsNullOrWhiteSpace(minText))
-            {
-                <span><RichTextView Text="@minText" /></span>
-            }
-            <span class="card-legend-bar" aria-hidden="true"></span>
-            @if (!string.IsNullOrWhiteSpace(maxText))
-            {
-                <span><RichTextView Text="@maxText" /></span>
-            }
-        </div>
     };
 
     private IReadOnlyList<string> InteriorPlacedFilters =>
@@ -714,14 +686,17 @@
     private static string InteriorSlotClass(DashSpec.Modeling.Core.WiringNodeKind kind) =>
         kind == DashSpec.Modeling.Core.WiringNodeKind.Filter
             ? "card-interior-slot card-filter-slot"
-            : "card-interior-slot card-diagram-slot";
+            : kind == DashSpec.Modeling.Core.WiringNodeKind.Chrome
+                ? "card-interior-slot card-legend-slot"
+                : "card-interior-slot card-diagram-slot";
 
     /// <summary>stretch_mode = fill diagram slot: the card is the frame — the authored px
     /// height fixes the slot, the content fills it and scrolls inside; siblings stretch
     /// to the same frame instead of dictating heights to each other (presentation/radzen/heatmap-feedback flex row).</summary>
     private bool IsFillDiagramSlot(DashSpec.Modeling.Parse.Layout.Slot slot)
     {
-        if (slot.Node.Kind == DashSpec.Modeling.Core.WiringNodeKind.Filter)
+        if (slot.Node.Kind == DashSpec.Modeling.Core.WiringNodeKind.Filter ||
+            slot.Node.Kind == DashSpec.Modeling.Core.WiringNodeKind.Chrome)
         {
             return false;
         }
@@ -757,7 +732,8 @@
 
     private bool IsMatrixDiagramSlot(DashSpec.Modeling.Parse.Layout.Slot slot)
     {
-        if (slot.Node.Kind == DashSpec.Modeling.Core.WiringNodeKind.Filter)
+        if (slot.Node.Kind == DashSpec.Modeling.Core.WiringNodeKind.Filter ||
+            slot.Node.Kind == DashSpec.Modeling.Core.WiringNodeKind.Chrome)
         {
             return false;
         }

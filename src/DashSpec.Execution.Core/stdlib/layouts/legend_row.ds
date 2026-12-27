@@ -1,0 +1,6 @@
+/// Строка пункта легенды графика: обозначение ряда и его подпись.
+module layout legend_row
+namespace DashSpec.Std.Layouts
+scope row
+
+[ sign:1 description:11 ]

@@ -223,9 +223,15 @@ public sealed class DashboardSessionService(
     private readonly Dictionary<string, (string Key, IReadOnlyList<DashSpec.Modeling.Parse.Layout.Slot>? Slots)> _viewerInteriors =
         new(StringComparer.OrdinalIgnoreCase);
 
-    /// <summary>What the interior plan depends on: the sides the viewer chose for slot roles, and the previewed kinds.</summary>
+    /// <summary>What the interior plan depends on: the viewer's saved layer (slot sides, legend side/hidden) and the previewed kinds.</summary>
     private string InteriorKey() =>
-        string.Join('|', DashSpec.Modeling.Parse.Card.SlotRoles.roleWords.Select(role => viewerPreferences.SideOf(role))) +
+        string.Join('|', viewerPreferences.All()
+            .OrderBy(layer => layer.Target, StringComparer.OrdinalIgnoreCase)
+            .Select(layer =>
+                layer.Target + ":" +
+                string.Join(',', layer.Values
+                    .OrderBy(pair => pair.Key, StringComparer.OrdinalIgnoreCase)
+                    .Select(pair => $"{pair.Key}={pair.Value}")))) +
         "#" + string.Join(',', previewMode.Kinds);
 
     public IReadOnlyList<DashSpec.Modeling.Parse.Layout.Slot>? ViewerInteriorFor(string cardId)
@@ -237,14 +243,31 @@ public sealed class DashboardSessionService(
         }
 
         var card = Document.Cards.FirstOrDefault(c => string.Equals(c.Id, cardId, StringComparison.OrdinalIgnoreCase));
-        // A previewed card is planned as shown — simplified; any other card with the sides the viewer chose.
-        var simplified = card is null
+        if (card is not null)
+        {
+            var (kind, family) = ViewerTargets(card);
+            var legend = viewerPreferences.Resolve(card, _specLibrary, kind, family).Get("legend");
+            if (legend is { Value: "hidden" or "none" } &&
+                legend.Source is PresentationSource.ViewerFamily or PresentationSource.ViewerKind &&
+                card.InteriorBoard is not null &&
+                FSharpOption<DashSpec.Modeling.Parse.Layout.LayoutBoardDefinition>.get_IsSome(card.InteriorBoard))
+            {
+                card = card.WithInteriorBoard(FSharpOption<DashSpec.Modeling.Parse.Layout.LayoutBoardDefinition>.Some(
+                    LegendSlotLayout.RemoveToken(card.InteriorBoard.Value)));
+            }
+        }
+
+        // The stage presentation is the card's own presentation with the viewer layer applied; a previewed
+        // card is planned as shown — simplified; a role slot is reseated to the viewer's chosen side.
+        var withViewerLayer = card is null ? null : ApplyViewerPreferences(card);
+        var simplified = withViewerLayer is null
             ? null
-            : CardPreviewApplier.TryApply(card, previewMode.Kinds, ActiveViewOf(card), _specLibrary, Document.DashboardFilters);
-        var planned = simplified is not null || card is null
-            ? simplified
-            : SlotPositionPlanner.Reseat(card, viewerPreferences.SideOf);
-        var slots = planned is null ? null : SlotPlaneBuilder.PlanInterior(Document, planned);
+            : CardPreviewApplier.TryApply(withViewerLayer, previewMode.Kinds, ActiveViewOf(card!), _specLibrary, Document.DashboardFilters);
+        var planned = simplified
+                      ?? (withViewerLayer is null
+                          ? null
+                          : SlotPositionPlanner.Reseat(withViewerLayer, viewerPreferences.SideOf) ?? withViewerLayer);
+        var slots = planned is null ? null : SlotPlaneBuilder.PlanInterior(Document, planned, _specLibrary);
         _viewerInteriors[cardId] = (key, slots);
         return slots;
     }

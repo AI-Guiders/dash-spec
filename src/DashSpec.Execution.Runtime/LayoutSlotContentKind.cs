@@ -9,4 +9,5 @@ public enum LayoutSlotContentKind
     Filter,
     PrimaryDiagram,
     SecondaryDiagram,
+    Legend,
 }

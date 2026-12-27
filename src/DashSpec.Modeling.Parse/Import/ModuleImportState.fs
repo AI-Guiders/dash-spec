@@ -30,6 +30,8 @@ type ModuleImportState() =
     let mutable layoutBoard: LayoutBoardDefinition option = None
     let mutable toolbarBoard: LayoutBoardDefinition option = None
     let cardLayoutBoards = Dictionary<string, LayoutBoardDefinition>(StringComparer.OrdinalIgnoreCase)
+    let rowLayoutBoards = Dictionary<string, LayoutBoardDefinition>(StringComparer.OrdinalIgnoreCase)
+    let slotLayoutBoards = Dictionary<string, LayoutBoardDefinition>(StringComparer.OrdinalIgnoreCase)
     let aliases = Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
     let palettes = Dictionary<string, PaletteDocument>(StringComparer.OrdinalIgnoreCase)
     let tabModules = Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
@@ -244,6 +246,28 @@ type ModuleImportState() =
 
     member _.TryGetCardLayoutBoard(id: string) : LayoutBoardDefinition option =
         match cardLayoutBoards.TryGetValue id with
+        | true, board -> Some board
+        | false, _ -> None
+
+    /// <summary>Row templates by module id; a later import with the same id replaces the earlier one (presentation/layout/row-template).</summary>
+    member _.RegisterRowLayoutBoard(id: string, board: LayoutBoardDefinition) =
+        if not (String.IsNullOrWhiteSpace id) then
+            rowLayoutBoards.[id] <- board
+
+    member _.TryGetRowLayoutBoard(id: string) : LayoutBoardDefinition option =
+        match rowLayoutBoards.TryGetValue id with
+        | true, board -> Some board
+        | false, _ -> None
+
+    member _.ExportRowLayouts() = rowLayoutBoards :> IReadOnlyDictionary<_, _>
+
+    /// <summary>Slot boards by module id; the scope is modeled now and waits for its first consumer (presentation/layout/row-template).</summary>
+    member _.RegisterSlotLayoutBoard(id: string, board: LayoutBoardDefinition) =
+        if not (String.IsNullOrWhiteSpace id) then
+            slotLayoutBoards.[id] <- board
+
+    member _.TryGetSlotLayoutBoard(id: string) : LayoutBoardDefinition option =
+        match slotLayoutBoards.TryGetValue id with
         | true, board -> Some board
         | false, _ -> None
 

@@ -45,7 +45,9 @@ public sealed record CardRenderResult(
     int RowsRead = 0,
     /// <summary>The slot ref of the card's primary diagram (named, or <c>__diagram__</c>). The viz of the primary diagram
     /// stands in that slot: a click on it reports the slot as where it came from (presentation/card-click).</summary>
-    string? PrimarySlotRef = null)
+    string? PrimarySlotRef = null,
+    /// <summary>The ready legend render plan (presentation/card-interior/legend-slot): role cells and elements, built after data read.</summary>
+    CardLegendRender? LegendRender = null)
 {
     /// <summary>The payload as the family's declared type; null when the card belongs to another family or has none.</summary>
     public T? PayloadOf<T>(FamilyKey<T> key)

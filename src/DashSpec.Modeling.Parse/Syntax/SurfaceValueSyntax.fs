@@ -166,6 +166,8 @@ type LayoutScopeSyntax =
     | Page
     | Card
     | Host
+    | Row
+    | Slot
 
 [<RequireQualifiedAccess>]
 type ProviderBindingSyntax =

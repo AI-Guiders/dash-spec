@@ -16,6 +16,8 @@ module LayoutProjector =
         | LayoutScopeSyntax.Page -> LayoutScope.Page
         | LayoutScopeSyntax.Card -> LayoutScope.Card
         | LayoutScopeSyntax.Host -> LayoutScope.Host
+        | LayoutScopeSyntax.Row -> LayoutScope.Row
+        | LayoutScopeSyntax.Slot -> LayoutScope.Slot
 
     let private unwrapQuotes (v: string) =
         let trimmed = v.Trim()
@@ -355,7 +357,7 @@ module LayoutProjector =
                 | other ->
                     let toks = DashSpecAst.tokens other
                     if toks.Length >= 2 && toks.[0].Keyword = Some DashSpecKeyword.Scope then
-                        raise (DashSpecParseException($"Layout module scope must be toolbar, tab, page, card, or host; got '{toks.[1].Text}'."))
+                        raise (DashSpecParseException($"Layout module scope must be toolbar, tab, page, card, host, row, or slot; got '{toks.[1].Text}'."))
                     elif toks.Length >= 3
                          && toks.[1].LexKind = DashSpec.Modeling.Parse.Lexing.TokenKind.Colon
                          && (toks.[0].Keyword = Some(DashSpecKeyword.Block DashSpecBlockKeyword.HStack)
@@ -474,12 +476,14 @@ module LayoutProjector =
                     | "page" -> Some LayoutScope.Page
                     | "card" -> Some LayoutScope.Card
                     | "host" -> Some LayoutScope.Host
-                    | bad -> raise (DashSpecParseException($"Layout module scope must be toolbar, tab, page, card, or host; got '{bad}'."))
+                    | "row" -> Some LayoutScope.Row
+                    | "slot" -> Some LayoutScope.Slot
+                    | bad -> raise (DashSpecParseException($"Layout module scope must be toolbar, tab, page, card, host, row, or slot; got '{bad}'."))
                 | DashSpecAstNode.Line l when l.Tokens.Length >= 2 && l.Tokens.[0].Keyword = Some DashSpecKeyword.Scope ->
-                    raise (DashSpecParseException($"Layout module scope must be toolbar, tab, page, card, or host; got '{l.Tokens.[1].Text}'."))
+                    raise (DashSpecParseException($"Layout module scope must be toolbar, tab, page, card, host, row, or slot; got '{l.Tokens.[1].Text}'."))
                 | _ -> None)
             |> Option.defaultWith (fun () ->
-                raise (DashSpecParseException("Layout module requires scope toolbar|tab|page|card|host after @layout <id>.")))
+                raise (DashSpecParseException("Layout module requires scope toolbar|tab|page|card|host|row|slot after @layout <id>.")))
 
         let gridBlocks =
             env.Body

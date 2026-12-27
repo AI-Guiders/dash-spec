@@ -47,7 +47,7 @@ type LayoutProjectorTests() =
                 """
 
         let ex = Assert.Throws<DashSpec.Modeling.Core.DashSpecParseException>(fun () -> LayoutProjector.parseLayoutFile text |> ignore)
-        Assert.Contains("toolbar, tab, page, card, or host", ex.Message, StringComparison.OrdinalIgnoreCase)
+        Assert.Contains("toolbar, tab, page, card, host, row, or slot", ex.Message, StringComparison.OrdinalIgnoreCase)
 
     [<Fact>]
     member _.``Parse_tab_layout_module_with_card_group`` () =

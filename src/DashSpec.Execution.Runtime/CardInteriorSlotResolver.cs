@@ -9,6 +9,11 @@ internal static class CardInteriorSlotResolver
         ArgumentException.ThrowIfNullOrWhiteSpace(token);
         ArgumentNullException.ThrowIfNull(card);
 
+        if (string.Equals(token, CardInteriorSlots.Legend, StringComparison.OrdinalIgnoreCase))
+        {
+            return CardInteriorSlots.Legend;
+        }
+
         var slots = CardDiagramSlotCatalog.ResolveSlots(card);
         var diagramSlotRef = card.DiagramSlotRef?.Value;
 

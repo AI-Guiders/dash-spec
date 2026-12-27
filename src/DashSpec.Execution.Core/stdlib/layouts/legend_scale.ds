@@ -1,0 +1,6 @@
+/// Строка шкалы тепловой карты: минимум, шкала и максимум.
+module layout legend_scale
+namespace DashSpec.Std.Layouts
+scope row
+
+[ min:2 scale:8 max:2 ]

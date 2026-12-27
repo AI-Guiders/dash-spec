@@ -29,6 +29,12 @@ public interface ICardVizDisplayState
 
     void ToggleLegend(string cardId, bool currentlyVisible);
 
+    /// <summary>Series or radial category keys hidden by clicks on the card's legend slot (presentation/card-interior/legend-slot).</summary>
+    IReadOnlySet<string> GetHiddenLegendItems(string cardId);
+
+    /// <summary>Hides the legend element's series/category, or returns it on a repeated click.</summary>
+    void ToggleLegendItem(string cardId, string key);
+
     /// <summary>Interactive grouping (server-side, like WHERE): the column the table card is
     /// currently grouped by — the re-render compiles it into the slot's SQL (GROUP BY),
     /// the way bound filters ride the same request. Null = ungrouped.</summary>

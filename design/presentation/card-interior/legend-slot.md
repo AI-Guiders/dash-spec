@@ -7,8 +7,17 @@ description: >-
   где ей стоять, решает планировщик интерьера. Внутри она список (presentation/layout/row-template),
   размещённый таблицей без границ по строке из stdlib — один элемент, одна строка; отчёт может
   заменить строку своей. Рендер заполняет роли и не считает раскладку.
-status: draft
-implementation: Не внедрено.
+status: accepted
+implementation: >-
+  Внедрено. Слот `legend` вида `Chrome` синтезируется в `SlotPlaneBuilder` и ставится в доску
+  `CardInteriorLayoutCompactor`/`LegendSlotLayout` по слову `legend` (автор + слой зрителя; токен
+  автора сильнее, при `legend = hidden` — ошибка с именем карточки). План легенды строится после
+  чтения данных: `CardLegendRenderBuilder` берёт элементы из payload (серии/категории графика или
+  шкала тепловой карты) и строку из `RowListPlan`/`RowTemplateCatalog`; `CardLegendSlot` заполняет
+  роли `sign`, `description`, `min`, `scale`, `max` через `PlacementSlotGrid` и `PlacementSlot`,
+  клик скрывает/возвращает серию или категорию в `ICardVizDisplayState`. Слой зрителя перестраивает
+  интерьер в `DashboardSessionService.ViewerInteriorFor`, встроенная легенда RadzenChart скрыта,
+  старые стили легенды удалены. Тесты: `LegendSlotTests` (Core и Architecture).
 language: ru-RU
 tags: [dashspec, adr, presentation, card-interior]
 

@@ -12,6 +12,8 @@ module LayoutModuleScopeValidator =
         | LayoutScope.Page -> "page"
         | LayoutScope.Card -> "card"
         | LayoutScope.Host -> "host"
+        | LayoutScope.Row -> "row"
+        | LayoutScope.Slot -> "slot"
 
     let ensureMatchesImportSite (board: LayoutBoardDefinition) (expected: LayoutScope) (context: string) =
         if String.IsNullOrWhiteSpace context then
