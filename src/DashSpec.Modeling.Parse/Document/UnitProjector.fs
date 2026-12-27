@@ -1414,7 +1414,6 @@ module internal HostProjector =
             hostSettings.[k] <- v
         | "product_title"
         | "catalog_label"
-        | "color_scheme"
         | "large_field_filter_layout"
         | "render" ->
             presentation.[k] <- v

@@ -26,6 +26,14 @@ public interface IRenderStack
 
     /// <summary>Complete specification of UI chrome and filter controls owned by this render stack (presentation/render-stack/stack-choice-and-theme-token / presentation/filter/widget-role-contract).</summary>
     IRenderStackControlsSpecification Controls { get; }
+
+    /// <summary>
+    /// The stack's reading of a viewer's theme word (a cookie value, presentation/render-stack/effective-theme): a
+    /// word from this stack's <see cref="Themes"/> wins, anything else falls back to
+    /// <see cref="DefaultThemeToken"/>. The host passes the raw word and knows neither the dictionary nor the
+    /// default.
+    /// </summary>
+    EffectiveTheme ResolveTheme(string? word) => ThemeResolver.Resolve(Themes, DefaultThemeToken, word);
 }
 
 /// <summary>
@@ -74,25 +82,54 @@ public interface IRenderStackControlsSpecification
 /// the stack; the host copies it here for surface chrome (the per-user picker).</summary>
 public sealed record ViewerTheme(string Token, string Label);
 
+/// <summary>Which layer supplied the effective theme (presentation/render-stack/effective-theme).</summary>
+public enum ThemeSource
+{
+    /// <summary>The stack's own default token — no viewer word matched the stack dictionary.</summary>
+    StackDefault,
+
+    /// <summary>The viewer's cookie word, matched the stack's theme dictionary.</summary>
+    ViewerCookie,
+}
+
+/// <summary>The theme the surface shows: the token plus the layer it came from.</summary>
+public sealed record EffectiveTheme(string Value, ThemeSource Source);
+
+/// <summary>
+/// The stack's theme resolver (presentation/render-stack/effective-theme): two layers only — the viewer's word
+/// (cookie) if the stack's dictionary knows it, else the stack default. There is no host default.
+/// </summary>
+public static class ThemeResolver
+{
+    public static EffectiveTheme Resolve(
+        IReadOnlyList<ViewerTheme> themes,
+        string defaultToken,
+        string? word)
+    {
+        var trimmed = (word ?? string.Empty).Trim();
+        if (trimmed.Length > 0)
+        {
+            foreach (var theme in themes)
+            {
+                if (string.Equals(theme.Token, trimmed, StringComparison.OrdinalIgnoreCase))
+                {
+                    return new EffectiveTheme(theme.Token, ThemeSource.ViewerCookie);
+                }
+            }
+        }
+
+        return new EffectiveTheme(defaultToken, ThemeSource.StackDefault);
+    }
+}
+
 /// <summary>Host-level render stack selection (presentation/render-stack/stack-choice-and-theme-token, host block): filled from host bootstrap.</summary>
 public interface IRenderStackSettings
 {
-    /// <summary>Viewer-layer cookie name for per-user theme override.</summary>
+    /// <summary>Viewer-layer cookie name carrying the viewer's theme word (presentation/render-stack/effective-theme).</summary>
     public const string ViewerCookieName = "dashspec_color_scheme";
 
     /// <summary>Effective host stack name; must name a registered stack.</summary>
     string HostStack { get; }
-
-    /// <summary>Color scheme token (existing <c>color_scheme</c>): each stack reads it its own way.</summary>
-    string ColorScheme { get; }
-
-    /// <summary>Default theme token for the active stack.</summary>
-    string DefaultThemeToken => "dark";
-
-    /// <summary>Themes the active stack can render (empty = the stack does not read the
-    /// token; surface chrome hides the picker). The admin sets the host default; each
-    /// viewer may override it locally (cookie).</summary>
-    IReadOnlyList<ViewerTheme> Themes { get; }
 
     /// <summary>Head component type for the active stack.</summary>
     Type? HeadComponent => null;
@@ -105,12 +142,6 @@ public interface IRenderStackSettings
 public sealed class RenderStackSettings : IRenderStackSettings
 {
     public string HostStack { get; set; } = "radzen";
-
-    public string ColorScheme { get; set; } = "dark";
-
-    public string DefaultThemeToken { get; set; } = "dark";
-
-    public IReadOnlyList<ViewerTheme> Themes { get; set; } = [];
 
     public Type? HeadComponent { get; set; }
 

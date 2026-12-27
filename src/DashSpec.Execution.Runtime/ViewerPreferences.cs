@@ -38,8 +38,9 @@ public sealed class ViewerPreferences(
 
     public void Seed(IEnumerable<KeyValuePair<string, string>> requestCookies)
     {
+        var cookies = requestCookies as IReadOnlyCollection<KeyValuePair<string, string>> ?? requestCookies.ToList();
         _layers.Clear();
-        foreach (var (target, layer) in ViewerPreferenceCookies.Collect(requestCookies))
+        foreach (var (target, layer) in ViewerPreferenceCookies.Collect(cookies))
         {
             var accepted = layer
                 .Where(p => declarations.Any(d => d.Name.Equals(p.Key, StringComparison.OrdinalIgnoreCase) && d.Accepts(p.Value)))
@@ -48,6 +49,31 @@ public sealed class ViewerPreferences(
             {
                 _layers[target] = accepted;
             }
+        }
+
+        // The theme lived in its own cookie before it became the app-target viewer property: carry that choice over
+        // (presentation/render-stack/effective-theme).
+        foreach (var (name, value) in cookies)
+        {
+            if (!string.Equals(name, DashSpec.Abstractions.Viz.IRenderStackSettings.ViewerCookieName, StringComparison.Ordinal)
+                || string.IsNullOrWhiteSpace(value))
+            {
+                continue;
+            }
+
+            var theme = declarations.FirstOrDefault(d => d.Name.Equals("theme", StringComparison.OrdinalIgnoreCase));
+            if (theme is null || !theme.Accepts(value.Trim()))
+            {
+                continue;
+            }
+
+            if (!_layers.TryGetValue(ViewerAppTargets.Target, out var appLayer))
+            {
+                appLayer = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+                _layers[ViewerAppTargets.Target] = appLayer;
+            }
+
+            appLayer.TryAdd("theme", value.Trim());
         }
     }
 

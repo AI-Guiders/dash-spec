@@ -9,7 +9,6 @@ language = "ru-RU"
 display_timezone = "Europe/Moscow"
 product_title = "DashSpec Demo"
 catalog_label = "Отчёт"
-color_scheme = dark
 render = radzen
 surfaces = [help, settings, spec_dev]
 

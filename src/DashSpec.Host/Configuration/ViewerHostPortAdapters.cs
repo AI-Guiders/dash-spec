@@ -51,7 +51,5 @@ internal sealed class ViewerPresentationOptionsAdapter(DashSpecTomlRoot bootstra
 {
     public string? Language => bootstrap.Presentation.Language;
 
-    public string ColorScheme => bootstrap.Presentation.ColorScheme;
-
     public string LargeFieldFilterLayout => bootstrap.Presentation.LargeFieldFilterLayout;
 }

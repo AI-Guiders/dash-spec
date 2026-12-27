@@ -107,6 +107,41 @@ public sealed class RendererResolutionTests
         Assert.DoesNotContain("KindPlugins", source, StringComparison.Ordinal);
     }
 
+    [Fact]
+    public void The_stack_is_a_core_plugin_that_registers_its_render_stack()
+    {
+        var services = new Microsoft.Extensions.DependencyInjection.ServiceCollection();
+        var plugin = new DashSpec.Stack.Radzen.RadzenStackPlugin();
+        plugin.ConfigureServices(services, new Microsoft.Extensions.Configuration.ConfigurationBuilder().Build());
+
+        Assert.Equal("radzen", plugin.Id);
+        Assert.Equal(PluginTier.Core, plugin.Tier);
+        var stack = Assert.Single(services, d => d.ServiceType == typeof(IRenderStack));
+        Assert.Equal(typeof(DashSpec.Stack.Radzen.RadzenRenderStack), stack.ImplementationType);
+        Assert.Equal(plugin.Id, new DashSpec.Stack.Radzen.RadzenRenderStack().Name);
+    }
+
+    [Fact]
+    public void The_host_builder_picks_the_stack_only_after_plugin_registration()
+    {
+        var repo = RepoRoot();
+        var source = File.ReadAllText(Path.Combine(repo, "src/DashSpec.Host/Configuration/DashSpecHostApplicationBuilderExtensions.cs"));
+        var loader = File.ReadAllText(Path.Combine(repo, "src/DashSpec.Host/Plugins/DashSpecPluginLoader.cs"));
+        var pluginsAt = source.IndexOf("DashSpecPluginLoader.RegisterPlugins", StringComparison.Ordinal);
+        var pickAt = source.IndexOf("RenderStackChoice.Pick", StringComparison.Ordinal);
+
+        Assert.True(pluginsAt >= 0, "plugin registration not found in the host builder");
+        Assert.True(pickAt > pluginsAt, "the stack is picked before plugins are registered");
+        Assert.DoesNotContain("AddRadzenRenderStack", source, StringComparison.Ordinal);
+        var stackPluginAt = loader.IndexOf("new RadzenStackPlugin()", StringComparison.Ordinal);
+        var rendererAssemblyAt = loader.IndexOf("RadzenVizDashSpecPlugin).Assembly", StringComparison.Ordinal);
+        var surfaceScanAt = loader.IndexOf("SurfaceCompositionServices.RegisterBuiltInPlugins", StringComparison.Ordinal);
+        Assert.True(stackPluginAt >= 0, "the stack plugin is not registered by the host plugin loader");
+        Assert.True(
+            rendererAssemblyAt >= 0 && rendererAssemblyAt < surfaceScanAt,
+            "the renderer assembly must be loaded before the surface plugin discovery");
+    }
+
     private static string RepoRoot()
     {
         var dir = new DirectoryInfo(AppContext.BaseDirectory);

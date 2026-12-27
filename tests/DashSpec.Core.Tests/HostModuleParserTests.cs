@@ -29,7 +29,6 @@ public sealed class HostModuleParserTests
             presentation
               product_title = "Demo"
               catalog_label = "Отчёт"
-              color_scheme = dark
             end presentation
 
             links
@@ -134,7 +133,6 @@ public sealed class HostModuleParserTests
             display_timezone = "Europe/Moscow"
             product_title = "Demo"
             catalog_label = "Отчёт"
-            color_scheme = dark
             render = radzen
             surfaces = [help, settings, spec_dev]
 
@@ -161,5 +159,20 @@ public sealed class HostModuleParserTests
 
         var ex = Assert.Throws<DashSpecParseException>(() => DashSpecParser.ParseHost(text, null));
         Assert.Contains("catalog", ex.Message, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public void Parse_host_rejects_color_scheme_as_a_host_setting()
+    {
+        // presentation/render-stack/effective-theme: theme is the stack's domain (dictionary, default, viewer word).
+        const string text = """
+            module host demo
+            catalog = "catalogs/demo.ds"
+            color_scheme = dark
+            end host
+            """;
+
+        var ex = Assert.Throws<DashSpecParseException>(() => DashSpecParser.ParseHost(text, null));
+        Assert.Contains("color_scheme", ex.Message, StringComparison.OrdinalIgnoreCase);
     }
 }

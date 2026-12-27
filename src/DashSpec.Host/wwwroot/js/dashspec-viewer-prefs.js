@@ -12,5 +12,9 @@
         document.cookie = name + '=;path=/;max-age=0;SameSite=Lax';
       }
     },
+    // Surface-wide viewer settings (the stack's theme) live in the static head: reload after the write.
+    reload: function () {
+      window.location.reload();
+    },
   };
 })();

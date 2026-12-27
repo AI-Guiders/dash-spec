@@ -5,7 +5,6 @@ using DashSpec.Abstractions.Viz;
 using DashSpec.Compiler.Contract;
 using DashSpec.Execution.Parsing;
 using DashSpec.Execution.Runtime;
-using DashSpec.Stack.Radzen;
 using DashSpec.Host.Data;
 using DashSpec.Host.Plugins;
 using DashSpec.Host.Security;
@@ -75,51 +74,6 @@ public static class DashSpecHostApplicationBuilderExtensions
         var accessOptions = new DashSpecAccessOptions { ApiKey = bootstrap.Access.ApiKey };
         builder.Configuration.AddInMemoryCollection(tomlLoader.FlattenCatalogGit(bootstrap));
         builder.Configuration.AddInMemoryCollection(tomlLoader.Flatten(dashSpecToml));
-
-        // Render stacks (presentation/render-stack/stack-choice-and-theme-token): controls, themes and assets; the color_scheme
-        // token flows to the stack as-is — each stack reads it its own way.
-        builder.Services.AddRadzenRenderStack();
-
-        var hostStackName = string.IsNullOrWhiteSpace(bootstrap.Presentation.RenderStack)
-            ? "radzen"
-            : bootstrap.Presentation.RenderStack.Trim();
-        var registeredStacks = builder.Services
-            .Where(d => d.ServiceType == typeof(IRenderStack))
-            .Select(d => d.ImplementationInstance as IRenderStack
-                ?? (d.ImplementationType is { } t ? (IRenderStack)Activator.CreateInstance(t)! : null))
-            .Where(s => s is not null)
-            .Cast<IRenderStack>()
-            .ToArray();
-        var activeStack = RenderStackChoice.Pick(registeredStacks, hostStackName);
-
-        var renderStackSettings = new RenderStackSettings
-        {
-            HostStack = hostStackName,
-            ColorScheme = string.IsNullOrWhiteSpace(bootstrap.Presentation.ColorScheme)
-                ? activeStack.DefaultThemeToken
-                : bootstrap.Presentation.ColorScheme.Trim(),
-            DefaultThemeToken = activeStack.DefaultThemeToken,
-            Themes = activeStack.Themes,
-            HeadComponent = activeStack.HeadComponent,
-            ScriptsComponent = activeStack.ScriptsComponent,
-        };
-
-        if (activeStack.Themes.Count > 0 &&
-            !string.IsNullOrWhiteSpace(bootstrap.Presentation.ColorScheme) &&
-            !activeStack.Themes.Any(t => string.Equals(t.Token, bootstrap.Presentation.ColorScheme.Trim(), StringComparison.OrdinalIgnoreCase)))
-        {
-            using var bootstrapLogFactory = LoggerFactory.Create(logging => logging.AddConsole());
-            bootstrapLogFactory.CreateLogger("DashSpec.HostBootstrap").LogWarning(
-                "color_scheme '{Scheme}' is not in the '{Stack}' stack theme dictionary ({Words}) — rendering '{Default}' instead (presentation/render-stack/stack-choice-and-theme-token, render-stack.theme-registry-missing-impl-warns).",
-                bootstrap.Presentation.ColorScheme.Trim(),
-                activeStack.Name,
-                string.Join(", ", activeStack.Themes.Select(t => t.Token)),
-                activeStack.DefaultThemeToken);
-        }
-
-        builder.Services.AddSingleton(renderStackSettings);
-        builder.Services.AddSingleton<IRenderStackSettings>(renderStackSettings);
-        builder.Services.AddSingleton<IRenderStackControlsSpecification>(activeStack.Controls);
 
         var uiCulture = ResolveUiCulture(bootstrap.Presentation.Language);
         var displayTimeZone = DashboardCultureAmbient.ResolveTimeZone(bootstrap.Presentation.DisplayTimeZone);
@@ -195,6 +149,32 @@ public static class DashSpecHostApplicationBuilderExtensions
             builder.Environment,
             DashSpecPluginLoader.LoadManifest(dashSpecToml),
             pluginLogger);
+
+        // Render stack selection (presentation/render-stack/stack-as-plugin-family): after plugin composition — the
+        // active stack is the spine plugin whose Id is the host's `render`, and it has registered its IRenderStack by now.
+        // The theme (dictionary, default, resolver) is the stack's own domain: presentation/render-stack/effective-theme.
+        var hostStackName = string.IsNullOrWhiteSpace(bootstrap.Presentation.RenderStack)
+            ? "radzen"
+            : bootstrap.Presentation.RenderStack.Trim();
+        var registeredStacks = builder.Services
+            .Where(d => d.ServiceType == typeof(IRenderStack))
+            .Select(d => d.ImplementationInstance as IRenderStack
+                ?? (d.ImplementationType is { } t ? (IRenderStack)Activator.CreateInstance(t)! : null))
+            .Where(s => s is not null)
+            .Cast<IRenderStack>()
+            .ToArray();
+        var activeStack = RenderStackChoice.Pick(registeredStacks, hostStackName);
+
+        var renderStackSettings = new RenderStackSettings
+        {
+            HostStack = hostStackName,
+            HeadComponent = activeStack.HeadComponent,
+            ScriptsComponent = activeStack.ScriptsComponent,
+        };
+
+        builder.Services.AddSingleton(renderStackSettings);
+        builder.Services.AddSingleton<IRenderStackSettings>(renderStackSettings);
+        builder.Services.AddSingleton<IRenderStackControlsSpecification>(activeStack.Controls);
 
         builder.Services.AddSingleton(new DashSpecParseOptionsProvider(contributorRegistry));
 

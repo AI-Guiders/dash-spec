@@ -62,7 +62,5 @@ public interface IViewerPresentationOptions
 {
     string? Language { get; }
 
-    string ColorScheme { get; }
-
     string LargeFieldFilterLayout { get; }
 }

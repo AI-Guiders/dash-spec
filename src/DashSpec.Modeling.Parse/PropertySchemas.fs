@@ -193,7 +193,6 @@ module PropertySchemas =
     let hostPresentation =
         [ spec "product_title" String
           spec "catalog_label" String
-          spec "color_scheme" Scalar
           spec "large_field_filter_layout" Scalar
           spec "render" Scalar ]
 
@@ -204,7 +203,8 @@ module PropertySchemas =
           spec "collapse_duplicate" Scalar ]
 
     /// <summary>Settings home block (`host … end host`, presentation/render-stack/stack-choice-and-theme-token, render-stack.host-block-selects-stack): single-token keys of the block
-    /// grammar (`render`, `color_scheme` — established names), folded over the legacy blocks at bootstrap.</summary>
+    /// grammar (`render` — the established stack name), folded over the legacy blocks at bootstrap. Theme is the
+    /// stack's own domain (presentation/render-stack/effective-theme): no `color_scheme` here.</summary>
     let hostSettings =
         [ spec "catalog" String
           spec "language" Scalar
@@ -212,7 +212,6 @@ module PropertySchemas =
           spec "product_title" String
           spec "catalog_label" String
           spec "large_field_filter_layout" Scalar
-          spec "color_scheme" Scalar
           spec "render" Scalar
           spec "provider_default" Scalar
           spec "surfaces" CommaList

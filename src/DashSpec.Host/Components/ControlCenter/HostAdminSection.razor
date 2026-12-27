@@ -6,7 +6,6 @@
 @inject HostSettingsService Settings
 @inject HostTelemetryStore TelemetryStore
 @inject DashSpec.Host.Configuration.DashSpecTomlRoot Bootstrap
-@inject DashSpec.Abstractions.Viz.IRenderStackSettings RenderStackSettings
 
 <div class="admin-section-content">
     @if (!string.IsNullOrWhiteSpace(_message))
@@ -45,17 +44,6 @@
                     <option value="en-GB">English (en-GB)</option>
                 </InputSelect>
                 <span class="muted">Applied on host restart. Empty = ru-RU.</span>
-            </div>
-            <div class="field">
-                <label>Color scheme (remark 24)</label>
-                <InputSelect @bind-Value="_presentation.ColorScheme" class="input">
-                    @foreach (var theme in RenderStackSettings.Themes)
-                    {
-                        var value = theme.Token == RenderStackSettings.DefaultThemeToken ? "" : theme.Token;
-                        <option value="@value">@theme.Label</option>
-                    }
-                </InputSelect>
-                <span class="muted">Applies on the next page load (reload after save).</span>
             </div>
             <div class="field">
                 <label>Long product filter lists (&gt;80 items; remark 7)</label>
@@ -112,7 +100,6 @@
         _presentation.Language = string.IsNullOrWhiteSpace(Bootstrap.Presentation.Language)
             ? DashSpecCultures.BootstrapDefaultName
             : Bootstrap.Presentation.Language;
-        _presentation.ColorScheme = Bootstrap.Presentation.ColorScheme ?? string.Empty;
         _presentation.LargeFieldFilterLayout = FilterLargeListOptions.Normalize(Bootstrap.Presentation.LargeFieldFilterLayout);
     }
 
@@ -143,12 +130,11 @@
         {
             Settings.Upsert(HostSettingsSections.SectionPresentation, HostSettingsSections.KeyDisplayTimeZone, _presentation.DisplayTimeZone ?? string.Empty);
             Settings.Upsert(HostSettingsSections.SectionPresentation, HostSettingsSections.KeyLanguage, _presentation.Language ?? string.Empty);
-            Settings.Upsert(HostSettingsSections.SectionPresentation, HostSettingsSections.KeyColorScheme, _presentation.ColorScheme ?? string.Empty);
             Settings.Upsert(
                 HostSettingsSections.SectionPresentation,
                 HostSettingsSections.KeyLargeFieldFilterLayout,
                 FilterLargeListOptions.Normalize(_presentation.LargeFieldFilterLayout));
-            _message = "Presentation saved. Time zone / language apply after host restart; color scheme and long filter layout apply immediately.";
+            _message = "Presentation saved. Time zone / language apply after host restart; long filter layout applies immediately.";
         }
         catch (Exception ex)
         {
@@ -174,7 +160,6 @@
     {
         public string DisplayTimeZone { get; set; } = string.Empty;
         public string Language { get; set; } = string.Empty;
-        public string ColorScheme { get; set; } = string.Empty;
         public string LargeFieldFilterLayout { get; set; } = FilterLargeListOptions.Scroll;
     }
 

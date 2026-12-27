@@ -67,10 +67,9 @@ else if (Slot.SlotId == ViewerShellSlotIds.Help && ShowsSurface("help"))
 }
 else if (Slot.SlotId == ViewerShellSlotIds.Settings && ShowsSurface("settings"))
 {
-    @* The per-user theme picker rides the settings cell: the admin sets the host
-       default, every viewer picks their own (presentation/render-stack/stack-choice-and-theme-token, render-stack.theme-is-token — viewer layer). *@
-    <ThemePicker />
-    @* Tile density — the same viewer layer: compact/normal/large per viewer (cookie + root attribute). *@
+    @* The theme choice is the stack's own Control Center section (presentation/render-stack/effective-theme):
+       the host does not know the stack's theme dictionary. *@
+    @* Tile density — the viewer layer: compact/normal/large per viewer (cookie + root attribute). *@
     <TileDensityPicker />
     <a href="/admin" class="rz-link">@Loc.T("Settings")</a>
 }
