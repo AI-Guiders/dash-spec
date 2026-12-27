@@ -28,12 +28,12 @@ public interface IRenderStack
     IRenderStackControlsSpecification Controls { get; }
 
     /// <summary>
-    /// The stack's reading of a viewer's theme word (a cookie value, presentation/render-stack/effective-theme): a
-    /// word from this stack's <see cref="Themes"/> wins, anything else falls back to
-    /// <see cref="DefaultThemeToken"/>. The host passes the raw word and knows neither the dictionary nor the
+    /// The stack's reading of a viewer's theme token (a cookie value, presentation/render-stack/effective-theme): a
+    /// token from this stack's <see cref="Themes"/> wins, anything else falls back to
+    /// <see cref="DefaultThemeToken"/>. The host passes the raw token and knows neither the dictionary nor the
     /// default.
     /// </summary>
-    EffectiveTheme ResolveTheme(string? word) => ThemeResolver.Resolve(Themes, DefaultThemeToken, word);
+    EffectiveTheme ResolveTheme(string? token) => ThemeResolver.Resolve(Themes, DefaultThemeToken, token);
 }
 
 /// <summary>
@@ -85,10 +85,10 @@ public sealed record ViewerTheme(string Token, string Label);
 /// <summary>Which layer supplied the effective theme (presentation/render-stack/effective-theme).</summary>
 public enum ThemeSource
 {
-    /// <summary>The stack's own default token — no viewer word matched the stack dictionary.</summary>
+    /// <summary>The stack's own default token — no viewer token matched the stack dictionary.</summary>
     StackDefault,
 
-    /// <summary>The viewer's cookie word, matched the stack's theme dictionary.</summary>
+    /// <summary>The viewer's cookie token, matched the stack's theme dictionary.</summary>
     ViewerCookie,
 }
 
@@ -96,7 +96,7 @@ public enum ThemeSource
 public sealed record EffectiveTheme(string Value, ThemeSource Source);
 
 /// <summary>
-/// The stack's theme resolver (presentation/render-stack/effective-theme): two layers only — the viewer's word
+/// The stack's theme resolver (presentation/render-stack/effective-theme): two layers only — the viewer's token
 /// (cookie) if the stack's dictionary knows it, else the stack default. There is no host default.
 /// </summary>
 public static class ThemeResolver
@@ -104,9 +104,9 @@ public static class ThemeResolver
     public static EffectiveTheme Resolve(
         IReadOnlyList<ViewerTheme> themes,
         string defaultToken,
-        string? word)
+        string? token)
     {
-        var trimmed = (word ?? string.Empty).Trim();
+        var trimmed = (token ?? string.Empty).Trim();
         if (trimmed.Length > 0)
         {
             foreach (var theme in themes)

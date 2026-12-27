@@ -4,7 +4,7 @@ using Xunit;
 
 namespace DashSpec.Architecture.Tests;
 
-/// <summary>presentation/render-stack/effective-theme: the stack owns the theme dictionary, default and resolver; the host passes the raw viewer word.</summary>
+/// <summary>presentation/render-stack/effective-theme: the stack owns the theme dictionary, default and resolver; the host passes the raw viewer token.</summary>
 public sealed class EffectiveThemeTests
 {
     private static readonly IReadOnlyList<ViewerTheme> Themes =
@@ -14,7 +14,7 @@ public sealed class EffectiveThemeTests
     ];
 
     [Fact]
-    public void A_viewer_word_from_the_stack_dictionary_wins()
+    public void A_viewer_token_from_the_stack_dictionary_wins()
     {
         var theme = ThemeResolver.Resolve(Themes, "dark", " LIGHT ");
 
@@ -23,7 +23,7 @@ public sealed class EffectiveThemeTests
     }
 
     [Fact]
-    public void An_unknown_or_missing_word_falls_back_to_the_stack_default()
+    public void An_unknown_or_missing_token_falls_back_to_the_stack_default()
     {
         Assert.Equal(new EffectiveTheme("dark", ThemeSource.StackDefault), ThemeResolver.Resolve(Themes, "dark", "contrast"));
         Assert.Equal(new EffectiveTheme("dark", ThemeSource.StackDefault), ThemeResolver.Resolve(Themes, "dark", null));
@@ -31,7 +31,7 @@ public sealed class EffectiveThemeTests
     }
 
     [Fact]
-    public void The_radzen_stack_resolves_its_own_word()
+    public void The_radzen_stack_resolves_its_own_token()
     {
         IRenderStack stack = new DashSpec.Stack.Radzen.RadzenRenderStack();
 
@@ -109,7 +109,7 @@ public sealed class EffectiveThemeTests
     }
 
     [Fact]
-    public void The_host_app_passes_the_raw_word_and_does_not_know_the_dictionary()
+    public void The_host_app_passes_the_raw_token_and_does_not_know_the_dictionary()
     {
         var app = File.ReadAllText(Path.Combine(RepoRoot(), "src/DashSpec.Host/Components/App.razor"));
 

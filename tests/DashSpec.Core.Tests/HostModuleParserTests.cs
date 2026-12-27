@@ -164,7 +164,7 @@ public sealed class HostModuleParserTests
     [Fact]
     public void Parse_host_rejects_color_scheme_as_a_host_setting()
     {
-        // presentation/render-stack/effective-theme: theme is the stack's domain (dictionary, default, viewer word).
+        // presentation/render-stack/effective-theme: theme is the stack's domain (dictionary, default, viewer token).
         const string text = """
             module host demo
             catalog = "catalogs/demo.ds"

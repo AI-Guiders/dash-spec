@@ -295,7 +295,7 @@
 
     /// <summary>
     /// Surface-wide settings (the stack's theme): the value in effect — the stack's own layered resolver over the
-    /// viewer's word (viewer cookie → one of the stack's themes), shown as the form's current choice
+    /// viewer's token (viewer cookie → one of the stack's themes), shown as the form's current choice
     /// (presentation/render-stack/effective-theme).
     /// </summary>
     private void PublishAppSettings()
@@ -305,12 +305,12 @@
             return;
         }
 
-        var word = Preferences.LayerFor(ViewerAppTargets.Target).TryGetValue("theme", out var saved) ? saved : null;
+        var token = Preferences.LayerFor(ViewerAppTargets.Target).TryGetValue("theme", out var saved) ? saved : null;
         Availability.SetCurrent(
             ViewerAppTargets.Target,
             new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
             {
-                ["theme"] = stack.ResolveTheme(word).Value,
+                ["theme"] = stack.ResolveTheme(token).Value,
             });
     }
 

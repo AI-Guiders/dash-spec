@@ -15,7 +15,7 @@
     @if (RenderStackSettings.HeadComponent is { } headType)
     {
         <DynamicComponent Type="headType"
-                          Parameters="@(new Dictionary<string, object?> { ["Theme"] = ThemeWord })" />
+                          Parameters="@(new Dictionary<string, object?> { ["Theme"] = ThemeToken })" />
     }
     @foreach (var pluginHead in Contributors.HeadComponents)
     {
@@ -43,11 +43,11 @@
 </html>
 
 @code {
-    /// <summary>The viewer's theme word: the app-target viewer property «theme» (written by the «My view» form into the
-    /// viewer-layer cookie). The word is passed raw to the stack's head: the stack owns its dictionary and default
+    /// <summary>The viewer's theme token: the app-target viewer property «theme» (written by the «My view» form into the
+    /// viewer-layer cookie). The token is passed raw to the stack's head: the stack owns its dictionary and default
     /// (presentation/render-stack/effective-theme). The root renders per request, so the cookie is read server-side on
     /// every load — no flash, no restart.</summary>
-    private string ThemeWord
+    private string ThemeToken
     {
         get
         {
@@ -61,9 +61,9 @@
                 DashSpec.Execution.Runtime.ViewerPreferenceCookies.Name(
                     DashSpec.Abstractions.Viewer.ViewerAppTargets.Target)];
             return DashSpec.Execution.Runtime.ViewerPreferenceCookies.TryDecode(layerCookie, out var layer)
-                && layer.TryGetValue("theme", out var word)
-                && !string.IsNullOrWhiteSpace(word)
-                    ? word
+                && layer.TryGetValue("theme", out var token)
+                && !string.IsNullOrWhiteSpace(token)
+                    ? token
                     : string.Empty;
         }
     }
