@@ -31,7 +31,7 @@ public static class SlotPlaneBuilder
         var chrome = new Dictionary<string, IReadOnlyList<Slot>>(StringComparer.OrdinalIgnoreCase);
         foreach (var card in document.Cards)
         {
-            interiors[card.Id] = PlanInterior(document, card, nodes);
+            interiors[card.Id] = PlanInterior(document, card, nodes, library);
             chrome[card.Id] = PlanChrome(document, card, nodes);
         }
 
@@ -403,29 +403,30 @@ public static class SlotPlaneBuilder
     }
 
     /// <summary>The interior of one card planned on its own, for a card whose board the viewer changed.</summary>
-    public static IReadOnlyList<Slot> PlanInterior(DashboardDocument document, CardDefinition card) =>
-        PlanInterior(document, card, document.WiringGraph.Nodes);
+    public static IReadOnlyList<Slot> PlanInterior(
+        DashboardDocument document,
+        CardDefinition card,
+        SpecLibrary? library = null) =>
+        PlanInterior(document, card, document.WiringGraph.Nodes, library);
 
     /// <summary>Card interior: the declared board or the synthesized default ([presentation/layout/assembled-slot-plane]).</summary>
     static IReadOnlyList<Slot> PlanInterior(
         DashboardDocument document,
         CardDefinition card,
-        IReadOnlyDictionary<WiringNodeKey, WiringNode> nodes)
+        IReadOnlyDictionary<WiringNodeKey, WiringNode> nodes,
+        SpecLibrary? library = null)
     {
         var columns = document.Layout.Columns;
-        var placements = CardInteriorLayoutCompactor.Compact(card, document.Filters, columns);
+        var resolvedKind = CardResolver.ResolveKind(card, library, document.DashboardFilters);
+        var legendSpec = LegendSlotSpec.Resolve(card, library, resolvedKind, document.DashboardFilters);
+        var placements = CardInteriorLayoutCompactor.Compact(card, document.Filters, columns, legendSpec);
+        var prepared = CardInteriorLayoutCompactor.PrepareInteriorBoard(card, legendSpec, columns);
         var primarySlotRef = CardDiagramSlotCatalog.ResolvePrimarySlotRef(card);
         var secondaryRefs = CardDiagramSlotCatalog.ResolveSlots(card).Keys
             .Where(slotRef => !string.Equals(slotRef, primarySlotRef, StringComparison.OrdinalIgnoreCase))
             .ToList();
 
-        var primaryToken = string.Equals(primarySlotRef, CardInteriorSlots.Diagram, StringComparison.Ordinal)
-            ? "diagram"
-            : primarySlotRef;
-        var expandedInteriorBoard = card.InteriorBoard?.Value is { } rawIb
-            ? DashSpec.Modeling.Parse.Layout.LayoutProjector.expandCardRoleTokens(card.LocalFilters, primaryToken, rawIb)
-            : null;
-
+        var expandedInteriorBoard = card.InteriorBoard is not null ? prepared.Board : null;
         var declaredTokens = expandedInteriorBoard is { } interiorBoard
             ? InteriorDeclaredTokens(interiorBoard, card)
             : new HashSet<string>(StringComparer.OrdinalIgnoreCase);
@@ -433,41 +434,43 @@ public static class SlotPlaneBuilder
 
         IReadOnlyDictionary<string, PlacementDefinition>? midOverrides = null;
         IReadOnlyDictionary<string, PlacementDefinition>? narrowOverrides = null;
-        if (expandedInteriorBoard is { } ib)
+        if (prepared.Board.MidEntries?.Value is { Count: > 0 } midEntries)
         {
-            if (ib.MidEntries?.Value is { Count: > 0 } midEntries)
-            {
-                var midBoard = new LayoutBoardDefinition(midEntries, ib.ModuleScope, ib.GridColumns, null, null);
-                midOverrides = LayoutBoardPlacer.Resolve(
-                    midBoard,
-                    PlacementVariantsPlanning.MidColumns(columns),
-                    $"Card '{card.Id}' interior mid",
-                    token => CardInteriorSlotResolver.Resolve(token, card, document.Filters));
-            }
-            if (ib.NarrowEntries?.Value is { Count: > 0 } narrowEntries)
-            {
-                var narrowBoard = new LayoutBoardDefinition(narrowEntries, ib.ModuleScope, ib.GridColumns, null, null);
-                narrowOverrides = LayoutBoardPlacer.Resolve(
-                    narrowBoard,
-                    PlacementVariantsPlanning.NarrowColumns(columns),
-                    $"Card '{card.Id}' interior narrow",
-                    token => CardInteriorSlotResolver.Resolve(token, card, document.Filters));
-            }
+            var midBoard = new LayoutBoardDefinition(midEntries, prepared.Board.ModuleScope, prepared.Board.GridColumns, null, null);
+            midOverrides = LayoutBoardPlacer.Resolve(
+                midBoard,
+                PlacementVariantsPlanning.MidColumns(columns),
+                $"Card '{card.Id}' interior mid",
+                token => CardInteriorSlotResolver.Resolve(token, card, document.Filters));
         }
 
-        var cardId = card.Id;
+        if (prepared.Board.NarrowEntries?.Value is { Count: > 0 } narrowEntries)
+        {
+            var narrowBoard = new LayoutBoardDefinition(narrowEntries, prepared.Board.ModuleScope, prepared.Board.GridColumns, null, null);
+            narrowOverrides = LayoutBoardPlacer.Resolve(
+                narrowBoard,
+                PlacementVariantsPlanning.NarrowColumns(columns),
+                $"Card '{card.Id}' interior narrow",
+                token => CardInteriorSlotResolver.Resolve(token, card, document.Filters));
+        }
+
         // plugins/input/input-module: a previewed card is planned in its simplified form, whose only slot is the primary
         // one — its node is there even when the card never wired it.
-        var interiorNodes = WithPrimarySlotNode(nodes, card, placements);
+        var interiorNodes = WithSynthesizedSlotNodes(nodes, card, placements);
         return LayoutSlotEngine.PlanCardInterior(placements, card.LocalFilters, secondaryRefs)
             .Select(descriptor =>
             {
                 // The wiring convention for card-scoped slots/filters: bare names — the card
                 // scope lives on the edges; the node id is the token as is (no composition).
                 var nodeId = descriptor.Token;
-                var provenance = synthesized || !declaredTokens.Contains(descriptor.Token)
-                    ? PlacementProvenance.RecordedDefault
-                    : PlacementProvenance.Declared;
+                var isLegend = string.Equals(descriptor.Token, CardInteriorSlots.Legend, StringComparison.OrdinalIgnoreCase);
+                var provenance = isLegend
+                    ? (prepared.AuthoredLegend && !synthesized
+                        ? PlacementProvenance.Declared
+                        : PlacementProvenance.RecordedDefault)
+                    : (synthesized || !declaredTokens.Contains(descriptor.Token)
+                        ? PlacementProvenance.RecordedDefault
+                        : PlacementProvenance.Declared);
                 return ToSlot(
                     descriptor,
                     columns,
@@ -481,25 +484,39 @@ public static class SlotPlaneBuilder
     }
 
     /// <summary>
-    /// The primary slot (<c>__diagram__</c>) is planned but was never wired by a flow link: the node is supplied for
-    /// this planning only, the way the filter chrome supplies its <c>apply</c> node. The document graph is not changed.
+    /// The primary slot (<c>__diagram__</c>) and the legend slot (<c>legend</c>) are planned without wiring:
+    /// their nodes are supplied for this planning only, the way the filter chrome supplies its <c>apply</c> node.
+    /// The document graph is not changed.
     /// </summary>
-    static IReadOnlyDictionary<WiringNodeKey, WiringNode> WithPrimarySlotNode(
+    static IReadOnlyDictionary<WiringNodeKey, WiringNode> WithSynthesizedSlotNodes(
         IReadOnlyDictionary<WiringNodeKey, WiringNode> nodes,
         CardDefinition card,
         IReadOnlyDictionary<string, PlacementDefinition> placements)
     {
-        var key = WiringNodeIdModule.create(CardInteriorSlots.Diagram);
-        if (!placements.ContainsKey(CardInteriorSlots.Diagram) || nodes.ContainsKey(key))
+        Dictionary<WiringNodeKey, WiringNode>? withNodes = null;
+        if (placements.ContainsKey(CardInteriorSlots.Diagram))
         {
-            return nodes;
+            var key = WiringNodeIdModule.create(CardInteriorSlots.Diagram);
+            if (!nodes.ContainsKey(key))
+            {
+                withNodes = new Dictionary<WiringNodeKey, WiringNode>(nodes)
+                {
+                    [key] = new WiringNode(key, WiringNodeKind.Slot, Some($"card:{card.Id}")),
+                };
+            }
         }
 
-        var withPrimary = new Dictionary<WiringNodeKey, WiringNode>(nodes)
+        if (placements.ContainsKey(CardInteriorSlots.Legend))
         {
-            [key] = new WiringNode(key, WiringNodeKind.Slot, Some($"card:{card.Id}")),
-        };
-        return withPrimary;
+            var key = WiringNodeIdModule.create(CardInteriorSlots.Legend);
+            if (!nodes.ContainsKey(key))
+            {
+                withNodes ??= new Dictionary<WiringNodeKey, WiringNode>(nodes);
+                withNodes[key] = new WiringNode(key, WiringNodeKind.Chrome, Some($"card:{card.Id}"));
+            }
+        }
+
+        return withNodes ?? nodes;
     }
 
     /// <summary>Card local filter chrome: the declared board's cells ([presentation/layout/assembled-slot-plane]).</summary>

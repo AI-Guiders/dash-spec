@@ -9,6 +9,8 @@ type LayoutScope =
     | Page
     | Card
     | Host
+    | Row
+    | Slot
 
 /// <summary>Grid placement for a card or filter (row/col/span).</summary>
 [<CLIMutable>]

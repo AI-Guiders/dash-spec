@@ -81,6 +81,7 @@ type DashboardDocument =
       ModuleExtensions: ModuleExtensionsDefinition option
       ModuleDiagrams: IReadOnlyDictionary<string, ModuleDiagramDefinition> option
       ModuleChartChromePresets: IReadOnlyDictionary<string, PresentationBlock> option
+      ModuleRowLayouts: IReadOnlyDictionary<string, LayoutBoardDefinition> option
       ModuleTooltips: IReadOnlyDictionary<string, TooltipDefinition> option
       Pages: IReadOnlyList<ReportPageDefinition> option
       CommandAliases: IReadOnlyDictionary<string, string> option
@@ -104,6 +105,9 @@ module DashboardDocument =
 
     let emptyModuleChartChromePresets =
         Dictionary<string, PresentationBlock>(StringComparer.OrdinalIgnoreCase) :> IReadOnlyDictionary<_, _>
+
+    let emptyModuleRowLayouts =
+        Dictionary<string, LayoutBoardDefinition>(StringComparer.OrdinalIgnoreCase) :> IReadOnlyDictionary<_, _>
 
     let emptyModuleTooltips =
         Dictionary<string, TooltipDefinition>(StringComparer.OrdinalIgnoreCase) :> IReadOnlyDictionary<_, _>
@@ -149,6 +153,11 @@ type DashboardDocument with
         match this.ModuleChartChromePresets with
         | None -> DashboardDocument.emptyModuleChartChromePresets
         | Some presets -> presets
+
+    member this.ResolvedRowLayouts =
+        match this.ModuleRowLayouts with
+        | None -> DashboardDocument.emptyModuleRowLayouts
+        | Some layouts -> layouts
 
     member this.ResolvedModuleTooltips =
         match this.ModuleTooltips with
@@ -198,6 +207,7 @@ type TabModuleContent =
       LayoutBoard: LayoutBoardDefinition option
       ModuleDiagrams: IReadOnlyDictionary<string, ModuleDiagramDefinition> option
       ModuleChartChromePresets: IReadOnlyDictionary<string, PresentationBlock> option
+      ModuleRowLayouts: IReadOnlyDictionary<string, LayoutBoardDefinition> option
       ModuleTooltips: IReadOnlyDictionary<string, TooltipDefinition> option
       Pages: IReadOnlyList<ReportPageDefinition> option
       FormatDefaults: ReportFormatDefaults

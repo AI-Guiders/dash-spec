@@ -46,12 +46,12 @@ else if (IsEmptyForFamily)
 else if (IsChartFamily)
 {
     <div class="rviz-chart-wrap @(ChartFill ? "rviz-chart-wrap--fill" : "rviz-chart-wrap--fixed")" style="@ChartWrapStyle" data-testid="scroll-viz-@Context.EffectiveCard.Id">
-        @* The legend is a pie's only label surface (Radzen lists category labels for a pie
-           series there — chartjs parity: slices are named in the legend, never on the chart).
-           Categorical charts show it for real multi-series splits only — a single-series
-           legend would just restate the axis labels, the chartjs renderer hid it too. *@
+        @* The legend is the card interior's own legend slot (presentation/card-interior/legend-slot):
+           its clicks hide or return series/categories through ICardVizDisplayState. *@
         <RadzenChart Style="height:100%" TItem="RadzenPoint" SeriesClick="OnSeriesClick">
-            <RadzenLegend Visible="@LegendVisible" Position="@LegendPlacement" />
+            @* RadzenChart renders its internal legend unless the child RadzenLegend sets Visible=false;
+               the visible legend is the card interior's own legend slot. *@
+            <RadzenLegend Visible="false" />
             @switch (DiagramKind)
             {
                 case "bar":
@@ -64,6 +64,7 @@ else if (IsChartFamily)
                                                     Data="PointsOf(series)"
                                                     CategoryProperty="Label"
                                                     ValueProperty="Value"
+                                                    Visible="@(!IsSeriesHidden(series))"
                                                     Title="@SeriesTitle(series)"
                                                     Fill="@SeriesColor(series)"
                                                     Fills="@series.PointColors">
@@ -79,6 +80,7 @@ else if (IsChartFamily)
                                                        Data="PointsOf(series)"
                                                        CategoryProperty="Label"
                                                        ValueProperty="Value"
+                                                       Visible="@(!IsSeriesHidden(series))"
                                                        Title="@SeriesTitle(series)"
                                                        Fill="@SeriesColor(series)"
                                                        Fills="@series.PointColors">
@@ -94,6 +96,7 @@ else if (IsChartFamily)
                                              Data="PointsOf(series)"
                                              CategoryProperty="Label"
                                              ValueProperty="Value"
+                                             Visible="@(!IsSeriesHidden(series))"
                                              Title="@SeriesTitle(series)"
                                              Fill="@SeriesColor(series)"
                                              Fills="@series.PointColors">
@@ -109,6 +112,7 @@ else if (IsChartFamily)
                                                 Data="PointsOf(series)"
                                                 CategoryProperty="Label"
                                                 ValueProperty="Value"
+                                                Visible="@(!IsSeriesHidden(series))"
                                                 Title="@SeriesTitle(series)"
                                                 Fill="@SeriesColor(series)"
                                                 Fills="@series.PointColors">
@@ -125,10 +129,10 @@ else if (IsChartFamily)
                     break;
                 case "pie":
                     <RadzenPieSeries TItem="RadzenPoint"
-                                     Data="PointsOf(FirstSeries)"
+                                     Data="RadialPoints()"
                                      CategoryProperty="Label"
                                      ValueProperty="Value"
-                                     Fills="@FirstSeries.PointColors"
+                                     Fills="@RadialFills()"
                                      Title="@SeriesTitle(FirstSeries)">
                         <RadzenSeriesDataLabels Visible="@DataLabelsVisible" />
                     </RadzenPieSeries>
@@ -136,10 +140,10 @@ else if (IsChartFamily)
                 case "donut":
                 case "doughnut":
                     <RadzenDonutSeries TItem="RadzenPoint"
-                                       Data="PointsOf(FirstSeries)"
+                                       Data="RadialPoints()"
                                        CategoryProperty="Label"
                                        ValueProperty="Value"
-                                       Fills="@FirstSeries.PointColors"
+                                       Fills="@RadialFills()"
                                        Title="@SeriesTitle(FirstSeries)">
                         <RadzenSeriesDataLabels Visible="@DataLabelsVisible" />
                     </RadzenDonutSeries>
@@ -149,6 +153,7 @@ else if (IsChartFamily)
                                           Data="PointsOf(FirstSeries)"
                                           CategoryProperty="Label"
                                           ValueProperty="Value"
+                                          Visible="@(!IsSeriesHidden(FirstSeries))"
                                           Title="@FirstSeries.Name">
                         <RadzenMarkers Visible="@MarkersVisible" MarkerType="MarkerType.Circle" />
                     </RadzenScatterSeries>
@@ -168,6 +173,7 @@ else if (IsChartFamily)
                                                      Data="PointsOf(series)"
                                                      CategoryProperty="Label"
                                                      ValueProperty="Value"
+                                                     Visible="@(!IsSeriesHidden(series))"
                                                      Title="@SeriesTitle(series)"
                                                      Fill="@SeriesColor(series)">
                                 <RadzenSeriesDataLabels Visible="@DataLabelsVisible" />
@@ -179,6 +185,7 @@ else if (IsChartFamily)
                                               Data="PointsOf(series)"
                                               CategoryProperty="Label"
                                               ValueProperty="Value"
+                                              Visible="@(!IsSeriesHidden(series))"
                                               Title="@SeriesTitle(series)"
                                               Fill="@SeriesColor(series)">
                                 <RadzenSeriesDataLabels Visible="@DataLabelsVisible" />
@@ -201,6 +208,7 @@ else if (IsChartFamily)
                                                      Data="PointsOf(series)"
                                                      CategoryProperty="Label"
                                                      ValueProperty="Value"
+                                                     Visible="@(!IsSeriesHidden(series))"
                                                      Title="@SeriesTitle(series)"
                                                      Stroke="@SeriesColor(series)">
                                 <RadzenMarkers Visible="@MarkersVisible" MarkerType="MarkerType.Circle" />
@@ -213,6 +221,7 @@ else if (IsChartFamily)
                                               Data="PointsOf(series)"
                                               CategoryProperty="Label"
                                               ValueProperty="Value"
+                                              Visible="@(!IsSeriesHidden(series))"
                                               Title="@SeriesTitle(series)"
                                               Stroke="@SeriesColor(series)">
                                 <RadzenMarkers Visible="@MarkersVisible" MarkerType="MarkerType.Circle" />
@@ -342,29 +351,12 @@ else
     private bool DataLabelsVisible =>
         VizDisplayState.GetValueLabelsOverride(VizStateCardId) == true;
 
-    /// <summary>Pie/donut: the bottom legend carries the category labels — the only label
-    /// surface Radzen gives a pie series. Other families: real multi-series splits only.</summary>
-    private bool LegendVisible
-    {
-        get
-        {
-            var legendOverride = VizDisplayState.GetLegendOverride(VizStateCardId);
-            return legendOverride ?? (!LegendHidden && (DiagramKind is "pie" or "donut" or "doughnut" || Chart.Series.Count > 1));
-        }
-    }
+    /// <summary>Legend clicks hide or return a chart series/category in the current session.</summary>
+    private IReadOnlySet<string> HiddenLegendItems =>
+        VizDisplayState.GetHiddenLegendItems(VizStateCardId);
 
-    private bool LegendHidden =>
-        string.Equals(Context.EffectiveCard.PayloadOf(ChartFamily.Key)?.Presentation?.Legend, "hidden", StringComparison.OrdinalIgnoreCase);
-
-    /// <summary>The legend's side: <c>legend = top | bottom | left | right</c>; bottom when the card says nothing else.</summary>
-    private LegendPosition LegendPlacement =>
-        Context.EffectiveCard.PayloadOf(ChartFamily.Key)?.Presentation?.Legend?.ToLowerInvariant() switch
-        {
-            "top" => LegendPosition.Top,
-            "left" => LegendPosition.Left,
-            "right" => LegendPosition.Right,
-            _ => LegendPosition.Bottom,
-        };
+    private bool IsSeriesHidden(ChartSeries series) =>
+        !string.IsNullOrWhiteSpace(series.Name) && HiddenLegendItems.Contains(series.Name);
 
     private bool Stacked =>
         Context.EffectiveCard.PayloadOf(ChartFamily.Key)?.Presentation?.Stacked ?? false;
@@ -590,6 +582,32 @@ else
         Chart.Labels
             .Select((label, index) => new RadzenPoint(label, series.Values[index] ?? 0))
             .ToList();
+
+    private IReadOnlyList<RadzenPoint> RadialPoints()
+    {
+        var hidden = HiddenLegendItems;
+        return Chart.Labels
+            .Select((label, index) => (Label: label, Index: index))
+            .Where(point => !hidden.Contains(point.Label))
+            .Select(point => new RadzenPoint(point.Label, FirstSeries.Values[point.Index] ?? 0))
+            .ToList();
+    }
+
+    private IReadOnlyList<string>? RadialFills()
+    {
+        var colors = FirstSeries.PointColors;
+        if (colors is null)
+        {
+            return null;
+        }
+
+        var hidden = HiddenLegendItems;
+        return Chart.Labels
+            .Select((label, index) => (Label: label, Index: index))
+            .Where(point => !hidden.Contains(point.Label) && point.Index < colors.Count)
+            .Select(point => colors[point.Index])
+            .ToList();
+    }
 
     /// <summary>
     /// Legend title: the payload builder names an unnamed series "default" — a single-series

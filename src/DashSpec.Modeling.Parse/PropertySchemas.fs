@@ -168,7 +168,8 @@ module PropertySchemas =
         [ spec "min" String
           spec "max" String
           spec "title" String
-          spec "show" Scalar ]
+          spec "show" Scalar
+          spec "shape" Scalar ]
 
     let runtime =
         [ spec "manifest" String ]

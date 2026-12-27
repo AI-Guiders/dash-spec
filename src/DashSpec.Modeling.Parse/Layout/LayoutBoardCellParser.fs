@@ -6,6 +6,14 @@ open DashSpec.Modeling.Core
 /// <summary>Board cell token with optional <c>:weight</c> suffix (presentation/layout/board-weights-and-filter-place).</summary>
 module LayoutBoardCellParser =
 
+    /// <summary>Writes the single cell notation <c>ref:weight</c> for a board row cell.</summary>
+    let formatCell (refToken: string) (weight: int) =
+        if String.IsNullOrWhiteSpace refToken then
+            raise (DashSpecParseException("Layout board cell reference is empty."))
+        if weight <= 0 then
+            raise (DashSpecParseException($"Layout board cell '{refToken}' requires a positive integer weight."))
+        $"{refToken}:{weight}"
+
     let refToken (cell: string) =
         if String.IsNullOrWhiteSpace cell then
             raise (DashSpecParseException("Layout board cell is empty."))

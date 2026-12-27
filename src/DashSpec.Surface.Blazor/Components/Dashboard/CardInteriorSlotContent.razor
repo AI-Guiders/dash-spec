@@ -26,6 +26,11 @@ else if (Owner is not null)
             @Owner.RenderLocalFilter(WiringNodeIdModule.value(Slot.Node.Id), Owner.InteriorSlotStyle(WiringNodeIdModule.value(Slot.Node.Id)))
         </div>
     }
+    else if (Slot.Node.Kind == WiringNodeKind.Chrome &&
+             string.Equals(WiringNodeIdModule.value(Slot.Node.Id), CardInteriorSlots.Legend, StringComparison.OrdinalIgnoreCase))
+    {
+        <CardLegendSlot Card="Owner.Card" />
+    }
     else
     {
         @* Per-slot maximize is author intent (chrome slot_expand = on|off; default on):
@@ -96,7 +101,6 @@ else if (Owner is not null)
                     <div data-testid="viz-@(Owner.Card.Id):@(WiringNodeIdModule.value(Slot.Node.Id))" style="display:contents">
                         <DynamicComponent Type="_diagramType" Parameters="_diagramParameters" />
                     </div>
-                    @Owner.RenderSlotLegend(SlotPayload)
                     @if (IsMatrixOrPrimarySlot)
                     {
                         @Owner.RenderSelectionDetail()

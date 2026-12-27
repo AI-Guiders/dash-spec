@@ -19,11 +19,9 @@
    presentation/card-click/sourced-clicks wires as every matrix renderer: cell / category item / X-label clicks,
    bucket intervals, per-cell color normalization. *@
 <div class="ech-root" style="@RootStyle">
-    @* One root, two blocks: the heatmap (its own scroll viewport) and the legend
-       below it, separated by a gap. The legend must never read as an extra matrix
-       row — it is its own container with its own whitespace. In fill mode the root
-       is the flex child of card-viz-stack: the frame flexes, the legend keeps its
-       natural height. *@
+    @* One root: the heatmap (its own scroll viewport); the legend lives in the card
+       interior's own legend slot. In fill mode the root is the flex child of
+       card-viz-stack: the frame flexes inside it. *@
     <div class="ech-frame @(IsFill ? "ech-frame--fill" : null) @(IsCenterAligned ? "ech-frame--center" : null)"
          data-color-scale="@ColorScale"
          style="@FrameStyle">

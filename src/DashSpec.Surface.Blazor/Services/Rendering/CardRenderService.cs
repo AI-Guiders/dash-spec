@@ -252,6 +252,7 @@ public sealed class CardRenderService(
         }
 
         var payload = await FamilyPayloadAsync(kind.DataFamily, effective, library, rows, filters, filterIndex, card, document, specDirectory, connector, reportTime, cancellationToken).ConfigureAwait(false);
+        var legendRender = CardLegendRenderBuilder.Build(document, effective, kind.Id, payload, library);
         return AttachSlots(new CardRenderResult(
             card.Id,
             card.Title,
@@ -259,6 +260,7 @@ public sealed class CardRenderService(
             kind.DataFamily,
             renderPluginId,
             Payload: payload,
+            LegendRender: legendRender,
             RowsRead: rows.Count,
             Placement: card.Placement?.Value,
             BoundFilters: card.BoundFilters,

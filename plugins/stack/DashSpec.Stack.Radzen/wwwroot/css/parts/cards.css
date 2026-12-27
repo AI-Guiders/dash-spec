@@ -569,28 +569,151 @@
   word-break: break-word;
 }
 
-/* Card-level legend slot: the diagram pane never shares space with the legend —
-   the legend is card chrome below the interior, styled like the matrix renderers'
-   gradient bars (same scale vocabulary, data-color-scale). */
+/* [presentation/card-interior/legend-slot, presentation/layout/row-template]: the legend is an interior
+   slot; inside it the list is a borderless table laid out by the row plan (PlacementSlotGrid + PlacementSlot). */
 .card-legend-slot {
-  display: flex;
-  align-items: center;
-  gap: 0.65rem;
-  font-size: 0.72rem;
-  color: var(--rz-text-secondary-color, #8fa0b3);
-  padding: 0.6rem 0.25rem 0;
-  max-width: 100%;
+  min-width: 0;
+  align-self: center;
 }
 
-.card-legend-slot .card-legend-bar {
+.card-legend {
+  min-width: 0;
+  width: 100%;
+  font-size: 0.75rem;
+  color: var(--rz-text-secondary-color, #8fa0b3);
+}
+
+.card-legend-grid {
+  display: grid;
+  grid-template-columns: var(--tracks, repeat(12, minmax(0, 1fr)));
+  gap: 0.25rem 0.5rem;
+  align-items: center;
+  min-width: 0;
+  max-height: 14rem;
+  overflow-y: auto;
+}
+
+.card-legend-grid > * {
+  grid-column: var(--gc, auto);
+  grid-row: var(--gr, auto);
+  min-width: 0;
+}
+
+@media (max-width: 1200px) {
+  .card-legend-grid {
+    grid-template-columns: var(--tracks-mid, repeat(12, minmax(0, 1fr)));
+  }
+
+  .card-legend-grid > * {
+    grid-column: var(--gc-mid, auto);
+    grid-row: var(--gr-mid, auto);
+  }
+}
+
+@media (max-width: 768px) {
+  .card-legend-grid {
+    grid-template-columns: var(--tracks-narrow, repeat(1, minmax(0, 1fr)));
+  }
+
+  .card-legend-grid > * {
+    grid-column: var(--gc-narrow, auto);
+    grid-row: var(--gr-narrow, auto);
+  }
+}
+
+.card-legend-cell {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+}
+
+.card-legend-sign-btn,
+.card-legend-label {
+  border: 0;
+  background: none;
+  padding: 0;
+  margin: 0;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+
+.card-legend-sign-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.6rem;
+  height: 1.25rem;
+}
+
+.card-legend-sign {
+  display: inline-block;
+  --legend-color: var(--rz-primary, #3b82f6);
+}
+
+.card-legend-sign--line {
+  width: 1.1rem;
+  height: 0.18rem;
+  border-radius: 999px;
+  background: var(--legend-color);
+  position: relative;
+}
+
+.card-legend-sign--line::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 50%;
+  background: var(--legend-color);
+  transform: translate(-50%, -50%);
+}
+
+.card-legend-sign--rectangle {
+  width: 0.8rem;
+  height: 0.8rem;
+  border-radius: 0.15rem;
+  background: var(--legend-color);
+}
+
+.card-legend-sign--circle {
+  width: 0.8rem;
+  height: 0.8rem;
+  border-radius: 50%;
+  background: var(--legend-color);
+}
+
+.card-legend-label {
+  display: block;
+  width: 100%;
+  text-align: left;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.card-legend-label--hidden,
+.card-legend-sign-btn--hidden {
+  opacity: 0.45;
+}
+
+.card-legend-label--hidden {
+  text-decoration: line-through;
+}
+
+.card-legend-bar {
+  display: block;
   flex: 1;
-  min-width: 96px;
+  width: 100%;
+  min-width: 4rem;
   height: 0.65rem;
   border-radius: 999px;
   border: 1px solid var(--rz-border-color, rgba(148, 163, 184, 0.35));
 }
 
-.card-legend-slot[data-color-scale="heat"] .card-legend-bar {
+.card-legend[data-color-scale="heat"] .card-legend-bar {
   background: linear-gradient(
     90deg,
     hsl(215, 42%, 32%) 0%,
@@ -600,12 +723,16 @@
   );
 }
 
-.card-legend-slot[data-color-scale="mono"] .card-legend-bar {
+.card-legend[data-color-scale="mono"] .card-legend-bar {
   background: linear-gradient(
     90deg,
     hsl(210, 45%, 28%) 0%,
     hsl(210, 45%, 52%) 100%
   );
+}
+
+.card-legend-end {
+  white-space: nowrap;
 }
 
 /* [presentation/layout/form-field-slots]: two-column settings form grid driven by PlacementGridCss.FormGridStyle

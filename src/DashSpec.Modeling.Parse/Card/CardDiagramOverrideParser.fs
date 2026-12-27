@@ -33,7 +33,8 @@ module CardDiagramOverrideParser =
             | true, value when value.Equals("false", StringComparison.OrdinalIgnoreCase) -> Some false
             | true, value when value.Equals("true", StringComparison.OrdinalIgnoreCase) -> Some true
             | true, _ -> Some true
-            | false, _ -> None }
+            | false, _ -> None
+          Shape = propValue props "shape" }
 
     let private parseSeriesOverride (reader: TokenReader) (cardId: string) (diagramId: string) =
         if reader.TryKeyword "max" then

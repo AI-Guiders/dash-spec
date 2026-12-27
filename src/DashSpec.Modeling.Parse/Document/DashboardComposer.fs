@@ -8,6 +8,7 @@ open DashSpec.Modeling.Parse
 open DashSpec.Modeling.Parse.Card
 open DashSpec.Modeling.Parse.Diagram
 open DashSpec.Modeling.Parse.Filter
+open DashSpec.Modeling.Parse.Layout
 open DashSpec.Modeling.Parse.Lexing
 open DashSpec.Modeling.Parse.Presentation
 open DashSpec.Modeling.Parse.Tooltip
@@ -67,6 +68,22 @@ module rec DashboardComposer =
                match right.Properties.TryGetValue kv.Key with
                | true, value -> String.Equals(kv.Value, value, StringComparison.Ordinal)
                | false, _ -> false)
+
+    let private layoutBoardsEquivalent (left: LayoutBoardDefinition) (right: LayoutBoardDefinition) =
+        let rowsOf (entries: IReadOnlyList<LayoutBoardEntry> option) =
+            entries
+            |> Option.map (fun list ->
+                list
+                |> Seq.choose (function
+                    | CardRow row -> Some(String.Join("|", row))
+                    | _ -> None)
+                |> List.ofSeq)
+
+        left.ModuleScope = right.ModuleScope
+        && left.GridColumns = right.GridColumns
+        && rowsOf (Some left.Entries) = rowsOf (Some right.Entries)
+        && rowsOf left.MidEntries = rowsOf right.MidEntries
+        && rowsOf left.NarrowEntries = rowsOf right.NarrowEntries
 
     /// <summary>Every diagram kind a card draws: the primary one and each interior slot's.</summary>
     let private diagramKindsOf (card: CardDefinition) : string seq =
@@ -146,6 +163,9 @@ module rec DashboardComposer =
 
         let moduleChartChromePresets =
             Dictionary<string, PresentationBlock>(document.ResolvedChartChromePresets, StringComparer.OrdinalIgnoreCase)
+
+        let moduleRowLayouts =
+            Dictionary<string, LayoutBoardDefinition>(document.ResolvedRowLayouts, StringComparer.OrdinalIgnoreCase)
 
         let moduleTooltips =
             Dictionary<string, TooltipDefinition>(document.ResolvedModuleTooltips, StringComparer.OrdinalIgnoreCase)
@@ -227,6 +247,13 @@ module rec DashboardComposer =
                     | true, _ -> ()
                     | false, _ -> moduleChartChromePresets.[pair.Key] <- pair.Value
 
+                for pair in Option.defaultValue DashboardDocument.emptyModuleRowLayouts tabModule.ModuleRowLayouts do
+                    match moduleRowLayouts.TryGetValue pair.Key with
+                    | true, existing when not (layoutBoardsEquivalent existing pair.Value) ->
+                        raise (DashSpecParseException($"Tab module '{tab.Id}' redeclares row layout '{pair.Key}' with a different definition."))
+                    | true, _ -> ()
+                    | false, _ -> moduleRowLayouts.[pair.Key] <- pair.Value
+
                 for pair in Option.defaultValue DashboardDocument.emptyModuleTooltips tabModule.ModuleTooltips do
                     match moduleTooltips.TryGetValue pair.Key with
                     | true, existing when not (tooltipDefinitionsEquivalent existing pair.Value) ->
@@ -287,6 +314,7 @@ module rec DashboardComposer =
                 Tabs = mergedTabs :> IReadOnlyList<_>
                 ModuleDiagrams = Some(moduleDiagrams :> IReadOnlyDictionary<_, _>)
                 ModuleChartChromePresets = Some(moduleChartChromePresets :> IReadOnlyDictionary<_, _>)
+                ModuleRowLayouts = Some(moduleRowLayouts :> IReadOnlyDictionary<_, _>)
                 ModuleTooltips = Some(moduleTooltips :> IReadOnlyDictionary<_, _>)
                 Pages = Some(pages :> IReadOnlyList<_>)
                 FormatDefaults = formatDefaults

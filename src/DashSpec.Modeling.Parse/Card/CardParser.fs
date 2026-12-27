@@ -47,7 +47,8 @@ module CardParser =
         { MinLabel = propValue props "min"
           MaxLabel = propValue props "max"
           Title = propValue props "title"
-          Show = propBool props "show" }
+          Show = propBool props "show"
+          Shape = propValue props "shape" }
 
     let private parseBind (reader: TokenReader) =
         if reader.IsOnNewline() then

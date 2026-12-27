@@ -1,0 +1,118 @@
+@namespace DashSpec.Surface.Blazor.Components.Dashboard
+@using DashSpec.Abstractions.Plugins
+@using DashSpec.Execution.Runtime
+@using DashSpec.Presentation.Components
+@using DashSpec.Viz
+@implements IDisposable
+@inject ICardVizDisplayState VizDisplayState
+
+@* The card interior's legend slot (presentation/card-interior/legend-slot): the renderer fills the
+   roles of the ready row plan; it owns no layout of its own — cells go through PlacementSlotGrid and
+   PlacementSlot. Clicking a chart item hides or returns its series/category in the current session. *@
+
+@{
+    var legend = Card.LegendRender;
+    var visible = legend is { Items.Count: > 0 } &&
+                  VizLabelDisplayResolver.EffectiveLegendVisible(true, VizDisplayState.GetLegendOverride(Card.Id));
+    var hidden = VizDisplayState.GetHiddenLegendItems(Card.Id);
+}
+@if (visible && legend is not null)
+{
+    <div class="card-legend"
+         data-testid="legend-@Card.Id"
+         data-legend-template="@legend.TemplateName"
+         data-color-scale="@legend.Items.FirstOrDefault()?.ColorScale">
+        <PlacementSlotGrid CssClass="card-legend-grid"
+                           GridStyle="@PlacementGridCss.FormGridStyle(RowListPlan.GridColumns)">
+            @for (var i = 0; i < legend.Items.Count; i++)
+            {
+                var item = legend.Items[i];
+                var row = legend.Plan.Rows[i];
+                foreach (var cell in row.Cells)
+                {
+                    <PlacementSlot Placement="cell.Placement" CssClass="card-legend-cell">
+                        @switch (cell.Role)
+                        {
+                            case "sign":
+                                if (item.Sign != LegendSignKind.Scale)
+                                {
+                                    <button type="button"
+                                            class="card-legend-sign-btn @(IsHidden(hidden, item) ? "card-legend-sign-btn--hidden" : null)"
+                                            title="@item.Description"
+                                            aria-pressed="@(IsHidden(hidden, item) ? "false" : "true")"
+                                            @onclick="() => Toggle(item)"
+                                            @onclick:stopPropagation="true">
+                                        <span class="@SignCss(item)" style="@MarkerStyle(item)"></span>
+                                    </button>
+                                }
+                                break;
+                            case "description":
+                                <button type="button"
+                                        class="card-legend-label @(IsHidden(hidden, item) ? "card-legend-label--hidden" : null)"
+                                        title="@item.Description"
+                                        aria-pressed="@(IsHidden(hidden, item) ? "false" : "true")"
+                                        @onclick="() => Toggle(item)"
+                                        @onclick:stopPropagation="true">@item.Description</button>
+                                break;
+                            case "min":
+                                @if (!string.IsNullOrWhiteSpace(item.Min))
+                                {
+                                    <span class="card-legend-end card-legend-end--min"><RichTextView Text="@item.Min" /></span>
+                                }
+                                break;
+                            case "scale":
+                                <span class="card-legend-bar" aria-hidden="true"></span>
+                                break;
+                            case "max":
+                                @if (!string.IsNullOrWhiteSpace(item.Max))
+                                {
+                                    <span class="card-legend-end card-legend-end--max"><RichTextView Text="@item.Max" /></span>
+                                }
+                                break;
+                        }
+                    </PlacementSlot>
+                }
+            }
+        </PlacementSlotGrid>
+    </div>
+}
+
+@code {
+    [Parameter, EditorRequired] public CardRenderResult Card { get; set; } = default!;
+
+    protected override void OnInitialized() => VizDisplayState.Changed += OnVizDisplayStateChanged;
+
+    public void Dispose() => VizDisplayState.Changed -= OnVizDisplayStateChanged;
+
+    private void OnVizDisplayStateChanged(string cardId)
+    {
+        if (!string.Equals(cardId, Card.Id, StringComparison.OrdinalIgnoreCase))
+        {
+            return;
+        }
+
+        _ = InvokeAsync(StateHasChanged);
+    }
+
+    private static bool IsHidden(IReadOnlySet<string> hidden, CardLegendItem item) =>
+        !string.IsNullOrWhiteSpace(item.Key) && hidden.Contains(item.Key);
+
+    private void Toggle(CardLegendItem item)
+    {
+        if (!string.IsNullOrWhiteSpace(item.Key))
+        {
+            VizDisplayState.ToggleLegendItem(Card.Id, item.Key);
+        }
+    }
+
+    private static string SignCss(CardLegendItem item) =>
+        item.Sign switch
+        {
+            LegendSignKind.Rectangle => "card-legend-sign card-legend-sign--rectangle",
+            LegendSignKind.Circle => "card-legend-sign card-legend-sign--circle",
+            _ => "card-legend-sign card-legend-sign--line",
+        };
+
+    private static string? MarkerStyle(CardLegendItem item) =>
+        string.IsNullOrWhiteSpace(item.Color) ? null : $"--legend-color:{item.Color};";
+}

@@ -54,6 +54,40 @@ public sealed class CardVizDisplayStateService : ICardVizDisplayState
     public void ToggleLegend(string cardId, bool currentlyVisible) =>
         SetLegendOverride(cardId, !currentlyVisible);
 
+    private readonly Dictionary<string, HashSet<string>> _hiddenLegendItems =
+        new(StringComparer.OrdinalIgnoreCase);
+
+    public IReadOnlySet<string> GetHiddenLegendItems(string cardId) =>
+        _hiddenLegendItems.TryGetValue(cardId, out var items)
+            ? items
+            : new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
+    public void ToggleLegendItem(string cardId, string key)
+    {
+        if (string.IsNullOrWhiteSpace(key))
+        {
+            return;
+        }
+
+        if (!_hiddenLegendItems.TryGetValue(cardId, out var items))
+        {
+            items = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            _hiddenLegendItems[cardId] = items;
+        }
+
+        if (!items.Remove(key))
+        {
+            items.Add(key);
+        }
+
+        if (items.Count == 0)
+        {
+            _hiddenLegendItems.Remove(cardId);
+        }
+
+        Changed?.Invoke(cardId);
+    }
+
     private readonly Dictionary<string, string?> _groupByColumn =
         new(StringComparer.OrdinalIgnoreCase);
 
@@ -80,6 +114,7 @@ public sealed class CardVizDisplayStateService : ICardVizDisplayState
         _axisLabelsX.Clear();
         _axisLabelsY.Clear();
         _legend.Clear();
+        _hiddenLegendItems.Clear();
     }
 
     private static bool? TryGet(Dictionary<string, bool?> store, string cardId) =>

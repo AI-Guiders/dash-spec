@@ -165,6 +165,11 @@ public static class LayoutSlotEngine
         IReadOnlyList<string>? localFilters,
         IReadOnlyCollection<string>? secondaryDiagramSlotRefs)
     {
+        if (string.Equals(token, CardInteriorSlots.Legend, StringComparison.OrdinalIgnoreCase))
+        {
+            return LayoutSlotContentKind.Legend;
+        }
+
         if (localFilters?.Contains(token, StringComparer.OrdinalIgnoreCase) == true)
         {
             return LayoutSlotContentKind.Filter;

@@ -416,10 +416,11 @@ module UnitImport =
             state.RegisterRuntime(doc.Id, path, doc)
         | DashSpec.Modeling.Parse.Syntax.DashSpecModuleKind.Layout ->
             let board = projectViaDescriptor () :?> LayoutBoardDefinition
-            if board.ModuleScope = Some LayoutScope.Card then
-                withQualifier env.Id (fun k -> state.RegisterCardLayoutBoard(k, board))
-            else
-                assignLayoutBoard board moduleKind state
+            match board.ModuleScope with
+            | Some LayoutScope.Card -> withQualifier env.Id (fun k -> state.RegisterCardLayoutBoard(k, board))
+            | Some LayoutScope.Row -> withQualifier env.Id (fun k -> state.RegisterRowLayoutBoard(k, board))
+            | Some LayoutScope.Slot -> withQualifier env.Id (fun k -> state.RegisterSlotLayoutBoard(k, board))
+            | _ -> assignLayoutBoard board moduleKind state
         | DashSpec.Modeling.Parse.Syntax.DashSpecModuleKind.Diagram ->
             let id, fragment = projectViaDescriptor () :?> (string * UnitFragment)
             let resolved = resolveDiagramFragmentPresets path fragment state
