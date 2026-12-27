@@ -76,4 +76,3 @@ language = "ru-RU"
 | app.theme.light | Морская (светлая) |
 | app.theme.material | Material (светлая) |
 | app.theme.material_dark | Material (тёмная) |
-| app.theme.auto | по умолчанию (тема стека) |

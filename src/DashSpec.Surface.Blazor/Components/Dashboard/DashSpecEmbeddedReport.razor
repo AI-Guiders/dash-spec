@@ -10,6 +10,7 @@
 @inject DashboardLocalizer Loc
 @inject ViewerPreferences Preferences
 @inject ViewerPropertyAvailability Availability
+@inject IServiceProvider Services
 
 <div class="dash-embedded-report">
     @if (_page is null)
@@ -195,6 +196,8 @@
             await _page!.InitializeAsync(requestedCatalogEntryId: CatalogEntryId);
             await LocateCardKindAsync();
         }
+
+        PublishAppSettings();
     }
 
     private CardRenderResult? PreviewCard
@@ -289,6 +292,27 @@
         ParentPage is { } parent && _hideParentTabWhenMissing
             ? parent.HideTabAsync(_parentTabId)
             : Task.CompletedTask;
+
+    /// <summary>
+    /// Surface-wide settings (the stack's theme): the value in effect — the stack's own layered resolver over the
+    /// viewer's word (viewer cookie → one of the stack's themes), shown as the form's current choice
+    /// (presentation/render-stack/effective-theme).
+    /// </summary>
+    private void PublishAppSettings()
+    {
+        if (Services.GetService(typeof(DashSpec.Abstractions.Viz.IRenderStack)) is not DashSpec.Abstractions.Viz.IRenderStack stack)
+        {
+            return;
+        }
+
+        var word = Preferences.LayerFor(ViewerAppTargets.Target).TryGetValue("theme", out var saved) ? saved : null;
+        Availability.SetCurrent(
+            ViewerAppTargets.Target,
+            new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+            {
+                ["theme"] = stack.ResolveTheme(word).Value,
+            });
+    }
 
     /// <summary>Settings whose effect depends on the report's cards: hide them for a kind that has none using them.</summary>
     private void PublishSettingAvailability()
@@ -454,6 +478,7 @@
             if (_page is { Loaded: true })
             {
                 PublishSettingAvailability();
+                PublishAppSettings();
             }
 
             // The search runs while the card in view is not a card of the kind itself with rows: a card that

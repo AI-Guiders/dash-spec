@@ -79,6 +79,22 @@ public sealed class EffectiveThemeTests
         Assert.Equal("dark,light", row.Get("options").AsString());
     }
 
+    [Fact]
+    public void A_legacy_theme_cookie_seeds_the_app_viewer_layer()
+    {
+        var declaration = DashSpec.Abstractions.Viewer.ViewerPropertyDeclaration
+            .Choice("theme", "dark", "light")
+            .WithAppliesTo(DashSpec.Abstractions.Viewer.ViewerAppTargets.Target);
+        var preferences = new DashSpec.Execution.Runtime.ViewerPreferences([declaration], new NullCookieWriter());
+
+        preferences.Seed(new Dictionary<string, string>
+        {
+            [DashSpec.Abstractions.Viz.IRenderStackSettings.ViewerCookieName] = "light",
+        });
+
+        Assert.Equal("light", preferences.LayerFor(DashSpec.Abstractions.Viewer.ViewerAppTargets.Target)["theme"]);
+    }
+
     private sealed class NullCookieWriter : DashSpec.Execution.Runtime.IViewerCookieWriter
     {
         public Task WriteAsync(string name, string? value) => Task.CompletedTask;

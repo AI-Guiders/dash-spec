@@ -76,4 +76,3 @@ language = "en-US"
 | app.theme.light | Sea (light) |
 | app.theme.material | Material (light) |
 | app.theme.material_dark | Material (dark) |
-| app.theme.auto | stack default |

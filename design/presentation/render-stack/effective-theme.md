@@ -18,7 +18,12 @@ implementation: >-
   `App.razor` читает слово из viewer-layer cookie `dsvp.<hex(app)>` (fallback — прежняя
   `dashspec_color_scheme`), словаря не знает; `JsViewerCookieWriter` после записи app-cookie
   перезагружает страницу (`dashspecViewerPrefs.reload`); `dashspec-theme.js` лишился темы (и
-  починен: плотность плиток читает свою cookie). `ThemePicker` и секция стека `Theme` удалены.
+  починен: плотность плиток читает свою cookie). Текущее значение в форме — не поле-дефолт и не
+  плейсхолдер: `DashSpecEmbeddedReport.PublishAppSettings` публикует в `ViewerPropertyAvailability`
+  результат послойного резолвера стека `IRenderStack.ResolveTheme(слово зрителя)` — форма показывает
+  саму тему (`Морская (тёмная)` — одна из тем словаря, пока зритель не выбирал);
+  `ViewerPreferences.Seed` переносит прежнюю cookie `dashspec_color_scheme` в слой `app/theme`.
+  `ThemePicker` и секция стека `Theme` удалены.
   `color_scheme` убран из host-модуля (`PropertySchemas.fs`, `UnitProjector.fs`,
   `GrammarGraphTransitions.fs`, `samples/*`), `host_settings` (`HostSettingsSections`,
   `HostSettingsService`, `HostSettingsOverlayService`, `HostBootstrapService`, `HostAdminSection`),
@@ -61,6 +66,8 @@ boundaries:
       - src/DashSpec.Abstractions/Viz/IRenderStack.cs
       - src/DashSpec.Abstractions/Viewer/ViewerAppTargets.cs
       - src/DashSpec.Execution.Runtime/ViewerLayerSink.cs
+      - src/DashSpec.Execution.Runtime/ViewerPreferences.cs
+      - src/DashSpec.Surface.Blazor/Components/Dashboard/DashSpecEmbeddedReport.razor
       - src/DashSpec.Surface.Blazor/Services/Presentation/JsViewerCookieWriter.cs
       - plugins/stack/DashSpec.Stack.Radzen/RadzenColorSchemes.cs
       - plugins/stack/DashSpec.Stack.Radzen/RadzenStackPlugin.cs
