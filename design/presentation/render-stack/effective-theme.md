@@ -7,6 +7,19 @@ description: >-
   зрителя (cookie) и не знает ни словаря, ни дефолта, ни host default; выбор темы — зрительская
   секция стека в Control Center.
 status: draft
+implementation: >-
+  Внедрено. `EffectiveTheme`/`ThemeSource`/`ThemeResolver` и `IRenderStack.ResolveTheme` —
+  `src/DashSpec.Abstractions/Viz/IRenderStack.cs`; из `IRenderStackSettings`/`RenderStackSettings`
+  убраны `Themes`, `DefaultThemeToken`, `ColorScheme`; `App.razor` передаёт в head стека сырое слово
+  cookie (`ViewerCookieName`) и словаря не знает; `RadzenStackPlugin.RegisterContributors` регистрирует
+  зрительскую секцию Control Center «Theme» (`Components/RadzenThemeSection.razor`), выбор пишет cookie
+  через `dashspec-theme.js`; `ThemePicker` из шапки удалён. `color_scheme` убран из host-модуля
+  (`PropertySchemas.fs`, `UnitProjector.fs`, `GrammarGraphTransitions.fs`, `samples/*`), `host_settings`
+  (`HostSettingsSections`, `HostSettingsService`, `HostSettingsOverlayService`, `HostBootstrapService`,
+  `HostAdminSection`), `DashSpecTomlRoot`, `IViewerPresentationOptions` (и `MainLayout` scheme-классы),
+  `HostOpsResolution.ResolveColorScheme`, stdlib-текстов `surface.*.ds`. Тесты: `EffectiveThemeTests`
+  (резолвер, секция стека, отсутствие словаря у хоста, `App.razor`, отсутствие `ThemePicker`),
+  `HostModuleParserTests.Parse_host_rejects_color_scheme_as_a_host_setting`.
 language: ru-RU
 tags: [dashspec, adr, render-stack, theme]
 

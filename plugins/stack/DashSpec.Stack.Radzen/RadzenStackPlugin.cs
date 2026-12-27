@@ -28,6 +28,13 @@ public sealed class RadzenStackPlugin : IDashSpecPlugin
 
     public void RegisterContributors(IDashSpecContributorRegistry registry)
     {
-        // The stack's Control Center section (theme) arrives with presentation/render-stack/effective-theme.
+        // The stack's viewer section: the theme dictionary and the viewer's choice live with the stack
+        // (presentation/render-stack/effective-theme) — like the Input plugin's «My view».
+        registry.AddControlCenterSection(new ControlCenterSectionDescriptor(
+            Id,
+            "theme",
+            "Theme",
+            "How the interface looks for you (stored in this browser only)",
+            typeof(Components.RadzenThemeSection)));
     }
 }

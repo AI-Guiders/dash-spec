@@ -57,9 +57,6 @@ public sealed class PresentationTomlSection
     /// <summary>Display time zone for report/table output (remark 25). IANA id; default Europe/Moscow.</summary>
     public string DisplayTimeZone { get; set; } = string.Empty;
 
-    /// <summary>UI color scheme (remark 24): dark default | light | contrast. Empty = dark.</summary>
-    public string ColorScheme { get; set; } = string.Empty;
-
     /// <summary>UI culture (remark 23): BCL specific name (<c>ru-RU</c>, <c>en-US</c>, …). Empty in TOML → cold-start <see cref="DashSpecCultures.BootstrapDefaultName"/> at host startup.</summary>
     public string Language { get; set; } = string.Empty;
 

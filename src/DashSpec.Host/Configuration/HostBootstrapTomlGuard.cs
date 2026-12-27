@@ -40,6 +40,5 @@ internal static class HostBootstrapTomlGuard
 
     private static bool HasPresentationInToml(PresentationTomlSection presentation) =>
         !string.IsNullOrWhiteSpace(presentation.DisplayTimeZone)
-        || !string.IsNullOrWhiteSpace(presentation.ColorScheme)
         || !string.IsNullOrWhiteSpace(presentation.LargeFieldFilterLayout);
 }

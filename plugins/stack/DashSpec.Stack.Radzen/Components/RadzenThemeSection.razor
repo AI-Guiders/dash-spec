@@ -1,0 +1,18 @@
+@namespace DashSpec.Stack.Radzen.Components
+
+@* The Radzen stack's viewer section in Control Center (presentation/render-stack/effective-theme): the stack owns
+   its theme dictionary; the choice is the viewer's cookie word, read by the stack's head on every page load. *@
+
+<div class="theme-section">
+    <label for="ds-theme-select">Theme</label>
+    <select id="ds-theme-select"
+            class="theme-picker"
+            data-theme-picker
+            data-testid="theme-picker"
+            onchange="dashspecTheme.set(this.value)">
+        @foreach (var theme in RadzenColorSchemes.All)
+        {
+            <option value="@theme.Token">@theme.Label</option>
+        }
+    </select>
+</div>

@@ -52,8 +52,6 @@ language = "ru-RU"
 | admin.presentation.timezone_hint              | Применяется после перезапуска хоста. Пусто = Europe/Moscow.                                              |
 | admin.presentation.language                   | Язык интерфейса                                                                                          |
 | admin.presentation.language_hint              | Применяется после перезапуска хоста. Пусто = ru-RU.                                                      |
-| admin.presentation.color_scheme               | Цветовая схема                                                                                           |
-| admin.presentation.color_scheme_hint          | Применяется после перезапуска хоста или обновления страницы.                                             |
 | admin.presentation.large_filter               | Длинные списки множественных фильтров (>80 элементов)                                                    |
 | admin.presentation.large_filter_scroll        | Прокрутка в фиксированной области (по умолчанию)                                                         |
 | admin.presentation.large_filter_expand        | Раскрывать вниз полностью                                                                                |

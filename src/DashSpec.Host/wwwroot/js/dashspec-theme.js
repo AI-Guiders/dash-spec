@@ -1,6 +1,6 @@
-// Per-user theme (viewer layer): the choice rides a cookie, the page reloads, and the
-// server-rendered head links the chosen theme (App.razor reads the same cookie). The
-// host admin's color_scheme stays the default for viewers without a cookie.
+// Per-user theme (viewer layer, presentation/render-stack/effective-theme): the choice rides a cookie, the
+// page reloads, and the stack's head reads that word (App.razor passes the raw cookie value). A word the
+// stack's dictionary does not know falls back to the stack default.
 (function () {
   'use strict';
 

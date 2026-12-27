@@ -152,7 +152,7 @@ public static class DashSpecHostApplicationBuilderExtensions
 
         // Render stack selection (presentation/render-stack/stack-as-plugin-family): after plugin composition — the
         // active stack is the spine plugin whose Id is the host's `render`, and it has registered its IRenderStack by now.
-        // The color_scheme token flows to the stack as-is — each stack reads it its own way.
+        // The theme (dictionary, default, resolver) is the stack's own domain: presentation/render-stack/effective-theme.
         var hostStackName = string.IsNullOrWhiteSpace(bootstrap.Presentation.RenderStack)
             ? "radzen"
             : bootstrap.Presentation.RenderStack.Trim();
@@ -168,27 +168,9 @@ public static class DashSpecHostApplicationBuilderExtensions
         var renderStackSettings = new RenderStackSettings
         {
             HostStack = hostStackName,
-            ColorScheme = string.IsNullOrWhiteSpace(bootstrap.Presentation.ColorScheme)
-                ? activeStack.DefaultThemeToken
-                : bootstrap.Presentation.ColorScheme.Trim(),
-            DefaultThemeToken = activeStack.DefaultThemeToken,
-            Themes = activeStack.Themes,
             HeadComponent = activeStack.HeadComponent,
             ScriptsComponent = activeStack.ScriptsComponent,
         };
-
-        if (activeStack.Themes.Count > 0 &&
-            !string.IsNullOrWhiteSpace(bootstrap.Presentation.ColorScheme) &&
-            !activeStack.Themes.Any(t => string.Equals(t.Token, bootstrap.Presentation.ColorScheme.Trim(), StringComparison.OrdinalIgnoreCase)))
-        {
-            using var bootstrapLogFactory = LoggerFactory.Create(logging => logging.AddConsole());
-            bootstrapLogFactory.CreateLogger("DashSpec.HostBootstrap").LogWarning(
-                "color_scheme '{Scheme}' is not in the '{Stack}' stack theme dictionary ({Words}) — rendering '{Default}' instead (presentation/render-stack/stack-choice-and-theme-token, render-stack.theme-registry-missing-impl-warns).",
-                bootstrap.Presentation.ColorScheme.Trim(),
-                activeStack.Name,
-                string.Join(", ", activeStack.Themes.Select(t => t.Token)),
-                activeStack.DefaultThemeToken);
-        }
 
         builder.Services.AddSingleton(renderStackSettings);
         builder.Services.AddSingleton<IRenderStackSettings>(renderStackSettings);

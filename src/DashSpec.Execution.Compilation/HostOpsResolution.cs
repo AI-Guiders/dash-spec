@@ -24,12 +24,6 @@ public static class HostOpsResolution
         string? witdbValue) =>
         ResolvePresentationSetting(sessionDefault, dashhostValue, witdbValue);
 
-    public static string ResolveColorScheme(
-        string fallback,
-        string? dashhostValue,
-        string? witdbValue) =>
-        ResolvePresentationSetting(fallback, dashhostValue, witdbValue);
-
     public static string ResolveLanguage(
         string fallback,
         string? dashhostValue,

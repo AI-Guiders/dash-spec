@@ -59,12 +59,6 @@ public sealed class HostSettingsOverlayService(IHostDatabaseInitializer hostData
             bootstrap.Presentation.DisplayTimeZone,
             string.IsNullOrWhiteSpace(tz) ? null : tz.Trim());
 
-        var scheme = Get(rows, HostSettingsSections.SectionPresentation, HostSettingsSections.KeyColorScheme);
-        bootstrap.Presentation.ColorScheme = HostOpsResolution.ResolveColorScheme(
-            bootstrap.Presentation.ColorScheme,
-            bootstrap.Presentation.ColorScheme,
-            string.IsNullOrWhiteSpace(scheme) ? null : scheme.Trim().ToLowerInvariant());
-
         var language = Get(rows, HostSettingsSections.SectionPresentation, HostSettingsSections.KeyLanguage);
         var witdbLanguage = string.IsNullOrWhiteSpace(language)
             ? null

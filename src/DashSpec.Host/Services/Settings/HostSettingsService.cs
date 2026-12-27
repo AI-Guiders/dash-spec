@@ -144,15 +144,6 @@ public sealed class HostSettingsService(
                 ? DashSpecCultures.BootstrapDefaultName
                 : DashSpecCultures.NormalizeStoredLanguage(value);
             presentationSignals.NotifyChanged();
-            return;
-        }
-
-        if (string.Equals(key, HostSettingsSections.KeyColorScheme, StringComparison.OrdinalIgnoreCase))
-        {
-            presentation.ColorScheme = string.IsNullOrWhiteSpace(value)
-                ? string.Empty
-                : value.Trim().ToLowerInvariant();
-            presentationSignals.NotifyChanged();
         }
     }
 

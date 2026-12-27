@@ -35,8 +35,6 @@ module internal GrammarGraphTransitions =
             [ GrammarExpectation.ValueDomain("legend", [ "bottom"; "top"; "left"; "right"; "none" ]) ]
         | "orientation" ->
             [ GrammarExpectation.ValueDomain("orientation", [ "horizontal"; "vertical" ]) ]
-        | "color_scheme" ->
-            [ GrammarExpectation.ValueDomain("color_scheme", [ "dark"; "light"; "contrast" ]) ]
         | "render" ->
             [ GrammarExpectation.ValueDomain("render", [ "radzen"; "echarts" ]) ]
         | "sqldialect" | "sql_dialect" ->

@@ -52,8 +52,6 @@ language = "en-US"
 | admin.presentation.timezone_hint              | Applied on host restart. Empty = Europe/Moscow.                                                          |
 | admin.presentation.language                   | Interface language                                                                                       |
 | admin.presentation.language_hint              | Applied on host restart. Empty = ru-RU.                                                                  |
-| admin.presentation.color_scheme               | Color scheme                                                                                             |
-| admin.presentation.color_scheme_hint          | Applied on host restart or on next full page load.                                                       |
 | admin.presentation.large_filter               | Large multi-select filter lists (>80 items)                                                              |
 | admin.presentation.large_filter_scroll        | Scroll in a fixed area (default)                                                                         |
 | admin.presentation.large_filter_expand        | Expand downward (full chip list)                                                                         |

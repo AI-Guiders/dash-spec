@@ -41,10 +41,6 @@
         return path.Length == 0 || path.Equals("/", StringComparison.Ordinal);
     }
 
-    private string Scheme => Bootstrap.ColorScheme is "light" or "contrast"
-        ? "scheme-" + Bootstrap.ColorScheme
-        : string.Empty;
-
     private string LargeFilterLayoutClass =>
         DashSpec.Presentation.Filters.FilterLargeListOptions.IsExpand(Bootstrap.LargeFieldFilterLayout)
             ? "filter-large-expand"
@@ -58,7 +54,7 @@
     public void Dispose() => PresentationSignals.Changed -= OnPresentationChanged;
 }
 
-<div class="page @Scheme @LargeFilterLayoutClass">
+<div class="page @LargeFilterLayoutClass">
     @{
         var contentSlot = HostShell.ShellSlots.FirstOrDefault(
             slot => slot.SlotId == ViewerShellSlotIds.Content);

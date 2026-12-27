@@ -154,11 +154,6 @@ public sealed class HostBootstrapService(
             bootstrap.Presentation.DisplayTimeZone = timeZone;
         }
 
-        if (Pick("color_scheme", host.Presentation) is { } colorScheme)
-        {
-            bootstrap.Presentation.ColorScheme = colorScheme;
-        }
-
         if (Pick("large_field_filter_layout", host.Presentation) is { } filterLayout)
         {
             bootstrap.Presentation.LargeFieldFilterLayout = filterLayout;
