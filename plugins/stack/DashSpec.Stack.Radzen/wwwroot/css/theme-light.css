@@ -105,3 +105,35 @@
 :root {
   --rz-grid-header-background-color: var(--rz-base-200);
 }
+
+/* The sidebar follows the light theme too: the stock default.css keeps the sidebar navy
+   (base-800) with white items — that is the stock dark chrome, not the marine pair's light
+   side. Here the sidebar is a white panel from the same sea-tinted scale, ink text, the
+   cyan primary for the selected item; hover and nesting use the base-200 / primary-lighter
+   tints of this theme. */
+:root {
+  --rz-sidebar-background-color: var(--rz-base-50);
+  --rz-sidebar-color: var(--rz-text-color);
+  --rz-sidebar-border-inline-end: var(--rz-border-base-200);
+
+  --rz-panel-menu-item-color: var(--rz-text-color);
+  --rz-panel-menu-item-background-color: transparent;
+  --rz-panel-menu-item-border: var(--rz-border-base-200);
+  --rz-panel-menu-item-hover-color: var(--rz-text-title-color);
+  --rz-panel-menu-item-hover-background-color: var(--rz-base-200);
+  --rz-panel-menu-item-active-color: var(--rz-primary-darker);
+  --rz-panel-menu-item-active-background-color: var(--rz-primary-lighter);
+  --rz-panel-menu-item-active-indicator: var(--rz-primary);
+
+  --rz-panel-menu-item-2nd-level-background-color: transparent;
+  --rz-panel-menu-item-2nd-level-color: var(--rz-text-secondary-color);
+  --rz-panel-menu-item-2nd-level-hover-background-color: var(--rz-base-200);
+  --rz-panel-menu-item-2nd-level-active-background-color: var(--rz-primary-lighter);
+  --rz-panel-menu-item-2nd-level-active-color: var(--rz-primary-darker);
+
+  --rz-panel-menu-item-3rd-level-background-color: transparent;
+  --rz-panel-menu-item-3rd-level-color: var(--rz-text-secondary-color);
+  --rz-panel-menu-item-3rd-level-hover-background-color: var(--rz-base-200);
+  --rz-panel-menu-item-3rd-level-active-background-color: var(--rz-primary-lighter);
+  --rz-panel-menu-item-3rd-level-active-color: var(--rz-primary-darker);
+}
