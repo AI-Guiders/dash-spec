@@ -33,9 +33,9 @@ public sealed class OnClickDefaultPlugin : IDashSpecPlugin
             Id,
             "drill_down",
             PhraseScopes.OnClick,
-            "drill to {tab} with {target} from {from}",
+            "drill to {section} with {target} from {from}",
             [
-                new PhraseSlotDescriptor("tab", PhraseSlotKind.Ident),
+                new PhraseSlotDescriptor("section", PhraseSlotKind.Ident),
                 new PhraseSlotDescriptor("target", PhraseSlotKind.Ident),
                 new PhraseSlotDescriptor("from", PhraseSlotKind.Ident),
             ]));

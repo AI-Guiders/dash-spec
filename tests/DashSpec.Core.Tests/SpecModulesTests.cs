@@ -512,8 +512,8 @@ public class SpecModulesTests
         var library = SpecLibraryComposer.Load(soakPath, soak.DiagramLibraryPath?.Value, dir, soak);
         Assert.Equal("#94a3b8", library!.TryGetPalette("demo_apps")!["default"]);
 
-        // demo-analytics.ds is a tab unit (language/syntax/single-unit-file-type): its cards bind filters owned by the dashboard,
-        // so it is parsed through demo-soak.ds (import tabs from Demo.Analytics), not standalone.
+        // demo-analytics.ds is a section unit (language/syntax/single-unit-file-type): its cards bind filters owned by the dashboard,
+        // so it is parsed through demo-soak.ds (import sections from Demo.Analytics), not standalone.
     }
 
     private static DashSpecParseOptions CreateExtendedPluginParseOptions() =>

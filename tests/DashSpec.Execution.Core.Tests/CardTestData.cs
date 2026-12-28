@@ -23,7 +23,7 @@ internal static class CardTestData
             BoundFilters = boundFilters,
             LocalFilters = localFilters,
             Placement = FSharpOption<PlacementDefinition>.None,
-            TabId = FSharpOption<string>.None,
+            SectionId = FSharpOption<string>.None,
             LayoutRef = FSharpOption<string>.None,
             UseCardPreset = FSharpOption<string>.None,
             Legend = FSharpOption<LegendDefinition>.None,

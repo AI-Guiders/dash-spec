@@ -14,81 +14,81 @@ internal static class PageAnalyzer
 
         var duplicatePage = pages
             .GroupBy(
-                page => (TabKey: page.TabId?.Value?.ToLowerInvariant() ?? "", PageKey: page.Id.ToLowerInvariant()))
+                page => (SectionKey: page.SectionId?.Value?.ToLowerInvariant() ?? "", PageKey: page.Id.ToLowerInvariant()))
             .FirstOrDefault(group => group.Count() > 1);
         if (duplicatePage is not null)
         {
             var sample = duplicatePage.First();
             throw new DashSpecParseException(
                 $"Report declares duplicate page id '{sample.Id}'" +
-                (string.IsNullOrWhiteSpace(sample.TabId?.Value) ? "." : $" on tab '{sample.TabId?.Value}'."));
+                (string.IsNullOrWhiteSpace(sample.SectionId?.Value) ? "." : $" on section '{sample.SectionId?.Value}'."));
         }
 
-        if (document.Tabs.Count == 0)
+        if (document.Sections.Count == 0)
         {
-            ValidateTabCardsInPages(document.Cards, pages, "report");
+            ValidateSectionCardsInPages(document.Cards, pages, "report");
             ValidatePageLayouts(document.Cards, pages, document.Layout.Columns);
             return;
         }
 
-        foreach (var tab in document.Tabs)
+        foreach (var section in document.Sections)
         {
-            if (!PageTabScope.TabDeclaresPages(pages, tab.Id, document.Tabs.Count))
+            if (!PageSectionScope.SectionDeclaresPages(pages, section.Id, document.Sections.Count))
             {
                 continue;
             }
 
-            var tabPages = PageTabScope.FilterForTab(pages, tab.Id);
-            if (tabPages.Any(page => string.Equals(page.TabId?.Value, tab.Id, StringComparison.OrdinalIgnoreCase)))
+            var sectionPages = PageSectionScope.FilterForSection(pages, section.Id);
+            if (sectionPages.Any(page => string.Equals(page.SectionId?.Value, section.Id, StringComparison.OrdinalIgnoreCase)))
             {
-                tabPages = tabPages
-                    .Where(page => string.Equals(page.TabId?.Value, tab.Id, StringComparison.OrdinalIgnoreCase))
+                sectionPages = sectionPages
+                    .Where(page => string.Equals(page.SectionId?.Value, section.Id, StringComparison.OrdinalIgnoreCase))
                     .ToList();
             }
 
-            var tabCards = document.Cards
-                .Where(card => string.Equals(card.TabId?.Value, tab.Id, StringComparison.OrdinalIgnoreCase))
+            var sectionCards = document.Cards
+                .Where(card => string.Equals(card.SectionId?.Value, section.Id, StringComparison.OrdinalIgnoreCase))
                 .ToList();
 
-            ValidateTabCardsInPages(tabCards, tabPages, tab.Id);
-            ValidatePageLayouts(tabCards, tabPages, document.Layout.Columns);
+            ValidateSectionCardsInPages(sectionCards, sectionPages, section.Id);
+            ValidatePageLayouts(sectionCards, sectionPages, document.Layout.Columns);
         }
     }
 
-    private static void ValidateTabCardsInPages(
-        IReadOnlyList<CardDefinition> tabCards,
-        IReadOnlyList<ReportPageDefinition> tabPages,
-        string tabId)
+    private static void ValidateSectionCardsInPages(
+        IReadOnlyList<CardDefinition> sectionCards,
+        IReadOnlyList<ReportPageDefinition> sectionPages,
+        string sectionId)
     {
-        var pageIdSet = tabPages
+        var pageIdSet = sectionPages
             .Select(page => page.Id)
             .ToHashSet(StringComparer.OrdinalIgnoreCase);
 
-        foreach (var card in tabCards)
+        foreach (var card in sectionCards)
         {
             var pageId = card.PageId?.Value;
             if (string.IsNullOrWhiteSpace(pageId))
             {
                 throw new DashSpecParseException(
-                    $"Card '{card.Id}' must be inside a page block when tab '{tabId}' declares pages.");
+                    $"Card '{card.Id}' must be inside a page block when section '{sectionId}' declares pages.");
             }
 
             if (!pageIdSet.Contains(pageId))
             {
                 throw new DashSpecParseException(
-                    $"Card '{card.Id}' references unknown page '{pageId}' on tab '{tabId}'.");
+                    $"Card '{card.Id}' references unknown page '{pageId}' on section '{sectionId}'.");
             }
         }
     }
 
     private static void ValidatePageLayouts(
-        IReadOnlyList<CardDefinition> tabCards,
-        IReadOnlyList<ReportPageDefinition> tabPages,
+        IReadOnlyList<CardDefinition> sectionCards,
+        IReadOnlyList<ReportPageDefinition> sectionPages,
         int columns)
     {
-        foreach (var page in tabPages)
+        foreach (var page in sectionPages)
         {
-            var pageCards = tabCards
+            var pageCards = sectionCards
                 .Where(card => string.Equals(card.PageId?.Value, page.Id, StringComparison.OrdinalIgnoreCase))
                 .ToList();
             if (pageCards.Count == 0 || page.LayoutBoard is null)
@@ -96,7 +96,7 @@ internal static class PageAnalyzer
                 continue;
             }
 
-            var placed = TabLayoutBoardResolver.Resolve(page.LayoutBoard!.Value, pageCards, columns, page.Id);
+            var placed = SectionLayoutBoardResolver.Resolve(page.LayoutBoard!.Value, pageCards, columns, page.Id);
             if (placed.Count != pageCards.Count)
             {
                 var missing = pageCards

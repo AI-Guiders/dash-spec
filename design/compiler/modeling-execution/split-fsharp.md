@@ -25,7 +25,7 @@ implementation: >-
   `Layout/LayoutModuleScopeValidator.fs`, `DataSource/SqlReadOnlyValidator.fs`,
   `Syntax/DashSpecRuleChecks.fs`). No test checks the dependency rule or the single parse entry
   (both stay manual); F# tests live in `tests/DashSpec.Modeling.Parse.Tests` (for example
-  `TabEmbeddedDashboardMergeTests`).
+  `SectionEmbeddedDashboardMergeTests`).
   Types named in the original that are not in the tree: `DashSpecDocument` (the document type is
   `DashboardDocument`), `DocumentModelMapper`, `DocumentParseBridge`, `DashSpecExecutionPipeline`,
   `ModuleParseRegistration`, `DocumentModuleParser`, `DashboardShellParser`, `SpecIncludeResolver`,
@@ -210,8 +210,8 @@ code_correspondence:
       invariants: [modeling-execution.surfaces-do-not-own-grammar]
     - anchor:
         family: code
-        file: tests/DashSpec.Modeling.Parse.Tests/TabEmbeddedDashboardMergeTests.fs
-        member: TabEmbeddedDashboardMergeTests
+        file: tests/DashSpec.Modeling.Parse.Tests/SectionEmbeddedDashboardMergeTests.fs
+        member: SectionEmbeddedDashboardMergeTests
       role: subject
       invariants: [modeling-execution.fs-tests-own-conformance]
 ---

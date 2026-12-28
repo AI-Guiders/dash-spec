@@ -11,7 +11,7 @@ status: accepted
 implementation: >-
   Внедрено. Планировщик строк формы — `FormRowSlotPlan.Plan` и дорожки
   `PlacementGridCss.FormGridStyle` (`src/DashSpec.Execution.Runtime`); в
-  `LayoutSlotEngine.PlanHostTabBoard` исправлено снятие `:weight` с токена клетки при разрешении
+  `LayoutSlotEngine.PlanHostSectionBoard` исправлено снятие `:weight` с токена клетки при разрешении
   карточки доски вкладки. Единица измерения передаётся через `StackValueInputContext.Unit`
   (`src/DashSpec.Viz/StackChromeContexts.cs`) и выводится внутри `<End>` компонента
   `RadzenNumberInput.razor`. `FormCardViz.razor` рендерит сетку через `PlacementSlotGrid` и

@@ -171,7 +171,7 @@ public sealed class ReportPagesAndCatalogTests
     }
 
     [Fact]
-    public void Parse_merged_paged_tab_module_allows_non_paged_sibling_tab()
+    public void Parse_merged_paged_section_module_allows_non_paged_sibling_section()
     {
         var dir = Path.Combine(Path.GetTempPath(), "dashspec-pages-" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(dir);
@@ -179,7 +179,7 @@ public sealed class ReportPagesAndCatalogTests
         {
             File.WriteAllText(Path.Combine(dir, "overview.ds"), """
                 module section overview
-                namespace Paged.Tabs
+                namespace Paged.Sections
                 report
                 title = "Overview"
                 card plain as "Plain"
@@ -195,7 +195,7 @@ public sealed class ReportPagesAndCatalogTests
 
             File.WriteAllText(Path.Combine(dir, "paged.ds"), """
                 module section paged_reports
-                namespace Paged.Tabs
+                namespace Paged.Sections
                 report
                 title = "Paged reports"
                 page p1
@@ -214,7 +214,7 @@ public sealed class ReportPagesAndCatalogTests
             var doc = DashSpecTestRowTypes.ParseDashboard("""
                 module dashboard soak
                   import types from Fixtures.QueryRowTypes
-                  import sections from Paged.Tabs
+                  import sections from Paged.Sections
                   report
                   title = "Soak"
                   section overview as "Overview"
@@ -223,10 +223,10 @@ public sealed class ReportPagesAndCatalogTests
                 end dashboard
                 """, dir);
 
-            Assert.Equal(2, doc.Tabs.Count);
+            Assert.Equal(2, doc.Sections.Count);
             Assert.NotNull(doc.Pages);
             Assert.Single(doc.Pages!.Value);
-            Assert.Equal("paged_reports", doc.Pages!.Value[0].TabId);
+            Assert.Equal("paged_reports", doc.Pages!.Value[0].SectionId);
             Assert.Null(doc.Cards.First(c => c.Id == "plain").PageId);
             Assert.Equal("p1", doc.Cards.First(c => c.Id == "paged").PageId);
         }

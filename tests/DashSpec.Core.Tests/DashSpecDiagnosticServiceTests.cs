@@ -52,13 +52,13 @@ public sealed class DashSpecDiagnosticServiceTests
     }
 
     [Fact]
-    public void ValidateText_SoakShell_NoFalsePositiveFromChildTabs()
+    public void ValidateText_SoakShell_NoFalsePositiveFromChildSections()
     {
         var path = Path.Combine(SamplesDemo, "demo-soak.ds");
 
         var diagnostics = DashSpecDiagnosticService.ValidateFile(path);
 
-        // Merging the child tabs must not invent errors. The demo's diagram units keep inline chrome keys
+        // Merging the child sections must not invent errors. The demo's diagram units keep inline chrome keys
         // next to card presentation blocks, so the by-design `diagram.chart_chrome` composition warning fires
         // (see ResolutionLintTests.Composition_warns_legacy_diagram_chrome_with_card_presentation) — and nothing else.
         Assert.DoesNotContain(diagnostics, d => d.Severity == DashSpecDiagnosticSeverity.Error);

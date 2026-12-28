@@ -9,14 +9,14 @@ status: accepted
 implementation: >-
   Implemented. The parser keyword `nest` (`LayoutProjector.projectBoardEntriesFromAstWithNests`),
   `LayoutBoardNestDefinition` with the `LayoutBoardEntry.NestRow` case,
-  `LayoutBoardPlacer` / `LayoutBoardRowPlacer`, `LayoutBoardRefResolver`, `TabLayoutPlanner.Plan`,
-  `TabLayoutPlan.Nests` (`LayoutNestPlacement`) and the `.card-nest` container of
-  `HostTabBoardSlot.razor` exist. The assembled plane carries a nest as a `Slot` whose `Node.Kind`
+  `LayoutBoardPlacer` / `LayoutBoardRowPlacer`, `LayoutBoardRefResolver`, `SectionLayoutPlanner.Plan`,
+  `SectionLayoutPlan.Nests` (`LayoutNestPlacement`) and the `.card-nest` container of
+  `HostSectionBoardSlot.razor` exist. The assembled plane carries a nest as a `Slot` whose `Node.Kind`
   is `Nest` and whose `Inner` container holds the inner slots (`SlotPlaneBuilder.PlanNestedBoards`,
-  presentation/layout/assembled-slot-plane). Tests: `TabLayoutPlanner_places_nest_in_bracket_cell_with_inner_rows`
-  (planner, `tests/DashSpec.Core.Tests/LayoutBoardTests.cs`) and `Parse_tab_layout_module_with_nest`
+  presentation/layout/assembled-slot-plane). Tests: `SectionLayoutPlanner_places_nest_in_bracket_cell_with_inner_rows`
+  (planner, `tests/DashSpec.Core.Tests/LayoutBoardTests.cs`) and `Parse_section_layout_module_with_nest`
   (parser, `tests/DashSpec.Modeling.Parse.Tests/LayoutModuleParserTests.fs`). A duplicate nest id
-  is an error in the planner (`TabLayoutPlanner.CollectNests`) and in the resolution lint
+  is an error in the planner (`SectionLayoutPlanner.CollectNests`) and in the resolution lint
   (`ResolutionLint`); `title` inside a nest is a parse error (unknown property). Not implemented:
   no explicit check for a card / nest id clash — the token resolves to the nest
   (`LayoutBoardRefResolver.Resolve`). A `nest` written inside a `nest` or a `group` is not rejected
@@ -51,9 +51,9 @@ boundaries:
       - src/DashSpec.Execution.Runtime/LayoutBoardPlacer.cs
       - src/DashSpec.Execution.Runtime/LayoutBoardRowPlacer.cs
       - src/DashSpec.Execution.Runtime/LayoutBoardRefResolver.cs
-      - src/DashSpec.Execution.Runtime/TabLayoutPlanner.cs
-      - src/DashSpec.Execution.Runtime/TabLayoutPlan.cs
-      - src/DashSpec.Surface.Blazor/Components/Dashboard/HostTabBoardSlot.razor
+      - src/DashSpec.Execution.Runtime/SectionLayoutPlanner.cs
+      - src/DashSpec.Execution.Runtime/SectionLayoutPlan.cs
+      - src/DashSpec.Surface.Blazor/Components/Dashboard/HostSectionBoardSlot.razor
       - tests/DashSpec.Core.Tests/LayoutBoardTests.cs
       - tests/DashSpec.Modeling.Parse.Tests/LayoutModuleParserTests.fs
     exclude: []
@@ -66,7 +66,7 @@ decision:
     `:weight` is the share of the outer row width. A layout token resolves to a nest id before a
     card ref or id; duplicate ids or a card / nest id clash are a parse or lint error. A nest has
     no chrome; unlike a group it is one cell in a `CardRow`, and there is no nested `nest` in v1.
-    `TabLayoutPlanner` resolves the nest's outer placement and the inner placements through
+    `SectionLayoutPlanner` resolves the nest's outer placement and the inner placements through
     `LayoutBoardPlacer`; the Host renders `.card-nest` at the outer placement, and children use
     the same `PlacementSlot` component as tab cards.
   trade_off: ""
@@ -123,8 +123,8 @@ code_correspondence:
       invariants: [board-nest.occupies-one-cell]
     - anchor:
         family: code
-        file: src/DashSpec.Execution.Runtime/TabLayoutPlanner.cs
-        member: TabLayoutPlanner.Plan
+        file: src/DashSpec.Execution.Runtime/SectionLayoutPlanner.cs
+        member: SectionLayoutPlanner.Plan
       role: enforces
       invariants: [board-nest.id-resolved-before-card]
     - anchor:
@@ -135,20 +135,20 @@ code_correspondence:
       invariants: [board-nest.id-resolved-before-card]
     - anchor:
         family: code
-        file: src/DashSpec.Surface.Blazor/Components/Dashboard/HostTabBoardSlot.razor
-        member: HostTabBoardSlot
+        file: src/DashSpec.Surface.Blazor/Components/Dashboard/HostSectionBoardSlot.razor
+        member: HostSectionBoardSlot
       role: subject
       invariants: [board-nest.occupies-one-cell]
     - anchor:
         family: code
         file: tests/DashSpec.Core.Tests/LayoutBoardTests.cs
-        member: TabLayoutPlanner_places_nest_in_bracket_cell_with_inner_rows
+        member: SectionLayoutPlanner_places_nest_in_bracket_cell_with_inner_rows
       role: enforces
       invariants: [board-nest.occupies-one-cell]
     - anchor:
         family: code
         file: tests/DashSpec.Modeling.Parse.Tests/LayoutModuleParserTests.fs
-        member: Parse_tab_layout_module_with_nest
+        member: Parse_section_layout_module_with_nest
       role: enforces
       invariants: [board-nest.occupies-one-cell]
 ---
@@ -183,7 +183,7 @@ clash → parse/lint error.
 
 ## Planner / Host
 
-- `TabLayoutPlanner` resolves the nest's outer `PlacementDefinition` and the inner placements via
+- `SectionLayoutPlanner` resolves the nest's outer `PlacementDefinition` and the inner placements via
   `LayoutBoardPlacer`.
 - Host renders `.card-nest` at the outer placement; children go through the same `PlacementSlot`
-  component as tab cards (`HostTabBoardSlot.razor`).
+  component as tab cards (`HostSectionBoardSlot.razor`).

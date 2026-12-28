@@ -42,8 +42,8 @@ public static class LayoutSlotEngine
         return list;
     }
 
-    public static IReadOnlyList<LayoutSlotDescriptor> PlanHostTabBoard(
-        TabLayoutPlan plan,
+    public static IReadOnlyList<LayoutSlotDescriptor> PlanHostSectionBoard(
+        SectionLayoutPlan plan,
         int columns,
         Func<string, string> resolveCardRef)
     {
@@ -73,7 +73,7 @@ public static class LayoutSlotEngine
                             slots.Add(new LayoutSlotDescriptor(
                                 refId,
                                 nest.OuterPlacement,
-                                LayoutSlotScope.HostTabBoard,
+                                LayoutSlotScope.HostSectionBoard,
                                 LayoutSlotContentKind.Nest));
                             continue;
                         }
@@ -84,7 +84,7 @@ public static class LayoutSlotEngine
                             slots.Add(new LayoutSlotDescriptor(
                                 cardId,
                                 placement,
-                                LayoutSlotScope.HostTabBoard,
+                                LayoutSlotScope.HostSectionBoard,
                                 LayoutSlotContentKind.Card));
                         }
                     }
@@ -97,7 +97,7 @@ public static class LayoutSlotEngine
                         slots.Add(new LayoutSlotDescriptor(
                             group.Id,
                             new PlacementDefinition(groupPlacement.OuterRow, 1, columns),
-                            LayoutSlotScope.HostTabBoard,
+                            LayoutSlotScope.HostSectionBoard,
                             LayoutSlotContentKind.Group));
                     }
 
@@ -108,13 +108,13 @@ public static class LayoutSlotEngine
         return slots;
     }
 
-    public static IReadOnlyList<LayoutSlotDescriptor> PlanHostTabBoardCards(
+    public static IReadOnlyList<LayoutSlotDescriptor> PlanHostSectionBoardCards(
         IReadOnlyList<(string CardId, string DataFamily)> cardsInOrder,
-        IReadOnlyDictionary<string, PlacementDefinition> tabPlacements,
+        IReadOnlyDictionary<string, PlacementDefinition> sectionPlacements,
         int columns)
     {
         ArgumentNullException.ThrowIfNull(cardsInOrder);
-        ArgumentNullException.ThrowIfNull(tabPlacements);
+        ArgumentNullException.ThrowIfNull(sectionPlacements);
         if (columns <= 0)
         {
             throw new ArgumentOutOfRangeException(nameof(columns));
@@ -123,7 +123,7 @@ public static class LayoutSlotEngine
         var slots = new List<LayoutSlotDescriptor>(cardsInOrder.Count);
         foreach (var (cardId, dataFamily) in cardsInOrder)
         {
-            if (!tabPlacements.TryGetValue(cardId, out var placement))
+            if (!sectionPlacements.TryGetValue(cardId, out var placement))
             {
                 placement = PlacementDefaults.ForFamily(dataFamily, columns);
             }
@@ -131,7 +131,7 @@ public static class LayoutSlotEngine
             slots.Add(new LayoutSlotDescriptor(
                 cardId,
                 placement,
-                LayoutSlotScope.HostTabBoard,
+                LayoutSlotScope.HostSectionBoard,
                 LayoutSlotContentKind.Card));
         }
 

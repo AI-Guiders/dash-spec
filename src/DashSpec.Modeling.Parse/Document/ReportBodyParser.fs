@@ -35,21 +35,21 @@ module ReportBodyParser =
     let parseFiltersChromePublic (reader: TokenReader) (ctx: ReportCompileContext) (assign: bool) =
         parseFiltersChrome reader ctx assign
 
-    let private applyTabModuleBlock
+    let private applySectionModuleBlock
         (ctx: ReportCompileContext)
         (moduleLabel: string option)
         (moduleFilters: IReadOnlyList<FilterDefinition>)
         (moduleLayout: LayoutBoardDefinition option)
         =
-        ctx.TabModuleLabel <- ctx.TabModuleLabel |> Option.orElse moduleLabel
+        ctx.SectionModuleLabel <- ctx.SectionModuleLabel |> Option.orElse moduleLabel
 
         if moduleLayout.IsSome && ctx.LayoutBoard.IsSome then
-            raise (DashSpecParseException($"Tab module '{ctx.TabModuleId}' declares layout twice: include layout and tab {{ layout }}."))
+            raise (DashSpecParseException($"Section module '{ctx.SectionModuleId}' declares layout twice: include layout and section {{ layout }}."))
 
         ctx.LayoutBoard <- ctx.LayoutBoard |> Option.orElse moduleLayout
 
         match ctx.Mode with
-        | ReportCompileMode.TabStandalone ->
+        | ReportCompileMode.SectionStandalone ->
             // The `standalone` block is parsed before the module-scope `filters` block, and the two describe the
             // same filter for two modes (standalone vs embedded) — so the standalone declaration wins and the
             // module-scope copy is not added twice.
@@ -60,26 +60,26 @@ module ReportBodyParser =
 
                 if not alreadyDeclared then
                     ctx.Filters.Add filter
-        | ReportCompileMode.TabEmbedded -> ctx.TabLocalFilters.AddRange moduleFilters
+        | ReportCompileMode.SectionEmbedded -> ctx.SectionLocalFilters.AddRange moduleFilters
         | _ -> ()
 
-    let private parseTabStatement (reader: TokenReader) (ctx: ReportCompileContext) (moduleWord: string) =
+    let private parseSectionStatement (reader: TokenReader) (ctx: ReportCompileContext) (moduleWord: string) =
         match ctx.Mode with
         | ReportCompileMode.Dashboard ->
-            let parsed = TabParser.parse reader moduleWord
+            let parsed = SectionParser.parse reader moduleWord
             let resolvedLabel =
                 match parsed.Label with
                 | Some l when not (String.IsNullOrWhiteSpace l) -> Some l
                 | _ -> ctx.Includes.TryResolveText(DashSpec.Modeling.Parse.Syntax.LanguageObjectKind.Section, parsed.Id)
-            ctx.Tabs.Add({ parsed with Label = resolvedLabel })
-        | ReportCompileMode.TabStandalone
-        | ReportCompileMode.TabEmbedded ->
-            match ctx.TabModuleId with
-            | None | Some "" -> raise (DashSpecParseException("Tab module shell requires @tab id before tab block."))
-            | Some tabModuleId ->
+            ctx.Sections.Add({ parsed with Label = resolvedLabel })
+        | ReportCompileMode.SectionStandalone
+        | ReportCompileMode.SectionEmbedded ->
+            match ctx.SectionModuleId with
+            | None | Some "" -> raise (DashSpecParseException("Section module shell requires @section id before section block."))
+            | Some sectionModuleId ->
                 let moduleLabel, moduleFilters, moduleLayout =
-                    TabParser.parseModuleLocalBlock reader tabModuleId moduleWord true
-                applyTabModuleBlock ctx moduleLabel moduleFilters moduleLayout
+                    SectionParser.parseModuleLocalBlock reader sectionModuleId moduleWord true
+                applySectionModuleBlock ctx moduleLabel moduleFilters moduleLayout
 
     let rec tryParseStatement (reader: TokenReader) (ctx: ReportCompileContext) =
         if reader.TryKeyword "connector" then
@@ -87,7 +87,7 @@ module ReportBodyParser =
             raise (DashSpecParseException("Data provider belongs on dashflow source nodes (use provider <id> inside source { }), not on the report module."))
         elif reader.TryKeyword "layout" then
             let grid = LayoutProjector.parseGrid reader
-            if ctx.Mode = ReportCompileMode.Dashboard || ctx.Mode = ReportCompileMode.TabStandalone then
+            if ctx.Mode = ReportCompileMode.Dashboard || ctx.Mode = ReportCompileMode.SectionStandalone then
                 ctx.Layout <- grid
             reader.SkipNewlines()
             true
@@ -101,13 +101,13 @@ module ReportBodyParser =
                 if reader.RawKind = TokenKind.Eq then
                     reader.Advance()
                 reader.ReadScalarValue()
-            if ctx.Mode = ReportCompileMode.Dashboard || ctx.Mode = ReportCompileMode.TabStandalone then
+            if ctx.Mode = ReportCompileMode.Dashboard || ctx.Mode = ReportCompileMode.SectionStandalone then
                 ctx.ColorPalette <- Some palette
             reader.SkipNewlines()
             true
         elif reader.TryKeyword "filters" || reader.TryKeyword "toolbar" then
             let assign =
-                ctx.Mode = ReportCompileMode.Dashboard || ctx.Mode = ReportCompileMode.TabStandalone
+                ctx.Mode = ReportCompileMode.Dashboard || ctx.Mode = ReportCompileMode.SectionStandalone
             parseFiltersChrome reader ctx assign
             reader.SkipNewlines()
             true
@@ -128,14 +128,14 @@ module ReportBodyParser =
             true
         elif reader.TryKeyword "filter" then
             let filter = FilterParser.parse reader ctx.ResolveFilterProperty
-            if ctx.Mode = ReportCompileMode.TabEmbedded then
+            if ctx.Mode = ReportCompileMode.SectionEmbedded then
                 ctx.ReportScopeFilters.Add filter
             else
                 ctx.Filters.Add filter
             reader.SkipNewlines()
             true
         elif reader.TryKeyword "section" then
-            parseTabStatement reader ctx "section"
+            parseSectionStatement reader ctx "section"
             reader.SkipNewlines()
             true
         elif reader.TryKeyword "phase" then

@@ -72,15 +72,15 @@ public sealed class ReportPreviewSession : IReportPreviewSession
     public Task<string> GetPayloadFingerprintAsync(CancellationToken cancellationToken = default)
     {
         var document = Document;
-        var tabIds = document.Tabs.Count > 0
-            ? document.Tabs.Select(tab => tab.Id).OrderBy(static id => id, StringComparer.Ordinal).ToArray()
+        var sectionIds = document.Sections.Count > 0
+            ? document.Sections.Select(section => section.Id).OrderBy(static id => id, StringComparer.Ordinal).ToArray()
             : new[] { document.Id };
 
         var canonical = string.Join(
             ';',
             $"dashboard={document.Id}",
             $"cards={document.Cards.Count}",
-            $"tabs={string.Join(',', tabIds)}");
+            $"sections={string.Join(',', sectionIds)}");
 
         var fingerprint = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(canonical)))
             .ToLowerInvariant();

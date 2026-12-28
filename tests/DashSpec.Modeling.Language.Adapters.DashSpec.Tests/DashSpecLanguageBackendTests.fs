@@ -9,7 +9,7 @@ module DashSpecLanguageBackendTests =
     let private samplePath = "/tmp/demo-analytics.ds"
 
     let private sampleText =
-        """module tab analytics
+        """module section analytics
   report
     title = "Analytics"
     filter period_grain

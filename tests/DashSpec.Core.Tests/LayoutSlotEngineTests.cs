@@ -51,7 +51,7 @@ public sealed class LayoutSlotEngineTests
     }
 
     [Fact]
-    public void PlanHostTabBoard_emits_card_nest_and_group_slots()
+    public void PlanHostSectionBoard_emits_card_nest_and_group_slots()
     {
         var entries = new LayoutBoardEntry[]
         {
@@ -74,9 +74,9 @@ public sealed class LayoutSlotEngineTests
         {
             ["g1"] = new("g1", "G", 2, new Dictionary<string, PlacementDefinition>(StringComparer.OrdinalIgnoreCase)),
         };
-        var plan = new TabLayoutPlan(entries, top, groups, nests, top);
+        var plan = new SectionLayoutPlan(entries, top, groups, nests, top);
 
-        var slots = LayoutSlotEngine.PlanHostTabBoard(plan, 12, token => token);
+        var slots = LayoutSlotEngine.PlanHostSectionBoard(plan, 12, token => token);
 
         Assert.Equal(3, slots.Count);
         Assert.Equal(LayoutSlotContentKind.Nest, slots[0].ContentKind);

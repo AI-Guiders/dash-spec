@@ -97,7 +97,7 @@ module UnitGrammar =
     let private directiveToKindAndId (directive: DashSpecModuleDirective) =
         match directive with
         | DashSpecModuleDirective.Dashboard id -> DashSpecModuleKind.Dashboard, id
-        | DashSpecModuleDirective.Tab id -> DashSpecModuleKind.Section, id
+        | DashSpecModuleDirective.Section id -> DashSpecModuleKind.Section, id
         | DashSpecModuleDirective.Module(kind, id) -> kind, id
 
     let private kindMatches (expected: DashSpecModuleKind) (actual: DashSpecModuleKind) =

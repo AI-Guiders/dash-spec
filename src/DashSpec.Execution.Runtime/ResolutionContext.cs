@@ -6,20 +6,20 @@ public sealed record ResolutionContext(
     ResolutionMode Mode,
     DashboardDocument Document,
     CatalogEntryDefinition? CatalogEntry = null,
-    SectionDefinition? Tab = null)
+    SectionDefinition? Section = null)
 {
     public static ResolutionContext ForCatalog(
         DashboardDocument document,
         CatalogEntryDefinition entry,
-        SectionDefinition? tab = null) =>
-        new(ResolutionMode.CatalogProd, document, entry, tab);
+        SectionDefinition? section = null) =>
+        new(ResolutionMode.CatalogProd, document, entry, section);
 
-    public static ResolutionContext ForSoak(DashboardDocument document, SectionDefinition? tab = null) =>
-        new(ResolutionMode.SoakDev, document, null, tab);
+    public static ResolutionContext ForSoak(DashboardDocument document, SectionDefinition? section = null) =>
+        new(ResolutionMode.SoakDev, document, null, section);
 
     public static ResolutionContext ForEmbed(
         DashboardDocument document,
         CatalogEntryDefinition? entry = null,
-        SectionDefinition? tab = null) =>
-        new(ResolutionMode.DashboardEmbed, document, entry, tab);
+        SectionDefinition? section = null) =>
+        new(ResolutionMode.DashboardEmbed, document, entry, section);
 }

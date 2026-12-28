@@ -28,7 +28,7 @@ type PhraseTemplateDescriptor =
 
 [<CLIMutable>]
 type DashSpecParseOptions =
-    { MergeReferencedTabModules: bool
+    { MergeReferencedSectionModules: bool
       ExtensionBlockKeywords: IReadOnlySet<string>
       ExtensionBlockPluginIds: IReadOnlyDictionary<string, string>
       PhraseTemplates: IReadOnlyList<PhraseTemplateDescriptor>
@@ -41,7 +41,7 @@ type DashSpecParseOptions =
 module DashSpecParseOptions =
 
     let defaultOptions =
-        { MergeReferencedTabModules = true
+        { MergeReferencedSectionModules = true
           ExtensionBlockKeywords = HashSet<string>(StringComparer.OrdinalIgnoreCase) :> IReadOnlySet<_>
           ExtensionBlockPluginIds = Dictionary<string, string>(StringComparer.OrdinalIgnoreCase) :> IReadOnlyDictionary<_, _>
           PhraseTemplates = Array.empty

@@ -20,7 +20,7 @@ public sealed class ReportPreviewSessionTests
 
         Assert.Equal("demo_soak", session.Document.Id);
         Assert.Equal(13, session.Document.Cards.Count);
-        Assert.Equal(3, session.Document.Tabs.Count);
+        Assert.Equal(3, session.Document.Sections.Count);
         Assert.Equal(13, session.Resolved.Cards.Count);
         Assert.NotEmpty(session.Filters.Dates);
     }
@@ -115,7 +115,7 @@ public sealed class ReportPreviewSessionTests
             """));
 
         return $"""
-            module dashboard preview_tab
+            module dashboard preview_section
               import flows from PreviewFlow as preview_flow
               connect
                 use flow preview_flow

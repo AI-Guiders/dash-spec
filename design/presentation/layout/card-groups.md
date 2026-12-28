@@ -8,15 +8,15 @@ description: >-
 status: accepted
 implementation: >-
   Implemented: `LayoutBoardDefinition.Entries` (`CardRow` / `GroupRow` / `NestRow`),
-  `LayoutBoardGroupDefinition`, placement by `TabLayoutPlanner.Plan`; the parser test
-  `Parse_tab_layout_module_with_card_group` (class `LayoutProjectorTests` in
+  `LayoutBoardGroupDefinition`, placement by `SectionLayoutPlanner.Plan`; the parser test
+  `Parse_section_layout_module_with_card_group` (class `LayoutProjectorTests` in
   `LayoutModuleParserTests.fs`) and the planner test
-  `TabLayoutPlanner_places_group_inner_cards_and_top_level_rows` (`LayoutBoardTests.cs`). The third
+  `SectionLayoutPlanner_places_group_inner_cards_and_top_level_rows` (`LayoutBoardTests.cs`). The third
   entry case, `NestRow`, was added later by presentation/layout/board-nest. The host no longer
-  consumes `TabLayoutPlan`: the assembled plane carries a group as a `Slot` with
+  consumes `SectionLayoutPlan`: the assembled plane carries a group as a `Slot` with
   `Node.Kind = Group` and an `Inner` container (`SlotPlaneBuilder.PlanNestedBoards`,
-  presentation/layout/assembled-slot-plane); `DashboardPageController.HostTabBoardSlots` reads the
-  board slice, `DashboardTabBoard` / `HostTabBoardSlot.razor` render it as `section.card-group`
+  presentation/layout/assembled-slot-plane); `DashboardPageController.HostSectionBoardSlots` reads the
+  board slice, `DashboardSectionBoard` / `HostSectionBoardSlot.razor` render it as `section.card-group`
   with the outer row `1 / -1` (`PlacementGridCss.GroupOuterStyle`); the flat `VisibleCards()` list
   of the controller is no longer a board fallback. In a layout module a group takes
   `title = "…"` (a string literal) and rows / stacks only; any other property is a parse error. Not
@@ -45,8 +45,8 @@ boundaries:
     include:
       - src/DashSpec.Modeling.Parse/Layout/LayoutTypes.fs
       - src/DashSpec.Modeling.Parse/Layout/LayoutProjector.fs
-      - src/DashSpec.Execution.Runtime/TabLayoutPlanner.cs
-      - src/DashSpec.Execution.Runtime/TabLayoutPlan.cs
+      - src/DashSpec.Execution.Runtime/SectionLayoutPlanner.cs
+      - src/DashSpec.Execution.Runtime/SectionLayoutPlan.cs
       - src/DashSpec.Surface.Blazor/Components/Dashboard/DashSpecEmbeddedReport.razor
       - src/DashSpec.Surface.Blazor/Services/Presentation/DashboardPageController.cs
       - src/DashSpec.Surface.Blazor/Services/Presentation/DashboardLayoutHelper.cs
@@ -62,11 +62,11 @@ decision:
     card `title` serves as the short label inside the group. Model: `LayoutBoardDefinition` holds
     `Entries` — `CardRow` (bracket row) and `GroupRow`
     (`LayoutBoardGroupDefinition { Id, Title?, Rows }`); for backward compatibility `Rows` projects
-    only top-level `CardRow` cells, so toolbar and host are unchanged. Placement: `TabLayoutPlanner`
+    only top-level `CardRow` cells, so toolbar and host are unchanged. Placement: `SectionLayoutPlanner`
     sends a top-level `CardRow` to the main grid (unchanged) and a `GroupRow` to an outer row
     `grid-column: 1 / -1`, with a nested grid for the inner board. The host renders the board slice
     of the assembled slot plane, where a group is a `Slot` with `Node.Kind = Group` and an `Inner`
-    container (`LayoutSlotEngine.PlanHostTabBoard`, presentation/layout/assembled-slot-plane).
+    container (`LayoutSlotEngine.PlanHostSectionBoard`, presentation/layout/assembled-slot-plane).
   trade_off: ""
 
 alternatives: []
@@ -110,8 +110,8 @@ code_correspondence:
       invariants: [card-groups.block-in-tab-page-board]
     - anchor:
         family: code
-        file: src/DashSpec.Execution.Runtime/TabLayoutPlanner.cs
-        member: TabLayoutPlanner.Plan
+        file: src/DashSpec.Execution.Runtime/SectionLayoutPlanner.cs
+        member: SectionLayoutPlanner.Plan
       role: enforces
       invariants: [card-groups.one-outer-row]
     - anchor:
@@ -129,13 +129,13 @@ code_correspondence:
     - anchor:
         family: code
         file: tests/DashSpec.Core.Tests/LayoutBoardTests.cs
-        member: TabLayoutPlanner_places_group_inner_cards_and_top_level_rows
+        member: SectionLayoutPlanner_places_group_inner_cards_and_top_level_rows
       role: enforces
       invariants: [card-groups.one-outer-row]
     - anchor:
         family: code
         file: tests/DashSpec.Modeling.Parse.Tests/LayoutModuleParserTests.fs
-        member: LayoutProjectorTests.Parse_tab_layout_module_with_card_group
+        member: LayoutProjectorTests.Parse_section_layout_module_with_card_group
       role: enforces
       invariants: [card-groups.block-in-tab-page-board]
 ---
@@ -143,8 +143,8 @@ code_correspondence:
 ## Syntax
 
 The example uses the current module form; it is pinned by the parser test
-`Parse_tab_layout_module_with_card_group` and the planner test
-`TabLayoutPlanner_places_group_inner_cards_and_top_level_rows`.
+`Parse_section_layout_module_with_card_group` and the planner test
+`SectionLayoutPlanner_places_group_inner_cards_and_top_level_rows`.
 
 ```text
 module layout product_overview

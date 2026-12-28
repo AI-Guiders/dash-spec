@@ -16,7 +16,7 @@ implementation: >-
   Namespace, Signature, Markdown, Children и др.), экстрактор DashSpecDocumentationExtractor
   (`extractFromTree`, `extractFromText`, `indexBySymbol`) — Syntax/DashSpecDocumentation.fs;
   документация модуля и импортированных юнитов сохраняется в DashboardDocument.Documentation и
-  TabModuleContent.Documentation (Document/DocumentTypes.fs, Document/DashboardComposer.fs);
+  SectionModuleContent.Documentation (Document/DocumentTypes.fs, Document/DashboardComposer.fs);
   компиляцию отчёта ведут DocumentProjector и DashboardComposer. Локализация —
   DocumentationGrammarChildren.resolveLocalizedMarkdown (`<kind>.<id>.doc`, `<id>.doc`,
   `@text(...)`). Модель читают CLI `dsc doc` (src/DashSpec.Cli/Program.cs), генератор

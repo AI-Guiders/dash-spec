@@ -84,7 +84,7 @@ boundaries:
 decision:
   what: >-
     Оболочка — ещё один грид (изменено решением `presentation/layout/assembled-slot-plane`; в этом
-    решении — новый scope `HostShell` единой плоскости слотов рядом с `HostTabBoard` и
+    решении — новый scope `HostShell` единой плоскости слотов рядом с `HostSectionBoard` и
     `HostPageToolbar`): доска — модуль раскладки со `scope host`, импортированный в host-модуль,
     теперь вся оболочка, а не только topbar; в плоскость слотов отчёта она не входит — её слоты
     собирает `ShellBoardSlotResolver`, и хост рендерит её до отчёта. Слот — ячейка доски из
@@ -289,7 +289,7 @@ code_correspondence:
 
 | Понятие | Значение для оболочки |
 |---------|----------------------|
-| Scope | В решении — `HostShell` (рядом с `HostTabBoard`, `HostPageToolbar`). Сейчас отдельного scope нет: оболочка вне плоскости отчёта (`LayoutSlotScope` в `src/DashSpec.Modeling.Parse/Layout/SlotPlane.fs`), её слоты собирает `ShellBoardSlotResolver` — `presentation/layout/assembled-slot-plane` |
+| Scope | В решении — `HostShell` (рядом с `HostSectionBoard`, `HostPageToolbar`). Сейчас отдельного scope нет: оболочка вне плоскости отчёта (`LayoutSlotScope` в `src/DashSpec.Modeling.Parse/Layout/SlotPlane.fs`), её слоты собирает `ShellBoardSlotResolver` — `presentation/layout/assembled-slot-plane` |
 | Доска | Существующий host-layout со `scope host` — теперь **вся** оболочка, а не только topbar |
 | Слот | Ячейка board из словаря `ViewerShellSlotIds`: `brand`, `catalog`, `nav`, `external_links`, `help`, `settings`, `spec_dev`, `studio`, `command_bar`, `content` (псевдонимы `report_picker`, `dashboard`, `commands`) |
 | Placement | Те же веса (`presentation/layout/board-weights-and-filter-place`) и nest-доски (`presentation/layout/board-nest`) — **грамматика не меняется**; сейчас резолвер оболочки читает ряды доски: слоты хрома — по контенту, `[]` — резинка, `content` — жадный |

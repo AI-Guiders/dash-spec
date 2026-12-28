@@ -103,7 +103,7 @@ module UnitSource =
         | Some start ->
             let parts = lines.[start].Trim().Split([| ' '; '\t' |], StringSplitOptions.RemoveEmptyEntries)
 
-            // Raw module keyword: `host`, `catalog`, `dashboard` and `tab` are module roots too,
+            // Raw module keyword: `host`, `catalog`, `dashboard` and `section` are module roots too,
             // so dispatch by kind must not be limited to the importable kinds.
             if parts.Length >= 3 then parts.[1].ToLowerInvariant(), parts.[2] else "", ""
 

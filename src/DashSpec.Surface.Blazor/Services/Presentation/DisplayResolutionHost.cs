@@ -15,9 +15,9 @@ internal static class DisplayResolutionHost
         string? activeSectionId = null)
     {
         var document = session.Document;
-        var tab = ResolveSection(document, activeSectionId);
+        var section = ResolveSection(document, activeSectionId);
         var entry = ResolveCatalogEntry(session, catalog.Document);
-        return DisplayResolution.InferContext(document, entry, tab);
+        return DisplayResolution.InferContext(document, entry, section);
     }
 
     public static string ResolveReportHeaderTitle(ResolutionContext context) =>
@@ -77,17 +77,17 @@ internal static class DisplayResolutionHost
 
     private static SectionDefinition? ResolveSection(DashboardDocument document, string? activeSectionId)
     {
-        if (document.Tabs.Count == 0)
+        if (document.Sections.Count == 0)
         {
             return null;
         }
 
         if (!string.IsNullOrWhiteSpace(activeSectionId))
         {
-            return document.Tabs.FirstOrDefault(tab =>
-                string.Equals(tab.Id, activeSectionId, StringComparison.OrdinalIgnoreCase));
+            return document.Sections.FirstOrDefault(section =>
+                string.Equals(section.Id, activeSectionId, StringComparison.OrdinalIgnoreCase));
         }
 
-        return document.Tabs[0];
+        return document.Sections[0];
     }
 }

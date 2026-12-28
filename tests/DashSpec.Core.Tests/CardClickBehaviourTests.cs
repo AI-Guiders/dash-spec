@@ -120,7 +120,7 @@ public class CardClickBehaviourTests
         Assert.Equal(3, card.ClickBehaviour!.Value.Effects.Count);
         Assert.Equal("SetFilterFromField", CardClickEffectTestData.CaseName(card.ClickBehaviour!.Value.Effects[0]));
         Assert.Equal("SetFilterFromField", CardClickEffectTestData.CaseName(card.ClickBehaviour.Value.Effects[1]));
-        Assert.Equal("GotoTab", CardClickEffectTestData.CaseName(card.ClickBehaviour.Value.Effects[2]));
+        Assert.Equal("GotoSection", CardClickEffectTestData.CaseName(card.ClickBehaviour.Value.Effects[2]));
     }
 
     [Fact]

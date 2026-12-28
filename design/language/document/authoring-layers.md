@@ -10,8 +10,8 @@ implementation: >-
   Блочный скелет модуля и тело `report` реализованы: корень — `module <kind> <id>` с заголовком
   (`namespace`, `import`), секции `runtime { }`, `configuration { }`, `connect { }`, `report` (у
   вкладки — `standalone`, `filters`, `card`). Разбор ведут `UnitProjector`, `DocumentProjector` (общий
-  диспетчер блоков), `DashboardParser`, `TabParser`, `ReportBodyParser`; `DashboardComposer` занят
-  merge модулей вкладок (`DashboardComposer.parse`, `mergeTabModules`). Целевая структура из текста
+  диспетчер блоков), `DashboardParser`, `SectionParser`, `ReportBodyParser`; `DashboardComposer` занят
+  merge модулей вкладок (`DashboardComposer.parse`, `mergeSectionModules`). Целевая структура из текста
   (`DocumentSectionsParser`, `BlockParsers/`, `FragmentParsers/`, `DashboardComposer` как чистый
   composer) под такими именами не возникла. Слоя include нет: `!include`, glob и `.dashinclude`
   удалены 2026-10-15 (`language/document/import-namespaces`); `@`-корни (`@dashboard`, `@tab`,
@@ -20,7 +20,7 @@ implementation: >-
   `DashSpecLexer.fs`, `TokenReader.fs`, `LayoutTypes.fs`, `DateDefaultRange.fs`, `HostPathResolver.cs`,
   `DevSpecFileWatcherService.cs`, `DashSpecHostApplicationBuilderExtensions.cs`,
   `CardClickRefreshPlanner.cs`, `Spec.razor`, `Help.razor`, `dashspec-studio.js`; `IncludeExpander` и
-  `TabModuleParser` в дереве отсутствуют.
+  `SectionModuleParser` в дереве отсутствуют.
   Открытые follow-up из текста без отдельного решения: polish drill-down у `on click`;
   `dashspec lint` / extract helper. По тексту решение breaking для 0.x, шаблоны — канон.
 language: ru-RU
@@ -202,7 +202,7 @@ code_correspondence:
     - anchor:
         family: code
         file: src/DashSpec.Modeling.Parse/Document/DashboardComposer.fs
-        member: DashboardComposer.mergeTabModules
+        member: DashboardComposer.mergeSectionModules
       role: enforces
       invariants: [document.tab-report-standalone-filters-card]
     - anchor:
@@ -237,14 +237,14 @@ code_correspondence:
       invariants: [document.card-diagram-id-or-inline]
     - anchor:
         family: code
-        file: src/DashSpec.Modeling.Parse/Document/TabParser.fs
-        member: TabParser.parse
+        file: src/DashSpec.Modeling.Parse/Document/SectionParser.fs
+        member: SectionParser.parse
       role: subject
       invariants: [document.at-only-file-root]
     - anchor:
         family: code
         file: tests/DashSpec.Core.Tests/DocumentModuleParserTests.cs
-        member: Parse_block_tab_module_with_standalone_filters_and_diagram_ref
+        member: Parse_block_section_module_with_standalone_filters_and_diagram_ref
       role: enforces
       invariants: [document.tab-report-standalone-filters-card]
 ---
@@ -655,7 +655,7 @@ ParseBlockBody(kind):
 
 | Концепт | Файл | Inline-блок | Parser |
 |---------|------|-------------|--------|
-| Tab module | `@tab id { … }` в `.dashspec` | — | `ParseBlockBody(TabModule)` |
+| Tab module | `@tab id { … }` в `.dashspec` | — | `ParseBlockBody(SectionModule)` |
 | Diagram | `@diagram id` → `heatmap { }` | `card { diagram heatmap { } }` | `ParseKindBlock()` |
 | Layout | `@layout id` → `[ Q W ]` | `connect { layout board { … } }` | `ParseLayoutBoard()` |
 | Presentation | `@presentation id` → props | `card` / diagram-module: `presentation { }` | `ParsePresentationProps()` |

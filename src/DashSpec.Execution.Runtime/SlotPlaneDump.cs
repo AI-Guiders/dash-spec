@@ -15,7 +15,7 @@ public static class SlotPlaneDump
         ArgumentNullException.ThrowIfNull(plane);
 
         var builder = new StringBuilder();
-        builder.AppendLine($"slot plane: initial entry '{plane.InitialRoute.EntryId}' tab '{plane.InitialRoute.TabId}' page '{plane.InitialRoute.PageId}'");
+        builder.AppendLine($"slot plane: initial entry '{plane.InitialRoute.EntryId}' section '{plane.InitialRoute.SectionId}' page '{plane.InitialRoute.PageId}'");
 
         builder.AppendLine("boards:");
         foreach (var (route, slots) in plane.Boards.OrderBy(kv => RouteLabel(kv.Key), StringComparer.Ordinal))
@@ -77,7 +77,7 @@ public static class SlotPlaneDump
         provenance == PlacementProvenance.Declared ? "[declared]" : "[recorded default]";
 
     static string RouteLabel(BoardRoute route) =>
-        $"tab '{OptionId(route.TabId)}' page '{OptionId(route.PageId)}'";
+        $"section '{OptionId(route.SectionId)}' page '{OptionId(route.PageId)}'";
 
     static string OptionId(Microsoft.FSharp.Core.FSharpOption<string> option) =>
         option is null ? "" : option.Value ?? "";

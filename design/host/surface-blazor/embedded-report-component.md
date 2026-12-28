@@ -33,7 +33,7 @@ dod:
 boundaries:
   why: >-
     Рендеринг `.ds`-отчётов не должен быть привязан только к корневому маршруту `/`: ядро
-    отображения (`DashboardTabBoard`, `HostTabBoardSlot`, `DashboardCardSlot`,
+    отображения (`DashboardSectionBoard`, `HostSectionBoardSlot`, `DashboardCardSlot`,
     `DashboardCardView`) зависит только от экземпляра `DashboardPageController` и `DashboardSession`,
     а не от URL страницы.
   when: >-

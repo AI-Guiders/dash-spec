@@ -170,7 +170,7 @@ code_correspondence:
     - anchor:
         family: code
         file: tests/DashSpec.Core.Tests/DocumentModuleParserTests.cs
-        member: Parse_block_tab_module_with_standalone_filters_and_diagram_ref
+        member: Parse_block_section_module_with_standalone_filters_and_diagram_ref
       role: subject
       invariants: [unit-file.module-envelope-required]
 ---

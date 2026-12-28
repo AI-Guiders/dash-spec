@@ -26,13 +26,13 @@ else if (Slot.Node.Kind == WiringNodeKind.Card)
 else if (Slot.Node.Kind == WiringNodeKind.Nest && Slot.Inner?.Value is { } nestContainer)
 {
     @* Recursive slot container (presentation/layout/assembled-slot-plane): a Nest slot renders its Inner SlotContainer
-       by recursively invoking HostTabBoardSlot on each child slot. *@
+       by recursively invoking HostSectionBoardSlot on each child slot. *@
     <PlacementSlot Placement="Slot.Placement"
                    CssClass="card-nest">
         <div class="card-nest-cards" data-testid="@($"nest-{WiringNodeIdModule.value(Slot.Node.Id)}")" style="@PlacementGridCss.HostGridVariables(new LayoutDefinition(nestContainer.Columns))">
             @foreach (var innerSlot in nestContainer.Slots)
             {
-                <HostTabBoardSlot Slot="innerSlot"
+                <HostSectionBoardSlot Slot="innerSlot"
                                   Page="Page"
                                   Layout="Layout"
                                   AutoApply="AutoApply" />
@@ -50,7 +50,7 @@ else if (Slot.Node.Kind == WiringNodeKind.Group && Slot.Inner?.Value is { } grou
         <div class="card-group-cards" style="@PlacementGridCss.HostGridVariables(new LayoutDefinition(groupContainer.Columns))">
             @foreach (var innerSlot in groupContainer.Slots)
             {
-                <HostTabBoardSlot Slot="innerSlot"
+                <HostSectionBoardSlot Slot="innerSlot"
                                   Page="Page"
                                   Layout="Layout"
                                   AutoApply="AutoApply" />

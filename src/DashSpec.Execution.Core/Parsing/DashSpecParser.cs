@@ -346,13 +346,13 @@ public static class DashSpecParser
         }
     }
 
-    public static bool IsTabRootDocument(string text)
+    public static bool IsSectionRootDocument(string text)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(text);
         EnsureModuleParsersRegistered();
         try
         {
-            return ParseDoc.DashboardComposer.isTabRootDocument(text);
+            return ParseDoc.DashboardComposer.isSectionRootDocument(text);
         }
         catch (DashSpec.Modeling.Core.DashSpecParseException ex)
         {
@@ -634,7 +634,7 @@ public static class DashSpecParser
     private static DashSpec.Modeling.Parse.DashSpecParseOptions ToFsharp(DashSpecParseOptions options) =>
         new()
         {
-            MergeReferencedTabModules = options.MergeReferencedTabModules,
+            MergeReferencedSectionModules = options.MergeReferencedSectionModules,
             ExtensionBlockKeywords = options.ExtensionBlockKeywords,
             ExtensionBlockPluginIds = options.ExtensionBlockPluginIds,
             PhraseTemplates = options.PhraseTemplates.Select(ToFsharpPhraseTemplate).ToList(),

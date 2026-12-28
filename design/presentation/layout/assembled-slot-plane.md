@@ -19,7 +19,7 @@ implementation: >-
   Сборку вызывает `PrecompiledReportBundle` (src/DashSpec.Execution.Compilation/Compiler) при
   компиляции отчёта; `DashboardSessionService` хранит плоскость в `SlotPlane` и вызывает
   `SlotPlaneBuilder.PlanInterior` для интерьера, переставленного зрителем. Плоскость читают
-  `DashboardPageController` (`HostTabBoardSlots`, `RecomputeTabPlacements`,
+  `DashboardPageController` (`HostSectionBoardSlots`, `RecomputeSectionPlacements`,
   `RecomputeToolbarPlacements`, `InteriorSlotsFor`, `FilterChromeSlotsFor`, начальная вкладка и
   страница из `InitialRoute`) и `DashboardFiltersSection` (`ToolbarSlots`). Дефолт сетки —
   `LayoutProjector.defaultGrid` через `GridDefaultBridge`. Оболочка в плоскость не входит: её слоты
@@ -97,8 +97,8 @@ decision:
     не синтез в коде. Модель клетки — star-sizing как в WPF Grid, запись одна для всех борд, дефолт
     читает потребитель. Сетка рисуется пустышками `[]`; `columns = N` и `gap = N` мертвы и громки.
     Слот `content`, не объявленный в борде, неявно занимает следующую строку; неизвестный слот в
-    борде — громкая ошибка. Catalog entry получает `page <pageId>` рядом с `section <tabId>` (в
-    модели — `InitialPageId` и `InitialTabId`; слово вкладки в записи каталога — `section`).
+    борде — громкая ошибка. Catalog entry получает `page <pageId>` рядом с `section <sectionId>` (в
+    модели — `InitialPageId` и `InitialSectionId`; слово вкладки в записи каталога — `section`).
     Плоскость собирается вариантами по классу вьюпорта (`wide | mid | narrow`), браузер переключает
     вариант медиа-запросом.
   trade_off: >-
@@ -302,7 +302,7 @@ code_correspondence:
     - anchor:
         family: code
         file: src/DashSpec.Surface.Blazor/Services/Presentation/DashboardPageController.cs
-        member: DashboardPageController.HostTabBoardSlots
+        member: DashboardPageController.HostSectionBoardSlots
       role: subject
       invariants:
         - slot-plane.assembled-once-per-revision
@@ -356,7 +356,7 @@ code_correspondence:
 - Соответствие «скомпилированная штука ↔ её визуальная запись» сегодня живёт на рендере
   (`ResolveLayoutCardRef` в контроллере, по-рендерные вызовы планировщиков) и переезжает по моменту
   раньше, не переделываясь.
-- Все существующие планировщики (`PlanHostTabBoard*`, `PlanHostPageToolbar`, `PlanCardInterior`,
+- Все существующие планировщики (`PlanHostSectionBoard*`, `PlanHostPageToolbar`, `PlanCardInterior`,
   компакторы / резолверы) остаются на своих местах — их вывод ложится в плоскость. Никакого порта:
   переписывание работающей математики без второго инстанса — churn
   (presentation/card-click/eventsource-handler).
@@ -433,18 +433,18 @@ presentation/card-click/eventsource-handler): компакция, спаны и 
 | Вызов / эвристика сегодня | Становится |
 |-------------------|------------|
 | `DashboardFiltersSection.razor` → `PlanHostPageToolbar` на отрисовке | Чтение среза `PageToolbars[pageId]` |
-| `DashboardPageController` → `PlanHostTabBoard*` на каждый запрос | Чтение среза `TabBoards[tabId]` |
+| `DashboardPageController` → `PlanHostSectionBoard*` на каждый запрос | Чтение среза `SectionBoards[sectionId]` |
 | Per-render `PlanCardInterior` (Viz-расширение) / `ResolveInteriorPlacements` | Чтение среза `CardInteriors[cardId]` |
-| «Первая вкладка» (`DashboardPageController`) | `InitialRoute.TabId` — записанное умолчание |
-| «Первая страница» (`ResetActivePageForTab`, дубль `TabLayoutCompactor`) | `InitialRoute.PageId` — записанное умолчание |
+| «Первая вкладка» (`DashboardPageController`) | `InitialRoute.SectionId` — записанное умолчание |
+| «Первая страница» (`ResetActivePageForSection`, дубль `SectionLayoutCompactor`) | `InitialRoute.PageId` — записанное умолчание |
 | Скрытие nav при `Count > 1` (6 мест) | Рисуется объявленное; умолчание — записано |
 | Label-эвристика `Tabs.Count > 1` (`DisplayResolution.ResolveSectionLabel`) | Label в артефакте, Host читает готовое |
 | `ToolbarFilterVisibility` (пересечение с картами) | Спек-объявленные слоты + флаг `Bound`; рендер рисует disabled, не прячет (host/host/shell-composed-view) |
 | Fallback-ряд тулбара / `RecomputeToolbarPlacements` | Умолчание, записанное при сборке |
 
 Сейчас срезы называются `SlotPlane.Boards[route]`, `SlotPlane.Toolbars[route]` (ключ `BoardRoute` —
-вкладка + страница) и `SlotPlane.CardInteriors[cardId]`; контроллер читает их в `HostTabBoardSlots`,
-`RecomputeTabPlacements` и `RecomputeToolbarPlacements`.
+вкладка + страница) и `SlotPlane.CardInteriors[cardId]`; контроллер читает их в `HostSectionBoardSlots`,
+`RecomputeSectionPlacements` и `RecomputeToolbarPlacements`.
 
 ## Migration (ломающая, авторы — только мы)
 
@@ -452,7 +452,7 @@ presentation/card-click/eventsource-handler): компакция, спаны и 
 |---------|------|
 | Планировщики зовутся на каждом рендере каждым потребителем | `SlotPlaneBuilder` собирает все срезы раз на ревизию; планировщики на своих местах, потребляются сборкой |
 | `DashboardPageController`: first-tab / first-page / count-гейты / labels / fallback-ряд | Читает плоскость + сессию; гейты удаляются по одному |
-| `Home.razor` TabBar / PagePicker с `Count > 1` | Полосы — срезы плоскости (далее `nav_tree`-плагин, presentation/layout/host-shell-slot-plane) |
+| `Home.razor` SectionBar / PagePicker с `Count > 1` | Полосы — срезы плоскости (далее `nav_tree`-плагин, presentation/layout/host-shell-slot-plane) |
 | `ToolbarFilterVisibility` в цепочке | Спек-слоты + `Bound`; тесты флага вместо видимости |
 | Каталог: «первая запись» по умолчанию | Ошибка с записанным умолчанием |
 

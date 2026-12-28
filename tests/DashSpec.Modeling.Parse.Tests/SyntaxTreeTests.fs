@@ -5,12 +5,12 @@ open DashSpec.Modeling.Parse.Syntax
 
 module SyntaxTreeTests =
 
-    let private nestedTabText =
+    let private nestedSectionText =
         "        section analytics as \"Analytics\" dashspec \"demo-analytics.ds\"\n            section detail as \"Detail\"\n                cards\n                    events_detail\n"
 
     [<Fact>]
     let ``parse builds nested block nodes`` () =
-        let tree = SyntaxTree.parse nestedTabText
+        let tree = SyntaxTree.parse nestedSectionText
         let blocks =
             DashSpecAst.descendants tree.Root
             |> Seq.filter (function DashSpecAstNode.BlockDeclaration _ -> true | _ -> false)
@@ -19,12 +19,12 @@ module SyntaxTreeTests =
         Assert.True(blocks.Length >= 2)
         Assert.Contains(blocks, fun node ->
             match node with
-            | DashSpecAstNode.BlockDeclaration { Opener = DashSpecBlockOpener.Named(DashSpecBlockKeyword.Tab, "detail") } -> true
+            | DashSpecAstNode.BlockDeclaration { Opener = DashSpecBlockOpener.Named(DashSpecBlockKeyword.Section, "detail") } -> true
             | _ -> false)
 
     [<Fact>]
     let ``parse builds card reference inside cards block`` () =
-        let tree = SyntaxTree.parse nestedTabText
+        let tree = SyntaxTree.parse nestedSectionText
 
         Assert.Contains(
             DashSpecAst.descendants tree.Root,
@@ -35,13 +35,13 @@ module SyntaxTreeTests =
 
     [<Fact>]
     let ``findNodeAt resolves nested section line`` () =
-        let tree = SyntaxTree.parse nestedTabText
+        let tree = SyntaxTree.parse nestedSectionText
         let offset = tree.Text.IndexOf("section detail")
         Assert.True(offset >= 0)
 
         match SyntaxTree.findNodeAt tree offset with
         | Some(DashSpecAstNode.BlockDeclaration block) ->
-            Assert.Equal(DashSpecBlockKeyword.Tab, match block.Opener with | DashSpecBlockOpener.Named(k, _) -> k | _ -> failwith "expected named section")
+            Assert.Equal(DashSpecBlockKeyword.Section, match block.Opener with | DashSpecBlockOpener.Named(k, _) -> k | _ -> failwith "expected named section")
             Assert.True(block.Tokens |> Array.exists (fun token -> token.Text = "section"))
         | _ -> Assert.Fail("expected block node at nested section offset")
 

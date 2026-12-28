@@ -2,23 +2,23 @@
 
 namespace DashSpec.Execution.Runtime;
 
-/// <summary>Resolves tab layout boards with optional card groups and nests into a render plan.</summary>
-public static class TabLayoutPlanner
+/// <summary>Resolves section layout boards with optional card groups and nests into a render plan.</summary>
+public static class SectionLayoutPlanner
 {
-    public static TabLayoutPlan Plan(
+    public static SectionLayoutPlan Plan(
         LayoutBoardDefinition board,
-        IReadOnlyList<CardDefinition> tabCards,
+        IReadOnlyList<CardDefinition> sectionCards,
         int columns,
-        string tabId)
+        string sectionId)
     {
         ArgumentNullException.ThrowIfNull(board);
-        ArgumentNullException.ThrowIfNull(tabCards);
+        ArgumentNullException.ThrowIfNull(sectionCards);
         if (columns <= 0)
         {
             throw new ArgumentOutOfRangeException(nameof(columns));
         }
 
-        var context = $"Tab '{tabId}' layout";
+        var context = $"Section '{sectionId}' layout";
         var nestDefinitions = CollectNests(board, context);
         var topLevel = new Dictionary<string, PlacementDefinition>(StringComparer.OrdinalIgnoreCase);
         var allCards = new Dictionary<string, PlacementDefinition>(StringComparer.OrdinalIgnoreCase);
@@ -39,7 +39,7 @@ public static class TabLayoutPlanner
                         outerRow,
                         columns,
                         context,
-                        tabCards,
+                        sectionCards,
                         nestDefinitions,
                         topLevel,
                         allCards,
@@ -59,7 +59,7 @@ public static class TabLayoutPlanner
                         innerBoard,
                         columns,
                         $"{context} group '{group.Id}'",
-                        token => CardLayoutRefBridge.Resolve(token, tabCards, context));
+                        token => CardLayoutRefBridge.Resolve(token, sectionCards, context));
 
                     groups[group.Id] = new LayoutGroupPlacement(
                         group.Id,
@@ -75,7 +75,7 @@ public static class TabLayoutPlanner
             }
         }
 
-        return new TabLayoutPlan(board.Entries, topLevel, groups, nests, allCards);
+        return new SectionLayoutPlan(board.Entries, topLevel, groups, nests, allCards);
     }
 
     private static Dictionary<string, LayoutBoardNestDefinition> CollectNests(
@@ -113,7 +113,7 @@ public static class TabLayoutPlanner
         int gridRow,
         int columns,
         string context,
-        IReadOnlyList<CardDefinition> tabCards,
+        IReadOnlyList<CardDefinition> sectionCards,
         IReadOnlyDictionary<string, LayoutBoardNestDefinition> nestDefinitions,
         IDictionary<string, PlacementDefinition> topLevel,
         IDictionary<string, PlacementDefinition> allCards,
@@ -127,7 +127,7 @@ public static class TabLayoutPlanner
             gridRow,
             columns,
             context,
-            token => LayoutBoardRefResolver.Resolve(token, tabCards, nestDefinitions, context),
+            token => LayoutBoardRefResolver.Resolve(token, sectionCards, nestDefinitions, context),
             (target, placement, cards, nestPlacements, nestDefs) =>
             {
                 switch (target.Kind)
@@ -158,7 +158,7 @@ public static class TabLayoutPlanner
                             innerBoard,
                             columns,
                             $"{context} nest '{target.Id}'",
-                            token => CardLayoutRefBridge.Resolve(token, tabCards, context));
+                            token => CardLayoutRefBridge.Resolve(token, sectionCards, context));
                         foreach (var (cardId, innerPlacement) in inner)
                         {
                             if (!allCards.TryAdd(cardId, innerPlacement))

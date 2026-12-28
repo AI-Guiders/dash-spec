@@ -65,19 +65,19 @@
                              SelectedChanged="@IgnoreSelectedChanged"
                              Disabled="@Context.Busy"
                              Click="@(async () => await Context.OnSelectEntry.InvokeAsync(entryId))">
-            @foreach (var tab in sections)
+            @foreach (var section in sections)
             {
-                var tabId = tab.Id;
-                var isActiveTab = IsActiveSection(tab, sections);
-                var pages = PagesFor(isActiveTab);
+                var sectionId = section.Id;
+                var isActiveSection = IsActiveSection(section, sections);
+                var pages = PagesFor(isActiveSection);
                 @if (pages.Count > 0)
                 {
                     @* Section → page (language/report/author-navigation-surface): the active section carries its pages as the third level. *@
-                    <RadzenPanelMenuItem Text="@(Context.ResolveSectionLabel?.Invoke(tab) ?? tab.Label?.Value ?? tab.Id)"
-                                         Selected="@isActiveTab"
+                    <RadzenPanelMenuItem Text="@(Context.ResolveSectionLabel?.Invoke(section) ?? section.Label?.Value ?? section.Id)"
+                                         Selected="@isActiveSection"
                                          Expanded="true"
                                          SelectedChanged="@IgnoreSelectedChanged"
-                                         Click="@(async () => await Context.OnSelectSection.InvokeAsync(tabId))">
+                                         Click="@(async () => await Context.OnSelectSection.InvokeAsync(sectionId))">
                         @foreach (var page in pages)
                         {
                             var pageId = page.Id;
@@ -90,10 +90,10 @@
                 }
                 else
                 {
-                    <RadzenPanelMenuItem Text="@(Context.ResolveSectionLabel?.Invoke(tab) ?? tab.Label?.Value ?? tab.Id)"
-                                         Selected="@isActiveTab"
+                    <RadzenPanelMenuItem Text="@(Context.ResolveSectionLabel?.Invoke(section) ?? section.Label?.Value ?? section.Id)"
+                                         Selected="@isActiveSection"
                                          SelectedChanged="@IgnoreSelectedChanged"
-                                         Click="@(async () => await Context.OnSelectSection.InvokeAsync(tabId))" />
+                                         Click="@(async () => await Context.OnSelectSection.InvokeAsync(sectionId))" />
                 }
             }
         </RadzenPanelMenuItem>
@@ -106,12 +106,12 @@
             return [];
         }
 
-        var pinned = entry.InitialTabId?.Value;
+        var pinned = entry.InitialSectionId?.Value;
         IEnumerable<SectionDefinition> sections = Context.Sections;
         if (Context.SectionsMode is ViewerMenuSectionsMode.Siblings && !string.IsNullOrWhiteSpace(pinned))
         {
-            sections = sections.Where(tab =>
-                !string.Equals(tab.Id, pinned, StringComparison.OrdinalIgnoreCase));
+            sections = sections.Where(section =>
+                !string.Equals(section.Id, pinned, StringComparison.OrdinalIgnoreCase));
         }
 
         var list = sections.ToList();
@@ -128,10 +128,10 @@
         return list;
     }
 
-    private bool IsActiveSection(SectionDefinition tab, IReadOnlyList<SectionDefinition> sections)
+    private bool IsActiveSection(SectionDefinition section, IReadOnlyList<SectionDefinition> sections)
     {
         var active = string.IsNullOrWhiteSpace(Context.ActiveSectionId) ? sections.FirstOrDefault()?.Id : Context.ActiveSectionId;
-        return string.Equals(tab.Id, active, StringComparison.OrdinalIgnoreCase);
+        return string.Equals(section.Id, active, StringComparison.OrdinalIgnoreCase);
     }
 
     private IReadOnlyList<ReportPageDefinition> PagesFor(bool isActiveSection) =>

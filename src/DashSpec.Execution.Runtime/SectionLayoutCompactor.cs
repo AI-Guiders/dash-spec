@@ -3,56 +3,56 @@ using DashSpec.Execution.Runtime;
 
 namespace DashSpec.Execution.Runtime;
 
-/// <summary>Resolved tab cards and layout board for placement.</summary>
-public sealed record TabLayoutContext(
-    SectionDefinition Tab,
-    IReadOnlyList<CardDefinition> TabCards,
+/// <summary>Resolved section cards and layout board for placement.</summary>
+public sealed record SectionLayoutContext(
+    SectionDefinition Section,
+    IReadOnlyList<CardDefinition> SectionCards,
     LayoutBoardDefinition? Board,
     int Columns);
 
 /// <summary>
-/// Per-tab grid placement: bracket board, explicit place, or auto compaction.
+/// Per-section grid placement: bracket board, explicit place, or auto compaction.
 /// </summary>
-public static class TabLayoutCompactor
+public static class SectionLayoutCompactor
 {
-    public static TabLayoutContext ResolveContext(
+    public static SectionLayoutContext ResolveContext(
         DashboardDocument document,
-        string tabId,
+        string sectionId,
         string? activePageId = null)
     {
-        var tab = document.Tabs.Single(t =>
-            string.Equals(t.Id, tabId, StringComparison.OrdinalIgnoreCase));
+        var section = document.Sections.Single(t =>
+            string.Equals(t.Id, sectionId, StringComparison.OrdinalIgnoreCase));
 
-        var tabCards = tab.CardIds
+        var sectionCards = section.CardIds
             .Select(token =>
             {
                 var cardId = CardLayoutRefBridge.Resolve(
                     token,
                     document.Cards,
-                    $"Tab '{tab.Id}' cards");
+                    $"Section '{section.Id}' cards");
                 return document.Cards.Single(c =>
                     string.Equals(c.Id, cardId, StringComparison.OrdinalIgnoreCase));
             })
             .ToList();
 
         var effectivePageId = activePageId;
-        var tabPages = PageTabScope.FilterForTab(document.Pages?.Value, tabId);
-        if (string.IsNullOrWhiteSpace(effectivePageId) && tabPages.Count > 0)
+        var sectionPages = PageSectionScope.FilterForSection(document.Pages?.Value, sectionId);
+        if (string.IsNullOrWhiteSpace(effectivePageId) && sectionPages.Count > 0)
         {
-            effectivePageId = tabPages[0].Id;
+            effectivePageId = sectionPages[0].Id;
         }
 
         if (!string.IsNullOrWhiteSpace(effectivePageId))
         {
-            tabCards = tabCards
+            sectionCards = sectionCards
                 .Where(card => string.Equals(card.PageId?.Value, effectivePageId, StringComparison.OrdinalIgnoreCase))
                 .ToList();
         }
 
-        LayoutBoardDefinition? board = tab.LayoutBoard?.Value;
+        LayoutBoardDefinition? board = section.LayoutBoard?.Value;
         if (!string.IsNullOrWhiteSpace(effectivePageId))
         {
-            var page = tabPages.FirstOrDefault(p =>
+            var page = sectionPages.FirstOrDefault(p =>
                 string.Equals(p.Id, effectivePageId, StringComparison.OrdinalIgnoreCase));
             if (page?.LayoutBoard is not null)
             {
@@ -60,26 +60,26 @@ public static class TabLayoutCompactor
             }
         }
 
-        return new TabLayoutContext(tab, tabCards, board, document.Layout.Columns);
+        return new SectionLayoutContext(section, sectionCards, board, document.Layout.Columns);
     }
 
-    public static TabLayoutPlan? TryBuildLayoutPlan(TabLayoutContext context) =>
+    public static SectionLayoutPlan? TryBuildLayoutPlan(SectionLayoutContext context) =>
         context.Board is null
             ? null
-            : TabLayoutPlanner.Plan(context.Board, context.TabCards, context.Columns, context.Tab.Id);
+            : SectionLayoutPlanner.Plan(context.Board, context.SectionCards, context.Columns, context.Section.Id);
 
-    public static string ResolveCardRef(TabLayoutContext context, string token) =>
-        CardLayoutRefBridge.Resolve(token, context.TabCards, $"Tab '{context.Tab.Id}' layout");
+    public static string ResolveCardRef(SectionLayoutContext context, string token) =>
+        CardLayoutRefBridge.Resolve(token, context.SectionCards, $"Section '{context.Section.Id}' layout");
 
     public static IReadOnlyDictionary<string, PlacementDefinition> Compact(
         DashboardDocument document,
-        string tabId,
+        string sectionId,
         SpecLibrary? library = null,
         string? activePageId = null)
     {
-        var context = ResolveContext(document, tabId, activePageId);
-        var tab = context.Tab;
-        var tabCards = context.TabCards;
+        var context = ResolveContext(document, sectionId, activePageId);
+        var section = context.Section;
+        var sectionCards = context.SectionCards;
         var columns = context.Columns;
         Dictionary<string, PlacementDefinition> result;
         var board = context.Board;
@@ -87,7 +87,7 @@ public static class TabLayoutCompactor
         if (board is not null)
         {
             result = new Dictionary<string, PlacementDefinition>(
-                TabLayoutBoardResolver.Resolve(board, tabCards, columns, tab.Id),
+                SectionLayoutBoardResolver.Resolve(board, sectionCards, columns, section.Id),
                 StringComparer.OrdinalIgnoreCase);
         }
         else
@@ -95,7 +95,7 @@ public static class TabLayoutCompactor
             result = new Dictionary<string, PlacementDefinition>(StringComparer.OrdinalIgnoreCase);
             var occupied = new List<RowSlot>();
 
-            foreach (var card in tabCards)
+            foreach (var card in sectionCards)
             {
                 var kind = DiagramKindRegistry.Resolve(
                     CardResolver.ResolveKind(card, library, document.DashboardFilters));
@@ -116,7 +116,7 @@ public static class TabLayoutCompactor
             return result;
         }
 
-        LayoutPlacementResolution.ApplyExplicitPlacementOverrides(tabCards, result);
+        LayoutPlacementResolution.ApplyExplicitPlacementOverrides(sectionCards, result);
 
         return result;
     }

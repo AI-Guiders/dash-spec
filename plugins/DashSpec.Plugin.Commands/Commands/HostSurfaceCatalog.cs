@@ -2,7 +2,7 @@
 
 namespace DashSpec.Surface.Blazor.Commands;
 
-/// <summary>Nav-agnostic host surfaces — extend here when adding tabs/routes.</summary>
+/// <summary>Nav-agnostic host surfaces — extend here when adding sections/routes.</summary>
 public static class HostSurfaceCatalog
 {
     public sealed record HostSurface(string Id, string Route, string Title, string Hint);

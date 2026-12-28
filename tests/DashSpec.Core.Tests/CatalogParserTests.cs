@@ -46,7 +46,7 @@ public sealed class CatalogParserTests
     }
 
     [Fact]
-    public void Parse_catalog_entry_initial_tab()
+    public void Parse_catalog_entry_initial_section()
     {
         const string text = """
             module catalog demo
@@ -57,7 +57,7 @@ public sealed class CatalogParserTests
 
         var catalog = CatalogReader.Parse(text);
 
-        Assert.Equal("versions", catalog.Entries[0].InitialTabId.Value);
+        Assert.Equal("versions", catalog.Entries[0].InitialSectionId.Value);
     }
 
     [Fact]
@@ -84,7 +84,7 @@ public sealed class CatalogParserTests
         Assert.Equal("soak", catalog.DefaultEntryId);
         Assert.Equal(2, catalog.Entries.Count);
         Assert.Equal("Dev Soak", catalog.Entries[0].Title);
-        Assert.Equal("overview", catalog.Entries[0].InitialTabId!.Value);
+        Assert.Equal("overview", catalog.Entries[0].InitialSectionId!.Value);
         Assert.Equal("extra", catalog.Entries[1].GroupId!.Value);
         Assert.Single(catalog.Groups!.Value);
         Assert.Equal("Extra", catalog.Groups.Value[0].Title);

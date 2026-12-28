@@ -13,7 +13,7 @@ type CatalogEntryDefinition =
       Title: string
       DashspecPath: string
       GroupId: string option
-      InitialTabId: string option
+      InitialSectionId: string option
       InitialPageId: string option }
 
 [<CLIMutable>]
@@ -61,7 +61,7 @@ module CatalogParser =
                   Title = title
                   DashspecPath = dashspecPath
                   GroupId = groupId
-                  InitialTabId = section
+                  InitialSectionId = section
                   InitialPageId = page }
             | _ ->
                 raise (DashSpecParseException("Catalog entry requires an id."))
@@ -121,20 +121,20 @@ module CatalogParser =
                     | _ ->
                         raise (DashSpecParseException($"Catalog entry '{id}' requires dashspec path."))
 
-                let initialTab, afterTab =
+                let initialSection, afterSection =
                     match afterDashspec with
                     | { LexKind = TokenKind.Ident; Text = secKw } :: tail
                         when String.Equals(secKw, "section", StringComparison.OrdinalIgnoreCase) ->
                         match tail with
-                        | { LexKind = TokenKind.Ident; Text = tabId } :: restTail when not (String.IsNullOrWhiteSpace tabId) ->
-                            Some tabId, restTail
+                        | { LexKind = TokenKind.Ident; Text = sectionId } :: restTail when not (String.IsNullOrWhiteSpace sectionId) ->
+                            Some sectionId, restTail
                         | _ ->
-                            raise (DashSpecParseException($"Catalog entry '{id}': tab requires an id."))
+                            raise (DashSpecParseException($"Catalog entry '{id}': section requires an id."))
                     | _ ->
                         None, afterDashspec
 
                 let initialPage, afterPage =
-                    match afterTab with
+                    match afterSection with
                     | { LexKind = TokenKind.Ident; Text = pageKw } :: tail
                         when String.Equals(pageKw, "page", StringComparison.OrdinalIgnoreCase) ->
                         match tail with
@@ -143,14 +143,14 @@ module CatalogParser =
                         | _ ->
                             raise (DashSpecParseException($"Catalog entry '{id}': page requires an id."))
                     | _ ->
-                        None, afterTab
+                        None, afterSection
 
                 entries.Add(
                     { Id = id
                       Title = title
                       DashspecPath = dashspecPath
                       GroupId = groupId
-                      InitialTabId = initialTab
+                      InitialSectionId = initialSection
                       InitialPageId = initialPage })
 
                 parseFlatTokens afterPage
@@ -216,7 +216,7 @@ module CatalogParser =
                     let title = DashSpecAst.tryTitle (DashSpecAstNode.BlockDeclaration b) |> Option.defaultValue entryId
                     let form = Construct.fromAstBlock [ "id", entryId; "title", title ] b
                     Construct.apply decl form
-                | DashSpecBlockOpener.Named(DashSpecBlockKeyword.Tab, _)
+                | DashSpecBlockOpener.Named(DashSpecBlockKeyword.Section, _)
                 | DashSpecBlockOpener.Named(DashSpecBlockKeyword.Page, _) ->
                     for tok in b.Tokens do
                         if tok.LexKind <> TokenKind.LineComment && tok.LexKind <> TokenKind.DocComment && tok.LexKind <> TokenKind.BlockComment then

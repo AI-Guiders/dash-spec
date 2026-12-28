@@ -11,8 +11,8 @@ implementation: >-
   Предложено; под это решение код не менялся. Что уже есть в коде: `LayoutRef` остаётся в модели
   (`FilterDefinition.LayoutRef`, `CardDefinition.LayoutRef`), резолверы (`CardLayoutRefResolver`,
   `FilterLayoutRefResolver`, `LayoutBoardRefResolver`) принимают и `ref`, и id; повтор `ref` —
-  ошибка при загрузке (`TabAnalyzer.Validate`, `ToolbarAnalyzer.Validate`); карточка, отсутствующая
-  в board вкладки или страницы, — ошибка при загрузке (`TabAnalyzer.Validate`, `PageAnalyzer.Validate`;
+  ошибка при загрузке (`SectionAnalyzer.Validate`, `ToolbarAnalyzer.Validate`); карточка, отсутствующая
+  в board вкладки или страницы, — ошибка при загрузке (`SectionAnalyzer.Validate`, `PageAnalyzer.Validate`;
   см. абзац «Изменено по коду» в конце). Модуль раскладки — файл `module layout <id>` с `namespace`
   и обязательным `scope` (`toolbar | section | page | card | host`), подключается
   `import layouts from <Namespace>` (тесты `LayoutBoardTests`); диаграмма в файле —
@@ -71,7 +71,7 @@ decision:
     `import layouts from <Namespace>`. Validator после parse: каждый token в `[ … ]` resolves к
     ровно одному declared id в scope (`toolbar` → имя фильтра, `section` (вкладка) → id карточки);
     необъявленный token — error; объявленная карточка, отсутствующая в board вкладки или страницы, —
-    error при загрузке (`TabAnalyzer.Validate`, `PageAnalyzer.Validate`); для фильтра,
+    error при загрузке (`SectionAnalyzer.Validate`, `PageAnalyzer.Validate`); для фильтра,
     отсутствующего в toolbar board, проверки нет. Export parent —
     семантика `filters { }` / `standalone { }`, не отдельный registry; `exports { … }` не вводится
     (optional follow-up — modifier `export` на строке filter). Разделение logic / ui — optional
@@ -179,8 +179,8 @@ code_correspondence:
       invariants: [single-declaration.ref-is-legacy-alias]
     - anchor:
         family: code
-        file: src/DashSpec.Execution.Runtime/TabAnalyzer.cs
-        member: TabAnalyzer.Validate
+        file: src/DashSpec.Execution.Runtime/SectionAnalyzer.cs
+        member: SectionAnalyzer.Validate
       role: enforces
       invariants: [single-declaration.ref-is-legacy-alias]
     - anchor:
@@ -191,8 +191,8 @@ code_correspondence:
       invariants: [single-declaration.missing-card-from-layout-is-error]
     - anchor:
         family: code
-        file: src/DashSpec.Execution.Runtime/TabAnalyzer.cs
-        member: TabAnalyzer.Validate
+        file: src/DashSpec.Execution.Runtime/SectionAnalyzer.cs
+        member: SectionAnalyzer.Validate
       role: enforces
       invariants: [single-declaration.missing-card-from-layout-is-error]
     - anchor:
@@ -300,7 +300,7 @@ card peak_apps as "№2 …" { … }
 
 **Изменено по коду (отдельного решения нет).** Было: объявленная карточка или фильтр, требуемые
 board, но отсутствующие в layout, — warning (lint), не error. Стало: карточка, отсутствующая в
-board вкладки или страницы, — ошибка при загрузке документа (`TabAnalyzer.Validate`,
+board вкладки или страницы, — ошибка при загрузке документа (`SectionAnalyzer.Validate`,
 `PageAnalyzer.Validate`, сообщение «layout board omits cards»); для фильтра, отсутствующего в
 toolbar board, ни ошибки, ни предупреждения нет (`ToolbarAnalyzer.Validate` проверяет только
 повтор `ref`).

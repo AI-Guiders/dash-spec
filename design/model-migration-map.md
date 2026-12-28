@@ -172,7 +172,7 @@ internal static class ModelOption
 
 Плюс собственные ошибки `DashSpec.Core`, который в замере не участвовал (он владелец модели). Реалистичная оценка полного объёма — **400–600 мест**.
 
-Топ файлов: `FlowCardExecution.cs` (56), `TabLayoutCompactor.cs` (24), `GrainFilterPresentation.cs` (20), `DashflowPathResolver.cs` (20), `MatrixPresentation.cs` (18), `FilterDisplaySource.cs` (18).
+Топ файлов: `FlowCardExecution.cs` (56), `SectionLayoutCompactor.cs` (24), `GrainFilterPresentation.cs` (20), `DashflowPathResolver.cs` (20), `MatrixPresentation.cs` (18), `FilterDisplaySource.cs` (18).
 
 Это был замер до первой ручной партии, а не прогноз оставшейся работы. Практика уже показала, что листья можно переключать отдельно с зелёной сборкой; объём миграции корневых типов будет измеряться по фактическим ошибкам компилятора.
 

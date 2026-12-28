@@ -14,7 +14,7 @@ type DashSpecProjectionRole =
 type DashSpecConceptKind =
     | CompilationUnit
     | DashboardModule of identifier: string
-    | TabModule of identifier: string
+    | SectionModule of identifier: string
     | UnitModule of kind: DashSpecModuleKind * identifier: string
     | ImportDeclaration of keyword: string * target: string
     | Block of keyword: DashSpecBlockKeyword * identifier: string option
@@ -66,7 +66,7 @@ module DashSpecConceptOntology =
         | DashSpecConceptKind.UnitModule _
         | DashSpecConceptKind.ImportDeclaration _ -> DashSpecProjectionRole.Outline
         | DashSpecConceptKind.DashboardModule _
-        | DashSpecConceptKind.TabModule _
+        | DashSpecConceptKind.SectionModule _
         | DashSpecConceptKind.CardReference _ -> DashSpecProjectionRole.Diagram
         | DashSpecConceptKind.TypeField _
         | DashSpecConceptKind.Property _ -> DashSpecProjectionRole.FormField
@@ -89,7 +89,7 @@ module DashSpecConceptOntology =
         | DashSpecAstNode.ModuleDeclaration n ->
             match n.Directive with
             | DashSpecModuleDirective.Dashboard id -> DashSpecConceptKind.DashboardModule id
-            | DashSpecModuleDirective.Tab id -> DashSpecConceptKind.TabModule id
+            | DashSpecModuleDirective.Section id -> DashSpecConceptKind.SectionModule id
             | DashSpecModuleDirective.Module(kind, id) -> DashSpecConceptKind.UnitModule(kind, id)
         | DashSpecAstNode.ImportDeclaration n ->
             DashSpecConceptKind.ImportDeclaration(n.Keyword, n.Target)
@@ -122,7 +122,7 @@ module DashSpecConceptOntology =
         match kind with
         | DashSpecConceptKind.CompilationUnit -> "unit"
         | DashSpecConceptKind.DashboardModule id -> $"module dashboard {id}"
-        | DashSpecConceptKind.TabModule id -> $"module tab {id}"
+        | DashSpecConceptKind.SectionModule id -> $"module section {id}"
         | DashSpecConceptKind.UnitModule(kind, id) -> $"module {DashSpecModuleKind.toKeyword kind} {id}"
         | DashSpecConceptKind.ImportDeclaration(keyword, target) -> $"{keyword} {target}"
         | DashSpecConceptKind.Block(keyword, Some identifier) ->
@@ -157,7 +157,7 @@ module DashSpecConceptOntology =
     let tryIdentifier (kind: DashSpecConceptKind) : string option =
         match kind with
         | DashSpecConceptKind.DashboardModule id
-        | DashSpecConceptKind.TabModule id
+        | DashSpecConceptKind.SectionModule id
         | DashSpecConceptKind.UnitModule(_, id) -> Some id
         | DashSpecConceptKind.Block(_, Some id) -> Some id
         | DashSpecConceptKind.CardReference id -> Some id
@@ -170,7 +170,7 @@ module DashSpecConceptOntology =
         match kind with
         | DashSpecConceptKind.CompilationUnit -> "unit"
         | DashSpecConceptKind.DashboardModule _ -> "dashboard"
-        | DashSpecConceptKind.TabModule _ -> "section"
+        | DashSpecConceptKind.SectionModule _ -> "section"
         | DashSpecConceptKind.UnitModule(k, _) -> DashSpecModuleKind.toKeyword k
         | DashSpecConceptKind.ImportDeclaration(kw, _) -> kw
         | DashSpecConceptKind.Block(kw, _) -> DashSpecBlockKeyword.toEndName kw

@@ -20,7 +20,7 @@ implementation: >-
   and the alias `work` (`ReportTimePolicyParser.ParseBasis`). Tests: `QueryCompilerTests`
   (`Compile_working_time_basis_appends_work_window_predicate`,
   `Parse_configuration_reads_time_basis_and_work_column`,
-  `Parse_tab_configuration_accepts_work_time_column`) and the F# test
+  `Parse_section_configuration_accepts_work_time_column`) and the F# test
   `ModelBehaviorTests` (`working time clips only when the apply mode and time column require it`).
   The host overlay and the non-TSQL no-op have no dedicated tests.
 language: en-US

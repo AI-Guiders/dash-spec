@@ -53,7 +53,7 @@ decision:
     прямое обращение к фасадам `DashSpec.Execution.Parsing.DashSpecParser`,
     `DashSpec.Execution.Parsing.CatalogReader` и к точкам разбора `DashSpec.Modeling.Parse`
     (`UnitProjector`, `Lexing`, `Syntax`, `Document.DashSpecCompiler`, `Document.DashboardComposer`,
-    `Document.DashboardParser`, `Document.DocumentProjector`, `Document.TabParser`,
+    `Document.DashboardParser`, `Document.DocumentProjector`, `Document.SectionParser`,
     `Catalog.CatalogParser`; при решении список назывался `DashSpecParser`, `CatalogReader`,
     `HostModuleParser`, `RuntimeModuleParser` — двух последних в коде нет).
   trade_off: >-

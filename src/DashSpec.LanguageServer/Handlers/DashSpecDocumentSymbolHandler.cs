@@ -45,7 +45,7 @@ internal sealed class DashSpecDocumentSymbolHandler(DashSpecServerState state) :
                     Detail = d.Kind,
                     Kind = d.Kind switch
                     {
-                        "dashboard" or "tab" or "section" or "catalog" => SymbolKind.Module,
+                        "dashboard" or "section" or "catalog" => SymbolKind.Module,
                         "card" or "diagram" => SymbolKind.Class,
                         "filter" or "port" => SymbolKind.Property,
                         "source" or "transformer" or "flow" => SymbolKind.Function,

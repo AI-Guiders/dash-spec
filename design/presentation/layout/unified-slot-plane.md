@@ -8,12 +8,12 @@ description: >-
   `(Scope, content kind)` through registries instead of per-feature Razor branches.
 status: accepted
 implementation: >-
-  Implemented. `LayoutSlotScope` (`HostTabBoard`, `HostPageToolbar`, `CardInterior`,
+  Implemented. `LayoutSlotScope` (`HostSectionBoard`, `HostPageToolbar`, `CardInterior`,
   `CardFilterChrome`) lives in the F# model `src/DashSpec.Modeling.Parse/Layout/SlotPlane.fs`
   (relocated from C# `Execution.Runtime` by `presentation/layout/assembled-slot-plane`).
   `LayoutSlotDescriptor`, `LayoutSlotContentKind` (`Card`, `Nest`, `Group`, `Filter`,
   `PrimaryDiagram`, `SecondaryDiagram`), the planners `LayoutSlotEngine` (`PlanCardInterior`,
-  `PlanHostPageToolbar`, `PlanHostTabBoard`, `PlanHostTabBoardCards`) and `CardInteriorSlotPlan`
+  `PlanHostPageToolbar`, `PlanHostSectionBoard`, `PlanHostSectionBoardCards`) and `CardInteriorSlotPlan`
   stay in `src/DashSpec.Execution.Runtime` — they are the planner output that
   `SlotPlaneBuilder.Build` folds into the assembled `SlotPlane` (`Slot` records; the render reads
   the plane — `presentation/layout/assembled-slot-plane`). Grid components `PlacementSlotGrid.razor`,
@@ -21,8 +21,8 @@ implementation: >-
   (shared grid CSS variables — `PlacementGridCss.GridVariables`). Dispatch —
   `ILayoutSlotRendererRegistry.Supports(scope, kind)` / `LayoutSlotRendererRegistry` (registered
   in `src/DashSpec.Host/Configuration/HostViewerServiceCollectionExtensions.cs`); supported
-  pairs: (HostPageToolbar, Filter), (HostTabBoard, Card | Nest | Group), (CardInterior,
-  Filter | Slot). `DashboardTabBoard.razor`, `HostTabBoardSlot.razor`, `CardInteriorSlotContent.razor`
+  pairs: (HostPageToolbar, Filter), (HostSectionBoard, Card | Nest | Group), (CardInterior,
+  Filter | Slot). `DashboardSectionBoard.razor`, `HostSectionBoardSlot.razor`, `CardInteriorSlotContent.razor`
   and `DashboardFiltersSection.razor` (on `PlacementSlotGrid`, scope `HostPageToolbar`) are in
   `src/DashSpec.Surface.Blazor/Components/Dashboard`. Payloads are built by `CardRenderService`
   (`src/DashSpec.Surface.Blazor/Services/Rendering/CardRenderService.cs`); `CardRenderResult`
@@ -65,8 +65,8 @@ boundaries:
       - src/DashSpec.Presentation/Components/PlacementSlot.razor
       - src/DashSpec.Surface.Blazor/Services/Presentation/ILayoutSlotRendererRegistry.cs
       - src/DashSpec.Surface.Blazor/Services/Presentation/LayoutSlotRendererRegistry.cs
-      - src/DashSpec.Surface.Blazor/Components/Dashboard/DashboardTabBoard.razor
-      - src/DashSpec.Surface.Blazor/Components/Dashboard/HostTabBoardSlot.razor
+      - src/DashSpec.Surface.Blazor/Components/Dashboard/DashboardSectionBoard.razor
+      - src/DashSpec.Surface.Blazor/Components/Dashboard/HostSectionBoardSlot.razor
       - src/DashSpec.Surface.Blazor/Components/Dashboard/DashboardFiltersSection.razor
       - src/DashSpec.Surface.Blazor/Services/Rendering/CardRenderService.cs
       - src/DashSpec.Viz/CardRenderResult.cs
@@ -183,14 +183,14 @@ code_correspondence:
       invariants: [layout-slot.dispatch-by-scope-and-content-kind]
     - anchor:
         family: code
-        file: src/DashSpec.Surface.Blazor/Components/Dashboard/HostTabBoardSlot.razor
-        member: HostTabBoardSlot
+        file: src/DashSpec.Surface.Blazor/Components/Dashboard/HostSectionBoardSlot.razor
+        member: HostSectionBoardSlot
       role: subject
       invariants: [layout-slot.renderer-does-not-compile-sql]
     - anchor:
         family: code
-        file: src/DashSpec.Surface.Blazor/Components/Dashboard/DashboardTabBoard.razor
-        member: DashboardTabBoard
+        file: src/DashSpec.Surface.Blazor/Components/Dashboard/DashboardSectionBoard.razor
+        member: DashboardSectionBoard
       role: subject
       invariants: [layout-slot.dispatch-by-scope-and-content-kind]
     - anchor:
@@ -208,7 +208,7 @@ code_correspondence:
     - anchor:
         family: code
         file: tests/DashSpec.Core.Tests/LayoutSlotEngineTests.cs
-        member: PlanHostTabBoard_emits_card_nest_and_group_slots
+        member: PlanHostSectionBoard_emits_card_nest_and_group_slots
       role: enforces
       invariants: [layout-slot.planners-covered-by-tests]
     - anchor:
@@ -223,7 +223,7 @@ code_correspondence:
 
 | Concept | Meaning |
 |---------|---------|
-| **Scope** | Where the grid lives: `HostTabBoard`, `HostPageToolbar`, `CardInterior`, `CardFilterChrome` (`LayoutSlotScope`, `src/DashSpec.Modeling.Parse/Layout/SlotPlane.fs`) |
+| **Scope** | Where the grid lives: `HostSectionBoard`, `HostPageToolbar`, `CardInterior`, `CardFilterChrome` (`LayoutSlotScope`, `src/DashSpec.Modeling.Parse/Layout/SlotPlane.fs`) |
 | **Token** | Cell ref from bracket board (`usage_date:2`, `main`, `drill`, card id) — `LayoutSlotDescriptor.Token` in the planner output |
 | **Placement** | `row / col / span` on a column grid; in the assembled plane — per viewport class (`PlacementVariants`: `Wide` / `Mid` / `Narrow`) |
 | **Content kind** | What may occupy the slot: `Card`, `Nest`, `Group`, `Filter`, `PrimaryDiagram`, `SecondaryDiagram` (`LayoutSlotContentKind`); the render dispatches by the kind of the slot's graph node (`WiringNodeKind`) |

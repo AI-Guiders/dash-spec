@@ -159,7 +159,7 @@ internal static class FilterPlacementAnalyzer
 
         var page = document.Pages.Value.FirstOrDefault(p =>
             string.Equals(p.Id, card.PageId?.Value, StringComparison.OrdinalIgnoreCase) &&
-            string.Equals(p.TabId?.Value ?? "", card.TabId?.Value ?? "", StringComparison.OrdinalIgnoreCase));
+            string.Equals(p.SectionId?.Value ?? "", card.SectionId?.Value ?? "", StringComparison.OrdinalIgnoreCase));
         if (page?.ToolbarBoard is null)
         {
             return false;

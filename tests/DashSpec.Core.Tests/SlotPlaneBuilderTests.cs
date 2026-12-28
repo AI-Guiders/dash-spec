@@ -12,7 +12,7 @@ namespace DashSpec.Core.Tests;
 
 /// <summary>
 /// Assembled slot plane (presentation/layout/assembled-slot-plane, P0): the correspondence — compiled thing ↔ its visual entry —
-/// assembled once over the demo corpus (tabbed, inline tabs) and a minimal tabless document;
+/// assembled once over the demo corpus (sectioned, inline sections) and a minimal sectionless document;
 /// the render is to read it and place (P1 switches the consumers).
 /// </summary>
 public sealed class SlotPlaneBuilderTests
@@ -39,16 +39,16 @@ public sealed class SlotPlaneBuilderTests
         var library = SpecLibraryComposer.Load(DemoSoakPath, document.DiagramLibraryPath?.Value, DemoDir, document);
         var plane = SlotPlaneBuilder.Build(document, library);
 
-        // The initial route: the first tab, recorded.
-        Assert.NotEqual("", plane.InitialRoute.TabId);
+        // The initial route: the first section, recorded.
+        Assert.NotEqual("", plane.InitialRoute.SectionId);
         Assert.Equal("", plane.InitialRoute.PageId);
 
-        // One route per top-level tab (no pages); each board slice holds the tab's cards
+        // One route per top-level section (no pages); each board slice holds the section's cards
         // and every slot corresponds to a Card node of the document graph.
         Assert.NotEmpty(plane.Boards);
         foreach (var (route, board) in plane.Boards)
         {
-            Assert.NotNull(route.TabId?.Value);
+            Assert.NotNull(route.SectionId?.Value);
             Assert.Null(route.PageId);
             Assert.NotEmpty(board);
             Assert.All(board, slot => Assert.Equal(WiringNodeKind.Card, slot.Node.Kind));
@@ -83,11 +83,11 @@ public sealed class SlotPlaneBuilderTests
     }
 
     [Fact]
-    public void Tabless_document_assembles_the_implicit_board_with_recorded_defaults()
+    public void Sectionless_document_assembles_the_implicit_board_with_recorded_defaults()
     {
         var text = """
-            module dashboard tabless_probe
-            namespace Demo.Tabless
+            module dashboard sectionless_probe
+            namespace Demo.Sectionless
 
             import diagrams from Demo.Diagrams
             import types from Demo.Types
@@ -99,7 +99,7 @@ public sealed class SlotPlaneBuilderTests
             end runtime
 
             report
-                title = "Tabless Probe"
+                title = "Sectionless Probe"
 
                 card peak_gauge_probe as "Gauge"
                     data flow
@@ -117,12 +117,12 @@ public sealed class SlotPlaneBuilderTests
         var library = SpecLibraryComposer.Load(DemoSoakPath, document.DiagramLibraryPath?.Value, DemoDir, document);
         var plane = SlotPlaneBuilder.Build(document, library);
 
-        // Tabless document: the implicit route, recorded.
-        Assert.Equal("", plane.InitialRoute.TabId);
+        // Sectionless document: the implicit route, recorded.
+        Assert.Equal("", plane.InitialRoute.SectionId);
 
         // The implicit board: one route over all cards — the family default recorded.
         var implicitRoute = Assert.Single(plane.Boards.Keys, route =>
-            route.TabId is null && route.PageId is null);
+            route.SectionId is null && route.PageId is null);
         var board = plane.Boards[implicitRoute];
         var slot = Assert.Single(board);
         Assert.Equal("peak_gauge_probe", WiringNodeIdModule.value(slot.Node.Id));
@@ -351,7 +351,7 @@ public sealed class SlotPlaneBuilderTests
             """;
 
         var board = DashSpec.Modeling.Parse.Layout.LayoutProjector.parseLayoutFile(layoutText);
-        Assert.Equal(LayoutScope.Tab, board.ModuleScope?.Value);
+        Assert.Equal(LayoutScope.Section, board.ModuleScope?.Value);
 
         // Wide: hstack of two vstacks synthesizes 2 NestRows (__stack_1, __stack_2) + 1 CardRow [ __stack_1:1 __stack_2:3 ].
         Assert.Equal(3, board.Entries.Count);

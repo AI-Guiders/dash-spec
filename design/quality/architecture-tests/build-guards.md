@@ -72,7 +72,7 @@ decision:
     time only `src/DashSpec.Host` — validated by `DashSpec.Architecture.Tests`; new architecture
     rules use Roslyn or NetArchTest, not JSON; the file shrinks as the Host shell migration
     (`host/host/shell-composed-view`) completes. Rules: report navigation heuristics
-    (`Tabs.Count > 1`, `Pages.Count > 1`, `ActiveTabPages().Count > 1`) — ARCH-0074-*; payload
+    (`Tabs.Count > 1`, `Pages.Count > 1`, `ActiveSectionPages().Count > 1`) — ARCH-0074-*; payload
     APIs in UI/presentation folders; inline Cyrillic in viewer UI `.razor` — ARCH-0077-*
     (`host/host/ui-copy-ssot`, `host-ui-cyrillic-baseline.json`). Allowlist entries are technical
     debt: each line must link to a composer/view migration task; the list must shrink, never
@@ -222,7 +222,7 @@ Layer paths: `LogicalPath` normalization (`LogicalPathCompat` in the analyzer pr
 Scopes follow the viewer UI: `src/DashSpec.Surface.Blazor` (components and
 `Services/Presentation`), Host-owned components and the Admin plugin.
 
-- Report nav heuristics (`Tabs.Count > 1`, `Pages.Count > 1`, `ActiveTabPages().Count > 1`) —
+- Report nav heuristics (`Tabs.Count > 1`, `Pages.Count > 1`, `ActiveSectionPages().Count > 1`) —
   **ARCH-0074-\***.
 - Payload APIs in UI/presentation folders.
 - Inline Cyrillic in viewer UI `.razor` — **ARCH-0077-\***; see `host/host/ui-copy-ssot` and

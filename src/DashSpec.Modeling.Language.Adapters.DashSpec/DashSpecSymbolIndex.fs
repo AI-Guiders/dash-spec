@@ -59,7 +59,7 @@ module DashSpecSymbolIndex =
             let kind, id =
                 match m.Directive with
                 | DashSpecModuleDirective.Dashboard id -> "dashboard", id
-                | DashSpecModuleDirective.Tab id -> "tab", id
+                | DashSpecModuleDirective.Section id -> "section", id
                 | DashSpecModuleDirective.Module(k, id) -> DashSpecModuleKind.toKeyword k, id
             let span =
                 m.Tokens

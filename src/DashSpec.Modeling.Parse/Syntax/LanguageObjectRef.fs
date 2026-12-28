@@ -155,7 +155,7 @@ module LanguageObjectKind =
         | [ trimmed ] ->
             match trimmed with
             | "report" | "dashboard" -> Some LanguageObjectKind.Report
-            | "section" | "tab" -> Some LanguageObjectKind.Section
+            | "section" -> Some LanguageObjectKind.Section
             | "page" -> Some LanguageObjectKind.Page
             | "card" -> Some LanguageObjectKind.Card
             | "filter" -> Some LanguageObjectKind.Filter

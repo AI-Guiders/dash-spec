@@ -273,7 +273,7 @@ module DashSpecSurfaceSyntax =
 
         let directive =
             match DashSpecModuleKind.ofKeyword kind emitViews with
-            | DashSpecModuleKind.Section -> DashSpecModuleDirective.Tab moduleId
+            | DashSpecModuleKind.Section -> DashSpecModuleDirective.Section moduleId
             | DashSpecModuleKind.Dashboard -> DashSpecModuleDirective.Dashboard moduleId
             | modKind -> DashSpecModuleDirective.Module(modKind, moduleId)
 

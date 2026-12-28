@@ -20,15 +20,15 @@ implementation: >-
   board тулбара (`scope toolbar`), модуль section — board вкладки (`scope section`), модуль host —
   board оболочки (`scope host`), `scope card` — пресет раскладки карточки
   (presentation/card-interior/layout-board). Совмещение импортированной и inline-доски — ошибка
-  разбора (`ReportBodyParser.applyTabModuleBlock`, `ModuleImportState.AssignLayoutBoard`), тест
-  `Parse_imported_layout_conflicts_with_inline_tab_layout`
+  разбора (`ReportBodyParser.applySectionModuleBlock`, `ModuleImportState.AssignLayoutBoard`), тест
+  `Parse_imported_layout_conflicts_with_inline_section_layout`
   (tests/DashSpec.Core.Tests/LayoutBoardTests.cs). Модуль может нести один блок `grid` с рисунком
   сетки (`LayoutBoardDefinition.GridColumns`) — presentation/layout/assembled-slot-plane.
   Образцы: `samples/demo/layouts/host-topbar.ds`, `samples/ai-landscape/layouts/host-topbar.ds`,
   `src/DashSpec.Execution.Core/stdlib/layouts/default_shell.ds`. Формы `include layout` в коде нет
   (слово осталось только в тексте ошибки разбора); расширение `.dashlayout` watcher ещё
   перечисляет (`DevSpecFileWatcherService.cs`), в `samples` файлов с ним нет. Имен из решения в
-  коде нет: LayoutModuleParser, SpecIncludeResolver, TabModuleParser.
+  коде нет: LayoutModuleParser, SpecIncludeResolver, SectionModuleParser.
 language: ru-RU
 tags: [dashspec, adr, layout]
 
@@ -147,7 +147,7 @@ code_correspondence:
     - anchor:
         family: code
         file: src/DashSpec.Modeling.Parse/Document/ReportBodyParser.fs
-        member: applyTabModuleBlock
+        member: applySectionModuleBlock
       role: enforces
       invariants: [layout-module.include-and-inline-exclusive]
     - anchor:
@@ -171,7 +171,7 @@ code_correspondence:
     - anchor:
         family: code
         file: tests/DashSpec.Core.Tests/LayoutBoardTests.cs
-        member: Parse_imported_layout_at_tab_module_shell
+        member: Parse_imported_layout_at_section_module_shell
       role: enforces
       invariants:
         - layout-module.imported-by-namespace
@@ -179,7 +179,7 @@ code_correspondence:
     - anchor:
         family: code
         file: tests/DashSpec.Core.Tests/LayoutBoardTests.cs
-        member: Parse_imported_layout_conflicts_with_inline_tab_layout
+        member: Parse_imported_layout_conflicts_with_inline_section_layout
       role: enforces
       invariants: [layout-module.include-and-inline-exclusive]
     - anchor:
@@ -198,7 +198,7 @@ code_correspondence:
 `host/host-shell/dashhost-module` (модуль `scope host`) и
 `presentation/layout/assembled-slot-plane` (блок `grid`).
 
-Сейчас (проверено тестом `Parse_tab_layout_module_with_card_group`,
+Сейчас (проверено тестом `Parse_section_layout_module_with_card_group`,
 tests/DashSpec.Modeling.Parse.Tests/LayoutModuleParserTests.fs; образец —
 `samples/demo/layouts/host-topbar.ds`):
 
@@ -239,7 +239,7 @@ scope tab
 include layout "layouts/stakeholder-grid.dashlayout"
 ```
 
-Сейчас (проверено тестом `Parse_imported_layout_at_tab_module_shell`,
+Сейчас (проверено тестом `Parse_imported_layout_at_section_module_shell`,
 tests/DashSpec.Core.Tests/LayoutBoardTests.cs): доска подключается импортом по пространству имён в
 заголовке модуля section, путь к файлу не пишется:
 

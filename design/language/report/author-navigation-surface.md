@@ -10,8 +10,8 @@ status: accepted
 implementation: >-
   Уточнение статуса оригинала: «grammar + composer: planned; Host: align incrementally». На момент
   переезда в коде есть: `section` (разбирается как блок вкладки — `ReportBodyParser`,
-  `TabParser`), вложенный `page` (`DocumentProjector`), `phase`, `goto tab | page | entry`,
-  `focus <phase>`, слияние модулей `DashboardComposer.mergeTabModules`, боковая навигация
+  `SectionParser`), вложенный `page` (`DocumentProjector`), `phase`, `goto tab | page | entry`,
+  `focus <phase>`, слияние модулей `DashboardComposer.mergeSectionModules`, боковая навигация
   `DashboardSidebar`. Не найдены: блок `navigation { initial section = … }`, `presentation
   viewport`; правила анализатора (bind на необъявлённый фильтр и др.) в коде не проверялись — в
   `CardParser` есть только `validateCardFilterBinding`; `phase` по-прежнему разбирается
@@ -45,7 +45,7 @@ boundaries:
   where:
     include:
       - src/DashSpec.Modeling.Parse/Document/ReportBodyParser.fs
-      - src/DashSpec.Modeling.Parse/Document/TabParser.fs
+      - src/DashSpec.Modeling.Parse/Document/SectionParser.fs
       - src/DashSpec.Modeling.Parse/Document/DocumentProjector.fs
       - src/DashSpec.Modeling.Parse/Document/DashboardComposer.fs
       - src/DashSpec.Modeling.Parse/Card/CardParser.fs
@@ -193,7 +193,7 @@ code_correspondence:
     - anchor:
         family: code
         file: src/DashSpec.Modeling.Parse/Document/DashboardComposer.fs
-        member: DashboardComposer.mergeTabModules
+        member: DashboardComposer.mergeSectionModules
       role: subject
       invariants: [author-nav.section-is-report-division]
     - anchor:

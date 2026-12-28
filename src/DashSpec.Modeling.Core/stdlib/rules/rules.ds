@@ -27,11 +27,11 @@ namespace DashSpec.Stdlib.Rules
 | diagram.preset_not_found       | warning  |
 | filter.unused                  | warning  |
 | card.fill_height_default       | info     |
-| tab.label                      | info     |
+| section.label                  | info     |
 | card.chrome_title              | info     |
 | diagram.chart_chrome           | warning  |
 | diagram.series_transform       | warning  |
-| tab.card_placement             | warning  |
+| section.card_placement         | warning  |
 | flow.unfiltered                | warning  |
 | diagram.column_not_in_type     | warning  |
 | bundle.renderer_missing        | warning  |

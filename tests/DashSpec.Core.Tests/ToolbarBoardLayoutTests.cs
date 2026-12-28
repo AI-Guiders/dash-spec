@@ -31,7 +31,7 @@ public class ToolbarBoardLayoutTests
                 FilterTestData.Create(FilterKind.Field, "program", null, null),
             ],
             dashboardFilters: ["usage_date", "program"],
-            tabs: [],
+            sections: [],
             cards: [],
             toolbarBoard,
             pages: []);

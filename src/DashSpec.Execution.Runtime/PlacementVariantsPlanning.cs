@@ -4,7 +4,7 @@ using DashSpec.Modeling.Parse.Layout;
 namespace DashSpec.Execution.Runtime;
 
 /// <summary>
-/// Viewport-class variant planning ([presentation/layout/assembled-slot-plane, slot-plane.viewport-class-variants]) for **declared boards** (page/tab grids
+/// Viewport-class variant planning ([presentation/layout/assembled-slot-plane, slot-plane.viewport-class-variants]) for **declared boards** (page/section grids
 /// with explicit cells): the wide class keeps the author's grid as declared; mid re-scales
 /// spans into half the columns and lets the grid auto-flow (dense) — dense never overlaps,
 /// so declared boards need no packing; narrow stacks everything full width. Card interiors

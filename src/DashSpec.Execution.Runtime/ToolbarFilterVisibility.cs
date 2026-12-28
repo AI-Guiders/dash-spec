@@ -1,7 +1,7 @@
 
 namespace DashSpec.Execution.Runtime;
 
-/// <summary>Which dashboard filters appear in the toolbar for the active tab/page.</summary>
+/// <summary>Which dashboard filters appear in the toolbar for the active section/page.</summary>
 public static class ToolbarFilterVisibility
 {
     public static IReadOnlyList<string> ResolveVisibleFilters(
@@ -59,17 +59,17 @@ public static class ToolbarFilterVisibility
     {
         IEnumerable<CardDefinition> cards = document.Cards;
 
-        if (document.Tabs.Count > 0 && !string.IsNullOrWhiteSpace(activeSectionId))
+        if (document.Sections.Count > 0 && !string.IsNullOrWhiteSpace(activeSectionId))
         {
-            var tab = document.Tabs.FirstOrDefault(t =>
+            var section = document.Sections.FirstOrDefault(t =>
                 string.Equals(t.Id, activeSectionId, StringComparison.OrdinalIgnoreCase));
-            if (tab is null)
+            if (section is null)
             {
                 return new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             }
 
-            var tabCardIds = tab.CardIds.ToHashSet(StringComparer.OrdinalIgnoreCase);
-            cards = cards.Where(card => tabCardIds.Contains(card.Id));
+            var sectionCardIds = section.CardIds.ToHashSet(StringComparer.OrdinalIgnoreCase);
+            cards = cards.Where(card => sectionCardIds.Contains(card.Id));
         }
 
         if (!string.IsNullOrWhiteSpace(activePageId))

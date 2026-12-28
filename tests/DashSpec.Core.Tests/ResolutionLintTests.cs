@@ -5,7 +5,7 @@ namespace DashSpec.Core.Tests;
 
 public sealed class ResolutionLintTests
 {
-    private static DashboardDocument Doc(string title, string? tabLabel = null, string? cardTitle = null) =>
+    private static DashboardDocument Doc(string title, string? sectionLabel = null, string? cardTitle = null) =>
         DocumentTestData.Create(
             "r",
             title,
@@ -20,7 +20,7 @@ public sealed class ResolutionLintTests
             [],
             [new SectionDefinition(
                 "t",
-                tabLabel is null ? Microsoft.FSharp.Core.FSharpOption<string>.None : Microsoft.FSharp.Core.FSharpOption<string>.Some(tabLabel),
+                sectionLabel is null ? Microsoft.FSharp.Core.FSharpOption<string>.None : Microsoft.FSharp.Core.FSharpOption<string>.Some(sectionLabel),
                 ["c"],
                 Microsoft.FSharp.Core.FSharpOption<string>.None,
                 Microsoft.FSharp.Core.FSharpOption<LayoutBoardDefinition>.None)],
@@ -120,11 +120,11 @@ public sealed class ResolutionLintTests
     }
 
     [Fact]
-    public void Embed_warns_tab_title_shadowed_by_entry_title()
+    public void Embed_warns_section_title_shadowed_by_entry_title()
     {
         var entry = new CatalogEntryDefinition("c", "Entry Title", "c.dashspec", null, null, null);
-        var findings = ResolutionLint.Analyze(Doc("Report", tabLabel: "Tab Title"), entry);
-        Assert.Contains(findings, f => f.Slot == "tab.label" && f.Mode == ResolutionMode.DashboardEmbed);
+        var findings = ResolutionLint.Analyze(Doc("Report", sectionLabel: "Section Title"), entry);
+        Assert.Contains(findings, f => f.Slot == "section.label" && f.Mode == ResolutionMode.DashboardEmbed);
     }
 
     [Fact]
@@ -141,7 +141,7 @@ public sealed class ResolutionLintTests
         var board = LayoutBoardDefinition.FromCardRows([["c"]]);
         var doc = Doc("x")
             .WithCards([card])
-            .WithTabs(
+            .WithSections(
             [
                 new SectionDefinition(
                     "t",
@@ -153,7 +153,7 @@ public sealed class ResolutionLintTests
 
         var findings = ResolutionLint.Analyze(doc);
         Assert.Contains(findings, f =>
-            f.Slot == "tab.card_placement"
+            f.Slot == "section.card_placement"
             && f.Severity == ResolutionLintSeverity.Information);
     }
 

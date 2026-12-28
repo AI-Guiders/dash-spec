@@ -65,7 +65,7 @@ public class DashboardParseTests
         Assert.Equal("line", doc.FiltersChrome.Sticky);
         Assert.True(doc.Filters.Single(f => f.Name == "app_name").IsComboboxWidget);
         Assert.True(doc.FiltersChrome.IsAutoApply);
-        Assert.Equal(3, doc.Tabs.Count);
+        Assert.Equal(3, doc.Sections.Count);
         Assert.Equal(12, doc.Layout.Columns);
         Assert.Equal("Report date", doc.Filters.Single(f => f.Name == "usage_date").Label);
         Assert.Equal("peak_apps_heatmap", doc.Cards.Single(c => c.Id == "peak_apps_heatmap").Id);
@@ -572,7 +572,7 @@ public class DashboardParseTests
     }
 
     [Fact]
-    public void Parse_filters_chrome_and_tabs()
+    public void Parse_filters_chrome_and_sections()
     {
         var doc = DashSpecTestRowTypes.ParseDashboard("""
             module dashboard t
@@ -622,10 +622,10 @@ public class DashboardParseTests
         Assert.Equal("line", doc.FiltersChrome.Sticky);
         Assert.True(doc.FiltersChrome.IsAutoApply);
         Assert.Equal(250, doc.FiltersChrome.DebounceMs);
-        Assert.Equal("main", doc.Tabs[0].Id);
-        Assert.Equal("Main", doc.Tabs[0].Label);
-        Assert.Equal("main", doc.Cards[0].TabId);
-        Assert.Equal(["a"], doc.Tabs[0].CardIds);
+        Assert.Equal("main", doc.Sections[0].Id);
+        Assert.Equal("Main", doc.Sections[0].Label);
+        Assert.Equal("main", doc.Cards[0].SectionId);
+        Assert.Equal(["a"], doc.Sections[0].CardIds);
     }
 
     [Fact]
@@ -1283,7 +1283,7 @@ public class DashboardParseTests
         Assert.Contains("'where' is no longer used", ex.Message);
     }
     [Fact]
-    public void TabLayoutCompactor_bumps_full_width_table_below_same_row_charts()
+    public void SectionLayoutCompactor_bumps_full_width_table_below_same_row_charts()
     {
         var doc = DashSpecTestRowTypes.ParseDashboard("""
             module dashboard t
@@ -1336,7 +1336,7 @@ public class DashboardParseTests
             end dashboard
 """);
 
-        var layout = TabLayoutCompactor.Compact(doc, "s");
+        var layout = SectionLayoutCompactor.Compact(doc, "s");
 
         Assert.Equal(1, layout["a"].Row);
         Assert.Equal(2, layout["b"].Row);

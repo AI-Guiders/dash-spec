@@ -19,7 +19,7 @@ public sealed class DisplayResolutionTests
         [],
         [new SectionDefinition(
             "customer_reports",
-            Microsoft.FSharp.Core.FSharpOption<string>.Some("Tab Label"),
+            Microsoft.FSharp.Core.FSharpOption<string>.Some("Section Label"),
             ["peak_by_app"],
             Microsoft.FSharp.Core.FSharpOption<string>.None,
             Microsoft.FSharp.Core.FSharpOption<LayoutBoardDefinition>.None)],
@@ -96,7 +96,7 @@ public sealed class DisplayResolutionTests
     [Fact]
     public void SoakDev_report_header_uses_report_title()
     {
-        var context = ResolutionContext.ForSoak(SampleCatalogDoc, SampleCatalogDoc.Tabs[0]);
+        var context = ResolutionContext.ForSoak(SampleCatalogDoc, SampleCatalogDoc.Sections[0]);
         Assert.Equal("Report DSL Title", DisplayResolution.ResolveReportHeaderTitle(context));
     }
 
@@ -169,23 +169,23 @@ public sealed class DisplayResolutionTests
     }
 
     [Fact]
-    public void Tab_label_catalog_prod_prefers_entry_title_for_single_tab()
+    public void Section_label_catalog_prod_prefers_entry_title_for_single_section()
     {
-        var context = ResolutionContext.ForCatalog(SampleCatalogDoc, SampleCatalogEntry, SampleCatalogDoc.Tabs[0]);
+        var context = ResolutionContext.ForCatalog(SampleCatalogDoc, SampleCatalogEntry, SampleCatalogDoc.Sections[0]);
         Assert.Equal("Peak by app (catalog)", DisplayResolution.ResolveSectionLabel(context));
     }
 
     [Fact]
-    public void Tab_label_catalog_prod_uses_tab_title_for_multi_tab_hub()
+    public void Section_label_catalog_prod_uses_section_title_for_multi_section_hub()
     {
-        SectionDefinition[] soakTabs =
+        SectionDefinition[] soakSections =
         [
             new SectionDefinition("overview", Microsoft.FSharp.Core.FSharpOption<string>.Some("Обзор"), [], Microsoft.FSharp.Core.FSharpOption<string>.None, Microsoft.FSharp.Core.FSharpOption<LayoutBoardDefinition>.None),
             new SectionDefinition("detail", Microsoft.FSharp.Core.FSharpOption<string>.Some("Детализация"), [], Microsoft.FSharp.Core.FSharpOption<string>.None, Microsoft.FSharp.Core.FSharpOption<LayoutBoardDefinition>.None),
         ];
-        var soakDoc = SampleCatalogDoc.WithTabs(soakTabs);
+        var soakDoc = SampleCatalogDoc.WithSections(soakSections);
         var soakEntry = new CatalogEntryDefinition("soak", "Demo", "demo-soak.ds", null, null, null);
-        var context = ResolutionContext.ForCatalog(soakDoc, soakEntry, soakTabs[0]);
+        var context = ResolutionContext.ForCatalog(soakDoc, soakEntry, soakSections[0]);
         Assert.Equal("Обзор", DisplayResolution.ResolveSectionLabel(context));
     }
 
@@ -197,7 +197,7 @@ public sealed class DisplayResolutionTests
             Id = "details",
             Title = Microsoft.FSharp.Core.FSharpOption<string>.None,
             LayoutBoard = Microsoft.FSharp.Core.FSharpOption<LayoutBoardDefinition>.None,
-            TabId = Microsoft.FSharp.Core.FSharpOption<string>.Some("customer_reports"),
+            SectionId = Microsoft.FSharp.Core.FSharpOption<string>.Some("customer_reports"),
             ToolbarBoard = Microsoft.FSharp.Core.FSharpOption<LayoutBoardDefinition>.None,
             UsageDateDerive = Microsoft.FSharp.Core.FSharpOption<FilterDeriveDefinition>.None,
             FilterDefaults = Microsoft.FSharp.Core.FSharpOption<IReadOnlyDictionary<string, IReadOnlyDictionary<string, string>>>.None,

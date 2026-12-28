@@ -8,7 +8,7 @@ open DashSpec.Modeling.Parse
 open DashSpec.Modeling.Parse.Document
 
 [<Xunit.Collection("GridDefault")>]
-module TabEmbeddedDashboardMergeTests =
+module SectionEmbeddedDashboardMergeTests =
 
 
     let private flowText =
@@ -29,15 +29,15 @@ end flow
 """
 
     [<Fact>]
-    let ``dashboard merge parses tab multi-slot card when filters are report-level`` () =
-        let dir = Path.Combine(Path.GetTempPath(), "tab-embed-merge-" + Guid.NewGuid().ToString("N"))
+    let ``dashboard merge parses section multi-slot card when filters are report-level`` () =
+        let dir = Path.Combine(Path.GetTempPath(), "section-embed-merge-" + Guid.NewGuid().ToString("N"))
         Directory.CreateDirectory dir |> ignore
         File.WriteAllText(Path.Combine(dir, "embed.ds"), flowText)
 
-        let tabText =
+        let sectionText =
             """
 module section versions
-  namespace Test.Tabs
+  namespace Test.Sections
   import flows from Test.Flows as embed_flow
 
 connect
@@ -80,7 +80,7 @@ end section versions
         let dashboardText =
             """
 module dashboard soak
-  import sections from Test.Tabs
+  import sections from Test.Sections
 
 report "Soak"
   defaults
@@ -100,7 +100,7 @@ report "Soak"
 end report
 """
 
-        File.WriteAllText(Path.Combine(dir, "versions.ds"), tabText)
+        File.WriteAllText(Path.Combine(dir, "versions.ds"), sectionText)
 
         try
             let document =
@@ -118,15 +118,15 @@ end report
                 ()
 
     [<Fact>]
-    let ``dashboard merge fails when embed tab keeps filters only in standalone`` () =
-        let dir = Path.Combine(Path.GetTempPath(), "tab-embed-standalone-" + Guid.NewGuid().ToString("N"))
+    let ``dashboard merge fails when embed section keeps filters only in standalone`` () =
+        let dir = Path.Combine(Path.GetTempPath(), "section-embed-standalone-" + Guid.NewGuid().ToString("N"))
         Directory.CreateDirectory dir |> ignore
         File.WriteAllText(Path.Combine(dir, "embed.ds"), flowText)
 
-        let tabText =
+        let sectionText =
             """
 module section versions
-  namespace Test.Tabs
+  namespace Test.Sections
   import flows from Test.Flows as embed_flow
 
 connect
@@ -171,14 +171,14 @@ end section versions
         let dashboardText =
             """
 module dashboard soak
-  import sections from Test.Tabs
+  import sections from Test.Sections
 
 report "Soak"
   section versions as "Versions"
 end report
 """
 
-        File.WriteAllText(Path.Combine(dir, "versions.ds"), tabText)
+        File.WriteAllText(Path.Combine(dir, "versions.ds"), sectionText)
 
         try
             let ex =

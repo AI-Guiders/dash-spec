@@ -79,7 +79,7 @@ public sealed class FormRowSlotPlanTests
     public void Weighted_section_board_resolves_card_tokens_in_slot_plane()
     {
         var document = DashSpecTestRowTypes.ParseDashboard("""
-            module dashboard weighted_tab_test
+            module dashboard weighted_section_test
               import types from Fixtures.QueryRowTypes
               connect
                 use flow fixture_flow
@@ -116,7 +116,7 @@ public sealed class FormRowSlotPlanTests
             """);
 
         var plane = SlotPlaneBuilder.Build(document);
-        var route = new BoardRoute { TabId = Microsoft.FSharp.Core.FSharpOption<string>.Some("s1"), PageId = null };
+        var route = new BoardRoute { SectionId = Microsoft.FSharp.Core.FSharpOption<string>.Some("s1"), PageId = null };
         var slots = plane.Boards[route];
 
         Assert.Equal(2, slots.Count);

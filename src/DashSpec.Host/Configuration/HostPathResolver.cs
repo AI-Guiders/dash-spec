@@ -65,7 +65,7 @@ public sealed class HostPathResolver(IReportCompiler reportCompiler) : IHostPath
         {
             throw new InvalidOperationException(
                 """
-                В .dashspec нет runtime { manifest = … } — укажите в блоке @dashboard/@tab, например:
+                В .dashspec нет runtime { manifest = … } — укажите в блоке @dashboard/@section, например:
                   runtime { manifest = "demo.toml" }
                 Файл runtime (TOML) должен содержать [providers.*] и [plugins].
                 """);

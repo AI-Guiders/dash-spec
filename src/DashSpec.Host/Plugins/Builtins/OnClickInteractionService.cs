@@ -33,7 +33,7 @@ public sealed class OnClickInteractionService : IOnClickInteractionService
     private static IEnumerable<CardClickEffect> ExpandDrillDown(IReadOnlyDictionary<string, string> args)
     {
         var defaultFrom = args.GetValueOrDefault("from") ?? "y";
-        string? tabId = null;
+        string? sectionId = null;
 
         foreach (var (key, value) in args)
         {
@@ -42,9 +42,9 @@ public sealed class OnClickInteractionService : IOnClickInteractionService
                 continue;
             }
 
-            if (string.Equals(key, "tab", StringComparison.OrdinalIgnoreCase))
+            if (string.Equals(key, "section", StringComparison.OrdinalIgnoreCase))
             {
-                tabId = value;
+                sectionId = value;
                 continue;
             }
 
@@ -57,9 +57,9 @@ public sealed class OnClickInteractionService : IOnClickInteractionService
             yield return CardClickEffect.NewSetFilterFromField(key, value);
         }
 
-        if (!string.IsNullOrWhiteSpace(tabId))
+        if (!string.IsNullOrWhiteSpace(sectionId))
         {
-            yield return CardClickEffect.NewGotoTab(tabId);
+            yield return CardClickEffect.NewGotoSection(sectionId);
         }
     }
 }

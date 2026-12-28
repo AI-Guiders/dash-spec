@@ -5,7 +5,7 @@ open System.Collections.Generic
 /// <summary>Declared scope of a <c>.dashlayout</c> module (presentation/layout/module-scope).</summary>
 type LayoutScope =
     | Toolbar
-    | Tab
+    | Section
     | Page
     | Card
     | Host
@@ -23,7 +23,7 @@ type PlacementDefinition =
 type LayoutDefinition =
     { Columns: int }
 
-/// <summary>GroupBox-style card group inside a tab/page layout board (presentation/layout/card-groups).</summary>
+/// <summary>GroupBox-style card group inside a section/page layout board (presentation/layout/card-groups).</summary>
 [<CLIMutable>]
 type LayoutBoardGroupDefinition =
     { Id: string

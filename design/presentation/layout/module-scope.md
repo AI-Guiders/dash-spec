@@ -14,11 +14,11 @@ implementation: >-
   `ClauseAndFlowLineParsers.tryParseScopeSyntax`). Несоответствие месту импорта проверяет
   `LayoutModuleScopeValidator.ensureMatchesImportSite`: модуль dashboard ждёт `scope toolbar`,
   модуль section — `scope section`, модуль host — `scope host`. Тесты:
-  `Parse_layout_module_requires_scope`, `Parse_tab_layout_module_rejects_invalid_scope`
+  `Parse_layout_module_requires_scope`, `Parse_section_layout_module_rejects_invalid_scope`
   (tests/DashSpec.Modeling.Parse.Tests/LayoutModuleParserTests.fs; класс в файле —
   `LayoutProjectorTests`), `Parse_layout_module_accepts_scope_page`
   (tests/DashSpec.Core.Tests/ReportPagesAndCatalogTests.cs), несовпадение scope —
-  `Parse_imported_tab_layout_rejects_toolbar_scope`, `Parse_imported_toolbar_rejects_tab_scope`
+  `Parse_imported_section_layout_rejects_toolbar_scope`, `Parse_imported_toolbar_rejects_section_scope`
   (tests/DashSpec.Core.Tests/LayoutBoardTests.cs). Не внедрено: у `scope page` точки подключения
   нет — парсер значение принимает, но импортированная доска назначается только модулям dashboard и
   section (`UnitImport.assignLayoutBoard`; справка редактора `AuthoringCatalog`, тема
@@ -155,19 +155,19 @@ code_correspondence:
     - anchor:
         family: code
         file: tests/DashSpec.Modeling.Parse.Tests/LayoutModuleParserTests.fs
-        member: Parse_tab_layout_module_rejects_invalid_scope
+        member: Parse_section_layout_module_rejects_invalid_scope
       role: enforces
       invariants: [module-scope.scope-required]
     - anchor:
         family: code
         file: tests/DashSpec.Core.Tests/LayoutBoardTests.cs
-        member: Parse_imported_tab_layout_rejects_toolbar_scope
+        member: Parse_imported_section_layout_rejects_toolbar_scope
       role: enforces
       invariants: [module-scope.scope-matches-include-site]
     - anchor:
         family: code
         file: tests/DashSpec.Core.Tests/LayoutBoardTests.cs
-        member: Parse_imported_toolbar_rejects_tab_scope
+        member: Parse_imported_toolbar_rejects_section_scope
       role: enforces
       invariants: [module-scope.scope-matches-include-site]
     - anchor:
@@ -203,7 +203,7 @@ scope toolbar
 ```
 
 Сейчас (проверено тестами `Parse_toolbar_layout_module_with_board_rows`,
-`Parse_tab_layout_module_with_card_group`, tests/DashSpec.Modeling.Parse.Tests/LayoutModuleParserTests.fs):
+`Parse_section_layout_module_with_card_group`, tests/DashSpec.Modeling.Parse.Tests/LayoutModuleParserTests.fs):
 
 ```text
 module layout soak_toolbar
@@ -229,8 +229,8 @@ scope toolbar
 - `scope toolbar` + импорт в модуле section → **error**
 - `scope section` + импорт в модуле dashboard → **error**
 
-Тесты — `Parse_imported_tab_layout_rejects_toolbar_scope`,
-`Parse_imported_toolbar_rejects_tab_scope` (tests/DashSpec.Core.Tests/LayoutBoardTests.cs).
+Тесты — `Parse_imported_section_layout_rejects_toolbar_scope`,
+`Parse_imported_toolbar_rejects_section_scope` (tests/DashSpec.Core.Tests/LayoutBoardTests.cs).
 
 Inline board (`layout board … end layout board`, card interior) **без** `scope` — тип из синтаксиса
 блока (как раньше).

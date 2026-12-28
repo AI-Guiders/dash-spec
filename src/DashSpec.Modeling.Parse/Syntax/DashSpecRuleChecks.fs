@@ -29,8 +29,8 @@ module DashSpecRuleChecks =
             { Keyword = DashSpecBlockKeyword.Other "dashboard"
               Identifier = Some id
               Span = span }
-        | DashSpecModuleDirective.Tab id ->
-            { Keyword = DashSpecBlockKeyword.Tab
+        | DashSpecModuleDirective.Section id ->
+            { Keyword = DashSpecBlockKeyword.Section
               Identifier = Some id
               Span = span }
         | DashSpecModuleDirective.Module(kind, id) ->
@@ -60,7 +60,7 @@ module DashSpecRuleChecks =
               Identifier = None
               Span = span }
 
-    /// Tab blocks without a matching `end tab` in their subtree are registry headers, not balance frames.
+    /// Section blocks without a matching `end section` in their subtree are registry headers, not balance frames.
     /// Brace-delimited blocks (`{ … }`) and bodyless composite sources (`source s = UnionAll(a, b)`)
     /// do not close with `end <keyword>`.
     let private participatesInBlockBalance (node: DashSpecAstNode) =
@@ -77,8 +77,8 @@ module DashSpecRuleChecks =
                 false
             else
                 match n.Opener with
-                | DashSpecBlockOpener.Named(DashSpecBlockKeyword.Tab, id) ->
-                    DashSpecAst.hasClosingEndBlock node DashSpecBlockKeyword.Tab (Some id)
+                | DashSpecBlockOpener.Named(DashSpecBlockKeyword.Section, id) ->
+                    DashSpecAst.hasClosingEndBlock node DashSpecBlockKeyword.Section (Some id)
                 | _ -> true
         | _ -> true
 

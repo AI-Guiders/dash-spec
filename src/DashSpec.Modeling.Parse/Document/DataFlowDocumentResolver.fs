@@ -30,7 +30,7 @@ module DataFlowDocumentResolver =
             )
 
     /// <summary>data/transform/port-type-inference: synthesized row types ride the flow module into the
-    /// document's catalog — one merge for every flow attach path (tab modules,
+    /// document's catalog — one merge for every flow attach path (section modules,
     /// dashboard-level <c>connect</c>, the card materializer alike). The merge
     /// itself is <c>TypeCatalog.withInferred</c>: the single tolerant merge in
     /// the codebase.</summary>

@@ -28,7 +28,7 @@ implementation: >-
   одной строки держат `TokenReader.TryKeywordSameLine` и `ParserUtilities.tryReadLayoutRef` (в коде
   с маленькой буквы). Лексер — `src/DashSpec.Modeling.Parse/Lexing/`, разбор — `FilterParser.fs`,
   `CardParser.fs`, `DocumentProjector.fs`, `ReportBodyParser.fs`, сборка и уплотнение —
-  `CardResolver` и `TabLayoutCompactor` в `src/DashSpec.Execution.Runtime/`. Тестов на отказ
+  `CardResolver` и `SectionLayoutCompactor` в `src/DashSpec.Execution.Runtime/`. Тестов на отказ
   kind-first записи и фигурных скобок не найдено. Рантайм-валидация top/table после resolve
   пресетов не проверялась.
 language: ru-RU
@@ -50,7 +50,7 @@ boundaries:
     `bind` / `show`; kind-first запись и тела в `{ }` удалены; `filters dashboard` /
     `filters chrome` — алиасы `toolbar`. Виджет фильтра на карточке задаётся проводкой в flow
     (`language/card/bind-only-filters`). `place` остаётся для исключений: сетку задают порядок
-    карточек в `section … cards … end cards` и `TabLayoutCompactor`.
+    карточек в `section … cards … end cards` и `SectionLayoutCompactor`.
   where:
     include:
       - src/DashSpec.Modeling.Parse/Filter/FilterParser.fs
@@ -62,7 +62,7 @@ boundaries:
       - src/DashSpec.Modeling.Parse/ParserUtilities.fs
       - src/DashSpec.Execution.Runtime/CardBindResolver.cs
       - src/DashSpec.Execution.Runtime/CardResolver.cs
-      - src/DashSpec.Execution.Runtime/TabLayoutCompactor.cs
+      - src/DashSpec.Execution.Runtime/SectionLayoutCompactor.cs
       - src/DashSpec.Execution.Core/Parsing/SpecLibraryLoader.cs
       - tests/DashSpec.Core.Tests/FilterParserTests.cs
       - tests/DashSpec.Core.Tests/ToolbarLayoutCompactorTests.cs
@@ -83,7 +83,7 @@ decision:
     только для `layout` и `apply = manual`. Пресеты — секции `[card.<id>]` в `@diagramlibrary`
     (TOML: `diagram`, `datasource` — обязательны, `bind`), карточка берёт пресет через
     `use <preset>`; override на карточке — `bind`, `diagram`, `legend` и другие свойства. `place`
-    опционален: порядок карточек в `section … cards … end cards` и `TabLayoutCompactor` задают
+    опционален: порядок карточек в `section … cards … end cards` и `SectionLayoutCompactor` задают
     сетку. Правило слоя parse: необязательные postfix-токены заголовка (`ref`, `dashboard` /
     `chrome` после `filters`, `use`) читаются только на текущей строке
     (`TokenReader.TryKeywordSameLine`, `ParserUtilities.tryReadLayoutRef`): обычный `TryKeyword`
@@ -132,7 +132,7 @@ invariants:
     enforcement: manual
   - id: spec-ergonomics.place-optional
     rule: >-
-      Сетку задают порядок карточек в `section … cards … end cards` и `TabLayoutCompactor`; `place` —
+      Сетку задают порядок карточек в `section … cards … end cards` и `SectionLayoutCompactor`; `place` —
       только для исключений.
     enforcement: manual
 
@@ -211,8 +211,8 @@ code_correspondence:
       invariants: [spec-ergonomics.card-filter-widget-wired-in-flow]
     - anchor:
         family: code
-        file: src/DashSpec.Execution.Runtime/TabLayoutCompactor.cs
-        member: TabLayoutCompactor
+        file: src/DashSpec.Execution.Runtime/SectionLayoutCompactor.cs
+        member: SectionLayoutCompactor
       role: subject
       invariants: [spec-ergonomics.place-optional]
     - anchor:
@@ -258,7 +258,7 @@ code_correspondence:
   `datasource` обязательны, `bind` — список через запятую); `use <preset>` на карточке применяет
   `CardResolver.ApplyCardPreset`. Ключ `datasource` на самой карточке `CardParser` не разбирает.
 - `place` опционален: сетку задают порядок карточек в `cards … end cards` внутри `section <id>`
-  отчёта и `TabLayoutCompactor`.
+  отчёта и `SectionLayoutCompactor`.
 
 ## Фильтры: `on <column> as "Label"`
 
@@ -319,7 +319,7 @@ Override на card (по решению): `bind`, `diagram`, `datasource`, `lege
 
 ## `place` опционален
 
-Порядок карточек в `tab … cards { … }` + `TabLayoutCompactor` задают сетку; `place` только для
+Порядок карточек в `tab … cards { … }` + `SectionLayoutCompactor` задают сетку; `place` только для
 исключений. Сейчас: порядок карточек пишут в `cards … end cards` внутри `section <id>` отчёта
 (`samples/demo/demo-soak.ds`).
 

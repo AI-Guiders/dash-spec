@@ -20,8 +20,8 @@ module UnitImport =
         match moduleKind with
         | DocumentModuleKind.Dashboard ->
             state.AssignToolbarBoard(board, "layout (dashboard toolbar)")
-        | DocumentModuleKind.Tab ->
-            state.AssignLayoutBoard(board, "layout (tab board)")
+        | DocumentModuleKind.Section ->
+            state.AssignLayoutBoard(board, "layout (section board)")
 
     /// <summary>Resolve a <c>use &lt;preset&gt;</c> chain against the registered
     /// chart chrome presets (language/document/import-namespaces symbol table). The compiler owns resolution:
@@ -262,7 +262,7 @@ module UnitImport =
                                     | _ -> ()
                                 for childBlock in view.Blocks do
                                     match childBlock.Opener with
-                                    | DashSpec.Modeling.Parse.Syntax.DashSpecBlockOpener.Named(DashSpec.Modeling.Parse.Syntax.DashSpecBlockKeyword.Tab, secId)
+                                    | DashSpec.Modeling.Parse.Syntax.DashSpecBlockOpener.Named(DashSpec.Modeling.Parse.Syntax.DashSpecBlockKeyword.Section, secId)
                                     | DashSpec.Modeling.Parse.Syntax.DashSpecBlockOpener.Named(DashSpec.Modeling.Parse.Syntax.DashSpecBlockKeyword.Page, secId)
                                     | DashSpec.Modeling.Parse.Syntax.DashSpecBlockOpener.Named(DashSpec.Modeling.Parse.Syntax.DashSpecBlockKeyword.Group, secId)
                                     | DashSpec.Modeling.Parse.Syntax.DashSpecBlockOpener.Named(DashSpec.Modeling.Parse.Syntax.DashSpecBlockKeyword.Card, secId) ->
@@ -305,7 +305,7 @@ module UnitImport =
                             for b in env.View.Blocks do
                                 match b.Opener with
                                 | DashSpec.Modeling.Parse.Syntax.DashSpecBlockOpener.Named(DashSpec.Modeling.Parse.Syntax.DashSpecBlockKeyword.Page, pageId)
-                                | DashSpec.Modeling.Parse.Syntax.DashSpecBlockOpener.Named(DashSpec.Modeling.Parse.Syntax.DashSpecBlockKeyword.Tab, pageId) ->
+                                | DashSpec.Modeling.Parse.Syntax.DashSpecBlockOpener.Named(DashSpec.Modeling.Parse.Syntax.DashSpecBlockKeyword.Section, pageId) ->
                                     pages.Add(projectPageBlock b pageId)
                                 | _ -> ()
                             let moduleMd =
@@ -356,7 +356,7 @@ module UnitImport =
         ensureBuiltinUnitsRegistered ()
         match kind with
         | DashSpec.Modeling.Parse.Syntax.DashSpecModuleKind.Flow _ -> Some ImportKind.Flows
-        | DashSpec.Modeling.Parse.Syntax.DashSpecModuleKind.Section -> Some ImportKind.Tabs
+        | DashSpec.Modeling.Parse.Syntax.DashSpecModuleKind.Section -> Some ImportKind.Sections
         | _ ->
             let kw = DashSpec.Modeling.Parse.Syntax.DashSpecModuleKind.toKeyword kind
             UnitProjector.tryResolve kw |> Option.bind (fun d -> d.ImportKind)
@@ -449,7 +449,7 @@ module UnitImport =
                 let decl = DashSpec.Modeling.Parse.DataFlow.TransformDeclarationParser.parseDeclaration text
                 TransformDeclarations.register decl
         | DashSpec.Modeling.Parse.Syntax.DashSpecModuleKind.Section ->
-            withQualifier env.Id (fun k -> state.RegisterTabModule(k, path))
+            withQualifier env.Id (fun k -> state.RegisterSectionModule(k, path))
         | DashSpec.Modeling.Parse.Syntax.DashSpecModuleKind.Template ->
             let tpl = projectViaDescriptor () :?> DashSpec.Modeling.Parse.TemplateDocument
             withQualifier tpl.Id (fun k -> state.RegisterTemplate(k, tpl))

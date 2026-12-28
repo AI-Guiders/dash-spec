@@ -17,17 +17,17 @@ open DashSpec.Modeling.Core
 
 type ReportBodyMode =
     | DashboardRoot
-    | TabStandalone
-    | TabEmbedded
+    | SectionStandalone
+    | SectionEmbedded
 
 type ReportCompileMode =
     | Dashboard
-    | TabStandalone
-    | TabEmbedded
+    | SectionStandalone
+    | SectionEmbedded
 
 type DocumentModuleKind =
     | Dashboard
-    | Tab
+    | Section
 
 [<CLIMutable>]
 type SectionDefinition =
@@ -46,7 +46,7 @@ type ReportPageDefinition =
     { Id: string
       Title: string option
       LayoutBoard: LayoutBoardDefinition option
-      TabId: string option
+      SectionId: string option
       ToolbarBoard: LayoutBoardDefinition option
       UsageDateDerive: FilterDeriveDefinition option
       FilterDefaults: IReadOnlyDictionary<string, IReadOnlyDictionary<string, string>> option
@@ -75,7 +75,7 @@ type DashboardDocument =
       CardsChrome: CardsChromeDefinition option
       Filters: IReadOnlyList<FilterDefinition>
       DashboardFilters: IReadOnlyList<string>
-      Tabs: IReadOnlyList<SectionDefinition>
+      Sections: IReadOnlyList<SectionDefinition>
       Cards: IReadOnlyList<CardDefinition>
       ToolbarBoard: LayoutBoardDefinition option
       ModuleExtensions: ModuleExtensionsDefinition option
@@ -195,12 +195,12 @@ type DashboardDocument with
     member this.WithTitle(title: string) =
         { this with Title = title }
 
-    member this.WithTabs(tabs: IReadOnlyList<SectionDefinition>) =
-        { this with Tabs = tabs }
+    member this.WithSections(sections: IReadOnlyList<SectionDefinition>) =
+        { this with Sections = sections }
 
 [<CLIMutable>]
-type TabModuleContent =
-    { TabId: string
+type SectionModuleContent =
+    { SectionId: string
       Label: string option
       Filters: IReadOnlyList<FilterDefinition>
       Cards: IReadOnlyList<CardDefinition>
@@ -220,13 +220,13 @@ type TabModuleContent =
 type ReportCompileContext(mode: ReportCompileMode) =
     member val Mode = mode with get, set
     member val SpecDirectory: string option = None with get, set
-    member val TabModuleId: string option = None with get, set
+    member val SectionModuleId: string option = None with get, set
     member val ParentFilters: IReadOnlyList<FilterDefinition> option = None with get, set
     member val Filters = ResizeArray<FilterDefinition>()
     member val ReportScopeFilters = ResizeArray<FilterDefinition>()
-    member val TabLocalFilters = ResizeArray<FilterDefinition>()
+    member val SectionLocalFilters = ResizeArray<FilterDefinition>()
     member val DashboardFilters = ResizeArray<string>()
-    member val Tabs = ResizeArray<SectionDefinition>()
+    member val Sections = ResizeArray<SectionDefinition>()
     member val Cards = ResizeArray<CardDefinition>()
     member val ConnectorId: string option = None with get, set
 
@@ -237,7 +237,7 @@ type ReportCompileContext(mode: ReportCompileMode) =
     member val CardsChrome: CardsChromeDefinition option = None with get, set
     member val LayoutBoard: LayoutBoardDefinition option = None with get, set
     member val ToolbarBoard: LayoutBoardDefinition option = None with get, set
-    member val TabModuleLabel: string option = None with get, set
+    member val SectionModuleLabel: string option = None with get, set
     member val Includes = ModuleImportState() with get, set
     member val ModuleNamespace: string option = None with get, set
     member val ModuleImports = ResizeArray<ModuleImportDirective>()
@@ -256,11 +256,11 @@ type ReportCompileContext(mode: ReportCompileMode) =
         FilterScopeDefaults.tryGet this.FilterDefaults filterName property
 
     member this.CardBindValidationFilters =
-        ReportCompileContext.mergeFilterScopes this.ParentFilters (this.ReportScopeFilters :> IReadOnlyList<_>) [| this.TabLocalFilters :> IReadOnlyList<_>; this.Filters :> IReadOnlyList<_> |]
+        ReportCompileContext.mergeFilterScopes this.ParentFilters (this.ReportScopeFilters :> IReadOnlyList<_>) [| this.SectionLocalFilters :> IReadOnlyList<_>; this.Filters :> IReadOnlyList<_> |]
 
-    member this.ExportedTabLocalFilters =
+    member this.ExportedSectionLocalFilters =
         match this.Mode with
-        | ReportCompileMode.TabEmbedded -> this.TabLocalFilters :> IReadOnlyList<_>
+        | ReportCompileMode.SectionEmbedded -> this.SectionLocalFilters :> IReadOnlyList<_>
         | _ -> [||]
 
     static member mergeFilterScopes (parent: IReadOnlyList<FilterDefinition> option) (shell: IReadOnlyList<FilterDefinition>) (additional: IReadOnlyList<FilterDefinition>[]) =
@@ -280,8 +280,8 @@ type ReportCompileContext(mode: ReportCompileMode) =
         LayoutModuleScopeValidator.ensureMatchesImportSite board LayoutScope.Toolbar context
         this.ToolbarBoard <- Some board
 
-    member this.AssignTabLayoutBoard(board: LayoutBoardDefinition, context: string) =
+    member this.AssignSectionLayoutBoard(board: LayoutBoardDefinition, context: string) =
         if this.LayoutBoard.IsSome then
             raise (DashSpec.Modeling.Core.DashSpecParseException($"{context} declares more than one card layout board."))
-        LayoutModuleScopeValidator.ensureMatchesImportSite board LayoutScope.Tab context
+        LayoutModuleScopeValidator.ensureMatchesImportSite board LayoutScope.Section context
         this.LayoutBoard <- Some board

@@ -9,9 +9,9 @@ public sealed class LayoutSlotRendererRegistry : ILayoutSlotRendererRegistry
     private static readonly HashSet<(LayoutSlotScope Scope, WiringNodeKind Kind)> Supported =
     [
         (LayoutSlotScope.HostPageToolbar, WiringNodeKind.Filter),
-        (LayoutSlotScope.HostTabBoard, WiringNodeKind.Card),
-        (LayoutSlotScope.HostTabBoard, WiringNodeKind.Nest),
-        (LayoutSlotScope.HostTabBoard, WiringNodeKind.Group),
+        (LayoutSlotScope.HostSectionBoard, WiringNodeKind.Card),
+        (LayoutSlotScope.HostSectionBoard, WiringNodeKind.Nest),
+        (LayoutSlotScope.HostSectionBoard, WiringNodeKind.Group),
         (LayoutSlotScope.CardInterior, WiringNodeKind.Filter),
         (LayoutSlotScope.CardInterior, WiringNodeKind.Slot),
         (LayoutSlotScope.CardInterior, WiringNodeKind.Chrome),

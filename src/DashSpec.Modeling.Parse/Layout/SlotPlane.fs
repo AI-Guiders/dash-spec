@@ -8,7 +8,7 @@ open DashSpec.Modeling.Core
 /// to the model layer beside its siblings (presentation/layout/assembled-slot-plane) — the C# engine keeps producing it.
 /// </summary>
 type LayoutSlotScope =
-    | HostTabBoard = 0
+    | HostSectionBoard = 0
     | HostPageToolbar = 1
     | CardInterior = 2
     | CardFilterChrome = 3
@@ -23,12 +23,12 @@ type PlacementProvenance =
 
 /// <summary>
 /// Route of a board slice (presentation/layout/assembled-slot-plane): pages own boards and filter cards
-/// (<c>TabLayoutCompactor.ResolveContext</c>), so the effective board is precomputed per route —
-/// all tabs × their pages, plus the pageless/tabless document board.
+/// (<c>SectionLayoutCompactor.ResolveContext</c>), so the effective board is precomputed per route —
+/// all sections × their pages, plus the pageless/sectionless document board.
 /// </summary>
 [<CLIMutable>]
 type BoardRoute =
-    { TabId: string option
+    { SectionId: string option
       PageId: string option }
 
 /// <summary>
@@ -65,7 +65,7 @@ type Slot =
       Inner: SlotContainer option }
 
 /// <summary>
-/// Recursive layout matrix (R × C): any scope (HostTabBoard, HostPageToolbar, CardInterior,
+/// Recursive layout matrix (R × C): any scope (HostSectionBoard, HostPageToolbar, CardInterior,
 /// CardFilterChrome, Group, Nest) is expressed by the same matrix record.
 /// 1 × C is a horizontal row ([] [] []); R × 1 is a vertical column ([] / [] / []).
 /// </summary>
@@ -80,12 +80,12 @@ and [<CLIMutable>] SlotContainer =
 [<CLIMutable>]
 type VisualRoute =
     { EntryId: string
-      TabId: string
+      SectionId: string
       PageId: string }
 
 /// <summary>
 /// The assembled slot plane (presentation/layout/assembled-slot-plane): every visual slice precomputed once per document revision —
-/// the render reads it and places. Route-independent; switching a tab picks a slice, never rebuilds.
+/// the render reads it and places. Route-independent; switching a section picks a slice, never rebuilds.
 /// </summary>
 [<CLIMutable>]
 type SlotPlane =

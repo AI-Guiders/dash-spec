@@ -114,7 +114,7 @@ public sealed class HeadlessReportSessionContractTests
                 BoundFilters = [],
                 LocalFilters = [],
                 Placement = Microsoft.FSharp.Core.FSharpOption<PlacementDefinition>.None,
-                TabId = Microsoft.FSharp.Core.FSharpOption<string>.None,
+                SectionId = Microsoft.FSharp.Core.FSharpOption<string>.None,
                 LayoutRef = Microsoft.FSharp.Core.FSharpOption<string>.None,
                 UseCardPreset = Microsoft.FSharp.Core.FSharpOption<string>.None,
                 Legend = Microsoft.FSharp.Core.FSharpOption<LegendDefinition>.None,

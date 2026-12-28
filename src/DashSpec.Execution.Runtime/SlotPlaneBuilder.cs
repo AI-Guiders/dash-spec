@@ -17,7 +17,7 @@ public static class SlotPlaneBuilder
         DashboardDocument document,
         SpecLibrary? library = null,
         string? entryId = null,
-        string? initialTabId = null,
+        string? initialSectionId = null,
         string? initialPageId = null)
     {
         ArgumentNullException.ThrowIfNull(document);
@@ -35,31 +35,31 @@ public static class SlotPlaneBuilder
             chrome[card.Id] = PlanChrome(document, card, nodes);
         }
 
-        if (document.Tabs.Count == 0)
+        if (document.Sections.Count == 0)
         {
-            // Tabless document: one implicit route; the fallback planning over all cards.
-            var route = new BoardRoute { TabId = null, PageId = null };
-            boards[route] = PlanTablessBoard(document, library, nodes, interiors);
-            toolbars[route] = PlanToolbar(document, tabId: null, pageId: null, nodes);
+            // Sectionless document: one implicit route; the fallback planning over all cards.
+            var route = new BoardRoute { SectionId = null, PageId = null };
+            boards[route] = PlanSectionlessBoard(document, library, nodes, interiors);
+            toolbars[route] = PlanToolbar(document, sectionId: null, pageId: null, nodes);
         }
         else
         {
-            foreach (var tab in document.Tabs)
+            foreach (var section in document.Sections)
             {
-                var pages = PageTabScope.FilterForTab(document.Pages?.Value, tab.Id);
+                var pages = PageSectionScope.FilterForSection(document.Pages?.Value, section.Id);
                 if (pages.Count == 0)
                 {
-                    var route = new BoardRoute { TabId = Some(tab.Id), PageId = null };
-                    boards[route] = PlanBoard(document, library, tab.Id, pageId: null, nodes, nestedBoards, interiors);
-                    toolbars[route] = PlanToolbar(document, tab.Id, pageId: null, nodes);
+                    var route = new BoardRoute { SectionId = Some(section.Id), PageId = null };
+                    boards[route] = PlanBoard(document, library, section.Id, pageId: null, nodes, nestedBoards, interiors);
+                    toolbars[route] = PlanToolbar(document, section.Id, pageId: null, nodes);
                     continue;
                 }
 
                 foreach (var page in pages)
                 {
-                    var route = new BoardRoute { TabId = Some(tab.Id), PageId = Some(page.Id) };
-                    boards[route] = PlanBoard(document, library, tab.Id, page.Id, nodes, nestedBoards, interiors);
-                    toolbars[route] = PlanToolbar(document, tab.Id, page.Id, nodes);
+                    var route = new BoardRoute { SectionId = Some(section.Id), PageId = Some(page.Id) };
+                    boards[route] = PlanBoard(document, library, section.Id, page.Id, nodes, nestedBoards, interiors);
+                    toolbars[route] = PlanToolbar(document, section.Id, page.Id, nodes);
                 }
             }
         }
@@ -74,19 +74,19 @@ public static class SlotPlaneBuilder
             Toolbars = toolbars,
             CardInteriors = interiors,
             CardFilterChrome = chrome,
-            InitialRoute = PlanInitialRoute(document, entryId, initialTabId, initialPageId),
+            InitialRoute = PlanInitialRoute(document, entryId, initialSectionId, initialPageId),
         };
     }
 
     /// <summary>
     /// Nested boards ([presentation/layout/assembled-slot-plane]): a nest/group slot's inner grid, assembled from the
-    /// declared board rows — the same math the render ran per request (TabLayoutPlanner's
+    /// declared board rows — the same math the render ran per request (SectionLayoutPlanner's
     /// inner resolution), consumed here at assembly. The inner cards are Card slots of the
-    /// same HostTabBoard scope; the inner placements are the resolved row cells.
+    /// same HostSectionBoard scope; the inner placements are the resolved row cells.
     /// </summary>
     static void PlanNestedBoards(
         DashboardDocument document,
-        TabLayoutContext context,
+        SectionLayoutContext context,
         int columns,
         IReadOnlyDictionary<WiringNodeKey, WiringNode> nodes,
         Dictionary<string, IReadOnlyList<Slot>> nestedBoards,
@@ -116,7 +116,7 @@ public static class SlotPlaneBuilder
 
     static IReadOnlyList<Slot> PlanInnerBoard(
         DashboardDocument document,
-        TabLayoutContext context,
+        SectionLayoutContext context,
         int columns,
         string containerId,
         IReadOnlyList<IReadOnlyList<string>> rows,
@@ -150,7 +150,7 @@ public static class SlotPlaneBuilder
                     ? columns - allocated
                     : Math.Max(columns * weights[i] / totalWeight, 1);
                 var cardId = CardLayoutRefBridge.Resolve(
-                    refToken, context.TabCards, $"Board '{containerId}' inner");
+                    refToken, context.SectionCards, $"Board '{containerId}' inner");
                 if (!nodes.TryGetValue(WiringNodeIdModule.create(cardId), out var node))
                 {
                     throw new DashSpecParseException(
@@ -162,7 +162,7 @@ public static class SlotPlaneBuilder
                 {
                     Node = node,
                     Placement = PlacementVariantsPlanning.For(new PlacementDefinition(row, col, span), columns),
-                    Scope = LayoutSlotScope.HostTabBoard,
+                    Scope = LayoutSlotScope.HostSectionBoard,
                     Provenance = PlacementProvenance.Declared,
                     Inner = ResolveInnerContainer(node, columns, nestedBoards: null, interiors, context.Board),
                 });
@@ -174,19 +174,19 @@ public static class SlotPlaneBuilder
         return slots;
     }
 
-    /// <summary>Effective board per route: the page board overrides the tab board ([presentation/layout/assembled-slot-plane, «Доска на маршрут, жилец — узел графа»]).</summary>
+    /// <summary>Effective board per route: the page board overrides the section board ([presentation/layout/assembled-slot-plane, «Доска на маршрут, жилец — узел графа»]).</summary>
     static IReadOnlyList<Slot> PlanBoard(
         DashboardDocument document,
         SpecLibrary? library,
-        string tabId,
+        string sectionId,
         string? pageId,
         IReadOnlyDictionary<WiringNodeKey, WiringNode> nodes,
         Dictionary<string, IReadOnlyList<Slot>> nestedBoards,
         IReadOnlyDictionary<string, IReadOnlyList<Slot>> interiors)
     {
         var columns = document.Layout.Columns;
-        var context = TabLayoutCompactor.ResolveContext(document, tabId, pageId);
-        var compact = TabLayoutCompactor.Compact(document, tabId, library, pageId);
+        var context = SectionLayoutCompactor.ResolveContext(document, sectionId, pageId);
+        var compact = SectionLayoutCompactor.Compact(document, sectionId, library, pageId);
         var declared = new HashSet<string>(compact.Keys, StringComparer.OrdinalIgnoreCase);
 
         // The nested boards of this route's board ([presentation/layout/assembled-slot-plane]): nests/groups inner grids.
@@ -195,29 +195,29 @@ public static class SlotPlaneBuilder
         IReadOnlyList<LayoutSlotDescriptor> descriptors;
         IReadOnlyDictionary<string, PlacementDefinition>? midOverrides = null;
         IReadOnlyDictionary<string, PlacementDefinition>? narrowOverrides = null;
-        if (TabLayoutCompactor.TryBuildLayoutPlan(context) is { } plan)
+        if (SectionLayoutCompactor.TryBuildLayoutPlan(context) is { } plan)
         {
-            descriptors = LayoutSlotEngine.PlanHostTabBoard(
+            descriptors = LayoutSlotEngine.PlanHostSectionBoard(
                 plan,
                 columns,
-                token => TabLayoutCompactor.ResolveCardRef(context, token));
+                token => SectionLayoutCompactor.ResolveCardRef(context, token));
             if (context.Board?.MidEntries?.Value is { Count: > 0 } midEntries)
             {
                 var midBoard = new LayoutBoardDefinition(midEntries, context.Board.ModuleScope, context.Board.GridColumns, null, null);
-                midOverrides = TabLayoutPlanner.Plan(midBoard, context.TabCards, PlacementVariantsPlanning.MidColumns(columns), tabId).AllCardPlacements;
+                midOverrides = SectionLayoutPlanner.Plan(midBoard, context.SectionCards, PlacementVariantsPlanning.MidColumns(columns), sectionId).AllCardPlacements;
             }
             if (context.Board?.NarrowEntries?.Value is { Count: > 0 } narrowEntries)
             {
                 var narrowBoard = new LayoutBoardDefinition(narrowEntries, context.Board.ModuleScope, context.Board.GridColumns, null, null);
-                narrowOverrides = TabLayoutPlanner.Plan(narrowBoard, context.TabCards, PlacementVariantsPlanning.NarrowColumns(columns), tabId).AllCardPlacements;
+                narrowOverrides = SectionLayoutPlanner.Plan(narrowBoard, context.SectionCards, PlacementVariantsPlanning.NarrowColumns(columns), sectionId).AllCardPlacements;
             }
         }
         else
         {
-            var cards = context.TabCards
+            var cards = context.SectionCards
                 .Select(card => (card.Id, ResolveDataFamily(card, library, document)))
                 .ToList();
-            descriptors = LayoutSlotEngine.PlanHostTabBoardCards(cards, compact, columns);
+            descriptors = LayoutSlotEngine.PlanHostSectionBoardCards(cards, compact, columns);
         }
 
         return descriptors
@@ -234,8 +234,8 @@ public static class SlotPlaneBuilder
             .ToList();
     }
 
-    /// <summary>Tabless document: the fallback planning — family defaults recorded ([presentation/layout/assembled-slot-plane]).</summary>
-    static IReadOnlyList<Slot> PlanTablessBoard(
+    /// <summary>Sectionless document: the fallback planning — family defaults recorded ([presentation/layout/assembled-slot-plane]).</summary>
+    static IReadOnlyList<Slot> PlanSectionlessBoard(
         DashboardDocument document,
         SpecLibrary? library,
         IReadOnlyDictionary<WiringNodeKey, WiringNode> nodes,
@@ -250,7 +250,7 @@ public static class SlotPlaneBuilder
             .Select(card => card.Id)
             .ToHashSet(StringComparer.OrdinalIgnoreCase);
 
-        var descriptors = LayoutSlotEngine.PlanHostTabBoardCards(
+        var descriptors = LayoutSlotEngine.PlanHostSectionBoardCards(
             cards,
             new Dictionary<string, PlacementDefinition>(StringComparer.OrdinalIgnoreCase),
             columns);
@@ -273,7 +273,7 @@ public static class SlotPlaneBuilder
     /// </summary>
     static IReadOnlyList<Slot> PlanToolbar(
         DashboardDocument document,
-        string? tabId,
+        string? sectionId,
         string? pageId,
         IReadOnlyDictionary<WiringNodeKey, WiringNode> nodes)
     {
@@ -281,7 +281,7 @@ public static class SlotPlaneBuilder
         List<string> names;
         Dictionary<string, PlacementDefinition> placements;
 
-        var board = PageToolbarResolver.ResolveActiveToolbarBoard(document, tabId, pageId)
+        var board = PageToolbarResolver.ResolveActiveToolbarBoard(document, sectionId, pageId)
                     ?? document.ToolbarBoard?.Value;
         if (board is not null)
         {
@@ -324,7 +324,7 @@ public static class SlotPlaneBuilder
 
         // A derived filter stands on the toolbar as its grain and source controls — the list the render shows
         // (DeriveToolbarExpander). The plane carries the same two controls in place of the target, sharing its slot.
-        ExpandDerivedTarget(document, tabId, pageId, names, placements, recorded);
+        ExpandDerivedTarget(document, sectionId, pageId, names, placements, recorded);
 
         return LayoutSlotEngine.PlanHostPageToolbar(names, placements)
             .Select(descriptor => ToSlot(
@@ -345,13 +345,13 @@ public static class SlotPlaneBuilder
     /// </summary>
     static void ExpandDerivedTarget(
         DashboardDocument document,
-        string? tabId,
+        string? sectionId,
         string? pageId,
         List<string> names,
         Dictionary<string, PlacementDefinition> placements,
         HashSet<string> recorded)
     {
-        var derive = PageToolbarResolver.ResolveUsageDateDerive(document, tabId, pageId);
+        var derive = PageToolbarResolver.ResolveUsageDateDerive(document, sectionId, pageId);
         if (derive is null)
         {
             return;
@@ -572,34 +572,34 @@ public static class SlotPlaneBuilder
     static VisualRoute PlanInitialRoute(
         DashboardDocument document,
         string? entryId,
-        string? initialTabId,
+        string? initialSectionId,
         string? initialPageId = null)
     {
-        // Tabless documents are legitimate (the demo corpus): the implicit route, recorded.
-        var tabId = initialTabId is { Length: > 0 }
-            ? initialTabId
-            : document.Tabs.FirstOrDefault()?.Id ?? "";
+        // Sectionless documents are legitimate (the demo corpus): the implicit route, recorded.
+        var sectionId = initialSectionId is { Length: > 0 }
+            ? initialSectionId
+            : document.Sections.FirstOrDefault()?.Id ?? "";
 
         var pageId = initialPageId is { Length: > 0 }
             ? initialPageId
-            : tabId.Length == 0
+            : sectionId.Length == 0
                 ? ""
-                : PageTabScope
-                    .FilterForTab(document.Pages?.Value, tabId)
+                : PageSectionScope
+                    .FilterForSection(document.Pages?.Value, sectionId)
                     .FirstOrDefault()
                     ?.Id ?? "";
 
         return new VisualRoute
         {
             EntryId = entryId ?? "",
-            TabId = tabId,
+            SectionId = sectionId,
             PageId = pageId,
         };
     }
 
     /// <summary>
     /// The card's diagram family — from the resolved kind (preset cards resolve their kind
-    /// through the library, [language/document/import-namespaces] composer path; the same call TabLayoutCompactor makes).
+    /// through the library, [language/document/import-namespaces] composer path; the same call SectionLayoutCompactor makes).
     /// </summary>
     static string ResolveDataFamily(CardDefinition card, SpecLibrary? library, DashboardDocument document) =>
         DiagramKindRegistry.Resolve(CardResolver.ResolveKind(card, library, document.DashboardFilters)).DataFamily;
@@ -712,7 +712,7 @@ public static class SlotPlaneBuilder
             var rows = innerSlots.Count == 0 ? 1 : innerSlots.Max(s => Math.Max(s.Placement.Wide.Row, 1));
             return Microsoft.FSharp.Core.FSharpOption<SlotContainer>.Some(new SlotContainer
             {
-                Scope = LayoutSlotScope.HostTabBoard,
+                Scope = LayoutSlotScope.HostSectionBoard,
                 Rows = rows,
                 Columns = columns,
                 Title = groupTitle,
@@ -742,12 +742,12 @@ public static class SlotPlaneBuilder
                 return false;
             }
 
-            return string.Equals(OptionId(left.TabId), OptionId(right.TabId), StringComparison.OrdinalIgnoreCase)
+            return string.Equals(OptionId(left.SectionId), OptionId(right.SectionId), StringComparison.OrdinalIgnoreCase)
                 && string.Equals(OptionId(left.PageId), OptionId(right.PageId), StringComparison.OrdinalIgnoreCase);
         }
 
         public int GetHashCode(BoardRoute route) =>
-            StringComparer.OrdinalIgnoreCase.GetHashCode(OptionId(route.TabId))
+            StringComparer.OrdinalIgnoreCase.GetHashCode(OptionId(route.SectionId))
                 ^ StringComparer.OrdinalIgnoreCase.GetHashCode(OptionId(route.PageId));
 
         static string OptionId(Microsoft.FSharp.Core.FSharpOption<string> option) =>

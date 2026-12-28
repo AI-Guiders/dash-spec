@@ -362,7 +362,7 @@ module DashSpecDocumentationExtractor =
                 let unitKind, unitId =
                     match m.Directive with
                     | DashSpecModuleDirective.Dashboard id -> "dashboard", id
-                    | DashSpecModuleDirective.Tab id -> "section", id
+                    | DashSpecModuleDirective.Section id -> "section", id
                     | DashSpecModuleDirective.Module(k, id) -> DashSpecModuleKind.toKeyword k, id
 
                 let ns =

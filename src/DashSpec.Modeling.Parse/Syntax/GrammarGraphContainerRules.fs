@@ -157,7 +157,7 @@ module internal GrammarGraphContainerRules =
             | DashSpecBlockKeyword.Report ->
                 [ kw "title" "Report title"
                   kw "type" "Inline row type"
-                  kw "standalone" "Standalone tab filters block"
+                  kw "standalone" "Standalone section filters block"
                   kw "page" "Report page block"
                   kw "phase" "Report phase block"
                   kw "section" "Report section reference/block"
@@ -385,7 +385,7 @@ module internal GrammarGraphContainerRules =
                     match DiagramKindRegistry.tryResolve name with
                     | true, spec -> schemaProps spec.Properties $"diagram {spec.Id}"
                     | false, _ -> []
-            | DashSpecBlockKeyword.Tab ->
+            | DashSpecBlockKeyword.Section ->
                 match parent with
                 | GrammarScope.Module DashSpecModuleKind.Documentation
                 | GrammarScope.Block(_, _, GrammarScope.Module DashSpecModuleKind.Documentation) ->

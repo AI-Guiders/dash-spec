@@ -12,7 +12,7 @@ module LayoutProjector =
     let private mapScope (scope: LayoutScopeSyntax) =
         match scope with
         | LayoutScopeSyntax.Toolbar -> LayoutScope.Toolbar
-        | LayoutScopeSyntax.Section -> LayoutScope.Tab
+        | LayoutScopeSyntax.Section -> LayoutScope.Section
         | LayoutScopeSyntax.Page -> LayoutScope.Page
         | LayoutScopeSyntax.Card -> LayoutScope.Card
         | LayoutScopeSyntax.Host -> LayoutScope.Host
@@ -357,7 +357,7 @@ module LayoutProjector =
                 | other ->
                     let toks = DashSpecAst.tokens other
                     if toks.Length >= 2 && toks.[0].Keyword = Some DashSpecKeyword.Scope then
-                        raise (DashSpecParseException($"Layout module scope must be toolbar, tab, page, card, host, row, or slot; got '{toks.[1].Text}'."))
+                        raise (DashSpecParseException($"Layout module scope must be toolbar, section, page, card, host, row, or slot; got '{toks.[1].Text}'."))
                     elif toks.Length >= 3
                          && toks.[1].LexKind = DashSpec.Modeling.Parse.Lexing.TokenKind.Colon
                          && (toks.[0].Keyword = Some(DashSpecKeyword.Block DashSpecBlockKeyword.HStack)
@@ -472,18 +472,18 @@ module LayoutProjector =
                 | DashSpecAstNode.PropertyAssignment p when String.Equals(p.Key, "scope", StringComparison.OrdinalIgnoreCase) ->
                     match unwrapQuotes(p.ValueText).Trim().ToLowerInvariant() with
                     | "toolbar" -> Some LayoutScope.Toolbar
-                    | "section" -> Some LayoutScope.Tab
+                    | "section" -> Some LayoutScope.Section
                     | "page" -> Some LayoutScope.Page
                     | "card" -> Some LayoutScope.Card
                     | "host" -> Some LayoutScope.Host
                     | "row" -> Some LayoutScope.Row
                     | "slot" -> Some LayoutScope.Slot
-                    | bad -> raise (DashSpecParseException($"Layout module scope must be toolbar, tab, page, card, host, row, or slot; got '{bad}'."))
+                    | bad -> raise (DashSpecParseException($"Layout module scope must be toolbar, section, page, card, host, row, or slot; got '{bad}'."))
                 | DashSpecAstNode.Line l when l.Tokens.Length >= 2 && l.Tokens.[0].Keyword = Some DashSpecKeyword.Scope ->
-                    raise (DashSpecParseException($"Layout module scope must be toolbar, tab, page, card, host, row, or slot; got '{l.Tokens.[1].Text}'."))
+                    raise (DashSpecParseException($"Layout module scope must be toolbar, section, page, card, host, row, or slot; got '{l.Tokens.[1].Text}'."))
                 | _ -> None)
             |> Option.defaultWith (fun () ->
-                raise (DashSpecParseException("Layout module requires scope toolbar|tab|page|card|host|row|slot after @layout <id>.")))
+                raise (DashSpecParseException("Layout module requires scope toolbar|section|page|card|host|row|slot after @layout <id>.")))
 
         let gridBlocks =
             env.Body

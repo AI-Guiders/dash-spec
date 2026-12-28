@@ -36,7 +36,7 @@ internal static class BlockSpecTestHelper
         return string.Join('\n', lines);
     }
 
-    public static string Tab(
+    public static string Section(
         string reportBody,
         string id = "extra",
         string? title = null,

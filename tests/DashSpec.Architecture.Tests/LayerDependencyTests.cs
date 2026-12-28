@@ -46,7 +46,7 @@ public sealed class LayerDependencyTests
                 "DashSpec.Modeling.Parse.Document.DashboardComposer",
                 "DashSpec.Modeling.Parse.Document.DashboardParser",
                 "DashSpec.Modeling.Parse.Document.DocumentProjector",
-                "DashSpec.Modeling.Parse.Document.TabParser",
+                "DashSpec.Modeling.Parse.Document.SectionParser",
                 "DashSpec.Modeling.Parse.Catalog.CatalogParser")
             .GetResult();
 

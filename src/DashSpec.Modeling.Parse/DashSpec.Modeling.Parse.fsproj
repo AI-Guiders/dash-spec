@@ -154,7 +154,7 @@
     <Compile Include="Document\ModuleImportResolver.fs" />
     <Compile Include="Document\DataFlowDocumentResolver.fs" />
     <Compile Include="Document\DocumentFlowMaterializer.fs" />
-    <Compile Include="Document\TabParser.fs" />
+    <Compile Include="Document\SectionParser.fs" />
     <Compile Include="Document\DefaultsBlockParser.fs" />
     <Compile Include="Document\ReferenceScanSkip.fs" />
     <Compile Include="Document\ReportReferenceScanner.fs" />

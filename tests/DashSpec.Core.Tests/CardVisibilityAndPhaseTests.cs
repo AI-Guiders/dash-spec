@@ -17,9 +17,9 @@ public sealed class CardVisibilityAndPhaseTests
                 "on_click_default",
                 "drill_down",
                 PhraseScopes.OnClick,
-                "drill to {tab} with {target} from {from}",
+                "drill to {section} with {target} from {from}",
                 [
-                    new("tab", PhraseSlotKind.Ident),
+                    new("section", PhraseSlotKind.Ident),
                     new("target", PhraseSlotKind.Ident),
                     new("from", PhraseSlotKind.Ident),
                 ]),

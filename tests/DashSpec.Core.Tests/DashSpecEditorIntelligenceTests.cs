@@ -153,10 +153,10 @@ public sealed class DashSpecEditorIntelligenceTests
         Assert.Equal("Demo.Users.Diagrams", diagram.Namespace);
         Assert.EndsWith("app-list.ds", diagram.Path.Replace('\\', '/'), StringComparison.OrdinalIgnoreCase);
 
-        var tab = index.UnitsById["users"];
-        Assert.Equal("section", tab.Kind);
-        Assert.True(File.Exists(tab.Path));
-        Assert.Equal(dashboard, tab.Path, StringComparer.OrdinalIgnoreCase);
+        var section = index.UnitsById["users"];
+        Assert.Equal("section", section.Kind);
+        Assert.True(File.Exists(section.Path));
+        Assert.Equal(dashboard, section.Path, StringComparer.OrdinalIgnoreCase);
     }
 
     [Fact]

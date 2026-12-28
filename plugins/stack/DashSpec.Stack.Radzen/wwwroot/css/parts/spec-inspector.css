@@ -152,7 +152,7 @@
 
 .spec-cards-table .col-id { white-space: nowrap; width: 1%; }
 .spec-cards-table .col-title { min-width: 8rem; max-width: 14rem; }
-.spec-cards-table .col-tab { white-space: nowrap; width: 1%; }
+.spec-cards-table .col-section { white-space: nowrap; width: 1%; }
 .spec-cards-table .col-kind { white-space: nowrap; width: 1%; }
 .spec-cards-table .col-source { white-space: nowrap; width: 1%; }
 .spec-cards-table .col-source code { font-size: 0.78rem; }

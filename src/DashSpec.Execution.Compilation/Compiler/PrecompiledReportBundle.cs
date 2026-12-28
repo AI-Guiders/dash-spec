@@ -42,7 +42,7 @@ public static class PrecompiledReportBundle
         string SpecSha256,
         string? RuntimePath,
         string? ConnectorId,
-        int TabCount,
+        int SectionCount,
         int CardCount,
         int FilterCount);
 
@@ -282,7 +282,7 @@ public static class PrecompiledReportBundle
             specSha,
             runtimePath,
             doc.ConnectorId?.Value,
-            doc.Tabs.Count,
+            doc.Sections.Count,
             doc.Cards.Count,
             doc.Filters.Count));
     }

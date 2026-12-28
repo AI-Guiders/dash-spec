@@ -51,7 +51,7 @@ module FlowEndpointTarget =
         | [| "card"; _ |], [| _; cardId |] -> FlowEndpointTarget.CardAnchor cardId
         | [| "card"; _; _ |], [| _; cardId; slot |] -> FlowEndpointTarget.CardSlot(cardId, slot)
         | [| "chrome"; "dashboard" |], _ -> FlowEndpointTarget.DashboardChrome
-        | [| "chrome"; ("section" | "tab"); _ |], [| _; _; secId |] -> FlowEndpointTarget.SectionChrome secId
+        | [| "chrome"; "section"; _ |], [| _; _; secId |] -> FlowEndpointTarget.SectionChrome secId
         | [| "chrome"; "card"; _ |], [| _; _; cardId |] -> FlowEndpointTarget.CardChrome cardId
         | _, segs when segs.Length >= 2 && lowerSegs.[0] = "host" ->
             FlowEndpointTarget.HostTarget(DotSyntax.ofSegments segs.[1..])
@@ -190,7 +190,7 @@ type ClauseKind =
 [<RequireQualifiedAccess>]
 type DashSpecModuleDirective =
     | Dashboard of identifier: string
-    | Tab of identifier: string
+    | Section of identifier: string
     | Module of kind: DashSpecModuleKind * identifier: string
 
 type DashSpecBlockOpener =

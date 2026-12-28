@@ -33,7 +33,7 @@ public class ToolbarLayoutCompactorTests
                 FilterTestData.Create(FilterKind.Date, "period_start", null, null),
             ],
             dashboardFilters: ["usage_date", "app_name"],
-            tabs: [],
+            sections: [],
             cards: [],
             toolbarBoard: reportBoard,
             pages:
@@ -43,7 +43,7 @@ public class ToolbarLayoutCompactorTests
                     Id = "p",
                     Title = Microsoft.FSharp.Core.FSharpOption<string>.None,
                     LayoutBoard = Microsoft.FSharp.Core.FSharpOption<LayoutBoardDefinition>.None,
-                    TabId = Microsoft.FSharp.Core.FSharpOption<string>.None,
+                    SectionId = Microsoft.FSharp.Core.FSharpOption<string>.None,
                     ToolbarBoard = Microsoft.FSharp.Core.FSharpOption<LayoutBoardDefinition>.Some(pageBoard),
                     UsageDateDerive = Microsoft.FSharp.Core.FSharpOption<FilterDeriveDefinition>.None,
                     FilterDefaults = Microsoft.FSharp.Core.FSharpOption<IReadOnlyDictionary<string, IReadOnlyDictionary<string, string>>>.None,

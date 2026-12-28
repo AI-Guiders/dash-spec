@@ -9,13 +9,13 @@ namespace DashSpec.Execution.Compilation.Tests;
 
 /// <summary>
 /// Assembled-view diagnostics (operator 2026-10-21: diagnostics must see what the runtime
-/// sees). Tabs validate through each importing root (merge + graph validation, attributed via
-/// the graph's own ModulePath/CardIds edges); roots validate with the merge ON; orphan tabs
+/// sees). Sections validate through each importing root (merge + graph validation, attributed via
+/// the graph's own ModulePath/CardIds edges); roots validate with the merge ON; orphan sections
 /// keep the standalone composition; the corpus materializes once per member mtime revision.
 /// </summary>
 public sealed class DashSpecAssembledDiagnosticsTests
 {
-    const string CleanTabBody = """
+    const string CleanSectionBody = """
         report
           card c as "C"
             show flow
@@ -32,7 +32,7 @@ public sealed class DashSpecAssembledDiagnosticsTests
         end report
         """;
 
-    const string BrokenTabBody = """
+    const string BrokenSectionBody = """
         report
           card c as "C"
             diagram ref main test_table
@@ -47,15 +47,15 @@ public sealed class DashSpecAssembledDiagnosticsTests
     public DashSpecAssembledDiagnosticsTests() => ExecutionDashSpecParser.EnsureModuleParsersRegistered();
 
     [Fact]
-    public void Tab_with_borrowed_filter_is_clean_assembled_where_standalone_would_fail()
+    public void Section_with_borrowed_filter_is_clean_assembled_where_standalone_would_fail()
     {
-        var corpus = CreateCorpus(CleanTabBody);
+        var corpus = CreateCorpus(CleanSectionBody);
         try
         {
-            var tabPath = Path.Combine(corpus, "borrowed.ds");
-            var diagnostics = DashSpecDiagnosticService.ValidateFile(tabPath, corpus);
+            var sectionPath = Path.Combine(corpus, "borrowed.ds");
+            var diagnostics = DashSpecDiagnosticService.ValidateFile(sectionPath, corpus);
 
-            // The root declares `shared`; the tab only borrows it. Standalone would fail
+            // The root declares `shared`; the section only borrows it. Standalone would fail
             // ("more than one flow input" — the borrowed link falls into ModuleFlow); the
             // assembled view is the runtime truth and passes clean.
             Assert.DoesNotContain(diagnostics, d => d.Severity == DashSpecDiagnosticSeverity.Error);
@@ -67,7 +67,7 @@ public sealed class DashSpecAssembledDiagnosticsTests
     }
 
     [Fact]
-    public void Tab_with_conflicting_redeclaration_reports_the_merge_error()
+    public void Section_with_conflicting_redeclaration_reports_the_merge_error()
     {
         var corpus = CreateCorpus("""
             report
@@ -88,11 +88,11 @@ public sealed class DashSpecAssembledDiagnosticsTests
             """);
         try
         {
-            var tabPath = Path.Combine(corpus, "borrowed.ds");
-            var diagnostics = DashSpecDiagnosticService.ValidateFile(tabPath, corpus);
+            var sectionPath = Path.Combine(corpus, "borrowed.ds");
+            var diagnostics = DashSpecDiagnosticService.ValidateFile(sectionPath, corpus);
 
             // Same name as the root's filter, different column — the merge raises; the
-            // error only exists in the assembled view and must reach the tab file.
+            // error only exists in the assembled view and must reach the section file.
             Assert.Contains(diagnostics, d =>
                 d.Severity == DashSpecDiagnosticSeverity.Error
                 && d.Message.Contains("redeclares filter 'shared'", StringComparison.Ordinal));
@@ -104,15 +104,15 @@ public sealed class DashSpecAssembledDiagnosticsTests
     }
 
     [Fact]
-    public void Root_diagnostics_fail_when_an_imported_tab_module_is_broken()
+    public void Root_diagnostics_fail_when_an_imported_section_module_is_broken()
     {
-        var corpus = CreateCorpus(BrokenTabBody);
+        var corpus = CreateCorpus(BrokenSectionBody);
         try
         {
             var rootPath = Path.Combine(corpus, "root.ds");
             var diagnostics = DashSpecDiagnosticService.ValidateFile(rootPath, corpus);
 
-            // The tab module ends without `end report` — the runtime merge fails, so the
+            // The section module ends without `end report` — the runtime merge fails, so the
             // root's own diagnostics must fail too (the assembled view, merge ON).
             Assert.Contains(diagnostics, d => d.Severity == DashSpecDiagnosticSeverity.Error);
         }
@@ -123,16 +123,16 @@ public sealed class DashSpecAssembledDiagnosticsTests
     }
 
     [Fact]
-    public void Orphan_tab_falls_back_to_standalone_with_a_warning()
+    public void Orphan_section_falls_back_to_standalone_with_a_warning()
     {
-        var corpus = CreateCorpus(CleanTabBody);
+        var corpus = CreateCorpus(CleanSectionBody);
         try
         {
-            // Remove the root: nobody imports Test.Tabs anymore.
+            // Remove the root: nobody imports Test.Sections anymore.
             File.Delete(Path.Combine(corpus, "root.ds"));
 
-            var tabPath = Path.Combine(corpus, "borrowed.ds");
-            var diagnostics = DashSpecDiagnosticService.ValidateFile(tabPath, corpus);
+            var sectionPath = Path.Combine(corpus, "borrowed.ds");
+            var diagnostics = DashSpecDiagnosticService.ValidateFile(sectionPath, corpus);
 
             // Standalone composition: the borrowed `shared` is not a local filter, so the
             // flow link falls into ModuleFlow and collides — the standalone error plus
@@ -153,7 +153,7 @@ public sealed class DashSpecAssembledDiagnosticsTests
     [Fact]
     public void Corpus_materializes_once_and_rematerializes_on_member_change()
     {
-        var corpus = CreateCorpus(CleanTabBody);
+        var corpus = CreateCorpus(CleanSectionBody);
         try
         {
             var first = DashSpecCompilerServicesHost.GetCorpus(corpus);
@@ -169,8 +169,8 @@ public sealed class DashSpecAssembledDiagnosticsTests
             Assert.Same(documentA, documentB);
 
             // A member edit bumps an mtime — the next call materializes a fresh corpus.
-            var tabPath = Path.Combine(corpus, "borrowed.ds");
-            File.SetLastWriteTimeUtc(tabPath, DateTime.UtcNow.AddSeconds(5));
+            var sectionPath = Path.Combine(corpus, "borrowed.ds");
+            File.SetLastWriteTimeUtc(sectionPath, DateTime.UtcNow.AddSeconds(5));
             var third = DashSpecCompilerServicesHost.GetCorpus(corpus);
             Assert.NotSame(first, third);
 
@@ -274,7 +274,7 @@ public sealed class DashSpecAssembledDiagnosticsTests
         }
     }
 
-    string CreateCorpus(string tabBody)
+    string CreateCorpus(string sectionBody)
     {
         var dir = Path.Combine(Path.GetTempPath(), "dspec-assembled-" + Path.GetRandomFileName());
         Directory.CreateDirectory(dir);
@@ -331,7 +331,7 @@ public sealed class DashSpecAssembledDiagnosticsTests
             """);
         File.WriteAllText(Path.Combine(dir, "borrowed.ds"), $"""
             module section borrowed
-            namespace Test.Tabs
+            namespace Test.Sections
 
             import types from Test.Types
             import flows from Test.Flows
@@ -341,14 +341,14 @@ public sealed class DashSpecAssembledDiagnosticsTests
               manifest = "test.toml"
             end runtime
 
-            {tabBody}
+            {sectionBody}
             end section
             """);
         File.WriteAllText(Path.Combine(dir, "root.ds"), """
             module dashboard test_root
             namespace Test.Root
 
-            import sections from Test.Tabs
+            import sections from Test.Sections
 
             runtime
               manifest = "test.toml"

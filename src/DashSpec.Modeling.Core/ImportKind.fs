@@ -19,7 +19,7 @@ type ImportKind =
     | Flows
     | Palettes
     | Transforms
-    | Tabs
+    | Sections
     | Dashboards
     | Catalogs
     | Hotkeys
@@ -64,7 +64,7 @@ module ImportKindRegistry =
         | "flow" -> Some ImportKind.Flows
         | "palette" -> Some ImportKind.Palettes
         | "transform" -> Some ImportKind.Transforms
-        | "section" -> Some ImportKind.Tabs
+        | "section" -> Some ImportKind.Sections
         | "dashboard" -> Some ImportKind.Dashboards
         | "catalog" -> Some ImportKind.Catalogs
         | "hotkeys" -> Some ImportKind.Hotkeys

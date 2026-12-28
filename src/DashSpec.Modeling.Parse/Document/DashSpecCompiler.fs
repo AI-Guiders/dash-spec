@@ -19,7 +19,7 @@ module DashSpecCompiler =
         |> List.map (DashSpecRuleChecks.toDiagnostic text)
 
     let compile (text: string) (specDirectory: string option) (parseOptions: DashSpecParseOptions) =
-        // Runtime compile must match DashboardComposer.parse (tab dashspec merge + completeDocument).
+        // Runtime compile must match DashboardComposer.parse (section dashspec merge + completeDocument).
         let document = DashboardComposer.parse text specDirectory parseOptions
         { Document = document
           Diagnostics = ruleDiagnostics text :> IReadOnlyList<_> }

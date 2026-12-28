@@ -9,7 +9,7 @@ namespace DashSpec.Core.Tests;
 public class LayoutBoardTests
 {
     [Fact]
-    public void Parse_card_ref_and_tab_layout_board()
+    public void Parse_card_ref_and_section_layout_board()
     {
         var doc = DashSpecTestRowTypes.ParseDashboard("""
 module section demo
@@ -56,13 +56,13 @@ end section
 """);
 
         Assert.Equal("Q", doc.Cards[0].LayoutRef);
-        Assert.NotNull(doc.Tabs[0].LayoutBoard);
-            Assert.Equal(2, doc.Tabs[0].LayoutBoard!.Value.RowCount);
-            Assert.Equal(2, doc.Tabs[0].LayoutBoard!.Value.ColumnCount);
+        Assert.NotNull(doc.Sections[0].LayoutBoard);
+            Assert.Equal(2, doc.Sections[0].LayoutBoard!.Value.RowCount);
+            Assert.Equal(2, doc.Sections[0].LayoutBoard!.Value.ColumnCount);
     }
 
     [Fact]
-    public void TabLayoutBoardResolver_places_2x2_grid()
+    public void SectionLayoutBoardResolver_places_2x2_grid()
     {
         var doc = DashSpecTestRowTypes.ParseDashboard("""
 module section demo
@@ -106,7 +106,7 @@ module section demo
 end section
 """);
 
-        var layout = TabLayoutCompactor.Compact(doc, "demo");
+        var layout = SectionLayoutCompactor.Compact(doc, "demo");
 
         Assert.Equal(new PlacementDefinition(1, 1, 6), layout["a"]);
         Assert.Equal(new PlacementDefinition(1, 7, 6), layout["b"]);
@@ -115,7 +115,7 @@ end section
     }
 
     [Fact]
-    public void TabLayoutBoardResolver_single_cell_row_is_full_width()
+    public void SectionLayoutBoardResolver_single_cell_row_is_full_width()
     {
         var doc = DashSpecTestRowTypes.ParseDashboard("""
 module section demo
@@ -153,7 +153,7 @@ module section demo
 end section
 """);
 
-        var layout = TabLayoutCompactor.Compact(doc, "demo");
+        var layout = SectionLayoutCompactor.Compact(doc, "demo");
 
         Assert.Equal(6, layout["a"].Span);
         Assert.Equal(6, layout["b"].Span);
@@ -162,7 +162,7 @@ end section
     }
 
     [Fact]
-    public void TabLayoutBoardResolver_uneven_rows_distribute_per_row()
+    public void SectionLayoutBoardResolver_uneven_rows_distribute_per_row()
     {
         var doc = DashSpecTestRowTypes.ParseDashboard("""
 module section demo
@@ -221,10 +221,10 @@ module section demo
 end section
 """);
 
-            Assert.Equal(3, doc.Tabs[0].LayoutBoard!.Value.RowCount);
-            Assert.Equal(3, doc.Tabs[0].LayoutBoard!.Value.ColumnCount);
+            Assert.Equal(3, doc.Sections[0].LayoutBoard!.Value.RowCount);
+            Assert.Equal(3, doc.Sections[0].LayoutBoard!.Value.ColumnCount);
 
-        var layout = TabLayoutCompactor.Compact(doc, "demo");
+        var layout = SectionLayoutCompactor.Compact(doc, "demo");
 
         Assert.Equal(new PlacementDefinition(1, 1, 6), layout["q"]);
         Assert.Equal(new PlacementDefinition(1, 7, 6), layout["e"]);
@@ -235,7 +235,7 @@ end section
     }
 
     [Fact]
-    public void Parse_imported_layout_at_tab_module_shell()
+    public void Parse_imported_layout_at_section_module_shell()
     {
         var dir = Path.Combine(Path.GetTempPath(), "dashspec-layout-" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(Path.Combine(dir, "layouts"));
@@ -287,9 +287,9 @@ module section demo
 end section
 """, dir);
 
-            Assert.NotNull(doc.Tabs[0].LayoutBoard);
-                Assert.Equal(2, doc.Tabs[0].LayoutBoard!.Value.RowCount);
-            var layout = TabLayoutCompactor.Compact(doc, "demo");
+            Assert.NotNull(doc.Sections[0].LayoutBoard);
+                Assert.Equal(2, doc.Sections[0].LayoutBoard!.Value.RowCount);
+            var layout = SectionLayoutCompactor.Compact(doc, "demo");
             Assert.Equal(6, layout["a"].Span);
         }
         finally
@@ -299,7 +299,7 @@ end section
     }
 
     [Fact]
-    public void Parse_imported_layout_conflicts_with_inline_tab_layout()
+    public void Parse_imported_layout_conflicts_with_inline_section_layout()
     {
         var dir = Path.Combine(Path.GetTempPath(), "dashspec-layout-" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(Path.Combine(dir, "layouts"));
@@ -707,7 +707,7 @@ end section
     }
 
     [Fact]
-    public void Parse_imported_tab_layout_rejects_toolbar_scope()
+    public void Parse_imported_section_layout_rejects_toolbar_scope()
     {
         var dir = Path.Combine(Path.GetTempPath(), "dashspec-layout-" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(Path.Combine(dir, "layouts"));
@@ -737,7 +737,7 @@ end section
                 """, dir));
 
             Assert.Contains("scope toolbar", ex.Message, StringComparison.OrdinalIgnoreCase);
-            Assert.Contains("tab", ex.Message, StringComparison.OrdinalIgnoreCase);
+            Assert.Contains("section", ex.Message, StringComparison.OrdinalIgnoreCase);
         }
         finally
         {
@@ -746,7 +746,7 @@ end section
     }
 
     [Fact]
-    public void Parse_imported_toolbar_rejects_tab_scope()
+    public void Parse_imported_toolbar_rejects_section_scope()
     {
         var dir = Path.Combine(Path.GetTempPath(), "dashspec-toolbar-" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(Path.Combine(dir, "layouts"));
@@ -754,7 +754,7 @@ end section
         {
             File.WriteAllText(Path.Combine(dir, "layouts", "grid.ds"), """
                 module layout g
-                namespace Layouts.Tab
+                namespace Layouts.Section
                 scope section
                 [ Q ]
                 """);
@@ -762,7 +762,7 @@ end section
             var ex = Assert.Throws<DashSpecParseException>(() => DashSpecTestRowTypes.ParseDashboard("""
                 module dashboard t
                   import types from Fixtures.QueryRowTypes
-                  import layouts from Layouts.Tab
+                  import layouts from Layouts.Section
                   report
                   title = "T"
                   defaults
@@ -800,7 +800,7 @@ end section
     }
 
     [Fact]
-    public void TabLayoutPlanner_places_group_inner_cards_and_top_level_rows()
+    public void SectionLayoutPlanner_places_group_inner_cards_and_top_level_rows()
     {
         var dir = Path.Combine(Path.GetTempPath(), "dashspec-layout-group-" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(Path.Combine(dir, "layouts"));
@@ -848,8 +848,8 @@ end section
                 end section
                 """, dir);
 
-            var context = TabLayoutCompactor.ResolveContext(doc, "demo");
-            var plan = TabLayoutCompactor.TryBuildLayoutPlan(context);
+            var context = SectionLayoutCompactor.ResolveContext(doc, "demo");
+            var plan = SectionLayoutCompactor.TryBuildLayoutPlan(context);
 
             Assert.NotNull(plan);
             Assert.Equal(2, plan!.Entries.Count);
@@ -868,7 +868,7 @@ end section
     }
 
     [Fact]
-    public void TabLayoutPlanner_places_nest_in_bracket_cell_with_inner_rows()
+    public void SectionLayoutPlanner_places_nest_in_bracket_cell_with_inner_rows()
     {
         var doc = DashSpecTestRowTypes.ParseDashboard("""
 module section demo
@@ -908,8 +908,8 @@ module section demo
 end section
 """);
 
-        var context = TabLayoutCompactor.ResolveContext(doc, "demo");
-        var plan = TabLayoutCompactor.TryBuildLayoutPlan(context);
+        var context = SectionLayoutCompactor.ResolveContext(doc, "demo");
+        var plan = SectionLayoutCompactor.TryBuildLayoutPlan(context);
 
         Assert.NotNull(plan);
         Assert.True(plan!.Nests.ContainsKey("strip"));

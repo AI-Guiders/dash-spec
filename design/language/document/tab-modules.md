@@ -10,14 +10,14 @@ implementation: >-
   Реализовано. Модуль вкладки — юнит `module section <id>` (samples/demo/demo-analytics.ds);
   родитель импортирует его (`from <Namespace> import sections`) и объявляет во `report` строку
   `section <id> as "Заголовок"` (samples/demo/demo-soak.ds); слияние делает
-  `DashboardComposer.mergeTabModules` (src/DashSpec.Modeling.Parse/Document/DashboardComposer.fs),
-  встроенный модуль разбирает `DocumentProjector.parseTabEmbedded`. Вкладка без карточек и без
+  `DashboardComposer.mergeSectionModules` (src/DashSpec.Modeling.Parse/Document/DashboardComposer.fs),
+  встроенный модуль разбирает `DocumentProjector.parseSectionEmbedded`. Вкладка без карточек и без
   импортированного модуля — ошибка «declare cards or import tabs from a namespace»; модуль должен быть
   в блочном формате (сообщение парсера ещё говорит `module tab <id> with end tab`); нужен каталог спеки.
   Эквивалентно переобъявленный фильтр ошибки не даёт, иное переобъявление фильтра и повтор id карточки —
   ошибки. Слияние переносит больше сущностей, чем таблица решения: страницы, диаграммы, пресеты хрома,
   тултипы, типы строк, документацию, defaults форматов, политику времени, dashflow. Тесты —
-  tests/DashSpec.Modeling.Parse.Tests/TabEmbeddedDashboardMergeTests.fs. Отличие по повтору фильтра —
+  tests/DashSpec.Modeling.Parse.Tests/SectionEmbeddedDashboardMergeTests.fs. Отличие по повтору фильтра —
   абзац «Изменено по коду» в разделе «Правила слияния».
 language: ru-RU
 tags: [dashspec, adr, document]
@@ -38,11 +38,11 @@ boundaries:
     парсится.
   where:
     include:
-      - src/DashSpec.Modeling.Parse/Document/TabParser.fs
+      - src/DashSpec.Modeling.Parse/Document/SectionParser.fs
       - src/DashSpec.Modeling.Parse/Document/DashboardComposer.fs
       - src/DashSpec.Modeling.Parse/Document/DocumentProjector.fs
       - src/DashSpec.Modeling.Parse/Document/DashSpecCompiler.fs
-      - tests/DashSpec.Modeling.Parse.Tests/TabEmbeddedDashboardMergeTests.fs
+      - tests/DashSpec.Modeling.Parse.Tests/SectionEmbeddedDashboardMergeTests.fs
     exclude: []
 
 decision:
@@ -105,7 +105,7 @@ code_correspondence:
     - anchor:
         family: code
         file: src/DashSpec.Modeling.Parse/Document/DashboardComposer.fs
-        member: DashboardComposer.mergeTabModules
+        member: DashboardComposer.mergeSectionModules
       role: enforces
       invariants:
         - tab-module.union-with-duplicate-error
@@ -120,24 +120,24 @@ code_correspondence:
     - anchor:
         family: code
         file: src/DashSpec.Modeling.Parse/Document/DocumentProjector.fs
-        member: DocumentProjector.parseTabEmbedded
+        member: DocumentProjector.parseSectionEmbedded
       role: enforces
       invariants: [tab-module.embed-ignores-shell]
     - anchor:
         family: code
-        file: src/DashSpec.Modeling.Parse/Document/TabParser.fs
-        member: TabParser.parse
+        file: src/DashSpec.Modeling.Parse/Document/SectionParser.fs
+        member: SectionParser.parse
       role: subject
       invariants: [tab-module.embed-ignores-shell]
     - anchor:
         family: code
-        file: tests/DashSpec.Modeling.Parse.Tests/TabEmbeddedDashboardMergeTests.fs
+        file: tests/DashSpec.Modeling.Parse.Tests/SectionEmbeddedDashboardMergeTests.fs
         member: dashboard merge fails when embed tab keeps filters only in standalone
       role: enforces
       invariants: [tab-module.embed-ignores-shell]
     - anchor:
         family: code
-        file: tests/DashSpec.Modeling.Parse.Tests/TabEmbeddedDashboardMergeTests.fs
+        file: tests/DashSpec.Modeling.Parse.Tests/SectionEmbeddedDashboardMergeTests.fs
         member: dashboard merge parses tab multi-slot card when filters are report-level
       role: enforces
       invariants: [tab-module.union-with-duplicate-error]

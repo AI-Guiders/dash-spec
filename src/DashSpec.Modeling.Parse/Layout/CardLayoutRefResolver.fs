@@ -36,4 +36,4 @@ module CardLayoutRefResolver =
         | Some refId, _ -> refId
         | None, Some id -> id
         | None, None ->
-            raise (DashSpecParseException($"{context}: layout token '{token}' does not match any card ref or id on the tab."))
+            raise (DashSpecParseException($"{context}: layout token '{token}' does not match any card ref or id on the section."))

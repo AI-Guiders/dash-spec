@@ -24,8 +24,8 @@ public class DemoSpecsSyntaxTests
         "samples", "demo"));
 
     /// <summary>
-    /// Standalone dashboard specs. <c>demo-analytics.ds</c> is a tab unit (language/syntax/single-unit-file-type): its cards bind filters
-    /// owned by the dashboard, so it is parsed through <c>demo-soak.ds</c> (<c>import tabs from Demo.Analytics</c>),
+    /// Standalone dashboard specs. <c>demo-analytics.ds</c> is a section unit (language/syntax/single-unit-file-type): its cards bind filters
+    /// owned by the dashboard, so it is parsed through <c>demo-soak.ds</c> (<c>import sections from Demo.Analytics</c>),
     /// not on its own.
     /// </summary>
     public static TheoryData<string> DemoSpecPaths =>

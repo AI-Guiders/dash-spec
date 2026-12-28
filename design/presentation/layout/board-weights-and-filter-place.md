@@ -11,7 +11,7 @@ implementation: >-
   Implemented. Cells with an optional `:weight` (also the empty cell `[]` and `[]:weight`, added
   by `presentation/layout/assembled-slot-plane`) are read by `LayoutBoardCellParser.parseCell`;
   weighted rows are placed by `LayoutBoardRowPlacer.PlaceRow` via `LayoutBoardPlacer.Resolve`,
-  which `ToolbarLayoutCompactor.Compact`, `TabLayoutPlanner.Plan` and
+  which `ToolbarLayoutCompactor.Compact`, `SectionLayoutPlanner.Plan` and
   `CardInteriorLayoutCompactor.Compact` call; `FilterDefinition.Placement` is in the F# model.
   Tests: `ToolbarLayoutCompactor_applies_weighted_board_row` and
   `ToolbarLayoutCompactor_filter_place_overrides_board` (`LayoutBoardTests`). No test found for a
@@ -41,7 +41,7 @@ boundaries:
       - src/DashSpec.Execution.Runtime/LayoutBoardRowPlacer.cs
       - src/DashSpec.Execution.Runtime/LayoutBoardPlacer.cs
       - src/DashSpec.Execution.Runtime/ToolbarLayoutCompactor.cs
-      - src/DashSpec.Execution.Runtime/TabLayoutPlanner.cs
+      - src/DashSpec.Execution.Runtime/SectionLayoutPlanner.cs
       - tests/DashSpec.Core.Tests/LayoutBoardTests.cs
     exclude: []
 
@@ -54,7 +54,7 @@ decision:
     (`presentation/layout/explicit-grid-placement`): `row`, `col`, `span` (`full` / `half` / `third`
     or integer), written on the filter line or inside the structured filter. Precedence: explicit
     `place` on a filter overrides toolbar/tab board placement for that filter (mirrors cards).
-    `LayoutBoardPlacer` centralizes weighted row placement; `TabLayoutPlanner` and
+    `LayoutBoardPlacer` centralizes weighted row placement; `SectionLayoutPlanner` and
     `ToolbarLayoutCompactor` call it. `FilterDefinition.Placement` lives in Core and in the F#
     parse model.
   trade_off: >-
@@ -136,8 +136,8 @@ code_correspondence:
       invariants: [board-weights.same-algorithm-across-boards]
     - anchor:
         family: code
-        file: src/DashSpec.Execution.Runtime/TabLayoutPlanner.cs
-        member: TabLayoutPlanner.Plan
+        file: src/DashSpec.Execution.Runtime/SectionLayoutPlanner.cs
+        member: SectionLayoutPlanner.Plan
       role: enforces
       invariants: [board-weights.same-algorithm-across-boards]
     - anchor:

@@ -83,7 +83,7 @@ public sealed class StackSidebarContext
     public EventCallback<string> OnSelectPage { get; init; }
 }
 
-/// <summary>Typed parameter contract for stack-bound horizontal tab bar (presentation/render-stack/stack-choice-and-theme-token, render-stack.one-owner-per-surface).</summary>
+/// <summary>Typed parameter contract for stack-bound horizontal section bar (presentation/render-stack/stack-choice-and-theme-token, render-stack.one-owner-per-surface).</summary>
 public sealed class StackSectionBarContext
 {
     public IReadOnlyList<SectionDefinition> Sections { get; init; } = [];

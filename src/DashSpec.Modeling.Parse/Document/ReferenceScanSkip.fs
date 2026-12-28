@@ -151,7 +151,7 @@ module internal ReferenceScanSkip =
             elif reader.TryKeyword "toolbar" then
                 skipFiltersToolbarTail reader
             elif reader.TryKeyword "section" then
-                TabParser.parse reader "section" |> ignore
+                SectionParser.parse reader "section" |> ignore
                 reader.SkipNewlines()
             else
                 consumeLine reader

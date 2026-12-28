@@ -10,7 +10,7 @@ type DashSpecBlockKeyword =
     | FiltersChrome
     | OnClick
     | Card
-    | Tab
+    | Section
     | Page
     | Phase
     | Group
@@ -79,7 +79,7 @@ module DashSpecBlockKeyword =
         | "chrome" -> Some DashSpecBlockKeyword.Chrome
         | "click" -> Some DashSpecBlockKeyword.Click
         | "card" -> Some DashSpecBlockKeyword.Card
-        | "section" -> Some DashSpecBlockKeyword.Tab
+        | "section" -> Some DashSpecBlockKeyword.Section
         | "page" -> Some DashSpecBlockKeyword.Page
         | "phase" -> Some DashSpecBlockKeyword.Phase
         | "group" -> Some DashSpecBlockKeyword.Group
@@ -146,7 +146,7 @@ module DashSpecBlockKeyword =
 
     let isDiagramContainer (keyword: DashSpecBlockKeyword) =
         match keyword with
-        | DashSpecBlockKeyword.Tab
+        | DashSpecBlockKeyword.Section
         | DashSpecBlockKeyword.Card
         | DashSpecBlockKeyword.Page
         | DashSpecBlockKeyword.Phase
@@ -204,7 +204,7 @@ module DashSpecBlockKeyword =
         | DashSpecBlockKeyword.FiltersChrome -> "chrome"
         | DashSpecBlockKeyword.OnClick -> "click"
         | DashSpecBlockKeyword.Card -> "card"
-        | DashSpecBlockKeyword.Tab -> "section"
+        | DashSpecBlockKeyword.Section -> "section"
         | DashSpecBlockKeyword.Page -> "page"
         | DashSpecBlockKeyword.Phase -> "phase"
         | DashSpecBlockKeyword.Group -> "group"

@@ -1045,7 +1045,7 @@ public class QueryCompilerTests
     }
 
     [Fact]
-    public void Parse_tab_configuration_accepts_work_time_column()
+    public void Parse_section_configuration_accepts_work_time_column()
     {
         var document = DashSpecTestRowTypes.ParseDashboard("""
             module section overview

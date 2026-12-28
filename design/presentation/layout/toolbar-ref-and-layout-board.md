@@ -13,7 +13,7 @@ implementation: >-
   `toolbar … end toolbar`, плоский список `toolbar a, b`; `filters dashboard` — псевдоним), токены
   разрешает `ToolbarPlacementResolver.resolveFilterNames` через `FilterLayoutRefResolver.resolve`,
   доску тулбара планируют `ToolbarLayoutCompactor` и `LayoutBoardPlacer`, доску вкладки —
-  `TabLayoutBoardResolver` (`TabLayoutPlanner`). Проверки: повторный `ref` —
+  `SectionLayoutBoardResolver` (`SectionLayoutPlanner`). Проверки: повторный `ref` —
   `ToolbarAnalyzer.Validate`; top-фильтр в toolbar — `FilterPlacementAnalyzer.CollectErrors`;
   токен, повторяющийся в board тулбара, и совмещение board с плоским списком —
   `ToolbarPlacementResolver.resolveFilterNames`; импортированная и inline-доска — ошибка
@@ -57,7 +57,7 @@ boundaries:
       - src/DashSpec.Modeling.Parse/Document/ToolbarPlacementResolver.fs
       - src/DashSpec.Execution.Runtime/ToolbarLayoutCompactor.cs
       - src/DashSpec.Execution.Runtime/LayoutBoardPlacer.cs
-      - src/DashSpec.Execution.Runtime/TabLayoutBoardResolver.cs
+      - src/DashSpec.Execution.Runtime/SectionLayoutBoardResolver.cs
       - src/DashSpec.Execution.Runtime/ToolbarAnalyzer.cs
       - src/DashSpec.Execution.Runtime/FilterPlacementAnalyzer.cs
       - tests/DashSpec.Core.Tests/LayoutBoardTests.cs
@@ -73,7 +73,7 @@ decision:
     неявная строка (row-major порядок); `filters dashboard` — псевдоним, board-синтаксис
     поддерживается и там. Строка board мапится на сетку dashboard (число колонок — из рисунка
     `layout grid`, presentation/layout/assembled-slot-plane) тем же алгоритмом, что
-    `TabLayoutBoardResolver`: одна ячейка — вся ширина, N ячеек без весов — поровну, клетка с весом
+    `SectionLayoutBoardResolver`: одна ячейка — вся ширина, N ячеек без весов — поровну, клетка с весом
     `:weight` — доля ряда (presentation/layout/board-weights-and-filter-place). Host рендерит
     toolbar через CSS grid; `toolbar chrome { layout = bar }` — только стиль ячеек (inline vs card),
     не отдельная геометрия. Доска из файла — модуль раскладки `scope toolbar`, подключённый
@@ -193,8 +193,8 @@ code_correspondence:
       invariants: [toolbar.shares-dashboard-grid]
     - anchor:
         family: code
-        file: src/DashSpec.Execution.Runtime/TabLayoutBoardResolver.cs
-        member: TabLayoutBoardResolver.Resolve
+        file: src/DashSpec.Execution.Runtime/SectionLayoutBoardResolver.cs
+        member: SectionLayoutBoardResolver.Resolve
       role: enforces
       invariants: [toolbar.shares-dashboard-grid]
     - anchor:
@@ -226,7 +226,7 @@ code_correspondence:
     - anchor:
         family: code
         file: tests/DashSpec.Core.Tests/LayoutBoardTests.cs
-        member: TabLayoutBoardResolver_single_cell_row_is_full_width
+        member: SectionLayoutBoardResolver_single_cell_row_is_full_width
       role: enforces
       invariants: [toolbar.shares-dashboard-grid]
 ---

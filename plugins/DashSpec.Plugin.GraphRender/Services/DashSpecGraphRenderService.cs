@@ -118,13 +118,12 @@ public sealed class DashSpecGraphRenderService(
 
         if (kind.Equals("dashboard", StringComparison.OrdinalIgnoreCase) ||
             kind.Equals("section", StringComparison.OrdinalIgnoreCase) ||
-            kind.Equals("tab", StringComparison.OrdinalIgnoreCase) ||
             kind.Equals("report", StringComparison.OrdinalIgnoreCase))
         {
             var runtimeOptions = parseOptionsProvider.CreateOptions();
             var parseOptions = new DashSpecParseOptions
             {
-                MergeReferencedTabModules = kind.Equals("dashboard", StringComparison.OrdinalIgnoreCase) ||
+                MergeReferencedSectionModules = kind.Equals("dashboard", StringComparison.OrdinalIgnoreCase) ||
                                             kind.Equals("report", StringComparison.OrdinalIgnoreCase),
                 ExtensionBlockKeywords = runtimeOptions.ExtensionBlockKeywords,
                 ExtensionBlockPluginIds = runtimeOptions.ExtensionBlockPluginIds,
@@ -156,7 +155,7 @@ public sealed class DashSpecGraphRenderService(
             normalizedRel,
             null,
             null,
-            $"Graph projection is available for flow / dashboard / section / tab / report modules (got '{kind}').");
+            $"Graph projection is available for flow / dashboard / section / report modules (got '{kind}').");
     }
 
     public async Task<GraphDocumentOutcome> ProjectAndRenderFlowAsync(

@@ -11,8 +11,8 @@ namespace DashSpec.Core.Tests;
 /// </summary>
 public sealed class ReportTimeConfigurationRegressionTests
 {
-    /// <summary>Minimal module tab reproduction: no demo sample sets <c>work_time_column</c> any more.</summary>
-    private const string EmbeddedOverviewConfigurationTab = """
+    /// <summary>Minimal module section reproduction: no demo sample sets <c>work_time_column</c> any more.</summary>
+    private const string EmbeddedOverviewConfigurationSection = """
         module section overview
           configuration
             sqldialect = tsql
@@ -30,15 +30,15 @@ public sealed class ReportTimeConfigurationRegressionTests
         end section
         """;
 
-    private static DashSpecParseOptions TabParseOptions { get; } = new()
+    private static DashSpecParseOptions SectionParseOptions { get; } = new()
     {
-        MergeReferencedTabModules = false,
+        MergeReferencedSectionModules = false,
     };
 
     [Fact]
     public void Document_parser_maps_work_time_column_from_configuration()
     {
-        var document = DashSpecTestRowTypes.ParseDashboard(EmbeddedOverviewConfigurationTab, specDirectory: null, TabParseOptions);
+        var document = DashSpecTestRowTypes.ParseDashboard(EmbeddedOverviewConfigurationSection, specDirectory: null, SectionParseOptions);
 
         Assert.NotNull(document.TimePolicy);
         Assert.Equal(ReportTimeBasis.Calendar, document.TimePolicy!.Value.Basis);

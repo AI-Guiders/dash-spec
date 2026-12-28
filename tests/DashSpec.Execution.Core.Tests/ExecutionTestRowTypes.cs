@@ -52,7 +52,7 @@ internal static class ExecutionTestRowTypes
             var atTypes = hasTypesImport
                 && trimmed.StartsWith("import types from Fixtures.QueryRowTypes", StringComparison.OrdinalIgnoreCase);
             var atModule = trimmed.StartsWith("module dashboard", StringComparison.Ordinal)
-                || trimmed.StartsWith("module tab", StringComparison.Ordinal);
+                || trimmed.StartsWith("module section", StringComparison.Ordinal);
 
             if (needsFlow && atTypes)
             {

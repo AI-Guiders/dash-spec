@@ -58,13 +58,13 @@ public sealed class DevSpecResolveService(
         }
     }
 
-    /// <summary>Dev inspector: validate the configured module file without merging tab dashspecs (see <see cref="DashSpecParseOptions.Editor"/>).</summary>
+    /// <summary>Dev inspector: validate the configured module file without merging section dashspecs (see <see cref="DashSpecParseOptions.Editor"/>).</summary>
     private DashSpecParseOptions CreateDevResolveParseOptions()
     {
         var runtime = parseOptionsProvider.CreateOptions();
         return new DashSpecParseOptions
         {
-            MergeReferencedTabModules = false,
+            MergeReferencedSectionModules = false,
             ExtensionBlockKeywords = runtime.ExtensionBlockKeywords,
             ExtensionBlockPluginIds = runtime.ExtensionBlockPluginIds,
             PhraseTemplates = runtime.PhraseTemplates,

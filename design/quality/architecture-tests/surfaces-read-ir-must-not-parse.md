@@ -12,7 +12,7 @@ implementation: >-
   сборка `DashSpec.Host` не зависит от `DashSpec.Execution.Parsing.DashSpecParser`,
   `DashSpec.Execution.Parsing.CatalogReader` и типов `DashSpec.Modeling.Parse.UnitProjector`,
   `.Lexing`, `.Syntax`, `.Document.DashSpecCompiler`, `.Document.DashboardComposer`,
-  `.Document.DashboardParser`, `.Document.DocumentProjector`, `.Document.TabParser`,
+  `.Document.DashboardParser`, `.Document.DocumentProjector`, `.Document.SectionParser`,
   `.Catalog.CatalogParser`. Это не тот набор, что записан в решении: `DocumentModuleParser` в коде
   нет; добавлены `UnitProjector`, `DocumentProjector`, `CatalogParser` и два C#-фасада из
   `DashSpec.Execution.Core` (решение compiler/compiler/report-compiler-port).
@@ -68,7 +68,7 @@ decision:
     `LayerDependencyTests.Host_must_not_parse_or_compile_dashspec`):
     `DashSpec.Modeling.Parse.Lexing`, `Syntax`, `UnitProjector`, `Document.DashSpecCompiler`,
     `Document.DashboardComposer`, `Document.DashboardParser`, `Document.DocumentProjector`,
-    `Document.TabParser`, `Catalog.CatalogParser`; при решении в списке был
+    `Document.SectionParser`, `Catalog.CatalogParser`; при решении в списке был
     `Document.DocumentModuleParser`, которого в коде нет. Разрешено читать типы IR
     (`DashSpec.Modeling.Parse.Document`, `.Card`, `.Layout`, `.Filter`, `.Diagram`, `.DataSource`,
     `.DataFlow`, `.Catalog`, `.Host`, `.Tooltip`, `.Palette`, `.Presentation`, `.Types`, `.Import`) —
@@ -97,7 +97,7 @@ invariants:
     rule: >-
       Поверхности не вызывают точки разбора и компиляции F# (`Modeling.Parse.Lexing`, `.Syntax`,
       `UnitProjector`, `Document.DashSpecCompiler`, `Document.DashboardComposer`,
-      `Document.DashboardParser`, `Document.DocumentProjector`, `Document.TabParser`,
+      `Document.DashboardParser`, `Document.DocumentProjector`, `Document.SectionParser`,
       `Catalog.CatalogParser` и типы `*Parser` / `*Projector` из `Modeling.Parse`; новые точки
       разбора добавляются в запрещённый список).
     enforcement: test
@@ -178,7 +178,7 @@ DashSpec.Modeling.Parse.Document.DashSpecCompiler
 DashSpec.Modeling.Parse.Document.DashboardComposer
 DashSpec.Modeling.Parse.Document.DashboardParser
 DashSpec.Modeling.Parse.Document.DocumentProjector
-DashSpec.Modeling.Parse.Document.TabParser
+DashSpec.Modeling.Parse.Document.SectionParser
 DashSpec.Modeling.Parse.Catalog.CatalogParser
 ```
 

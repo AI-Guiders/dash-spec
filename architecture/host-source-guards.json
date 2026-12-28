@@ -11,9 +11,9 @@
       "extensions": [".cs", ".razor"],
       "forbidden": [
         {
-          "id": "ARCH-0074-TABS-COUNT",
-          "pattern": "Document\\.Tabs\\.Count\\s*>\\s*1",
-          "message": "Do not hide report tab bar via Tabs.Count; use composed NavigationBand.Show (host/host/shell-composed-view)."
+          "id": "ARCH-0074-SECTIONS-COUNT",
+          "pattern": "Document\\.Sections\\.Count\\s*>\\s*1",
+          "message": "Do not hide report section bar via Sections.Count; use composed NavigationBand.Show (host/host/shell-composed-view)."
         },
         {
           "id": "ARCH-0074-PAGES-COUNT",
@@ -23,13 +23,13 @@
         {
           "id": "ARCH-0074-ACTIVE-PAGES-COUNT",
           "pattern": "ActiveTabPages\\(\\)\\.Count\\s*>\\s*1",
-          "message": "HasPages must come from composed view, not ActiveTabPages().Count (host/host/shell-composed-view)."
+          "message": "HasPages must come from composed view, not ActiveSectionPages().Count (host/host/shell-composed-view)."
         }
       ],
       "allowlist": [
         {
           "file": "src/DashSpec.Surface.Blazor/Components/Pages/Home.razor",
-          "rule": "ARCH-0074-TABS-COUNT"
+          "rule": "ARCH-0074-SECTIONS-COUNT"
         },
         {
           "file": "src/DashSpec.Surface.Blazor/Services/Presentation/DashboardPageController.cs",

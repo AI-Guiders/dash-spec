@@ -118,40 +118,40 @@ module rec DocumentProjector =
             reader.SkipNewlines()
 
             if reader.IsAt TokenKind.LBrace then
-                raise (DashSpecParseException("Brace module format removed; use module dashboard id or module tab id with end-block body."))
+                raise (DashSpecParseException("Brace module format removed; use module dashboard id or module section id with end-block body."))
             else
                 not reader.IsEof
 
-    let private composeTabStandalone
+    let private composeSectionStandalone
         (reader: TokenReader)
         (moduleWord: string)
         (specDirectory: string option)
         (parseOptions: DashSpecParseOptions)
         (diagnostics: ResizeArray<DashSpecDiagnostic>)
         =
-        let tabId = reader.ReadIdent()
+        let sectionId = reader.ReadIdent()
         let result =
-            parseTabReportCompile
+            parseSectionReportCompile
                 reader
-                tabId
+                sectionId
                 moduleWord
-                ReportCompileMode.TabStandalone
+                ReportCompileMode.SectionStandalone
                 specDirectory
                 None
-                ReportBodyMode.TabStandalone
+                ReportBodyMode.SectionStandalone
                 parseOptions
                 diagnostics
 
         if result.Context.Cards.Count = 0 then
-            raise (DashSpecParseException($"Standalone @tab '{tabId}' must declare at least one card."))
+            raise (DashSpecParseException($"Standalone @section '{sectionId}' must declare at least one card."))
 
         let title =
             result.ReportTitle
-            |> Option.orElse result.Context.TabModuleLabel
-            |> Option.defaultValue tabId
+            |> Option.orElse result.Context.SectionModuleLabel
+            |> Option.defaultValue sectionId
 
-        let tabs =
-            [ { Id = tabId
+        let sections =
+            [ { Id = sectionId
                 Label = Some title
                 CardIds = result.Context.Cards |> Seq.map (fun c -> c.Id) |> Seq.toList :> IReadOnlyList<_>
                 ModulePath = None
@@ -165,12 +165,12 @@ module rec DocumentProjector =
 
         DocumentCompilePipeline.compileReportModule result.Context
 
-        let cards = TabParser.assignTabs (fun n -> result.Context.Includes.ResolveName n) (result.Context.Cards :> IReadOnlyList<_>) tabs
+        let cards = SectionParser.assignSections (fun n -> result.Context.Includes.ResolveName n) (result.Context.Cards :> IReadOnlyList<_>) sections
 
         let dataFlowPath, dashflow = resolveDataFlowFields result.Context
 
         let documentWithoutGraph =
-            { Id = tabId
+            { Id = sectionId
               Title = title
               ConnectorId = resolvePrimaryConnectorId result.Context dashflow
               SqlDialect = result.SqlDialect
@@ -182,7 +182,7 @@ module rec DocumentProjector =
               CardsChrome = result.Context.CardsChrome
               Filters = result.Context.Filters :> IReadOnlyList<_>
               DashboardFilters = dashboardFilters
-              Tabs = tabs
+              Sections = sections
               Cards = cards :> IReadOnlyList<_>
               ToolbarBoard = result.Context.ToolbarBoard
               ModuleExtensions = Some result.Context.ModuleExtensions
@@ -204,9 +204,9 @@ module rec DocumentProjector =
 
         DocumentCompilePipeline.attachFilterFlowWiringAndValidate documentWithoutGraph
 
-    let private resolveTabModules (includes: ModuleImportState) (tabs: IReadOnlyList<SectionDefinition>) : IReadOnlyList<SectionDefinition> =
+    let private resolveSectionModules (includes: ModuleImportState) (sections: IReadOnlyList<SectionDefinition>) : IReadOnlyList<SectionDefinition> =
         let resolved =
-            tabs |> Seq.map (fun tab -> if tab.CardIds.Count > 0 then tab else { tab with ModulePath = includes.TryGetTabModule tab.Id })
+            sections |> Seq.map (fun section -> if section.CardIds.Count > 0 then section else { section with ModulePath = includes.TryGetSectionModule section.Id })
         Seq.toList resolved :> IReadOnlyList<_>
 
     let private parseDashboard (reader: TokenReader) (moduleWord: string) (specDirectory: string option) (parseOptions: DashSpecParseOptions) =
@@ -225,7 +225,7 @@ module rec DocumentProjector =
 
         DocumentCompilePipeline.compileReportModule dashShell
 
-        let cards = TabParser.assignTabs (fun n -> dashShell.Includes.ResolveName n) (dashShell.Cards :> IReadOnlyList<_>) (dashShell.Tabs :> IReadOnlyList<_>)
+        let cards = SectionParser.assignSections (fun n -> dashShell.Includes.ResolveName n) (dashShell.Cards :> IReadOnlyList<_>) (dashShell.Sections :> IReadOnlyList<_>)
 
         let dataFlowPath, dashflow = resolveDataFlowFields dashShell
 
@@ -242,7 +242,7 @@ module rec DocumentProjector =
               CardsChrome = dashShell.CardsChrome
               Filters = dashShell.Filters :> IReadOnlyList<_>
               DashboardFilters = dashboardFilters
-              Tabs = resolveTabModules dashShell.Includes (dashShell.Tabs :> IReadOnlyList<_>)
+              Sections = resolveSectionModules dashShell.Includes (dashShell.Sections :> IReadOnlyList<_>)
               Cards = cards :> IReadOnlyList<_>
               ToolbarBoard = dashShell.ToolbarBoard
               ModuleExtensions = Some dashShell.ModuleExtensions
@@ -279,7 +279,7 @@ module rec DocumentProjector =
 
         let doc =
             match tryReadReportWord reader with
-            | Some(word, UnitShape.Section) -> composeTabStandalone reader word specDirectory parseOptions diagnostics
+            | Some(word, UnitShape.Section) -> composeSectionStandalone reader word specDirectory parseOptions diagnostics
             | Some(word, _) -> parseDashboard reader word specDirectory parseOptions
             | None -> raise (DashSpecParseException("Block module must start with a module kind whose body is a report (dashboard or section)."))
 
@@ -296,15 +296,15 @@ module rec DocumentProjector =
     let parseDocumentDefault (text: string) (specDirectory: string option) =
         parseDocument text specDirectory DashSpecParseOptions.defaultOptions
 
-    let parseTabEmbedded
+    let parseSectionEmbedded
         (text: string)
-        (expectedTabId: string)
+        (expectedSectionId: string)
         (specDirectory: string option)
         (parentFilters: IReadOnlyList<FilterDefinition> option)
         (parseOptions: DashSpecParseOptions)
         =
         if String.IsNullOrWhiteSpace text then invalidArg "text" "Text is required."
-        if String.IsNullOrWhiteSpace expectedTabId then invalidArg "expectedTabId" "Tab id is required."
+        if String.IsNullOrWhiteSpace expectedSectionId then invalidArg "expectedSectionId" "Section id is required."
 
         let reader = ParserUtilities.createReader text
         reader.SkipNewlines()
@@ -312,36 +312,36 @@ module rec DocumentProjector =
         let moduleWord =
             match tryReadReportWord reader with
             | Some(word, UnitShape.Section) -> word
-            | _ -> raise (DashSpecParseException("Embedded tab module must be a module kind with the section shape."))
-        let tabId = reader.ReadIdent()
+            | _ -> raise (DashSpecParseException("Embedded section module must be a module kind with the section shape."))
+        let sectionId = reader.ReadIdent()
 
-        if not (String.Equals(tabId, expectedTabId, StringComparison.OrdinalIgnoreCase)) then
-            raise (DashSpecParseException($"Tab dashspec for '{expectedTabId}' must declare @tab '{expectedTabId}', found '{tabId}'."))
+        if not (String.Equals(sectionId, expectedSectionId, StringComparison.OrdinalIgnoreCase)) then
+            raise (DashSpecParseException($"Section dashspec for '{expectedSectionId}' must declare @section '{expectedSectionId}', found '{sectionId}'."))
 
         let result =
-            parseTabReportCompile
+            parseSectionReportCompile
                 reader
-                tabId
+                sectionId
                 moduleWord
-                ReportCompileMode.TabEmbedded
+                ReportCompileMode.SectionEmbedded
                 specDirectory
                 parentFilters
-                ReportBodyMode.TabEmbedded
+                ReportBodyMode.SectionEmbedded
                 parseOptions
                 (ResizeArray())
 
         if result.Context.Cards.Count = 0 then
-            raise (DashSpecParseException($"Tab module '{tabId}' must declare at least one card."))
+            raise (DashSpecParseException($"Section module '{sectionId}' must declare at least one card."))
 
         DocumentCompilePipeline.compileReportModule result.Context
 
         result.Context.Includes.RegisterUnitDocs(None, text)
 
-        // language/document/tab-modules embed: parent shell owns connect/flow and shared row types; tab module contributes report body only.
+        // language/document/section-modules embed: parent shell owns connect/flow and shared row types; section module contributes report body only.
         // Module shell filters (report-scope declarations) are ignored when embedded — only explicitly local filter blocks travel.
-        { TabId = tabId
-          Label = result.Context.TabModuleLabel
-          Filters = result.Context.ExportedTabLocalFilters
+        { SectionId = sectionId
+          Label = result.Context.SectionModuleLabel
+          Filters = result.Context.ExportedSectionLocalFilters
           Cards = result.Context.Cards :> IReadOnlyList<_>
           LayoutBoard = result.Context.LayoutBoard
           ModuleDiagrams = Some(exportModuleDiagrams result.Context.Includes)
@@ -530,9 +530,9 @@ module rec DocumentProjector =
         | None -> raise (DashSpecParseException("@dashboard module body is empty."))
         | Some s -> s, sqlDialect, palette, diagramLibraryPath, reportTitle
 
-    let private parseTabReportCompile
+    let private parseSectionReportCompile
         (reader: TokenReader)
-        (tabId: string)
+        (sectionId: string)
         (moduleWord: string)
         (mode: ReportCompileMode)
         (specDirectory: string option)
@@ -562,7 +562,7 @@ module rec DocumentProjector =
         ModuleImportResolver.applyHeaderImports
             moduleHeader
             specDirectory
-            DocumentModuleKind.Tab
+            DocumentModuleKind.Section
             includes
             diagnostics
 
@@ -574,13 +574,13 @@ module rec DocumentProjector =
 
         let seenCode = ref false
 
-        while not reader.IsEof && not (BlockSyntax.isBlockEnd reader moduleWord (Some tabId)) do
+        while not reader.IsEof && not (BlockSyntax.isBlockEnd reader moduleWord (Some sectionId)) do
             reader.SkipNewlines()
-            if BlockSyntax.isBlockEnd reader moduleWord (Some tabId) then ()
+            if BlockSyntax.isBlockEnd reader moduleWord (Some sectionId) then ()
             elif
                 tryParseEnvelopeSection
                     reader
-                    DocumentModuleKind.Tab
+                    DocumentModuleKind.Section
                     specDirectory
                     includes
                     parseOptions
@@ -604,7 +604,7 @@ module rec DocumentProjector =
                     createShell
                         mode
                         specDirectory
-                        (Some tabId)
+                        (Some sectionId)
                         parentFilters
                         includes
                         paletteUse
@@ -621,8 +621,8 @@ module rec DocumentProjector =
                 let mutable moduleLabel = None
                 parseReportBlock reader created reportMode (fun label -> moduleLabel <- Some label)
 
-                if created.TabModuleLabel.IsNone then
-                    created.TabModuleLabel <- moduleLabel
+                if created.SectionModuleLabel.IsNone then
+                    created.SectionModuleLabel <- moduleLabel
 
                 if reportTitle.IsNone then reportTitle <- moduleLabel
             else
@@ -630,10 +630,10 @@ module rec DocumentProjector =
 
 
         if not reader.IsEof then
-            BlockSyntax.expectBlockEnd reader moduleWord (Some tabId)
+            BlockSyntax.expectBlockEnd reader moduleWord (Some sectionId)
 
         match shell with
-        | None -> raise (DashSpecParseException($"@tab '{tabId}' module body is empty."))
+        | None -> raise (DashSpecParseException($"@section '{sectionId}' module body is empty."))
         | Some s ->
             { Context = s
               SqlDialect = sqlDialect
@@ -775,7 +775,7 @@ module rec DocumentProjector =
             reader.SkipNewlines()
 
         let onStandalone () =
-            if mode = ReportBodyMode.TabEmbedded then
+            if mode = ReportBodyMode.SectionEmbedded then
                 skipStandaloneBlock reader shell
             else
                 parseStandaloneBlock reader shell
@@ -928,7 +928,7 @@ module rec DocumentProjector =
             { Id = pageId
               Title = pageTitle
               LayoutBoard = pageLayout
-              TabId = shell.TabModuleId
+              SectionId = shell.SectionModuleId
               ToolbarBoard = None
               UsageDateDerive = usageDateDerive
               FilterDefaults = FilterScopeDefaults.toReadOnly pageFilterDefaults
@@ -1161,11 +1161,11 @@ module rec DocumentProjector =
         let onFilter () =
             let filter = FilterParser.parse reader resolveFilterProperty
 
-            if mode = ReportBodyMode.TabEmbedded then
-                shell.TabLocalFilters.Add filter
+            if mode = ReportBodyMode.SectionEmbedded then
+                shell.SectionLocalFilters.Add filter
             else
                 // `standalone` blocks and the module-scope `filters` block describe the same filter for two modes;
-                // the one parsed first (standalone) wins so a tab opened standalone does not declare it twice.
+                // the one parsed first (standalone) wins so a section opened standalone does not declare it twice.
                 let alreadyDeclared =
                     shell.Filters
                     |> Seq.exists (fun existing -> String.Equals(existing.Name, filter.Name, StringComparison.OrdinalIgnoreCase))
@@ -1189,8 +1189,8 @@ module rec DocumentProjector =
 
             let filter = { filter with Label = resolvedLabel }
 
-            if mode = ReportBodyMode.TabEmbedded then
-                shell.TabLocalFilters.Add filter
+            if mode = ReportBodyMode.SectionEmbedded then
+                shell.SectionLocalFilters.Add filter
             else
                 let alreadyDeclared =
                     shell.Filters
@@ -1242,7 +1242,7 @@ module rec DocumentProjector =
     let private createShell
         (mode: ReportCompileMode)
         (specDirectory: string option)
-        (tabModuleId: string option)
+        (sectionModuleId: string option)
         (parentFilters: IReadOnlyList<FilterDefinition> option)
         (includes: ModuleImportState)
         (paletteUse: string option)
@@ -1255,14 +1255,14 @@ module rec DocumentProjector =
         (timePolicy: ReportTimePolicy option)
         =
         if layoutBoard.IsSome && includes.LayoutBoard.IsSome then
-            raise (DashSpecParseException("Tab module declares more than one card layout board."))
+            raise (DashSpecParseException("Section module declares more than one card layout board."))
 
         if toolbarBoard.IsSome && includes.ToolbarBoard.IsSome then
             raise (DashSpecParseException("Dashboard module declares more than one toolbar layout board."))
 
         let shell = ReportCompileContext(mode)
         shell.SpecDirectory <- specDirectory
-        shell.TabModuleId <- tabModuleId
+        shell.SectionModuleId <- sectionModuleId
         shell.ParentFilters <- parentFilters
         shell.FlowConnectSymbol <- flowConnectSymbol
         shell.ColorPalette <- paletteUse

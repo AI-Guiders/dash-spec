@@ -46,7 +46,7 @@ public sealed class ViewerPresentationBuiltinPlugin : IDashSpecPlugin
         registry.AddViewerProperty(Id, ViewerPropertyDeclaration.Choice("align", "left", "center", "right", "justify").WithAppliesTo("table"));
 
         // Surface-wide viewer settings (app target, presentation/render-stack/effective-theme): they belong to the
-        // surface, not to a diagram kind — the form shows them on the «Interface» tab of «My view».
+        // surface, not to a diagram kind — the form shows them on the «Interface» section of «My view».
         registry.AddViewerProperty(Id, ViewerPropertyDeclaration.Choice("tile_density", "compact", "large").WithAppliesTo(ViewerAppTargets.Target));
     }
 }

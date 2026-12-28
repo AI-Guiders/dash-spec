@@ -25,7 +25,7 @@
                 PlacementGridCss.ChromeGridStyle(ChromePlacements, GridColumns),
             LayoutSlotScope.CardFilterChrome =>
                 PlacementGridCss.InteriorGridVariables(GridColumns),
-            LayoutSlotScope.HostTabBoard or LayoutSlotScope.HostPageToolbar when HostLayout is not null =>
+            LayoutSlotScope.HostSectionBoard or LayoutSlotScope.HostPageToolbar when HostLayout is not null =>
                 PlacementGridCss.GridVariables(Scope, HostLayout),
             _ => PlacementGridCss.InteriorGridVariables(GridColumns),
         }) + (string.IsNullOrWhiteSpace(ExtraStyle) ? string.Empty : ExtraStyle);

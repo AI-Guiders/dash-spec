@@ -21,7 +21,7 @@ public static class DashSpecCompilerServicesHost
     /// <summary>Editor per-file vocabulary with the runtime merge ON — the assembled view.</summary>
     static readonly DashSpecParseOptions AssembledOptions = new()
     {
-        MergeReferencedTabModules = true,
+        MergeReferencedSectionModules = true,
         ExtensionBlockKeywords = DashSpecParseOptions.Editor.ExtensionBlockKeywords,
         ExtensionBlockPluginIds = DashSpecParseOptions.Editor.ExtensionBlockPluginIds,
         PhraseTemplates = DashSpecParseOptions.Editor.PhraseTemplates,
@@ -97,8 +97,8 @@ public static class DashSpecCompilerServicesHost
         var roots = new List<string>();
         foreach (var pair in texts)
         {
-            // Raw module keyword (tryKindAndId semantics): `dashboard` roots import tab
-            // modules; the registry kinds (tab/diagram/flow/…) are imported units.
+            // Raw module keyword (tryKindAndId semantics): `dashboard` roots import section
+            // modules; the registry kinds (section/diagram/flow/…) are imported units.
             var (moduleKind, _) = FsharpDocument.UnitSource.tryKindAndId(pair.Value);
             if (string.Equals(moduleKind, "dashboard", StringComparison.OrdinalIgnoreCase))
                 roots.Add(pair.Key);
@@ -234,21 +234,21 @@ public sealed partial class DashSpecAssembledCorpus(
         return true;
     }
 
-    /// <summary>Roots whose module header imports <c>sections</c> from <paramref name="tabNamespace"/>.</summary>
-    public IReadOnlyList<string> ImportingRoots(string tabNamespace)
+    /// <summary>Roots whose module header imports <c>sections</c> from <paramref name="sectionNamespace"/>.</summary>
+    public IReadOnlyList<string> ImportingRoots(string sectionNamespace)
     {
-        ArgumentException.ThrowIfNullOrWhiteSpace(tabNamespace);
+        ArgumentException.ThrowIfNullOrWhiteSpace(sectionNamespace);
         var importing = new List<string>();
         foreach (var root in RootFiles)
         {
             if (!memberTexts.TryGetValue(root, out var text))
                 continue;
 
-            foreach (var ns in FsharpDocument.ModuleHeaderParser.importedTabNamespaces(text))
+            foreach (var ns in FsharpDocument.ModuleHeaderParser.importedSectionNamespaces(text))
             {
-                if (string.Equals(ns, tabNamespace, StringComparison.OrdinalIgnoreCase)
-                    || string.Equals($"{ns}.sections", tabNamespace, StringComparison.OrdinalIgnoreCase)
-                    || string.Equals($"{ns}.section", tabNamespace, StringComparison.OrdinalIgnoreCase))
+                if (string.Equals(ns, sectionNamespace, StringComparison.OrdinalIgnoreCase)
+                    || string.Equals($"{ns}.sections", sectionNamespace, StringComparison.OrdinalIgnoreCase)
+                    || string.Equals($"{ns}.section", sectionNamespace, StringComparison.OrdinalIgnoreCase))
                 {
                     importing.Add(root);
                     break;
@@ -260,8 +260,8 @@ public sealed partial class DashSpecAssembledCorpus(
     }
 
     /// <summary>
-    /// Assemble a root (lazily, cached for the snapshot lifetime). The graph's own tab→file edge
-    /// (SectionDefinition.ModulePath) confirms which roots actually assemble a given tab file.
+    /// Assemble a root (lazily, cached for the snapshot lifetime). The graph's own section→file edge
+    /// (SectionDefinition.ModulePath) confirms which roots actually assemble a given section file.
     /// Returns false with <paramref name="error"/> when the assembled parse fails.
     /// </summary>
     public bool TryGetAssembledRoot(

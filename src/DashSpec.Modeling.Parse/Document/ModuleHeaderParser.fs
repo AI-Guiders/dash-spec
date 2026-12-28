@@ -145,8 +145,8 @@ module ModuleHeaderParser =
         { Namespace = namespaceName
           Imports = imports :> IReadOnlyList<_> }
 
-    /// <summary>Extracts all namespaces imported with <c>ImportKind.Tabs</c> (`sections`) from a module's header.</summary>
-    let importedTabNamespaces (text: string) : string[] =
+    /// <summary>Extracts all namespaces imported with <c>ImportKind.Sections</c> (`sections`) from a module's header.</summary>
+    let importedSectionNamespaces (text: string) : string[] =
         try
             let reader = ParserUtilities.createReader text
             reader.SkipFileDirectives()
@@ -162,7 +162,7 @@ module ModuleHeaderParser =
                 let header = parse reader
                 header.Imports
                 |> Seq.choose (fun d ->
-                    if d.Kind = ImportKind.Tabs then Some d.Namespace else None)
+                    if d.Kind = ImportKind.Sections then Some d.Namespace else None)
                 |> Seq.distinct
                 |> Seq.toArray
         with _ ->

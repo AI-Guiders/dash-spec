@@ -222,7 +222,7 @@ public sealed class DashboardCommandExecutor(DashSpecCommandPluginRegistry plugi
 
         {
 
-            CommandArgTailKind.Picker => "Выберите значение (Tab) или допишите аргумент.",
+            CommandArgTailKind.Picker => "Выберите значение (Section) или допишите аргумент.",
 
             CommandArgTailKind.Required => "Допишите значение аргумента.",
 

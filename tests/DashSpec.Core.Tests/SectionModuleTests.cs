@@ -6,12 +6,12 @@ using Xunit;
 
 namespace DashSpec.Core.Tests;
 
-public class TabModuleTests
+public class SectionModuleTests
 {
     [Fact]
-    public void Parse_imported_tab_module_ignores_module_shell_filters_when_embedded()
+    public void Parse_imported_section_module_ignores_module_shell_filters_when_embedded()
     {
-        var dir = Path.Combine(Path.GetTempPath(), "dashspec-tab-" + Guid.NewGuid().ToString("N"));
+        var dir = Path.Combine(Path.GetTempPath(), "dashspec-section-" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(dir);
         try
         {
@@ -187,9 +187,9 @@ public class TabModuleTests
     }
 
     [Fact]
-    public void Parse_imported_tab_module_merges_module_cards()
+    public void Parse_imported_section_module_merges_module_cards()
     {
-        var dir = Path.Combine(Path.GetTempPath(), "dashspec-tab-" + Guid.NewGuid().ToString("N"));
+        var dir = Path.Combine(Path.GetTempPath(), "dashspec-section-" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(dir);
         try
         {
@@ -237,9 +237,9 @@ public class TabModuleTests
                 """, dir);
 
             Assert.Equal(2, doc.Cards.Count);
-            Assert.Equal("extra", doc.Tabs[1].Id);
-            Assert.Equal(["x"], doc.Tabs[1].CardIds);
-            Assert.Equal("extra", doc.Cards.Single(c => c.Id == "x").TabId);
+            Assert.Equal("extra", doc.Sections[1].Id);
+            Assert.Equal(["x"], doc.Sections[1].CardIds);
+            Assert.Equal("extra", doc.Cards.Single(c => c.Id == "x").SectionId);
         }
         finally
         {
@@ -248,7 +248,7 @@ public class TabModuleTests
     }
 
     [Fact]
-    public void Parse_tab_dashspec_requires_spec_directory()
+    public void Parse_section_dashspec_requires_spec_directory()
     {
         var text = DashSpecTestRowTypes.EnsureFixtureRowCatalog("""
             module dashboard t
@@ -272,7 +272,7 @@ public class TabModuleTests
     }
 
     [Fact]
-    public void Parse_tab_root_standalone_document()
+    public void Parse_section_root_standalone_document()
     {
         var doc = DashSpecTestRowTypes.ParseDashboard("""
             module section soak
@@ -309,16 +309,16 @@ public class TabModuleTests
 
         Assert.Equal("soak", doc.Id);
         Assert.Equal("Soak title", doc.Title);
-        Assert.Single(doc.Tabs);
+        Assert.Single(doc.Sections);
         Assert.Null(doc.ConnectorId);
         Assert.Single(doc.Cards);
     }
 
     [Fact]
-    public void ReadDashboardHeader_reads_tab_root_id()
+    public void ReadDashboardHeader_reads_section_root_id()
     {
         const string text = """
-            module section analytics_tab
+            module section analytics_section
               runtime
               manifest = "cfg.toml"
               end runtime
@@ -335,6 +335,6 @@ public class TabModuleTests
             end section
             """;
 
-        Assert.Equal(("analytics_tab", "analytics_tab"), DashSpecParser.ReadDashboardHeader(text));
+        Assert.Equal(("analytics_section", "analytics_section"), DashSpecParser.ReadDashboardHeader(text));
     }
 }

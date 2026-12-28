@@ -7,14 +7,14 @@ public sealed class DashSpecParseOptions
 {
     public static DashSpecParseOptions Default { get; } = new();
 
-    /// <summary>Editor/LSP: per-file validation, builtin extension blocks, no tab dashspec merge.</summary>
+    /// <summary>Editor/LSP: per-file validation, builtin extension blocks, no section dashspec merge.</summary>
     public static DashSpecParseOptions Editor { get; } = new()
     {
-        MergeReferencedTabModules = false,
+        MergeReferencedSectionModules = false,
         ExtensionBlockKeywords = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "views" },
     };
 
-    public bool MergeReferencedTabModules { get; init; } = true;
+    public bool MergeReferencedSectionModules { get; init; } = true;
 
     /// <summary>Block keywords registered by plugin extensions (e.g. <c>views</c>).</summary>
     public IReadOnlySet<string> ExtensionBlockKeywords { get; init; } =

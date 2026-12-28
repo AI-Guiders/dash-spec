@@ -12,7 +12,7 @@ public sealed record ResolvedSpecExport(
 public sealed record ResolvedCardExport(
     string Id,
     string Title,
-    string? TabId,
+    string? SectionId,
     string DiagramKind,
     IReadOnlyDictionary<string, string> Diagram,
     string DataSourceKind,
@@ -101,7 +101,7 @@ public static class SpecResolveExporter
         return new ResolvedCardExport(
             card.Id,
             card.Title,
-            card.TabId?.Value,
+            card.SectionId?.Value,
             card.Diagram.Kind,
             card.Diagram.Properties,
             card.DataSource.Kind.ToString().ToLowerInvariant(),

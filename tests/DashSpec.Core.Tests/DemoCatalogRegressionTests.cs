@@ -19,8 +19,8 @@ public sealed class DemoCatalogRegressionTests
         "samples", "demo"));
 
     /// <summary>
-    /// Standalone dashboard specs. <c>demo-analytics.ds</c> is a tab unit (language/syntax/single-unit-file-type): its cards bind filters owned by
-    /// the dashboard, so it is parsed through <c>demo-soak.ds</c> (<c>import tabs from Demo.Analytics</c>), not on its own.
+    /// Standalone dashboard specs. <c>demo-analytics.ds</c> is a section unit (language/syntax/single-unit-file-type): its cards bind filters owned by
+    /// the dashboard, so it is parsed through <c>demo-soak.ds</c> (<c>import sections from Demo.Analytics</c>), not on its own.
     /// </summary>
     private static readonly string[] CatalogFileNames =
     [
@@ -89,7 +89,7 @@ public sealed class DemoCatalogRegressionTests
     /// plain data block (no data for), interior [ events_table ].
     /// </summary>
     [Fact]
-    public void Parse_events_detail_registry_diagram_ref_plain_data_tab()
+    public void Parse_events_detail_registry_diagram_ref_plain_data_section()
     {
         var doc = DashSpecTestRowTypes.ParseDashboard("""
             module section detail

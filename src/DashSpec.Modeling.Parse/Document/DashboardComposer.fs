@@ -15,7 +15,7 @@ open DashSpec.Modeling.Parse.Tooltip
 
 module rec DashboardComposer =
 
-    /// SSOT (presentation/filter/click-wiring-ssot): tabs may declare the same filter (same kind + same bound
+    /// SSOT (presentation/filter/click-wiring-ssot): sections may declare the same filter (same kind + same bound
     /// column) — one filter, not a conflict. Display chrome (widget/ref) stays the
     /// first declaration's; conflicting binds (different kind or column) still raise.
     let private filterDeclarationEquivalent (left: FilterDefinition) (right: FilterDefinition) =
@@ -30,7 +30,7 @@ module rec DashboardComposer =
         left.Kind = right.Kind
         && String.Equals(resolvedColumn left, resolvedColumn right, StringComparison.OrdinalIgnoreCase)
 
-    let private isTabBlockRoot (text: string) =
+    let private isSectionBlockRoot (text: string) =
         let reader = ParserUtilities.createReader text
         reader.SkipNewlines()
 
@@ -39,7 +39,7 @@ module rec DashboardComposer =
             reader.Advance()
             reader.TryKeyword "section"
 
-    let private insertTabModuleDashboardFilter (dashboardFilters: ResizeArray<string>) (filterName: string) =
+    let private insertSectionModuleDashboardFilter (dashboardFilters: ResizeArray<string>) (filterName: string) =
         if String.Equals(filterName, "period_start", StringComparison.OrdinalIgnoreCase) then
             let grainIndex =
                 dashboardFilters.FindIndex(fun name -> String.Equals(name, "period_grain", StringComparison.OrdinalIgnoreCase))
@@ -124,15 +124,15 @@ module rec DashboardComposer =
             invalidArg "text" "Text is required."
 
         if not (DocumentProjector.isBlockModuleFormat text) then
-            raise (DashSpecParseException("DashSpec requires block module format: module dashboard id … end dashboard, or module tab id … end tab. See language/document/authoring-layers, language/block-grammar/labeled-end-closers, language/syntax/single-unit-file-type."))
+            raise (DashSpecParseException("DashSpec requires block module format: module dashboard id … end dashboard, or module section id … end section. See language/document/authoring-layers, language/block-grammar/labeled-end-closers, language/syntax/single-unit-file-type."))
 
         let document = DocumentProjector.parseDocument text specDirectory parseOptions
 
         let merged =
-            if parseOptions.MergeReferencedTabModules && document.Tabs |> Seq.exists (fun t -> t.CardIds.Count = 0) then
+            if parseOptions.MergeReferencedSectionModules && document.Sections |> Seq.exists (fun t -> t.CardIds.Count = 0) then
                 match specDirectory with
-                | None | Some "" -> raise (DashSpecParseException("Tab modules are resolved by import and require specDirectory when parsing."))
-                | Some dir -> mergeTabModules document dir parseOptions
+                | None | Some "" -> raise (DashSpecParseException("Section modules are resolved by import and require specDirectory when parsing."))
+                | Some dir -> mergeSectionModules document dir parseOptions
             else
                 document
 
@@ -145,14 +145,14 @@ module rec DashboardComposer =
     let parseDefault (text: string) (specDirectory: string option) =
         parse text specDirectory DashSpecParseOptions.defaultOptions
 
-    let isTabRootDocument (text: string) =
-        DocumentProjector.isBlockModuleFormat text && isTabBlockRoot text
+    let isSectionRootDocument (text: string) =
+        DocumentProjector.isBlockModuleFormat text && isSectionBlockRoot text
 
-    let mergeTabModules (document: DashboardDocument) (specDirectory: string) (parseOptions: DashSpecParseOptions) =
+    let mergeSectionModules (document: DashboardDocument) (specDirectory: string) (parseOptions: DashSpecParseOptions) =
         let filters = ResizeArray<FilterDefinition>(document.Filters)
         let dashboardFilters = ResizeArray<string>(document.DashboardFilters)
         let cards = ResizeArray<CardDefinition>(document.Cards)
-        let mergedTabs = ResizeArray<SectionDefinition>()
+        let mergedSections = ResizeArray<SectionDefinition>()
         let pages =
             match document.Pages with
             | None -> ResizeArray<ReportPageDefinition>()
@@ -181,96 +181,96 @@ module rec DashboardComposer =
         let mutable dashflow = document.DataFlow
         let mutable dataFlowPath = document.DataFlowPath
 
-        for tab in document.Tabs do
-            if tab.CardIds.Count > 0 then
-                mergedTabs.Add tab
+        for section in document.Sections do
+            if section.CardIds.Count > 0 then
+                mergedSections.Add section
             else
                 let modulePath =
-                    match tab.ModulePath with
+                    match section.ModulePath with
                     | Some path -> path
-                    | None -> raise (DashSpecParseException($"Tab '{tab.Id}' has no cards and no imported tab module; declare cards or import tabs from a namespace."))
+                    | None -> raise (DashSpecParseException($"Section '{section.Id}' has no cards and no imported section module; declare cards or import sections from a namespace."))
 
                 let moduleText = File.ReadAllText modulePath
 
                 if not (DocumentProjector.isBlockModuleFormat moduleText) then
-                    raise (DashSpecParseException($"Tab module '{modulePath}' must use block format (module tab <id> with end tab)."))
+                    raise (DashSpecParseException($"Section module '{modulePath}' must use block format (module section <id> with end section)."))
 
-                let tabModule =
-                    DocumentProjector.parseTabEmbedded moduleText tab.Id (Some specDirectory) (Some(filters :> IReadOnlyList<_>)) parseOptions
+                let sectionModule =
+                    DocumentProjector.parseSectionEmbedded moduleText section.Id (Some specDirectory) (Some(filters :> IReadOnlyList<_>)) parseOptions
 
-                formatDefaults <- ReportFormatDefaults.merge formatDefaults tabModule.FormatDefaults
-                timePolicy <- ReportTimePolicyParser.mergePolicyOptions timePolicy tabModule.TimePolicy
+                formatDefaults <- ReportFormatDefaults.merge formatDefaults sectionModule.FormatDefaults
+                timePolicy <- ReportTimePolicyParser.mergePolicyOptions timePolicy sectionModule.TimePolicy
 
-                for filter in tabModule.Filters do
+                for filter in sectionModule.Filters do
                     match filters |> Seq.tryFind (fun f -> String.Equals(f.Name, filter.Name, StringComparison.OrdinalIgnoreCase)) with
                     | Some existing when filterDeclarationEquivalent existing filter -> ()
                     | Some existing ->
-                        raise (DashSpecParseException($"Tab module '{tab.Id}' redeclares filter '{filter.Name}' already on parent dashboard."))
+                        raise (DashSpecParseException($"Section module '{section.Id}' redeclares filter '{filter.Name}' already on parent dashboard."))
                     | None -> filters.Add filter
 
-                for card in tabModule.Cards do
+                for card in sectionModule.Cards do
                     if cards |> Seq.exists (fun c -> String.Equals(c.Id, card.Id, StringComparison.OrdinalIgnoreCase)) then
-                        raise (DashSpecParseException($"Tab module '{tab.Id}' redeclares card '{card.Id}' already on parent dashboard."))
+                        raise (DashSpecParseException($"Section module '{section.Id}' redeclares card '{card.Id}' already on parent dashboard."))
 
                     cards.Add card
 
-                for page in Option.defaultValue (ResizeArray<ReportPageDefinition>() :> IReadOnlyList<_>) tabModule.Pages do
-                    let pageWithTab =
-                        if String.IsNullOrWhiteSpace(Option.defaultValue "" page.TabId) then
-                            { page with TabId = Some tab.Id }
+                for page in Option.defaultValue (ResizeArray<ReportPageDefinition>() :> IReadOnlyList<_>) sectionModule.Pages do
+                    let pageWithSection =
+                        if String.IsNullOrWhiteSpace(Option.defaultValue "" page.SectionId) then
+                            { page with SectionId = Some section.Id }
                         else
                             page
 
                     if
                         pages
                         |> Seq.exists (fun p ->
-                            String.Equals(p.Id, pageWithTab.Id, StringComparison.OrdinalIgnoreCase)
-                            && String.Equals(Option.defaultValue "" p.TabId, Option.defaultValue "" pageWithTab.TabId, StringComparison.OrdinalIgnoreCase))
+                            String.Equals(p.Id, pageWithSection.Id, StringComparison.OrdinalIgnoreCase)
+                            && String.Equals(Option.defaultValue "" p.SectionId, Option.defaultValue "" pageWithSection.SectionId, StringComparison.OrdinalIgnoreCase))
                     then
-                        raise (DashSpecParseException($"Tab module '{tab.Id}' redeclares page '{pageWithTab.Id}' already on parent dashboard."))
+                        raise (DashSpecParseException($"Section module '{section.Id}' redeclares page '{pageWithSection.Id}' already on parent dashboard."))
 
-                    pages.Add pageWithTab
+                    pages.Add pageWithSection
 
-                for pair in Option.defaultValue DashboardDocument.emptyModuleDiagrams tabModule.ModuleDiagrams do
+                for pair in Option.defaultValue DashboardDocument.emptyModuleDiagrams sectionModule.ModuleDiagrams do
                     if moduleDiagrams.ContainsKey pair.Key then
-                        raise (DashSpecParseException($"Tab module '{tab.Id}' redeclares module diagram preset '{pair.Key}'."))
+                        raise (DashSpecParseException($"Section module '{section.Id}' redeclares module diagram preset '{pair.Key}'."))
 
                     moduleDiagrams.[pair.Key] <- pair.Value
 
-                for pair in Option.defaultValue DashboardDocument.emptyModuleChartChromePresets tabModule.ModuleChartChromePresets do
+                for pair in Option.defaultValue DashboardDocument.emptyModuleChartChromePresets sectionModule.ModuleChartChromePresets do
                     // Same rule as tooltips below: a section re-exporting the same preset
                     // (e.g. both parent and section import DashSpec.Std) is an idempotent
                     // merge — only a *different* definition under the same name conflicts.
                     match moduleChartChromePresets.TryGetValue pair.Key with
                     | true, existing when not (presentationBlocksEquivalent existing pair.Value) ->
-                        raise (DashSpecParseException($"Tab module '{tab.Id}' redeclares chart chrome preset '{pair.Key}' with a different definition."))
+                        raise (DashSpecParseException($"Section module '{section.Id}' redeclares chart chrome preset '{pair.Key}' with a different definition."))
                     | true, _ -> ()
                     | false, _ -> moduleChartChromePresets.[pair.Key] <- pair.Value
 
-                for pair in Option.defaultValue DashboardDocument.emptyModuleRowLayouts tabModule.ModuleRowLayouts do
+                for pair in Option.defaultValue DashboardDocument.emptyModuleRowLayouts sectionModule.ModuleRowLayouts do
                     match moduleRowLayouts.TryGetValue pair.Key with
                     | true, existing when not (layoutBoardsEquivalent existing pair.Value) ->
-                        raise (DashSpecParseException($"Tab module '{tab.Id}' redeclares row layout '{pair.Key}' with a different definition."))
+                        raise (DashSpecParseException($"Section module '{section.Id}' redeclares row layout '{pair.Key}' with a different definition."))
                     | true, _ -> ()
                     | false, _ -> moduleRowLayouts.[pair.Key] <- pair.Value
 
-                for pair in Option.defaultValue DashboardDocument.emptyModuleTooltips tabModule.ModuleTooltips do
+                for pair in Option.defaultValue DashboardDocument.emptyModuleTooltips sectionModule.ModuleTooltips do
                     match moduleTooltips.TryGetValue pair.Key with
                     | true, existing when not (tooltipDefinitionsEquivalent existing pair.Value) ->
-                        raise (DashSpecParseException($"Tab module '{tab.Id}' redeclares module tooltip '{pair.Key}' with a different definition."))
+                        raise (DashSpecParseException($"Section module '{section.Id}' redeclares module tooltip '{pair.Key}' with a different definition."))
                     | true, _ -> ()
                     | false, _ -> moduleTooltips.[pair.Key] <- pair.Value
 
-                for pair in Option.defaultValue DashboardDocument.emptyRowTypes tabModule.RowTypes do
+                for pair in Option.defaultValue DashboardDocument.emptyRowTypes sectionModule.RowTypes do
                     if rowTypes.ContainsKey pair.Key then
-                        raise (DashSpecParseException($"Tab module '{tab.Id}' redeclares row type '{pair.Key}'."))
+                        raise (DashSpecParseException($"Section module '{section.Id}' redeclares row type '{pair.Key}'."))
                     rowTypes.[pair.Key] <- pair.Value
 
-                for pair in Option.defaultValue DashboardDocument.emptyDocumentation tabModule.Documentation do
+                for pair in Option.defaultValue DashboardDocument.emptyDocumentation sectionModule.Documentation do
                     if not (documentation.ContainsKey pair.Key) || not (String.IsNullOrWhiteSpace pair.Value.Markdown) then
                         documentation.[pair.Key] <- pair.Value
 
-                match tabModule.DataFlow with
+                match sectionModule.DataFlow with
                 | None -> ()
                 | Some moduleFlow ->
                     // data/transform/port-type-inference: synthesized row types ride the flow module into the
@@ -278,7 +278,7 @@ module rec DashboardComposer =
                     // path (DataFlowDocumentResolver.mergeInferredRowTypes).
                     let merged =
                         DataFlowDocumentResolver.mergeInferredRowTypes
-                            $"Tab module '{tab.Id}'"
+                            $"Section module '{section.Id}'"
                             (rowTypes :> System.Collections.Generic.IReadOnlyDictionary<_, _>)
                             (Some moduleFlow)
                     rowTypes.Clear()
@@ -288,30 +288,30 @@ module rec DashboardComposer =
                     match dashflow with
                     | None ->
                         dashflow <- Some moduleFlow
-                        dataFlowPath <- tabModule.DataFlowPath
+                        dataFlowPath <- sectionModule.DataFlowPath
                     | Some _ ->
-                        raise (DashSpecParseException($"Tab module '{tab.Id}' declares dashflow but parent dashboard already has a module flow graph."))
+                        raise (DashSpecParseException($"Section module '{section.Id}' declares dashflow but parent dashboard already has a module flow graph."))
 
-                let label = tab.Label |> Option.orElse tabModule.Label
+                let label = section.Label |> Option.orElse sectionModule.Label
 
-                mergedTabs.Add
-                    { tab with
+                mergedSections.Add
+                    { section with
                         Label = label
-                        CardIds = tabModule.Cards |> Seq.map (fun c -> c.Id) |> Seq.toList :> IReadOnlyList<_>
-                        LayoutBoard = tabModule.LayoutBoard }
+                        CardIds = sectionModule.Cards |> Seq.map (fun c -> c.Id) |> Seq.toList :> IReadOnlyList<_>
+                        LayoutBoard = sectionModule.LayoutBoard }
 
         let assignedCards =
-            TabParser.assignTabs
+            SectionParser.assignSections
                 id
                 (cards :> IReadOnlyList<_>)
-                (mergedTabs :> IReadOnlyList<_>)
+                (mergedSections :> IReadOnlyList<_>)
 
         let merged =
             { document with
                 Filters = filters :> IReadOnlyList<_>
                 DashboardFilters = dashboardFilters :> IReadOnlyList<_>
                 Cards = assignedCards :> IReadOnlyList<_>
-                Tabs = mergedTabs :> IReadOnlyList<_>
+                Sections = mergedSections :> IReadOnlyList<_>
                 ModuleDiagrams = Some(moduleDiagrams :> IReadOnlyDictionary<_, _>)
                 ModuleChartChromePresets = Some(moduleChartChromePresets :> IReadOnlyDictionary<_, _>)
                 ModuleRowLayouts = Some(moduleRowLayouts :> IReadOnlyDictionary<_, _>)

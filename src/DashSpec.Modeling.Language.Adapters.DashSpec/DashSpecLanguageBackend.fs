@@ -160,9 +160,9 @@ type DashSpecLanguageBackend() =
                             |> Seq.mapi (fun i c -> namedSymbol path c.Id "card" "cards" (i + 2))
                             |> Array.ofSeq
 
-                        let tabChildren =
-                            doc.Tabs
-                            |> Seq.mapi (fun i t -> namedSymbol path t.Id "tab" "tabs" (i + 2))
+                        let sectionChildren =
+                            doc.Sections
+                            |> Seq.mapi (fun i t -> namedSymbol path t.Id "section" "sections" (i + 2))
                             |> Array.ofSeq
 
                         let dashboardChild =
@@ -170,7 +170,7 @@ type DashSpecLanguageBackend() =
                               Kind = "dashboard"
                               Span = toSpan path 1 1 1 1
                               Container = ""
-                              Children = Array.append (Array.append filterChildren cardChildren) tabChildren }
+                              Children = Array.append (Array.append filterChildren cardChildren) sectionChildren }
 
                         Task.FromResult
                             { Root =
@@ -238,7 +238,7 @@ type DashSpecLanguageBackend() =
 
                 // Workspace-first: a module id (diagram / flow / presentation / …)
                 // finds its isolated-word usages across the corpus; single-file
-                // token references as fallback (cards / filters / tabs stay local).
+                // token references as fallback (cards / filters / sections stay local).
                 match DashSpecSymbolIndex.resolveSymbolAt path text req.Line req.Column with
                 | Some symbol ->
                     let index = workspaceIndex req

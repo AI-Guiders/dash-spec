@@ -16,7 +16,7 @@ public static class AuthoringCatalog
     /// | Заголовок | Назначение |
     /// |-----------|------------|
     /// | `module dashboard &lt;id&gt;` | dashboard shell |
-    /// | `module tab &lt;id&gt;` | tab module |
+    /// | `module section &lt;id&gt;` | section module |
     /// | `module diagram &lt;id&gt;` | диаграмма (kind block: `heatmap`, `bar`, …) |
     /// | `module presentation &lt;id&gt;` | chrome preset |
     /// | `module layout &lt;id&gt;` | toolbar / card grid |
@@ -46,7 +46,7 @@ public static class AuthoringCatalog
     ///   import palettes from Demo.Palettes
     ///   import flows from Demo.Flows as report_flow
     ///   import presentations from DashSpec.Std
-    ///   import tabs from Demo.Analytics
+    ///   import sections from Demo.Analytics
     ///
     /// runtime
     ///   manifest = "demo.toml"
@@ -63,7 +63,7 @@ public static class AuthoringCatalog
     ///
     /// report
     ///   title = "…"
-    ///   … filters / tabs …
+    ///   … filters / sections …
     /// end report
     /// ```
     ///
@@ -72,8 +72,8 @@ public static class AuthoringCatalog
     /// - **connect** — `use palette &lt;id&gt;` (id из `import palettes`), `use flow &lt;alias&gt;` (alias из `import flows`); `use provider` (id или infer) на `source` в flow-юните; card `datasource { infer … }` — то же намерение.
     /// - **report** — фильтры, toolbar chrome, вкладки.
     ///
-    /// Shell ссылается на tab modules по id: `import tabs from Demo.Analytics` + `tab analytics as "…"` без тела.
-    /// LSP валидирует **только открытый файл** (без merge дочерних tab modules).
+    /// Shell ссылается на section modules по id: `import sections from Demo.Analytics` + `section analytics as "…"` без тела.
+    /// LSP валидирует **только открытый файл** (без merge дочерних section modules).
     /// </summary>
     [AuthoringTopic("dashboard-shell", 20)]
     public static class DashboardShell { }
@@ -116,23 +116,23 @@ public static class AuthoringCatalog
     public static class Filters { }
 
     /// <summary>
-    /// # Tab modules
+    /// # Section modules
     ///
     /// В shell — ссылка по id, без тела:
     ///
     /// ```text
     /// module dashboard demo_soak
-    ///   import tabs from Demo.Analytics
+    ///   import sections from Demo.Analytics
     ///
     /// report
-    ///   tab analytics as "Обзор"
+    ///   section analytics as "Обзор"
     /// end report
     /// ```
     ///
-    /// Tab module — юнит `module tab &lt;id&gt;`:
+    /// Section module — юнит `module section &lt;id&gt;`:
     ///
     /// ```text
-    /// module tab analytics
+    /// module section analytics
     ///   namespace Demo.Analytics
     ///   import palettes from Demo.Palettes
     ///
@@ -141,22 +141,22 @@ public static class AuthoringCatalog
     /// end runtime
     ///
     /// report
-    ///   filters { … }   # опционально, локальные фильтры tab
+    ///   filters { … }   # опционально, локальные фильтры section
     ///   card …
     /// end report
     /// end section
     /// ```
     ///
     /// Вкладка с телом (`cards` или `layout` на следующих строках) объявляется inline;
-    /// вкладка без тела берёт юнит по id из `import tabs`.
+    /// вкладка без тела берёт юнит по id из `import sections`.
     ///
-    /// Фильтры shell и tab module **не должны дублировать id** при full merge (Host).
+    /// Фильтры shell и section module **не должны дублировать id** при full merge (Host).
     /// В редакторе каждый файл проверяется отдельно.
     ///
-    /// language/document/tab-modules, language/document/import-namespaces.
+    /// language/document/section-modules, language/document/import-namespaces.
     /// </summary>
-    [AuthoringTopic("tabs", 40)]
-    public static class Tabs { }
+    [AuthoringTopic("sections", 40)]
+    public static class Sections { }
 
     /// <summary>
     /// # Карточки и диаграммы
@@ -205,7 +205,7 @@ public static class AuthoringCatalog
     /// end presentation
     /// ```
     ///
-    /// Подключение в shell или tab module:
+    /// Подключение в shell или section module:
     ///
     /// ```text
     /// import presentations from Demo.Chrome
@@ -238,7 +238,7 @@ public static class AuthoringCatalog
     ///   import presentations from DashSpec.Std
     /// ```
     ///
-    /// Kinds: `diagrams`, `layouts`, `presentations`, `tooltips`, `types`, `flows`, `palettes`, `tabs`.
+    /// Kinds: `diagrams`, `layouts`, `presentations`, `tooltips`, `types`, `flows`, `palettes`, `sections`.
     ///
     /// Из namespace берутся только юниты запрошенного вида. Namespace объявляется строкой
     /// `namespace &lt;NS&gt;` в заголовке юнита; стандартные презенты живут в `DashSpec.Std`.
@@ -253,7 +253,7 @@ public static class AuthoringCatalog
     /// <summary>
     /// # Extension blocks (plugins)
     ///
-    /// В tab module:
+    /// В section module:
     ///
     /// ```text
     /// extensions { use card_views }
@@ -302,7 +302,7 @@ public static class AuthoringCatalog
     /// <summary>
     /// # Страницы и layout board
     ///
-    /// Несколько экранов в одном tab module:
+    /// Несколько экранов в одном section module:
     ///
     /// ```text
     /// page executive_summary
@@ -332,7 +332,7 @@ public static class AuthoringCatalog
     /// в card.
     ///
     /// `scope page` парсер принимает, но точки подключения у страницы нет — board живёт на уровне
-    /// tab/dashboard или в card.
+    /// section/dashboard или в card.
     ///
     /// presentation/layout/card-ref-and-layout-board, presentation/layout/dashlayout-include, language/report/scale-pages-gates-and-suites (phase browse/detail).
     /// </summary>

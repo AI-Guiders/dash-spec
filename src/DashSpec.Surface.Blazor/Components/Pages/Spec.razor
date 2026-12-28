@@ -55,7 +55,7 @@ else if (_export is not null)
                 <tr>
                     <th class="col-id">Card</th>
                     <th class="col-title">Title</th>
-                    <th class="col-tab">Tab</th>
+                    <th class="col-section">Section</th>
                     <th class="col-kind">Kind</th>
                     <th class="col-source">Datasource</th>
                     <th class="col-bind">Bind</th>
@@ -87,7 +87,7 @@ else if (_export is not null)
                             }
                         </td>
                         <td class="col-title">@card.Title</td>
-                        <td class="col-tab muted">@(card.TabId ?? "—")</td>
+                        <td class="col-section muted">@(card.SectionId ?? "—")</td>
                         <td class="col-kind"><span class="badge">@card.DiagramKind</span></td>
                         <td class="col-source"><code>@card.DataSourceKind:@ShortSource(card.DataSource)</code></td>
                         <td class="col-bind muted">@FormatCsv(card.BoundFilters)</td>

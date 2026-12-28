@@ -30,7 +30,7 @@
     <Compile Include="DataFlowModuleParserTests.fs" />
     <Compile Include="DemoSampleParseTests.fs" />
     <Compile Include="MultiSlotFlowInputParseTests.fs" />
-    <Compile Include="TabEmbeddedDashboardMergeTests.fs" />
+    <Compile Include="SectionEmbeddedDashboardMergeTests.fs" />
     <Compile Include="CardInteriorFlowParseTests.fs" />
     <Compile Include="ReportScopeWiringGraphTests.fs" />
     <Compile Include="ReportScopeDataFlowTests.fs" />

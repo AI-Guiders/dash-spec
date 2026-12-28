@@ -34,7 +34,7 @@ type ModuleImportState() =
     let slotLayoutBoards = Dictionary<string, LayoutBoardDefinition>(StringComparer.OrdinalIgnoreCase)
     let aliases = Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
     let palettes = Dictionary<string, PaletteDocument>(StringComparer.OrdinalIgnoreCase)
-    let tabModules = Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+    let sectionModules = Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
     let runtimes = Dictionary<string, RuntimeDocument>(StringComparer.OrdinalIgnoreCase)
     let runtimePaths = Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
     let defaultsDocs = Dictionary<string, DefaultsDocument>(StringComparer.OrdinalIgnoreCase)
@@ -162,14 +162,14 @@ type ModuleImportState() =
         | true, palette -> palette
         | false, _ -> raise (DashSpecParseException($"palette '{id}' is not imported; add 'import palettes from <Namespace>'."))
 
-    member _.RegisterTabModule(id: string, path: string) =
-        if tabModules.ContainsKey id then
-            raise (DashSpecParseException($"tab '{id}' is imported twice."))
+    member _.RegisterSectionModule(id: string, path: string) =
+        if sectionModules.ContainsKey id then
+            raise (DashSpecParseException($"section '{id}' is imported twice."))
 
-        tabModules.[id] <- path
+        sectionModules.[id] <- path
 
-    member _.TryGetTabModule(id: string) =
-        match tabModules.TryGetValue id with
+    member _.TryGetSectionModule(id: string) =
+        match sectionModules.TryGetValue id with
         | true, path -> Some path
         | false, _ -> None
 
@@ -231,7 +231,7 @@ type ModuleImportState() =
     member this.AssignLayoutBoard(board: LayoutBoardDefinition, context: string) =
         if layoutBoard.IsSome then
             raise (DashSpecParseException($"{context} declares more than one card layout board."))
-        LayoutModuleScopeValidator.ensureMatchesImportSite board LayoutScope.Tab context
+        LayoutModuleScopeValidator.ensureMatchesImportSite board LayoutScope.Section context
         layoutBoard <- Some board
 
     member this.AssignToolbarBoard(board: LayoutBoardDefinition, context: string) =

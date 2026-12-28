@@ -211,7 +211,7 @@ dashboard "Demo — Dev Soak" {
 
 **Изменено по коду (отдельного решения нет).** Было: `GET /dev/resolve` отдаёт все карточки после merge.
 Стало: `DevSpecResolveService.ResolveFile` собирает документ настроенного файла с
-`MergeReferencedTabModules = false` — карточки tab-модулей, на которые файл ссылается, в экспорт не
+`MergeReferencedSectionModules = false` — карточки tab-модулей, на которые файл ссылается, в экспорт не
 попадают; merge идёт только с библиотекой пресетов (`SpecResolveExporter.Export` →
 `SpecResolver.Resolve`).
 

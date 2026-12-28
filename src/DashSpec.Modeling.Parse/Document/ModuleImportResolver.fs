@@ -161,7 +161,7 @@ module ModuleImportResolver =
 
                 // Phase 1+2 — the compiler owns the registration order: declarations
                 // (presentations/types/palettes/tooltips/layouts) build the symbol
-                // table first, consumers (diagrams/flows/tabs) fold against it. The
+                // table first, consumers (diagrams/flows/sections) fold against it. The
                 // author's directive order stops deciding visibility.
                 UnitImport.registerUnitsInDependencyOrderWithQualifiers
                     (List.ofSeq resolvedUnits)

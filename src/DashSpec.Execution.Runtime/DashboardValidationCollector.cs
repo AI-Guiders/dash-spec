@@ -10,7 +10,7 @@ public static class DashboardValidationCollector
         ("toolbar", (doc, errs) => Try(() => ToolbarAnalyzer.Validate(doc), errs)),
         ("filter_placement", FilterPlacementAnalyzer.CollectErrors),
         ("page", (doc, errs) => Try(() => PageAnalyzer.Validate(doc), errs)),
-        ("tab", (doc, errs) => Try(() => TabAnalyzer.Validate(doc), errs)),
+        ("section", (doc, errs) => Try(() => SectionAnalyzer.Validate(doc), errs)),
         ("row_type", (doc, errs) => Try(() => RowTypeAnalyzer.Validate(doc), errs)),
         ("click_binding", (doc, errs) => Try(() => ClickBindingAnalyzer.Validate(doc), errs)),
         ("layout", (doc, errs) => Try(() => LayoutAnalyzer.Validate(doc), errs)),

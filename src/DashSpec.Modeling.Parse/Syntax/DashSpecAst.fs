@@ -100,7 +100,7 @@ module DashSpecAst =
         | DashSpecAstNode.ModuleDeclaration n ->
             match n.Directive with
             | DashSpecModuleDirective.Dashboard id -> $"module dashboard {id}"
-            | DashSpecModuleDirective.Tab id -> $"module tab {id}"
+            | DashSpecModuleDirective.Section id -> $"module section {id}"
             | DashSpecModuleDirective.Module(kind, id) -> $"module {DashSpecModuleKind.toKeyword kind} {id}"
         | DashSpecAstNode.BlockDeclaration n ->
             match n.Opener with

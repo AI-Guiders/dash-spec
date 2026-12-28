@@ -16,7 +16,7 @@ internal static class DocumentTestData
         FiltersChromeDefinition filtersChrome,
         IReadOnlyList<FilterDefinition> filters,
         IReadOnlyList<string> dashboardFilters,
-        IReadOnlyList<SectionDefinition> tabs,
+        IReadOnlyList<SectionDefinition> sections,
         IReadOnlyList<CardDefinition> cards)
     {
         var document = new DashboardDocument
@@ -33,7 +33,7 @@ internal static class DocumentTestData
             CardsChrome = FSharpOption<CardsChromeDefinition>.None,
             Filters = filters,
             DashboardFilters = dashboardFilters,
-            Tabs = tabs,
+            Sections = sections,
             Cards = cards,
             ToolbarBoard = FSharpOption<LayoutBoardDefinition>.None,
             ModuleExtensions = FSharpOption<DashSpec.Modeling.Parse.Card.ModuleExtensionsDefinition>.None,

@@ -20,11 +20,11 @@ public static class ResolutionLint
         "diagram.preset_not_found",   // DS0572
         "filter.unused",              // DS0573
         "card.fill_height_default",   // DS0574
-        "tab.label",                  // DS0575
+        "section.label",                  // DS0575
         "card.chrome_title",          // DS0576
         "diagram.chart_chrome",       // DS0577
         "diagram.series_transform",   // DS0578
-        "tab.card_placement",         // DS0579
+        "section.card_placement",         // DS0579
         "flow.unfiltered",            // DS0580
         "diagram.column_not_in_type", // DS0581
         "filter.grain_default_missing", // DS0583 (grain_filter target declares no default)
@@ -68,7 +68,7 @@ public static class ResolutionLint
     /// DS0583: a date filter binds <c>grain_filter</c> to a field filter that declares
     /// no default (nothing in the defaults block). The grain is then unresolved at
     /// runtime and the date input silently degrades — the spec must state the grain
-    /// (language/document/tab-modules: <c>filter field … default day</c>; defaults: <c>filter.X.scale = …</c>).
+    /// (language/document/section-modules: <c>filter field … default day</c>; defaults: <c>filter.X.scale = …</c>).
     /// </summary>
     private static IEnumerable<ResolutionLintFinding> AnalyzeGrainDefaultResolution(
         DashboardDocument document)
@@ -187,9 +187,9 @@ public static class ResolutionLint
             }
         }
 
-        foreach (var tab in document.Tabs)
+        foreach (var section in document.Sections)
         {
-            foreach (var cardId in tab.CardIds)
+            foreach (var cardId in section.CardIds)
             {
                 var card = document.Cards.FirstOrDefault(c =>
                     string.Equals(c.Id, cardId, StringComparison.OrdinalIgnoreCase));
@@ -383,16 +383,16 @@ public static class ResolutionLint
                 "report.title wins over catalog entry title in catalog.prod.");
         }
 
-        foreach (var tab in document.Tabs)
+        foreach (var section in document.Sections)
         {
-            if (HasText(tab.Label?.Value) && HasText(entry.Title))
+            if (HasText(section.Label?.Value) && HasText(entry.Title))
             {
                 yield return Finding(
-                    "tab.label",
+                    "section.label",
                     ResolutionMode.CatalogProd,
-                    "tab.title",
+                    "section.title",
                     "catalog.entry.title",
-                    $"tab '{tab.Id}' title is ignored in catalog.prod; catalog entry title is used.");
+                    $"section '{section.Id}' title is ignored in catalog.prod; catalog entry title is used.");
             }
         }
 
@@ -412,16 +412,16 @@ public static class ResolutionLint
                 "catalog entry title wins over report.title in dashboard.embed.");
         }
 
-        foreach (var tab in document.Tabs)
+        foreach (var section in document.Sections)
         {
-            if (HasText(tab.Label?.Value) && HasText(entry.Title))
+            if (HasText(section.Label?.Value) && HasText(entry.Title))
             {
                 yield return Finding(
-                    "tab.label",
+                    "section.label",
                     ResolutionMode.DashboardEmbed,
-                    "tab.title",
+                    "section.title",
                     "catalog.entry.title",
-                    $"catalog entry title wins over tab '{tab.Id}' title in dashboard.embed.");
+                    $"catalog entry title wins over section '{section.Id}' title in dashboard.embed.");
             }
         }
 
@@ -467,7 +467,7 @@ public static class ResolutionLint
             }
 
             yield return Finding(
-                "tab.card_placement",
+                "section.card_placement",
                 null,
                 "layout.board",
                 "card.place",
@@ -481,17 +481,17 @@ public static class ResolutionLint
         var ids = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         var cards = document.Cards;
 
-        foreach (var tab in document.Tabs)
+        foreach (var section in document.Sections)
         {
-            CollectBoard(tab.LayoutBoard?.Value, tab.CardIds, cards, $"tab '{tab.Id}'", ids);
+            CollectBoard(section.LayoutBoard?.Value, section.CardIds, cards, $"section '{section.Id}'", ids);
         }
 
         if (document.Pages?.Value is { } pages)
         {
             foreach (var page in pages)
             {
-                var tabCards = ResolveTabCards(document, page.TabId?.Value);
-                CollectBoard(page.LayoutBoard?.Value, tabCards.Select(c => c.Id).ToList(), tabCards, $"page '{page.Id}'", ids);
+                var sectionCards = ResolveSectionCards(document, page.SectionId?.Value);
+                CollectBoard(page.LayoutBoard?.Value, sectionCards.Select(c => c.Id).ToList(), sectionCards, $"page '{page.Id}'", ids);
             }
         }
 
@@ -500,8 +500,8 @@ public static class ResolutionLint
 
     private static void CollectBoard(
         LayoutBoardDefinition? board,
-        IReadOnlyList<string> tabCardIds,
-        IReadOnlyList<CardDefinition> tabCards,
+        IReadOnlyList<string> sectionCardIds,
+        IReadOnlyList<CardDefinition> sectionCards,
         string context,
         ISet<string> ids)
     {
@@ -520,7 +520,7 @@ public static class ResolutionLint
                     {
                         var target = LayoutBoardRefResolver.Resolve(
                             LayoutBoardCellParser.refToken(token),
-                            tabCards,
+                            sectionCards,
                             nests,
                             context);
                         if (target.Kind == LayoutBoardRefKind.Card)
@@ -536,7 +536,7 @@ public static class ResolutionLint
                     {
                         foreach (var token in row)
                         {
-                            ids.Add(CardLayoutRefBridge.Resolve(token, tabCards, context));
+                            ids.Add(CardLayoutRefBridge.Resolve(token, sectionCards, context));
                         }
                     }
 
@@ -547,7 +547,7 @@ public static class ResolutionLint
                     {
                         foreach (var token in row)
                         {
-                            ids.Add(CardLayoutRefBridge.Resolve(token, tabCards, context));
+                            ids.Add(CardLayoutRefBridge.Resolve(token, sectionCards, context));
                         }
                     }
 
@@ -579,22 +579,22 @@ public static class ResolutionLint
         return nests;
     }
 
-    private static IReadOnlyList<CardDefinition> ResolveTabCards(DashboardDocument document, string? tabId)
+    private static IReadOnlyList<CardDefinition> ResolveSectionCards(DashboardDocument document, string? sectionId)
     {
-        if (string.IsNullOrWhiteSpace(tabId))
+        if (string.IsNullOrWhiteSpace(sectionId))
         {
             return document.Cards;
         }
 
-        var tab = document.Tabs.FirstOrDefault(t =>
-            string.Equals(t.Id, tabId, StringComparison.OrdinalIgnoreCase));
-        if (tab is null)
+        var section = document.Sections.FirstOrDefault(t =>
+            string.Equals(t.Id, sectionId, StringComparison.OrdinalIgnoreCase));
+        if (section is null)
         {
             return document.Cards;
         }
 
-        return tab.CardIds
-            .Select(token => CardLayoutRefBridge.Resolve(token, document.Cards, $"tab '{tab.Id}'"))
+        return section.CardIds
+            .Select(token => CardLayoutRefBridge.Resolve(token, document.Cards, $"section '{section.Id}'"))
             .Select(id => document.Cards.Single(c =>
                 string.Equals(c.Id, id, StringComparison.OrdinalIgnoreCase)))
             .ToList();

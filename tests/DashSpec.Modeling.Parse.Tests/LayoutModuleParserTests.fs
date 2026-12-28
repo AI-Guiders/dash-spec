@@ -38,7 +38,7 @@ type LayoutProjectorTests() =
         Assert.Equal<string list>([ "U" ], board.Rows[1] |> Seq.toList)
 
     [<Fact>]
-    member _.``Parse_tab_layout_module_rejects_invalid_scope`` () =
+    member _.``Parse_section_layout_module_rejects_invalid_scope`` () =
         let text =
             """
                 module layout g
@@ -47,10 +47,10 @@ type LayoutProjectorTests() =
                 """
 
         let ex = Assert.Throws<DashSpec.Modeling.Core.DashSpecParseException>(fun () -> LayoutProjector.parseLayoutFile text |> ignore)
-        Assert.Contains("toolbar, tab, page, card, host, row, or slot", ex.Message, StringComparison.OrdinalIgnoreCase)
+        Assert.Contains("toolbar, section, page, card, host, row, or slot", ex.Message, StringComparison.OrdinalIgnoreCase)
 
     [<Fact>]
-    member _.``Parse_tab_layout_module_with_card_group`` () =
+    member _.``Parse_section_layout_module_with_card_group`` () =
         let text =
             """
                 module layout g
@@ -78,7 +78,7 @@ type LayoutProjectorTests() =
         | _ -> Assert.Fail("Expected card row")
 
     [<Fact>]
-    member _.``Parse_tab_layout_module_with_nest`` () =
+    member _.``Parse_section_layout_module_with_nest`` () =
         let text =
             """
                 module layout n

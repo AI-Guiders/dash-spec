@@ -11,8 +11,8 @@ internal static class DashboardLayoutHelper
     public static string CardPlacementStyle(
         CardRenderResult card,
         LayoutDefinition layout,
-        IReadOnlyDictionary<string, PlacementDefinition> tabPlacements) =>
-        PlacementGridStyle(ResolvePlacement(card, layout.Columns, tabPlacements), layout.Columns);
+        IReadOnlyDictionary<string, PlacementDefinition> sectionPlacements) =>
+        PlacementGridStyle(ResolvePlacement(card, layout.Columns, sectionPlacements), layout.Columns);
 
     public static string PlacementGridStyle(PlacementDefinition placement, int layoutColumns) =>
         PlacementGridCss.SlotStyle(PlacementVariantsPlanning.For(placement, layoutColumns));
@@ -23,9 +23,9 @@ internal static class DashboardLayoutHelper
     public static PlacementDefinition ResolvePlacement(
         CardRenderResult card,
         int layoutColumns,
-        IReadOnlyDictionary<string, PlacementDefinition> tabPlacements)
+        IReadOnlyDictionary<string, PlacementDefinition> sectionPlacements)
     {
-        if (tabPlacements.TryGetValue(card.Id, out var compact))
+        if (sectionPlacements.TryGetValue(card.Id, out var compact))
         {
             return compact;
         }

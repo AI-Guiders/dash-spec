@@ -31,7 +31,7 @@ public sealed class MatrixRenderLimitsTests
 public sealed class DrillDownPhraseTests
 {
     [Fact]
-    public void Parse_phrase_drill_to_tab()
+    public void Parse_phrase_drill_to_section()
     {
         var options = new DashSpecParseOptions
         {
@@ -41,9 +41,9 @@ public sealed class DrillDownPhraseTests
                     "on_click_default",
                     "drill_down",
                     DashSpec.Abstractions.Plugins.PhraseScopes.OnClick,
-                    "drill to {tab} with {target} from {from}",
+                    "drill to {section} with {target} from {from}",
                     [
-                        new("tab", DashSpec.Abstractions.Plugins.PhraseSlotKind.Ident),
+                        new("section", DashSpec.Abstractions.Plugins.PhraseSlotKind.Ident),
                         new("target", DashSpec.Abstractions.Plugins.PhraseSlotKind.Ident),
                         new("from", DashSpec.Abstractions.Plugins.PhraseSlotKind.Ident),
                     ]),
@@ -61,7 +61,7 @@ public sealed class DrillDownPhraseTests
               title = "T"
               card c as "C"
               on click
-              invoke drill_down(tab = detail, target = user_name, from = y)
+              invoke drill_down(section = detail, target = user_name, from = y)
               end click
               diagram heatmap
               x = a
@@ -79,7 +79,7 @@ public sealed class DrillDownPhraseTests
         Assert.Equal("InvokeHandler", CardClickEffectTestData.CaseName(effect));
         Assert.Equal("drill_down", fields[0]!);
         var args = (IReadOnlyDictionary<string, string>)fields[1]!;
-        Assert.Equal("detail", args["tab"]);
+        Assert.Equal("detail", args["section"]);
         Assert.Equal("user_name", args["target"]);
         Assert.Equal("y", args["from"]);
     }

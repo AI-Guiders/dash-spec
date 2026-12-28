@@ -61,10 +61,10 @@ public interface IRenderStackControlsSpecification
     /// <summary>Component for left navigation sidebar (<c>StackSidebarContext</c>).</summary>
     Type SidebarComponent { get; }
 
-    /// <summary>Component for horizontal section tab bar (<c>StackSectionBarContext</c>).</summary>
+    /// <summary>Component for horizontal section section bar (<c>StackSectionBarContext</c>).</summary>
     Type SectionBarComponent { get; }
 
-    /// <summary>Whether this stack navigates sections via the left sidebar instead of topbar catalog + horizontal tabs.</summary>
+    /// <summary>Whether this stack navigates sections via the left sidebar instead of topbar catalog + horizontal sections.</summary>
     bool UsesSidebarNavigation { get; }
 
     /// <summary>Component for field selector/multi-select filters (<c>Options</c>, <c>Selected</c>, <c>SelectedChanged</c>, <c>Density</c>, <c>SingleSelect</c>, <c>Label</c>, <c>Disabled</c>).</summary>

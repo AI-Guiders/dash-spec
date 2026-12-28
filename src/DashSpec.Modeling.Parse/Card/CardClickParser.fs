@@ -295,10 +295,10 @@ module CardClickParser =
 
     let private parseGotoEffect (reader: TokenReader) (cardId: string) =
         if reader.TryKeyword "section" then
-            let tabId = reader.ReadIdent()
-            if String.IsNullOrWhiteSpace tabId then
-                raise (DashSpecParseException($"Card '{cardId}': goto tab requires tab id."))
-            GotoTab tabId
+            let sectionId = reader.ReadIdent()
+            if String.IsNullOrWhiteSpace sectionId then
+                raise (DashSpecParseException($"Card '{cardId}': goto section requires section id."))
+            GotoSection sectionId
         elif reader.TryKeyword "page" then
             let pageId = reader.ReadIdent()
             if String.IsNullOrWhiteSpace pageId then
@@ -317,7 +317,7 @@ module CardClickParser =
                     None
             GotoCatalogEntry(entryId, preserve)
         else
-            raise (DashSpecParseException($"Card '{cardId}': goto requires tab, page, or entry."))
+            raise (DashSpecParseException($"Card '{cardId}': goto requires section, page, or entry."))
 
     let private parseFocusEffect (reader: TokenReader) (cardId: string) =
         let phaseId = reader.ReadIdent()

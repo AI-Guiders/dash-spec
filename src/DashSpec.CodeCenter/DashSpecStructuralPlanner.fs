@@ -34,7 +34,7 @@ module DashSpecStructuralPlanner =
     let private isContainer (tier: DashSpecConceptTier) =
         match tier.Kind with
         | DashSpecConceptKind.DashboardModule _
-        | DashSpecConceptKind.TabModule _
+        | DashSpecConceptKind.SectionModule _
         | DashSpecConceptKind.UnitModule _
         | DashSpecConceptKind.Block _ -> true
         | _ -> false
@@ -44,7 +44,7 @@ module DashSpecStructuralPlanner =
         | DashSpecAstNode.ModuleDeclaration n ->
             match n.Directive with
             | DashSpecModuleDirective.Dashboard _ -> Some(DashSpecBlockKeyword.Other "dashboard")
-            | DashSpecModuleDirective.Tab _ -> Some DashSpecBlockKeyword.Tab
+            | DashSpecModuleDirective.Section _ -> Some DashSpecBlockKeyword.Section
             | DashSpecModuleDirective.Module(kind, _) ->
                 let keyword = DashSpecModuleKind.toKeyword kind
                 DashSpecBlockKeyword.tryOfName keyword

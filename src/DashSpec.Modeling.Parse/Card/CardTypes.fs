@@ -49,7 +49,7 @@ type CardClickEffect =
     /// Drill table with click binds and structured target slot/payload (presentation/card-click/sourced-clicks / presentation/card-interior/switch-slot-payloads).
     | DrillTableFromCell of IReadOnlyList<string * string> * DrillTarget
     | InvokeHandler of string * IReadOnlyDictionary<string, string>
-    | GotoTab of string
+    | GotoSection of string
     | FocusPhase of string
     | GotoPage of string
     | GotoCatalogEntry of string * IReadOnlyList<string> option
@@ -58,7 +58,7 @@ type CardClickEffect =
         match this with
         | SetFilterFromField _
         | DrillTableFromCell _
-        | GotoTab _
+        | GotoSection _
         | FocusPhase _
         | GotoPage _
         | GotoCatalogEntry _ -> true
@@ -93,9 +93,9 @@ type CardClickEffect =
             Some(placement, format, source, copyFriendly, split)
         | _ -> None
 
-    member this.TryGetGotoTabId =
+    member this.TryGetGotoSectionId =
         match this with
-        | GotoTab tabId -> Some tabId
+        | GotoSection sectionId -> Some sectionId
         | _ -> None
 
     member this.TryGetFocusPhaseId =
@@ -153,9 +153,9 @@ type CardClickEffect =
         | SetFilterFromField(_, field) -> field
         | _ -> ""
 
-    member this.TabId =
+    member this.SectionId =
         match this with
-        | GotoTab tabId -> tabId
+        | GotoSection sectionId -> sectionId
         | _ -> ""
 
     member this.PhaseId =
@@ -350,7 +350,7 @@ type CardDefinition =
       BoundFilters: IReadOnlyList<string>
       LocalFilters: IReadOnlyList<string>
       Placement: PlacementDefinition option
-      TabId: string option
+      SectionId: string option
       LayoutRef: string option
       UseCardPreset: string option
       Legend: LegendDefinition option

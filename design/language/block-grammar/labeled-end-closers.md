@@ -12,7 +12,7 @@ implementation: >-
   optional id (`tryMatchEnd`, `isBlockEnd`, `expectBlockEnd`); `tests/DashSpec.Core.Tests/EndSyntaxTests.cs`
   covers `card … end card`, `page … end page` and `report … end report`. Differences from the text:
   the pieces the decision assigns to "Core" live in DashSpec.Modeling.Parse (F#); the tab unit is
-  now `module section <id>` / `module dashboard <id>` … `end` (`TabParser`, `UnitProjector`;
+  now `module section <id>` / `module dashboard <id>` … `end` (`SectionParser`, `UnitProjector`;
   language/syntax/single-unit-file-type); the envelope block `wiring` is removed in favour of
   `connect` (`DocumentProjector.fs`); braces stay valid at the grammar level, but some bodies reject
   them — filter bodies (`FilterParser`: "brace bodies removed") and card diagram blocks

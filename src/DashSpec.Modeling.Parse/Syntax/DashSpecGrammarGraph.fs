@@ -32,7 +32,7 @@ module DashSpecGrammarGraph =
                     let kind =
                         match m.Directive with
                         | DashSpecModuleDirective.Dashboard _ -> DashSpecModuleKind.Dashboard
-                        | DashSpecModuleDirective.Tab _ -> DashSpecModuleKind.Section
+                        | DashSpecModuleDirective.Section _ -> DashSpecModuleKind.Section
                         | DashSpecModuleDirective.Module(k, _) -> k
                     scope <- GrammarScope.Module kind
                 | DashSpecAstNode.BlockDeclaration b when caretOffset > b.HeaderSpan.End ->

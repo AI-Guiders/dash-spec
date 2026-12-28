@@ -50,7 +50,7 @@ module DashSpecProfileRebuild =
         let isFoldable kind =
             match kind with
             | DashSpecConceptKind.DashboardModule _
-            | DashSpecConceptKind.TabModule _
+            | DashSpecConceptKind.SectionModule _
             | DashSpecConceptKind.UnitModule _
             | DashSpecConceptKind.Block _ -> true
             | _ -> false

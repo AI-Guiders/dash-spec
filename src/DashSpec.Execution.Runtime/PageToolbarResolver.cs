@@ -15,9 +15,9 @@ public static class PageToolbarResolver
 
         var page = document.Pages.Value.FirstOrDefault(p =>
             string.Equals(p.Id, activePageId, StringComparison.OrdinalIgnoreCase) &&
-            (string.IsNullOrWhiteSpace(p.TabId?.Value) ||
+            (string.IsNullOrWhiteSpace(p.SectionId?.Value) ||
              string.IsNullOrWhiteSpace(activeSectionId) ||
-             string.Equals(p.TabId?.Value, activeSectionId, StringComparison.OrdinalIgnoreCase)));
+             string.Equals(p.SectionId?.Value, activeSectionId, StringComparison.OrdinalIgnoreCase)));
 
         return page?.ToolbarBoard?.Value;
     }
@@ -34,9 +34,9 @@ public static class PageToolbarResolver
 
         var page = document.Pages.Value.FirstOrDefault(p =>
             string.Equals(p.Id, activePageId, StringComparison.OrdinalIgnoreCase) &&
-            (string.IsNullOrWhiteSpace(p.TabId?.Value) ||
+            (string.IsNullOrWhiteSpace(p.SectionId?.Value) ||
              string.IsNullOrWhiteSpace(activeSectionId) ||
-             string.Equals(p.TabId?.Value, activeSectionId, StringComparison.OrdinalIgnoreCase)));
+             string.Equals(p.SectionId?.Value, activeSectionId, StringComparison.OrdinalIgnoreCase)));
 
         return page?.UsageDateDerive?.Value;
     }

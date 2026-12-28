@@ -36,7 +36,7 @@
     }
     else if (CardKind is not null)
     {
-        @* A preview (plugins/input/input-module): the report's own first card of the kinds, bare — no tabs,
+        @* A preview (plugins/input/input-module): the report's own first card of the kinds, bare — no sections,
            filters or page picker around it. *@
         if (PreviewCard is { } preview)
         {
@@ -102,7 +102,7 @@
                                  OnTopChanged="_page.OnDashboardTopChanged" />
 
         <CascadingValue Value="_page">
-            <DashboardTabBoard Slots="_page.HostTabBoardSlots()"
+            <DashboardSectionBoard Slots="_page.HostSectionBoardSlots()"
                                Page="_page"
                                Layout="_page.Session.Document.Layout"
                                AutoApply="chrome.IsAutoApply" />
@@ -229,7 +229,7 @@
         card.InteriorSlotRenders?.Values.Any(slot => IsOfKind(slot.DiagramKind, slot.DataFamily)) == true;
 
     /// <summary>
-    /// Opens the tab and the page of the report's first card of the kind that has rows to show. It goes by the
+    /// Opens the section and the page of the report's first card of the kind that has rows to show. It goes by the
     /// rendered cards: a diagram brought in by reference from another module knows its kind only once drawn.
     /// Runs again whenever the page reports a change while no such card is in view.
     /// </summary>
@@ -275,11 +275,11 @@
             return;
         }
 
-        var tabs = _page.Session.Document.Tabs;
-        var tab = tabs.FirstOrDefault(t => t.CardIds.Contains(definition.Id, StringComparer.OrdinalIgnoreCase));
-        if (tab is not null)
+        var sections = _page.Session.Document.Sections;
+        var section = sections.FirstOrDefault(t => t.CardIds.Contains(definition.Id, StringComparer.OrdinalIgnoreCase));
+        if (section is not null)
         {
-            await _page.SelectSection(tab.Id);
+            await _page.SelectSection(section.Id);
         }
 
         if (definition.PageId?.Value is { } page)

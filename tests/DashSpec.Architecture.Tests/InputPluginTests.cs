@@ -514,11 +514,11 @@ public sealed class InputPluginTests
 
             Assert.True(ok);
 
-            // A tab per diagram kind the viewer can adjust, each with a form and a preview of the report's card;
-            // plus the surface-wide theme tab with its form (no preview card: the theme is not a diagram).
+            // A section per diagram kind the viewer can adjust, each with a form and a preview of the report's card;
+            // plus the surface-wide theme section with its form (no preview card: the theme is not a diagram).
             var cards = compiled.Document.Cards;
             Assert.Equal(19, cards.Count);
-            Assert.Equal(10, compiled.Document.Tabs.Count);
+            Assert.Equal(10, compiled.Document.Sections.Count);
             Assert.Equal(11, cards.Count(c => c.Diagram.Kind == "form" && c.Diagram.Properties.ContainsKey("target")));
             Assert.Equal(8, cards.Count(c => c.Diagram.Kind == "preview" && c.Diagram.Properties.ContainsKey("kind")));
             Assert.Contains(cards, c => c.Diagram.Kind == "form"
@@ -562,8 +562,8 @@ public sealed class InputPluginTests
     public void My_view_sections_lay_cards_out_with_boards_and_full_width_mid_rows()
     {
         var (_, registry, _) = Compose();
-        var section = Assert.Single(registry.ControlCenterSections);
-        var path = Assert.IsType<string>(section.ModuleLogicalPath);
+        var controlCenterSection = Assert.Single(registry.ControlCenterSections);
+        var path = Assert.IsType<string>(controlCenterSection.ModuleLogicalPath);
         var units = registry.EmbeddedUnits.ToDictionary(u => u.LogicalPath, u => u.Content, StringComparer.Ordinal);
 
         DashSpec.Composition.Shell.DashSpecDefaultShell.RegisterGridDefault();
@@ -581,17 +581,17 @@ public sealed class InputPluginTests
             var plane = SlotPlaneBuilder.Build(compiled.Document, compiled.Library);
             var midColumns = PlacementVariantsPlanning.MidColumns(compiled.Document.Layout.Columns);
 
-            foreach (var tab in compiled.Document.Tabs)
+            foreach (var section in compiled.Document.Sections)
             {
                 var route = new DashSpec.Modeling.Parse.Layout.BoardRoute
                 {
-                    TabId = FSharpOption<string>.Some(tab.Id),
+                    SectionId = FSharpOption<string>.Some(section.Id),
                     PageId = null,
                 };
                 var slots = plane.Boards[route];
-                if (string.Equals(tab.Id, "interface", StringComparison.OrdinalIgnoreCase))
+                if (string.Equals(section.Id, "interface", StringComparison.OrdinalIgnoreCase))
                 {
-                    // The interface tab holds the surface-wide viewer form (theme, tile density): one card, no preview.
+                    // The interface section holds the surface-wide viewer form (theme, tile density): one card, no preview.
                     var interfaceSlot = Assert.Single(slots);
                     Assert.Equal(midColumns, interfaceSlot.Placement.Mid.Span);
                     continue;

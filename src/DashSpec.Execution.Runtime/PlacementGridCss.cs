@@ -27,7 +27,7 @@ public static class PlacementGridCss
     public static string GridVariables(LayoutSlotScope scope, LayoutDefinition layout) =>
         scope switch
         {
-            LayoutSlotScope.HostTabBoard or LayoutSlotScope.HostPageToolbar => HostGridVariables(layout),
+            LayoutSlotScope.HostSectionBoard or LayoutSlotScope.HostPageToolbar => HostGridVariables(layout),
             _ => InteriorGridVariables(layout.Columns),
         };
 

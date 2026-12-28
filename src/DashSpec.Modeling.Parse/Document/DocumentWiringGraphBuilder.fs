@@ -310,9 +310,9 @@ module DocumentWiringGraphBuilder =
                 | LayoutBoardEntry.GroupRow group -> addNode nodes group.Id WiringNodeKind.Group scope
                 | _ -> ()
 
-        for tab in document.Tabs do
-            match tab.LayoutBoard with
-            | Some board -> lowerLayoutStructuralNodes board (Some $"tab:{tab.Id}")
+        for section in document.Sections do
+            match section.LayoutBoard with
+            | Some board -> lowerLayoutStructuralNodes board (Some $"section:{section.Id}")
             | None -> ()
 
         match document.Pages with

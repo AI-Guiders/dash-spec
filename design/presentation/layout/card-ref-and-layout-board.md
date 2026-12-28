@@ -9,12 +9,12 @@ status: accepted
 implementation: >-
   Реализовано. `ref` карточки читает `CardParser` (`ParserUtilities.tryReadLayoutRef` — необязательный
   хвост `ref <id>` строки заголовка), board парсит `LayoutProjector.parseBoard`; раскладывают
-  `TabLayoutBoardResolver` (через `TabLayoutPlanner.Plan`), `LayoutBoardPlacer` и `TabLayoutCompactor`;
+  `SectionLayoutBoardResolver` (через `SectionLayoutPlanner.Plan`), `LayoutBoardPlacer` и `SectionLayoutCompactor`;
   карточный `place` поверх board применяет `LayoutPlacementResolution.ApplyExplicitPlacementOverrides`.
-  Повтор `ref` и карточка, отсутствующая в board, — ошибки при загрузке (`TabAnalyzer.Validate`,
-  `PageAnalyzer.Validate`). Тесты разбора и раскладки — `LayoutBoardTests` (`Parse_card_ref_and_tab_layout_board`,
-  `TabLayoutBoardResolver_places_2x2_grid`, `TabLayoutBoardResolver_single_cell_row_is_full_width`,
-  `TabLayoutBoardResolver_uneven_rows_distribute_per_row`, `Parse_imported_layout_at_tab_module_shell`);
+  Повтор `ref` и карточка, отсутствующая в board, — ошибки при загрузке (`SectionAnalyzer.Validate`,
+  `PageAnalyzer.Validate`). Тесты разбора и раскладки — `LayoutBoardTests` (`Parse_card_ref_and_section_layout_board`,
+  `SectionLayoutBoardResolver_places_2x2_grid`, `SectionLayoutBoardResolver_single_cell_row_is_full_width`,
+  `SectionLayoutBoardResolver_uneven_rows_distribute_per_row`, `Parse_imported_layout_at_section_module_shell`);
   приоритет `place` над board — `LayoutPlacementResolutionTests`
   (`ApplyExplicitPlacementOverrides_overwrites_board`); тестов на повтор `ref` и пропуск карточки
   не найдено.
@@ -35,7 +35,7 @@ boundaries:
   when: >-
     Применяется к раскладке карточек вкладки: board допустим строками `[ … ]` после `layout` в блоке
     `section`, в блоке `layout board` внутри `connect` модуля вкладки (`module section <id>`) или
-    импортированным модулем `layout`. Без board и без `place` работает `TabLayoutCompactor`
+    импортированным модулем `layout`. Без board и без `place` работает `SectionLayoutCompactor`
     (порядок карточек и эвристики по kind).
   where:
     include:
@@ -43,9 +43,9 @@ boundaries:
       - src/DashSpec.Modeling.Parse/Layout/LayoutProjector.fs
       - src/DashSpec.Modeling.Parse/Layout/LayoutBoardCellParser.fs
       - src/DashSpec.Modeling.Parse/Layout/LayoutTypes.fs
-      - src/DashSpec.Execution.Runtime/TabLayoutBoardResolver.cs
+      - src/DashSpec.Execution.Runtime/SectionLayoutBoardResolver.cs
       - src/DashSpec.Execution.Runtime/LayoutBoardPlacer.cs
-      - src/DashSpec.Execution.Runtime/TabLayoutCompactor.cs
+      - src/DashSpec.Execution.Runtime/SectionLayoutCompactor.cs
       - tests/DashSpec.Core.Tests/LayoutBoardTests.cs
     exclude: []
 
@@ -58,7 +58,7 @@ decision:
     `layout grid { columns = 12 }`: строка board → `row` (1-based); одна ячейка в строке → span `columns`
     (full), col 1; N ячеек → span `columns / N`, col `1 + i * span`. Приоритет: `place { … }` на карточке
     переопределяет board, затем board вкладки (`layout board` в `connect` или импортированный модуль
-    `layout`), затем `TabLayoutCompactor` (порядок карточек и эвристики по kind).
+    `layout`), затем `SectionLayoutCompactor` (порядок карточек и эвристики по kind).
   trade_off: ""
 
 alternatives:
@@ -130,8 +130,8 @@ code_correspondence:
         - layout-board.grid-size-rows-and-max-cells
     - anchor:
         family: code
-        file: src/DashSpec.Execution.Runtime/TabLayoutBoardResolver.cs
-        member: TabLayoutBoardResolver.Resolve
+        file: src/DashSpec.Execution.Runtime/SectionLayoutBoardResolver.cs
+        member: SectionLayoutBoardResolver.Resolve
       role: enforces
       invariants:
         - layout-board.grid-size-rows-and-max-cells
@@ -144,14 +144,14 @@ code_correspondence:
       invariants: [layout-board.grid-size-rows-and-max-cells]
     - anchor:
         family: code
-        file: src/DashSpec.Execution.Runtime/TabLayoutCompactor.cs
-        member: TabLayoutCompactor
+        file: src/DashSpec.Execution.Runtime/SectionLayoutCompactor.cs
+        member: SectionLayoutCompactor
       role: subject
       invariants: [layout-board.place-overrides-board]
     - anchor:
         family: code
         file: tests/DashSpec.Core.Tests/LayoutBoardTests.cs
-        member: Parse_card_ref_and_tab_layout_board
+        member: Parse_card_ref_and_section_layout_board
       role: enforces
       invariants:
         - layout-board.ref-optional-alias
@@ -159,19 +159,19 @@ code_correspondence:
     - anchor:
         family: code
         file: tests/DashSpec.Core.Tests/LayoutBoardTests.cs
-        member: TabLayoutBoardResolver_uneven_rows_distribute_per_row
+        member: SectionLayoutBoardResolver_uneven_rows_distribute_per_row
       role: enforces
       invariants: [layout-board.grid-size-rows-and-max-cells]
     - anchor:
         family: code
         file: tests/DashSpec.Core.Tests/LayoutBoardTests.cs
-        member: TabLayoutBoardResolver_single_cell_row_is_full_width
+        member: SectionLayoutBoardResolver_single_cell_row_is_full_width
       role: enforces
       invariants: [layout-board.grid-size-rows-and-max-cells]
     - anchor:
         family: code
-        file: src/DashSpec.Execution.Runtime/TabAnalyzer.cs
-        member: TabAnalyzer.Validate
+        file: src/DashSpec.Execution.Runtime/SectionAnalyzer.cs
+        member: SectionAnalyzer.Validate
       role: enforces
       invariants:
         - layout-board.ref-unique-per-tab
@@ -205,7 +205,7 @@ end card
 ## Layout board на вкладке
 
 В блоке `layout board` внутри `connect` модуля вкладки (форма проверена тестом
-`Parse_card_ref_and_tab_layout_board`; на момент решения board писали внутри `tab … { layout { … } }`):
+`Parse_card_ref_and_section_layout_board`; на момент решения board писали внутри `tab … { layout { … } }`):
 
 ```text
 module section demo

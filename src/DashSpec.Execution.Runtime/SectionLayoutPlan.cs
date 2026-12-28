@@ -1,8 +1,8 @@
 
 namespace DashSpec.Execution.Runtime;
 
-/// <summary>Resolved placements for a tab layout board including optional card groups (presentation/layout/card-groups).</summary>
-public sealed record TabLayoutPlan(
+/// <summary>Resolved placements for a section layout board including optional card groups (presentation/layout/card-groups).</summary>
+public sealed record SectionLayoutPlan(
     IReadOnlyList<LayoutBoardEntry> Entries,
     IReadOnlyDictionary<string, PlacementDefinition> TopLevelPlacements,
     IReadOnlyDictionary<string, LayoutGroupPlacement> Groups,

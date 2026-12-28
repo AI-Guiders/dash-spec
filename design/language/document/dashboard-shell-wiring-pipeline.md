@@ -12,8 +12,8 @@ implementation: >-
   (`ScopeFlows`, `compileScopeFlows`; `compileReportModule` runs `resolveImports` and then the scope
   flows) and the facade module `ReportScopeFlowPipeline`. The scope flows are covered by parse tests
   (see code_correspondence). Names from the original that are not in the tree:
-  `DashboardShellWiringPipeline`, `DocumentModuleParser`, `TabModuleParser`, and the include expander
-  with its linking entry point (tab and report bodies are parsed by `TabParser` and `ReportBodyParser`;
+  `DashboardShellWiringPipeline`, `DocumentModuleParser`, `SectionModuleParser`, and the include expander
+  with its linking entry point (tab and report bodies are parsed by `SectionParser` and `ReportBodyParser`;
   imports are resolved by `ModuleImportResolver.resolve`).
 language: en-US
 tags: [dashspec, adr, document]
@@ -39,7 +39,7 @@ boundaries:
       - src/DashSpec.Modeling.Parse/Document/DocumentCompilePipeline.fs
       - src/DashSpec.Modeling.Parse/Document/ReportScopeFlowPipeline.fs
       - src/DashSpec.Modeling.Parse/Document/ReportBodyParser.fs
-      - src/DashSpec.Modeling.Parse/Document/TabParser.fs
+      - src/DashSpec.Modeling.Parse/Document/SectionParser.fs
       - src/DashSpec.Modeling.Parse/Document/DocumentFlowMaterializer.fs
       - src/DashSpec.Modeling.Parse/Document/DocumentWiringGraphBuilder.fs
       - src/DashSpec.Modeling.Core/FlowGraphKind.fs

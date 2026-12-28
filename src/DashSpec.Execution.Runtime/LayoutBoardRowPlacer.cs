@@ -25,7 +25,7 @@ public static class LayoutBoardRowPlacer
                 if (target.Kind != LayoutBoardRefKind.Card)
                 {
                     throw new DashSpecParseException(
-                        $"{context}: row {gridRow} references nest '{target.Id}' but nest cells require TabLayoutPlanner.");
+                        $"{context}: row {gridRow} references nest '{target.Id}' but nest cells require SectionLayoutPlanner.");
                 }
 
                 if (!cards.TryAdd(target.Id, placement))

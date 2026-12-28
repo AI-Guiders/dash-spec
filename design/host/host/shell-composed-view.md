@@ -8,16 +8,16 @@ description: >-
 status: accepted
 implementation: >-
   Контракт composer нормативен, рефакторинг Host инкрементальный. Внедрено: guard на эвристики
-  count > 1 — `HostShellLayerAnalyzer` и правила `ARCH-0074-TABS-COUNT`,
+  count > 1 — `HostShellLayerAnalyzer` и правила `ARCH-0074-SECTIONS-COUNT`,
   `ARCH-0074-PAGES-COUNT`, `ARCH-0074-ACTIVE-PAGES-COUNT` в architecture/host-source-guards.json
   (проверяет `HostSourceGuardTests`); в allowlist живо одно совпадение — Home.razor
   (`Document.Tabs.Count > 1`), записи для DashboardPageController.cs уже ни с чем не совпадают.
   Начальный маршрут записывается при сборке плоскости — `SlotPlane.InitialRoute`
   (`SlotPlaneBuilder.PlanInitialRoute`, presentation/layout/assembled-slot-plane, фаза P1);
   контроллер его читает (`InitializeDashboardStateAsync`), но запасные варианты «первая вкладка /
-  первая страница» в Host остались: `ResetActivePageForTab` (вкладки, кроме начальной),
+  первая страница» в Host остались: `ResetActivePageForSection` (вкладки, кроме начальной),
   `ApplyLocationQueryAsync`, `InitializeDashboardStateAsync`. Эвристики на месте: видимость полос —
-  `DisplayResolution.ShouldShowTabBar` / `ShouldShowPagePicker` (src/DashSpec.Execution.Runtime;
+  `DisplayResolution.ShouldShowSectionBar` / `ShouldShowPagePicker` (src/DashSpec.Execution.Runtime;
   вне поля действия guard), список toolbar-фильтров — `ToolbarFilterVisibility.ResolveVisibleFilters`
   (src/DashSpec.Execution.Runtime), вызывается из `DashboardPageController.VisibleToolbarFilterNames`.
   Не внедрено: типы `ComposedDashboardView` и `NavigationBand` / `NavigationBandView` с `ShowMode`
@@ -142,7 +142,7 @@ code_correspondence:
     - anchor:
         family: code
         file: src/DashSpec.Surface.Blazor/Services/Presentation/DashboardPageController.cs
-        member: DashboardPageController.ResetActivePageForTab
+        member: DashboardPageController.ResetActivePageForSection
       role: exception
       invariants: [shell-view.initial-route-is-explicit]
     - anchor:
@@ -167,7 +167,7 @@ code_correspondence:
 | Поведение | Пример | Противоречие shell-модели |
 |-----------|--------|---------------------------|
 | Скрыть nav, если один child | `Tabs.Count > 1`, `Pages.Count > 1` | UI решает за автора |
-| Выбрать активный экран | `ResetActivePageForTab()` → first page | Нет явного `initial` |
+| Выбрать активный экран | `ResetActivePageForSection()` → first page | Нет явного `initial` |
 | Синтетическая вкладка | `@tab` module → один `SectionDefinition` | Author tree ≠ runtime tree |
 | Видимость toolbar-фильтров | пересечение с картами на странице | Toolbar не как в спеке |
 | Embed vs entry | `standalone` игнорируется при merge | Два мира в одном файле без composer |
@@ -262,8 +262,8 @@ entry → новый compose + новый `InitialRoute`.
 |--------|------|
 | `DashboardPageController` + сырой `DashboardDocument` | Controller читает `ComposedDashboardView` |
 | `DashboardSectionBar` / `DashboardPagePicker` if count>1 | Один `NavigationBandView` component: renders band from view |
-| `TabLayoutCompactor` + active page inference | Composer выдаёт layout plane для `(section, page)` |
-| `MergeReferencedTabModules` в parse | Composer pipeline |
+| `SectionLayoutCompactor` + active page inference | Composer выдаёт layout plane для `(section, page)` |
+| `MergeReferencedSectionModules` в parse | Composer pipeline |
 | Synthetic tab for `@tab` | Composer emits real `section`/`page` tree or portal band |
 
 Инкрементально: composer может **сначала** эмулировать текущее поведение, но **все** бывшие

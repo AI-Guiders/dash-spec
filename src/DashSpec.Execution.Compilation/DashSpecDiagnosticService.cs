@@ -104,7 +104,7 @@ public static class DashSpecDiagnosticService
             ["flow"] = ValidateFlowUnit,
             ["catalog"] = LintCatalog,
             ["dashboard"] = ValidateAssembledRoot,
-            ["section"] = ValidateTabAssembled,
+            ["section"] = ValidateSectionAssembled,
         };
 
     public static void RegisterUnitValidator(string unitKind, UnitValidatorContributor validator)
@@ -256,9 +256,9 @@ public static class DashSpecDiagnosticService
     }
 
     /// <summary>
-    /// A root (dashboard) is validated the way the runtime assembles it: tab modules merged in,
+    /// A root (dashboard) is validated the way the runtime assembles it: section modules merged in,
     /// then the graph validation over the assembled document. The saved state rides the
-    /// assembled-corpus cache; unsaved edits ride the request text (tabs read from disk).
+    /// assembled-corpus cache; unsaved edits ride the request text (sections read from disk).
     /// </summary>
     private static IReadOnlyList<DashSpecDiagnostic> ValidateAssembledRoot(
         string text,
@@ -291,19 +291,19 @@ public static class DashSpecDiagnosticService
     }
 
     /// <summary>
-    /// A tab is validated the way the runtime runs it: assembled by each importing root.
-    /// The tab's slice of the assembled graph validation is attributed through the graph's own
-    /// edges — the tab entry (ModulePath) and its card ids. An orphan tab (no importing root)
+    /// A section is validated the way the runtime runs it: assembled by each importing root.
+    /// The section's slice of the assembled graph validation is attributed through the graph's own
+    /// edges — the section entry (ModulePath) and its card ids. An orphan section (no importing root)
     /// keeps the standalone composition as the fallback, plus a dead-code warning.
     /// </summary>
-    private static IReadOnlyList<DashSpecDiagnostic> ValidateTabAssembled(
+    private static IReadOnlyList<DashSpecDiagnostic> ValidateSectionAssembled(
         string text,
         string filePath,
         string specDirectory,
         DashSpecParseOptions parseOptions)
     {
-        var tabNamespace = DashSpecCompilerServicesHost.OptionValue(FsharpDocument.UnitSource.namespaceOf(text));
-        if (string.IsNullOrWhiteSpace(tabNamespace))
+        var sectionNamespace = DashSpecCompilerServicesHost.OptionValue(FsharpDocument.UnitSource.namespaceOf(text));
+        if (string.IsNullOrWhiteSpace(sectionNamespace))
         {
             // No namespace: nobody can import it — standalone composition.
             return ValidateStandalone(text, filePath, specDirectory, parseOptions);
@@ -319,18 +319,18 @@ public static class DashSpecDiagnosticService
             return ValidateStandalone(text, filePath, specDirectory, parseOptions);
         }
 
-        var roots = corpus.ImportingRoots(tabNamespace);
+        var roots = corpus.ImportingRoots(sectionNamespace);
         if (roots.Count == 0)
         {
             var diagnostics = ValidateStandalone(text, filePath, specDirectory, parseOptions).ToList();
             diagnostics.Add(new DashSpecDiagnostic(
                 0, 0, 0, 1,
-                $"Tab is not imported by any root — standalone validation only. Import it: import sections from {tabNamespace} in a dashboard.",
+                $"Section is not imported by any root — standalone validation only. Import it: import sections from {sectionNamespace} in a dashboard.",
                 DashSpecDiagnosticSeverity.Warning));
             return diagnostics;
         }
 
-        var tabPath = Path.GetFullPath(filePath);
+        var sectionPath = Path.GetFullPath(filePath);
         var result = new List<DashSpecDiagnostic>();
         var assembledByAnyRoot = false;
 
@@ -343,25 +343,25 @@ public static class DashSpecDiagnosticService
                 continue;
             }
 
-            // The graph's tab→file edge: does this root assemble our file?
-            var tabEntry = document.Tabs.FirstOrDefault(tab =>
+            // The graph's section→file edge: does this root assemble our file?
+            var sectionEntry = document.Sections.FirstOrDefault(section =>
             {
-                var modulePath = DashSpecCompilerServicesHost.OptionValue(tab.ModulePath);
+                var modulePath = DashSpecCompilerServicesHost.OptionValue(section.ModulePath);
                 return modulePath is not null
                     && string.Equals(
                         Path.GetFullPath(modulePath.Trim()),
-                        tabPath,
+                        sectionPath,
                         StringComparison.OrdinalIgnoreCase);
             });
-            if (tabEntry is null)
+            if (sectionEntry is null)
             {
                 // Imports the namespace but resolved to another file (shadow) — not us.
                 continue;
             }
 
             assembledByAnyRoot = true;
-            var ids = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { tabEntry.Id };
-            foreach (var cardId in tabEntry.CardIds)
+            var ids = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { sectionEntry.Id };
+            foreach (var cardId in sectionEntry.CardIds)
             {
                 ids.Add(cardId);
             }
@@ -374,10 +374,10 @@ public static class DashSpecDiagnosticService
                 }
             }
 
-            var tabFindings = ResolutionLint.Analyze(document)
+            var sectionFindings = ResolutionLint.Analyze(document)
                 .Where(finding => MentionsId(finding.FormatMessage(), ids))
                 .ToArray();
-            result.AddRange(ToDiagnostics(tabFindings));
+            result.AddRange(ToDiagnostics(sectionFindings));
         }
 
         if (!assembledByAnyRoot && result.Count == 0)
@@ -403,7 +403,7 @@ public static class DashSpecDiagnosticService
     }
 
     /// <summary>
-    /// Standalone composition as the fallback view (orphan tabs, unsaved live text, no
+    /// Standalone composition as the fallback view (orphan sections, unsaved live text, no
     /// namespace). Self-contained: the standalone parse failures return as diagnostics,
     /// not exceptions — callers may append their own notes to the result.
     /// </summary>

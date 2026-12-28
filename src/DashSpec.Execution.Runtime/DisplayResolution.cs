@@ -12,21 +12,21 @@ public static class DisplayResolution
     public static ResolutionContext InferContext(
         DashboardDocument document,
         CatalogEntryDefinition? catalogEntry,
-        SectionDefinition? tab = null)
+        SectionDefinition? section = null)
     {
         if (catalogEntry is not null)
         {
-            return ResolutionContext.ForCatalog(document, catalogEntry, tab);
+            return ResolutionContext.ForCatalog(document, catalogEntry, section);
         }
 
-        return ResolutionContext.ForSoak(document, tab);
+        return ResolutionContext.ForSoak(document, section);
     }
 
     public static string ResolveReportHeaderTitle(ResolutionContext context)
     {
         var document = context.Document;
         var entry = context.CatalogEntry;
-        var tab = context.Tab;
+        var section = context.Section;
 
         return context.Mode switch
         {
@@ -34,36 +34,36 @@ public static class DisplayResolution
                 ResolveChain(entry.Id, entry.Title, document.Title),
             ResolutionMode.DashboardEmbed =>
                 ResolveChain(
-                    tab?.Id ?? document.Id,
+                    section?.Id ?? document.Id,
                     entry?.Title,
                     document.Title),
-            _ => ResolveChain(tab?.Id ?? document.Id, document.Title),
+            _ => ResolveChain(section?.Id ?? document.Id, document.Title),
         };
     }
 
     public static string ResolveSectionLabel(ResolutionContext context)
     {
-        var tab = context.Tab;
+        var section = context.Section;
         var entry = context.CatalogEntry;
-        var fallback = tab?.Id ?? context.Document.Id;
+        var fallback = section?.Id ?? context.Document.Id;
 
         return context.Mode switch
         {
             ResolutionMode.CatalogProd when entry is not null =>
-                context.Document.Tabs.Count > 1
-                    ? ResolveChain(fallback, tab?.Label?.Value)
+                context.Document.Sections.Count > 1
+                    ? ResolveChain(fallback, section?.Label?.Value)
                     : ResolveChain(fallback, entry.Title),
             ResolutionMode.DashboardEmbed =>
-                ResolveChain(fallback, tab?.Label?.Value, entry?.Title),
-            _ => ResolveChain(fallback, tab?.Label?.Value),
+                ResolveChain(fallback, section?.Label?.Value, entry?.Title),
+            _ => ResolveChain(fallback, section?.Label?.Value),
         };
     }
 
     public static string ResolvePageNavTitle(ReportPageDefinition page) =>
         ResolveChain(page.Id, page.Title?.Value);
 
-    public static bool ShouldShowTabBar(DashboardDocument document) =>
-        document is not null && document.Tabs.Count > 1;
+    public static bool ShouldShowSectionBar(DashboardDocument document) =>
+        document is not null && document.Sections.Count > 1;
 
     public static bool ShouldShowPagePicker(IReadOnlyCollection<ReportPageDefinition>? pages) =>
         pages is { Count: > 1 };

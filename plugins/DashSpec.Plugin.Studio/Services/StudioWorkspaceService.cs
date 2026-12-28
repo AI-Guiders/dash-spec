@@ -574,7 +574,6 @@ public sealed class StudioWorkspaceService(
 
         if (kind.Equals("dashboard", StringComparison.OrdinalIgnoreCase) ||
             kind.Equals("section", StringComparison.OrdinalIgnoreCase) ||
-            kind.Equals("tab", StringComparison.OrdinalIgnoreCase) ||
             kind.Equals("report", StringComparison.OrdinalIgnoreCase))
         {
             try
@@ -582,7 +581,7 @@ public sealed class StudioWorkspaceService(
                 var runtimeOptions = parseOptionsProvider.CreateOptions();
                 var parseOptions = new DashSpecParseOptions
                 {
-                    MergeReferencedTabModules = kind.Equals("dashboard", StringComparison.OrdinalIgnoreCase) ||
+                    MergeReferencedSectionModules = kind.Equals("dashboard", StringComparison.OrdinalIgnoreCase) ||
                                                 kind.Equals("report", StringComparison.OrdinalIgnoreCase),
                     ExtensionBlockKeywords = runtimeOptions.ExtensionBlockKeywords,
                     ExtensionBlockPluginIds = runtimeOptions.ExtensionBlockPluginIds,
