@@ -100,7 +100,7 @@ public sealed record LegendSlotSpec(LegendSlotState State, SlotSide Side, string
 
 /// <summary>
 /// Places the legend slot in a card interior board (presentation/card-interior/legend-slot):
-/// the author's token wins; without one the word <c>legend</c> puts the slot on a full-width row
+/// the author's token wins; without one the token <c>legend</c> puts the slot on a full-width row
 /// (top/bottom) or as a three-track column in the first diagram row (left/right).
 /// </summary>
 public static class LegendSlotLayout

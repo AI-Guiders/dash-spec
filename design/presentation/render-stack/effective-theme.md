@@ -158,7 +158,7 @@ invariants:
     enforcement: test
   - id: theme.two-layers
     rule: >-
-      Порядок слоёв: токен зрителя (cookie, если оно из словаря стека) → дефолт стека; результат
+      Порядок слоёв: токен зрителя (cookie, если он из словаря стека) → дефолт стека; результат
       несёт источник (ViewerCookie | StackDefault).
     enforcement: test
   - id: theme.host-passes-raw-token

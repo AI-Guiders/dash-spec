@@ -9,7 +9,7 @@ description: >-
 status: accepted
 implementation: >-
   Внедрено. Роль слота читает `module roles <id>` с таблицей `| slot | role |` (`SlotRoles.fs`;
-  словарь ролей — `drill`, `detail`; слово вне словаря — ошибка разбора со списком слов); вид модуля
+  словарь ролей — `drill`, `detail`; значение вне словаря — ошибка разбора со списком допустимых); вид модуля
   описан дескриптором `UnitKind` (`SlotRoles.unitKind`). Стандартный модуль —
   `src/DashSpec.Execution.Core/stdlib/roles/slot_roles.ds` (`DashSpec.Std`: `drill → drill`,
   `detail → detail`), подключение — `import roles from <Namespace>`. Свойство зрителя `position`
@@ -73,7 +73,7 @@ decision:
     там, где его поставил автор. Цена — второй вид цели настройки (роль рядом с видом) и
     перепланирование интерьера карточки при отображении, если слой зрителя задан.
 alternatives:
-  - id: role-word-in-diagram-line
+  - id: role-in-diagram-line
     option: Писать роль в строке слота (diagram ref drill role drill).
     why: >-
       Роль — назначение слота, а не его данные; остальной язык задаёт такие соответствия таблицами модулей.

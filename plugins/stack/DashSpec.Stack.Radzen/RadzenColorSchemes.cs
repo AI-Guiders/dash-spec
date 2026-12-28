@@ -1,7 +1,7 @@
 namespace DashSpec.Stack.Radzen;
 
 /// <summary>One theme of the Radzen stack (presentation/render-stack/stack-choice-and-theme-token, render-stack.theme-is-token): the token is the author's
-/// word; the reading — which Radzen base css carries it and whether the stack's own
+/// theme; the reading — which Radzen base css carries it and whether the stack's own
 /// palette override rides on top — is entirely the stack's.</summary>
 public sealed record RadzenTheme(
     string Token,
@@ -10,7 +10,7 @@ public sealed record RadzenTheme(
     string? OverrideCss = null);
 
 /// <summary>The Radzen stack's theme dictionary (presentation/render-stack/stack-choice-and-theme-token, render-stack.theme-is-token / render-stack.theme-registry-missing-impl-warns): the
-/// base set of popular words the stack carries itself. An unknown token is the stack
+/// base set of popular theme tokens the stack carries itself. An unknown token is the stack
 /// default + a loud bootstrap warning — never a silent lie (the old admin option
 /// "High contrast" rendered plain dark). Theme plugins may extend the dictionary
 /// later; this set is what ships with the stack.</summary>

@@ -78,7 +78,7 @@ public interface IRenderStackControlsSpecification
 }
 
 /// <summary>A theme the active stack can render (presentation/render-stack/stack-choice-and-theme-token, render-stack.theme-is-token): the token is the
-/// author's/viewer's word, the label is for pickers. The dictionary itself lives in
+/// author's/viewer's choice of theme, the label is for pickers. The dictionary itself lives in
 /// the stack; the host copies it here for surface chrome (the per-user picker).</summary>
 public sealed record ViewerTheme(string Token, string Label);
 
