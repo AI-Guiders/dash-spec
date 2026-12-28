@@ -61,8 +61,8 @@ public interface IRenderStackControlsSpecification
     /// <summary>Component for left navigation sidebar (<c>StackSidebarContext</c>).</summary>
     Type SidebarComponent { get; }
 
-    /// <summary>Component for horizontal section tab bar (<c>StackTabBarContext</c>).</summary>
-    Type TabBarComponent { get; }
+    /// <summary>Component for horizontal section tab bar (<c>StackSectionBarContext</c>).</summary>
+    Type SectionBarComponent { get; }
 
     /// <summary>Whether this stack navigates sections via the left sidebar instead of topbar catalog + horizontal tabs.</summary>
     bool UsesSidebarNavigation { get; }

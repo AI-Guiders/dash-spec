@@ -4,18 +4,18 @@
 @inject IRenderStackControlsSpecification StackControls
 
 @* Tab chrome belongs to the stack (presentation/render-stack/stack-choice-and-theme-token, render-stack.one-owner-per-surface): the active render stack provides its
-   TabBarComponent implementing StackTabBarContext. *@
+   SectionBarComponent implementing StackSectionBarContext. *@
 
-@if (Tabs is { Count: > 0 })
+@if (Sections is { Count: > 0 })
 {
-    <DynamicComponent Type="StackControls.TabBarComponent"
+    <DynamicComponent Type="StackControls.SectionBarComponent"
                       Parameters="@(new Dictionary<string, object?>
                       {
-                          ["Context"] = new StackTabBarContext
+                          ["Context"] = new StackSectionBarContext
                           {
-                              Tabs = Tabs,
+                              Sections = Sections,
                               ResolveLabel = ResolveLabel,
-                              ActiveTabId = ActiveTabId,
+                              ActiveSectionId = ActiveSectionId,
                               Sticky = Sticky,
                               OnSelect = OnSelect,
                           },
@@ -23,9 +23,9 @@
 }
 
 @code {
-    [Parameter] public IReadOnlyList<SectionDefinition> Tabs { get; set; } = [];
+    [Parameter] public IReadOnlyList<SectionDefinition> Sections { get; set; } = [];
     [Parameter] public Func<SectionDefinition, string>? ResolveLabel { get; set; }
-    [Parameter] public string? ActiveTabId { get; set; }
+    [Parameter] public string? ActiveSectionId { get; set; }
     [Parameter] public bool Sticky { get; set; }
     [Parameter] public EventCallback<string> OnSelect { get; set; }
 }

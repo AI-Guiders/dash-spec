@@ -22,7 +22,7 @@ boundaries:
     (`RadzenSidebar.razor`: `EntryNode`, `SectionsFor`, `PagesFor`). То есть три уровня у роли
     `StackSidebarContext` (`Entries`/`Groups`, секции, `Pages`) уже есть, и это ровно
     `report → section → page`. Черновик `menu-role-without-business` вводил под это новую роль
-    `MenuComponent` с графом `MenuGraph` и упразднял `SidebarComponent`/`TabBarComponent` — новый
+    `MenuComponent` с графом `MenuGraph` и упразднял `SidebarComponent`/`SectionBarComponent` — новый
     контракт поверх уже работающего, без нужды. Control Center при этом рисовал левое меню сам:
     `<nav class="admin-list">` в `Admin.razor`, CSS `.admin-*` — в
     `plugins/stack/DashSpec.Stack.Radzen/wwwroot/css/parts/layout.css`. My view показывал виды
@@ -31,7 +31,7 @@ boundaries:
   when: >-
     Применяется к левому меню Control Center (`/admin`: разделы реестра `ControlCenterSections`) и к
     навигации встроенного отчёта «My view» (его виды — страницы). Не применяется к полосе секций в
-    отчётах без sidebar и в `DashSpecEmbeddedReport` (`TabBarComponent`, `DashboardTabBar`,
+    отчётах без sidebar и в `DashSpecEmbeddedReport` (`SectionBarComponent`, `DashboardSectionBar`,
     `DashboardPagePicker`) — она остаётся как есть.
   where:
     include:
@@ -57,7 +57,7 @@ decision:
     переводится с секций-вкладок на отчётную механику: одна секция и страницы (`page bar`,
     `page line`, …, `page interface`) — тогда его виды показываются тем же sidebar'ом третьим
     уровнем, как страницы отчёта. `MenuComponent`/`MenuGraph`/`StackMenuContext` из черновика
-    `menu-role-without-business` не вводятся; `SidebarComponent` и `TabBarComponent` остаются.
+    `menu-role-without-business` не вводятся; `SidebarComponent` и `SectionBarComponent` остаются.
   trade_off: >-
     Стек остаётся знающим типы каталога/секций/страниц (`StackSidebarContext`), и политика
     `ViewerMenuPolicy` (SectionsMode, CollapseDuplicateSection) в `RadzenSidebar` не переезжает —

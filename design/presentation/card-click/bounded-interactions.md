@@ -17,7 +17,7 @@ implementation: >-
   code: the `as`-less `show … data from …` form of
   `language/card/display-vocabulary-no-as` (the parser rejects it; the tests use the `as` form),
   placements other than `below`, and any check that a `goto section` target exists
-  (`DashboardPageController.ApplyCardClickNavigationAsync` assigns `ActiveTabId` directly; no
+  (`DashboardPageController.ApplyCardClickNavigationAsync` assigns `ActiveSectionId` directly; no
   test). An unknown `set` filter fails document validation
   (`ClickBindingAnalyzer`; test `Parse_on_click_unknown_bind_filter_fails_validation_loudly`);
   a duplicate `on click` is a parse error (CardParser; no test found). The `set` scope follows

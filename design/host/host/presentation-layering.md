@@ -52,7 +52,7 @@ decision:
     (`Services/Rendering/` — `CardRenderService`: connector query → payloads), Session
     (`Services/DashboardSessionService.cs` — runtime state, filter mutations, orchestration),
     Presentation (`Services/Presentation/` — UI helpers: layout, filter labels). The Blazor UI is
-    one component per role: `DashboardToolbar` (upload spec), `DashboardTabBar` (tabs),
+    one component per role: `DashboardToolbar` (upload spec), `DashboardSectionBar` (tabs),
     `DashboardFiltersSection` (toolbar filters), `DashboardCardView` (card + local filters); the card
     body is drawn by `CardInteriorSlotContent` with the component a viz plugin registers. The page
     shell is `Home.razor` + `Home.razor.cs` in DashSpec.Surface.Blazor, and `DashboardPageController`

@@ -43,7 +43,7 @@ public sealed class DashboardPageController : IDisposable
     private readonly ICardFoldState _cardFold;
     private readonly CardLocalFilterUiStore _cardLocalFilters;
     private readonly ReportFormatDefaultsAmbient _reportFormatDefaults;
-    private readonly HashSet<string> _hiddenTabIds = new(StringComparer.OrdinalIgnoreCase);
+    private readonly HashSet<string> _hiddenSectionIds = new(StringComparer.OrdinalIgnoreCase);
 
     public DashboardPageController(
         IDashboardSession session,
@@ -141,7 +141,7 @@ public sealed class DashboardPageController : IDisposable
 
     public Dictionary<string, PlacementVariants> ToolbarPlacements { get; private set; } =
         new(StringComparer.OrdinalIgnoreCase);
-    public string? ActiveTabId { get; private set; }
+    public string? ActiveSectionId { get; private set; }
 
     public string ActivePhaseId { get; private set; } = "browse";
 
@@ -157,12 +157,12 @@ public sealed class DashboardPageController : IDisposable
     public IReadOnlyList<CatalogGroupDefinition> CatalogGroups =>
         _catalogState.Current.Document.Groups?.Value ?? [];
 
-    public IReadOnlyList<SectionDefinition> VisibleTabs =>
-        _session.Document.Tabs.Where(tab => !_hiddenTabIds.Contains(tab.Id)).ToArray();
+    public IReadOnlyList<SectionDefinition> VisibleSections =>
+        _session.Document.Tabs.Where(tab => !_hiddenSectionIds.Contains(tab.Id)).ToArray();
 
-    public bool HasTabs => VisibleTabs.Count > 1;
+    public bool HasSections => VisibleSections.Count > 1;
 
-    public bool HasPages => DisplayResolution.ShouldShowPagePicker(ActiveTabPages());
+    public bool HasPages => DisplayResolution.ShouldShowPagePicker(ActiveSectionPages());
 
     public IReadOnlyList<CatalogEntryDefinition> CatalogEntries =>
         _catalogState.Current.Document.Entries;
@@ -176,8 +176,8 @@ public sealed class DashboardPageController : IDisposable
             ? "DashSpec"
             : DisplayResolutionHost.ResolveReportHeaderTitle(DisplayContext);
 
-    public string ResolveTabLabel(SectionDefinition tab) =>
-        DisplayResolutionHost.ResolveTabLabel(
+    public string ResolveSectionLabel(SectionDefinition tab) =>
+        DisplayResolutionHost.ResolveSectionLabel(
             DisplayResolutionHost.CreateContext(_session, _catalogState.Current, tab.Id));
 
     public string ResolvePageNavTitle(ReportPageDefinition page) =>
@@ -198,7 +198,7 @@ public sealed class DashboardPageController : IDisposable
             TopLimits);
 
     private ResolutionContext DisplayContext =>
-        DisplayResolutionHost.CreateContext(_session, _catalogState.Current, ActiveTabId);
+        DisplayResolutionHost.CreateContext(_session, _catalogState.Current, ActiveSectionId);
 
     public async Task InitializeAsync(
         CancellationToken cancellationToken = default,
@@ -391,24 +391,24 @@ public sealed class DashboardPageController : IDisposable
         }
     }
 
-    public async Task HideTabAsync(string? tabId)
+    public async Task HideSectionAsync(string? tabId)
     {
         if (string.IsNullOrWhiteSpace(tabId)
             || !_session.Document.Tabs.Any(tab => string.Equals(tab.Id, tabId, StringComparison.OrdinalIgnoreCase))
-            || !_hiddenTabIds.Add(tabId))
+            || !_hiddenSectionIds.Add(tabId))
         {
             return;
         }
 
-        if (string.Equals(ActiveTabId, tabId, StringComparison.OrdinalIgnoreCase))
+        if (string.Equals(ActiveSectionId, tabId, StringComparison.OrdinalIgnoreCase))
         {
-            if (VisibleTabs.FirstOrDefault() is { } nextTab)
+            if (VisibleSections.FirstOrDefault() is { } nextTab)
             {
-                await SelectTab(nextTab.Id);
+                await SelectSection(nextTab.Id);
                 return;
             }
 
-            ActiveTabId = null;
+            ActiveSectionId = null;
             ActivePageId = null;
             RecomputeTabPlacements();
             RecomputeToolbarPlacements();
@@ -417,16 +417,16 @@ public sealed class DashboardPageController : IDisposable
         Notify();
     }
 
-    public async Task SelectTab(string tabId)
+    public async Task SelectSection(string tabId)
     {
-        if (_hiddenTabIds.Contains(tabId)
-            || !VisibleTabs.Any(tab => string.Equals(tab.Id, tabId, StringComparison.OrdinalIgnoreCase))
-            || string.Equals(ActiveTabId, tabId, StringComparison.OrdinalIgnoreCase))
+        if (_hiddenSectionIds.Contains(tabId)
+            || !VisibleSections.Any(tab => string.Equals(tab.Id, tabId, StringComparison.OrdinalIgnoreCase))
+            || string.Equals(ActiveSectionId, tabId, StringComparison.OrdinalIgnoreCase))
         {
             return;
         }
 
-        ActiveTabId = tabId;
+        ActiveSectionId = tabId;
         ResetActivePageForTab();
         RecomputeTabPlacements();
         RecomputeToolbarPlacements();
@@ -593,7 +593,7 @@ public sealed class DashboardPageController : IDisposable
 
             if (effect.TryGetGotoTabId?.Value is { } tabId)
             {
-                ActiveTabId = tabId;
+                ActiveSectionId = tabId;
                 RecomputeTabPlacements();
                 RecomputeToolbarPlacements();
                 navigate = true;
@@ -931,25 +931,25 @@ public sealed class DashboardPageController : IDisposable
 
     public string ResolveLayoutCardRef(string token)
     {
-        if (string.IsNullOrWhiteSpace(ActiveTabId))
+        if (string.IsNullOrWhiteSpace(ActiveSectionId))
         {
             return token;
         }
 
-        var context = TabLayoutCompactor.ResolveContext(_session.Document, ActiveTabId, ActivePageId);
+        var context = TabLayoutCompactor.ResolveContext(_session.Document, ActiveSectionId, ActivePageId);
         return TabLayoutCompactor.ResolveCardRef(context, token);
     }
 
     /// <summary>The active route's board: the page board overrides the tab board (presentation/layout/assembled-slot-plane).</summary>
     LayoutBoardDefinition? ActiveRouteBoard()
     {
-        if (string.IsNullOrWhiteSpace(ActiveTabId))
+        if (string.IsNullOrWhiteSpace(ActiveSectionId))
         {
             return null;
         }
 
         var tab = _session.Document.Tabs.FirstOrDefault(t =>
-            string.Equals(t.Id, ActiveTabId, StringComparison.OrdinalIgnoreCase));
+            string.Equals(t.Id, ActiveSectionId, StringComparison.OrdinalIgnoreCase));
         if (tab is null)
         {
             return null;
@@ -980,7 +980,7 @@ public sealed class DashboardPageController : IDisposable
             return [];
         }
 
-        return plane.Boards.TryGetValue(PlaneRoute(ActiveTabId, ActivePageId), out var slots) ? slots : [];
+        return plane.Boards.TryGetValue(PlaneRoute(ActiveSectionId, ActivePageId), out var slots) ? slots : [];
     }
 
     /// <summary>Route of the active board slice (presentation/layout/assembled-slot-plane): pages own boards and filter cards.</summary>
@@ -998,14 +998,14 @@ public sealed class DashboardPageController : IDisposable
     public IEnumerable<CardRenderResult> VisibleCards()
     {
         IEnumerable<CardRenderResult> cards;
-        if (_session.Document.Tabs.Count == 0 || string.IsNullOrWhiteSpace(ActiveTabId))
+        if (_session.Document.Tabs.Count == 0 || string.IsNullOrWhiteSpace(ActiveSectionId))
         {
             cards = _refresh.Cards;
         }
         else
         {
             var tab = _session.Document.Tabs.Single(t =>
-                string.Equals(t.Id, ActiveTabId, StringComparison.OrdinalIgnoreCase));
+                string.Equals(t.Id, ActiveSectionId, StringComparison.OrdinalIgnoreCase));
 
             cards = _refresh.Cards.Where(card =>
                 tab.CardIds.Contains(card.Id, StringComparer.OrdinalIgnoreCase));
@@ -1036,7 +1036,7 @@ public sealed class DashboardPageController : IDisposable
         });
     }
 
-    public IReadOnlyList<ReportPageDefinition> ActiveTabPages() => ResolveActiveTabPages();
+    public IReadOnlyList<ReportPageDefinition> ActiveSectionPages() => ResolveActiveSectionPages();
 
     public CardDefinition? FindCardDefinition(string cardId) =>
         _session.Document.Cards.FirstOrDefault(c =>
@@ -1114,7 +1114,7 @@ public sealed class DashboardPageController : IDisposable
 
     public IReadOnlyList<string> VisibleToolbarFilterNamesForCommands() => VisibleToolbarFilterNames();
 
-    public IReadOnlyList<ReportPageDefinition> ActiveTabPagesForCommands() => ActiveTabPages();
+    public IReadOnlyList<ReportPageDefinition> ActiveSectionPagesForCommands() => ActiveSectionPages();
 
     public System.Globalization.CultureInfo ResolveCommandCulture() =>
         FormatCulturePresets.ResolveCulture(
@@ -1376,9 +1376,9 @@ public sealed class DashboardPageController : IDisposable
 
     private async Task InitializeDashboardStateAsync()
     {
-        _hiddenTabIds.Clear();
+        _hiddenSectionIds.Clear();
         // Phase P1 (presentation/layout/assembled-slot-plane): the initial route is the recorded default from the plane.
-        ActiveTabId = _session.SlotPlane?.InitialRoute.TabId
+        ActiveSectionId = _session.SlotPlane?.InitialRoute.TabId
             ?? _session.Document.Tabs.FirstOrDefault()?.Id;
         ActivePhaseId = "browse";
         _refresh.ActivePhaseId = ActivePhaseId;
@@ -1421,7 +1421,7 @@ public sealed class DashboardPageController : IDisposable
             return;
         }
 
-        ActiveTabId = tab.Id;
+        ActiveSectionId = tab.Id;
         ResetActivePageForTab();
         RecomputeTabPlacements();
     }
@@ -1507,7 +1507,7 @@ public sealed class DashboardPageController : IDisposable
             return;
         }
 
-        if (plane.Toolbars.TryGetValue(PlaneRoute(ActiveTabId, ActivePageId), out var slots))
+        if (plane.Toolbars.TryGetValue(PlaneRoute(ActiveSectionId, ActivePageId), out var slots))
         {
             foreach (var slot in slots)
             {
@@ -1519,7 +1519,7 @@ public sealed class DashboardPageController : IDisposable
     private LayoutDefinition ResolveToolbarLayout()
     {
         var document = _session.Document;
-        var board = PageToolbarResolver.ResolveActiveToolbarBoard(document, ActiveTabId, ActivePageId)
+        var board = PageToolbarResolver.ResolveActiveToolbarBoard(document, ActiveSectionId, ActivePageId)
                     ?? document.ToolbarBoard?.Value;
         var columns = board is { GridColumns: > 0 } ? board.GridColumns : document.Layout.Columns;
         return new LayoutDefinition(columns);
@@ -1529,12 +1529,12 @@ public sealed class DashboardPageController : IDisposable
     {
         var pageToolbar = PageToolbarResolver.ResolveActiveToolbarBoard(
             _session.Document,
-            ActiveTabId,
+            ActiveSectionId,
             ActivePageId);
 
         var visible = ToolbarFilterVisibility.ResolveVisibleFilters(
             _session.Document,
-            ActiveTabId,
+            ActiveSectionId,
             ActivePageId,
             FiltersToCards);
 
@@ -1568,7 +1568,7 @@ public sealed class DashboardPageController : IDisposable
 
         var derive = PageToolbarResolver.ResolveUsageDateDerive(
             _session.Document,
-            ActiveTabId,
+            ActiveSectionId,
             ActivePageId);
         return DeriveToolbarExpander.Expand(visible, derive, _session.FilterIndex);
     }
@@ -1580,7 +1580,7 @@ public sealed class DashboardPageController : IDisposable
             _refresh.DisplayContext = DisplayResolutionHost.CreateContext(
                 _session,
                 _catalogState.Current,
-                ActiveTabId);
+                ActiveSectionId);
         }
         catch (InvalidOperationException)
         {
@@ -1592,7 +1592,7 @@ public sealed class DashboardPageController : IDisposable
     }
 
     private ReportPageDefinition? ActivePage() =>
-        ResolveActiveTabPages()
+        ResolveActiveSectionPages()
             .FirstOrDefault(page =>
                 string.Equals(page.Id, ActivePageId, StringComparison.OrdinalIgnoreCase));
 
@@ -1606,7 +1606,7 @@ public sealed class DashboardPageController : IDisposable
             return;
         }
 
-        if (plane.Boards.TryGetValue(PlaneRoute(ActiveTabId, ActivePageId), out var slots))
+        if (plane.Boards.TryGetValue(PlaneRoute(ActiveSectionId, ActivePageId), out var slots))
         {
             foreach (var slot in slots)
             {
@@ -1621,10 +1621,10 @@ public sealed class DashboardPageController : IDisposable
         // the first-page default until the nav bands carry per-tab routes (P2).
         var recorded = _session.SlotPlane?.InitialRoute;
         ActivePageId = recorded is not null
-            && string.Equals(recorded.TabId, ActiveTabId, StringComparison.OrdinalIgnoreCase)
+            && string.Equals(recorded.TabId, ActiveSectionId, StringComparison.OrdinalIgnoreCase)
             && recorded.PageId is { Length: > 0 }
             ? recorded.PageId
-            : ResolveActiveTabPages().FirstOrDefault()?.Id;
+            : ResolveActiveSectionPages().FirstOrDefault()?.Id;
         SyncUsageDateFromActivePage();
     }
 
@@ -1632,7 +1632,7 @@ public sealed class DashboardPageController : IDisposable
     {
         var derive = PageToolbarResolver.ResolveUsageDateDerive(
             _session.Document,
-            ActiveTabId,
+            ActiveSectionId,
             ActivePageId);
         if (derive is null)
         {
@@ -1654,7 +1654,7 @@ public sealed class DashboardPageController : IDisposable
         // holds it, and a page without its own derive rule reads that stored value (scope page).
     }
 
-    private IReadOnlyList<ReportPageDefinition> ResolveActiveTabPages()
+    private IReadOnlyList<ReportPageDefinition> ResolveActiveSectionPages()
     {
         if ((_session.Document.Pages?.Value ?? []).Count == 0)
         {
@@ -1674,15 +1674,15 @@ public sealed class DashboardPageController : IDisposable
 
         return (_session.Document.Pages?.Value ?? [])
             .Where(page =>
-                (string.IsNullOrWhiteSpace(ActiveTabId) ||
-                 PageTabScope.PageBelongsToTab(page, ActiveTabId)) &&
+                (string.IsNullOrWhiteSpace(ActiveSectionId) ||
+                 PageTabScope.PageBelongsToTab(page, ActiveSectionId)) &&
                 pageIds.Contains(page.Id))
             .ToList();
     }
 
     private HashSet<string> ResolveActiveTabCardIds()
     {
-        if (_session.Document.Tabs.Count == 0 || string.IsNullOrWhiteSpace(ActiveTabId))
+        if (_session.Document.Tabs.Count == 0 || string.IsNullOrWhiteSpace(ActiveSectionId))
         {
             return _session.Document.Cards
                 .Select(card => card.Id)
@@ -1690,7 +1690,7 @@ public sealed class DashboardPageController : IDisposable
         }
 
         var tab = _session.Document.Tabs.FirstOrDefault(t =>
-            string.Equals(t.Id, ActiveTabId, StringComparison.OrdinalIgnoreCase));
+            string.Equals(t.Id, ActiveSectionId, StringComparison.OrdinalIgnoreCase));
         return tab is null
             ? []
             : tab.CardIds.ToHashSet(StringComparer.OrdinalIgnoreCase);
@@ -1722,7 +1722,7 @@ public sealed class DashboardPageController : IDisposable
         return ex.Message;
     }
 
-    public async Task ApplyLocationQueryAsync(string? requestedEntry, string? requestedTab, string? requestedPage)
+    public async Task ApplyLocationQueryAsync(string? requestedEntry, string? requestedSection, string? requestedPage)
     {
         if (!Loaded || _suppressUrlSync)
         {
@@ -1746,13 +1746,13 @@ public sealed class DashboardPageController : IDisposable
                 await SelectCatalogEntryAsync(_catalogState.Current.Document.DefaultEntryId).ConfigureAwait(false);
             }
 
-            if (!string.IsNullOrWhiteSpace(requestedTab) &&
-                !string.Equals(requestedTab, ActiveTabId, StringComparison.OrdinalIgnoreCase) &&
-                _session.Document.Tabs.Any(t => string.Equals(t.Id, requestedTab, StringComparison.OrdinalIgnoreCase)))
+            if (!string.IsNullOrWhiteSpace(requestedSection) &&
+                !string.Equals(requestedSection, ActiveSectionId, StringComparison.OrdinalIgnoreCase) &&
+                _session.Document.Tabs.Any(t => string.Equals(t.Id, requestedSection, StringComparison.OrdinalIgnoreCase)))
             {
-                await SelectTab(requestedTab).ConfigureAwait(false);
+                await SelectSection(requestedSection).ConfigureAwait(false);
             }
-            else if (string.IsNullOrWhiteSpace(requestedTab))
+            else if (string.IsNullOrWhiteSpace(requestedSection))
             {
                 var defaultTabId = _session.SlotPlane?.InitialRoute.TabId ?? _session.Document.Tabs.FirstOrDefault()?.Id;
                 var entry = _catalogState.Current.Document.Entries.FirstOrDefault(e =>
@@ -1763,22 +1763,22 @@ public sealed class DashboardPageController : IDisposable
                 }
 
                 if (!string.IsNullOrWhiteSpace(defaultTabId) &&
-                    !string.Equals(defaultTabId, ActiveTabId, StringComparison.OrdinalIgnoreCase) &&
+                    !string.Equals(defaultTabId, ActiveSectionId, StringComparison.OrdinalIgnoreCase) &&
                     _session.Document.Tabs.Any(t => string.Equals(t.Id, defaultTabId, StringComparison.OrdinalIgnoreCase)))
                 {
-                    await SelectTab(defaultTabId).ConfigureAwait(false);
+                    await SelectSection(defaultTabId).ConfigureAwait(false);
                 }
             }
 
             if (!string.IsNullOrWhiteSpace(requestedPage) &&
                 !string.Equals(requestedPage, ActivePageId, StringComparison.OrdinalIgnoreCase) &&
-                ActiveTabPages().Any(p => string.Equals(p.Id, requestedPage, StringComparison.OrdinalIgnoreCase)))
+                ActiveSectionPages().Any(p => string.Equals(p.Id, requestedPage, StringComparison.OrdinalIgnoreCase)))
             {
                 await SelectPageAsync(requestedPage).ConfigureAwait(false);
             }
             else if (string.IsNullOrWhiteSpace(requestedPage))
             {
-                var defaultPageId = ActiveTabPages().FirstOrDefault()?.Id;
+                var defaultPageId = ActiveSectionPages().FirstOrDefault()?.Id;
                 if (!string.IsNullOrWhiteSpace(defaultPageId) &&
                     !string.Equals(defaultPageId, ActivePageId, StringComparison.OrdinalIgnoreCase))
                 {
@@ -1816,7 +1816,6 @@ public sealed class DashboardPageController : IDisposable
         {
             if (!string.Equals(kv.Key, "report", StringComparison.OrdinalIgnoreCase) &&
                 !string.Equals(kv.Key, "section", StringComparison.OrdinalIgnoreCase) &&
-                !string.Equals(kv.Key, "tab", StringComparison.OrdinalIgnoreCase) &&
                 !string.Equals(kv.Key, "page", StringComparison.OrdinalIgnoreCase))
             {
                 foreach (var v in kv.Value)
@@ -1831,9 +1830,9 @@ public sealed class DashboardPageController : IDisposable
             pairs.Add(new("report", ActiveCatalogEntryId));
         }
 
-        if (!string.IsNullOrWhiteSpace(ActiveTabId))
+        if (!string.IsNullOrWhiteSpace(ActiveSectionId))
         {
-            pairs.Add(new("section", ActiveTabId));
+            pairs.Add(new("section", ActiveSectionId));
         }
 
         if (!string.IsNullOrWhiteSpace(ActivePageId) && HasPages)

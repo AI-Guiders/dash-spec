@@ -21,16 +21,16 @@
                           ActiveEntryId = ActiveEntryId,
                           Busy = Busy,
                           SidebarLabel = SidebarText,
-                          Tabs = Tabs,
-                          ResolveTabLabel = ResolveTabLabel,
-                          ActiveTabId = ActiveTabId,
+                          Sections = Sections,
+                          ResolveSectionLabel = ResolveSectionLabel,
+                          ActiveSectionId = ActiveSectionId,
                           Pages = Pages,
                           ResolvePageLabel = ResolvePageLabel,
                           ActivePageId = ActivePageId,
                           SectionsMode = SectionsMode,
                           CollapseDuplicateSection = CollapseDuplicateSection,
                           OnSelectEntry = OnSelectEntry,
-                          OnSelectTab = OnSelectTab,
+                          OnSelectSection = OnSelectSection,
                           OnSelectPage = OnSelectPage,
                       },
                   })" />
@@ -53,11 +53,11 @@
     /// <summary>UI copy SSOT (host/host/ui-copy-ssot): labels come from the localizer, parameters override.</summary>
     private string SidebarText => SidebarLabel ?? Loc.T("Navigation");
 
-    [Parameter] public IReadOnlyList<SectionDefinition> Tabs { get; set; } = [];
+    [Parameter] public IReadOnlyList<SectionDefinition> Sections { get; set; } = [];
 
-    [Parameter] public Func<SectionDefinition, string>? ResolveTabLabel { get; set; }
+    [Parameter] public Func<SectionDefinition, string>? ResolveSectionLabel { get; set; }
 
-    [Parameter] public string? ActiveTabId { get; set; }
+    [Parameter] public string? ActiveSectionId { get; set; }
 
     /// <summary>Pages of the active section — the third navigation level (section → page).</summary>
     [Parameter] public IReadOnlyList<ReportPageDefinition> Pages { get; set; } = [];
@@ -68,7 +68,7 @@
 
     [Parameter] public EventCallback<string> OnSelectEntry { get; set; }
 
-    [Parameter] public EventCallback<string> OnSelectTab { get; set; }
+    [Parameter] public EventCallback<string> OnSelectSection { get; set; }
 
     [Parameter] public EventCallback<string> OnSelectPage { get; set; }
 

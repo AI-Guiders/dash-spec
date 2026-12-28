@@ -41,7 +41,7 @@ public static class DisplayResolution
         };
     }
 
-    public static string ResolveTabLabel(ResolutionContext context)
+    public static string ResolveSectionLabel(ResolutionContext context)
     {
         var tab = context.Tab;
         var entry = context.CatalogEntry;

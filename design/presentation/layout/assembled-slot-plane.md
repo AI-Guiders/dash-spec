@@ -28,7 +28,7 @@ implementation: >-
   (`ToolbarFilterVisibility.ResolveVisibleFilters`, вызов в
   `DashboardPageController.VisibleToolbarFilterNames`), флага `Bound` и disabled-отрисовки нет; в
   `Home.razor` остался gate `Tabs.Count > 1`, в `DashboardCatalogPicker.razor` — `Entries.Count > 1`;
-  подпись вкладки считает `DisplayResolution.ResolveTabLabel`; в каталоге без `default` остаётся
+  подпись вкладки считает `DisplayResolution.ResolveSectionLabel`; в каталоге без `default` остаётся
   fallback «первая запись» (`CatalogParser.parseEnvelope`). Тесты —
   `tests/DashSpec.Core.Tests/SlotPlaneBuilderTests.cs`,
   `tests/DashSpec.Core.Tests/ShellBoardSlotResolverTests.cs`,
@@ -438,7 +438,7 @@ presentation/card-click/eventsource-handler): компакция, спаны и 
 | «Первая вкладка» (`DashboardPageController`) | `InitialRoute.TabId` — записанное умолчание |
 | «Первая страница» (`ResetActivePageForTab`, дубль `TabLayoutCompactor`) | `InitialRoute.PageId` — записанное умолчание |
 | Скрытие nav при `Count > 1` (6 мест) | Рисуется объявленное; умолчание — записано |
-| Label-эвристика `Tabs.Count > 1` (`DisplayResolution.ResolveTabLabel`) | Label в артефакте, Host читает готовое |
+| Label-эвристика `Tabs.Count > 1` (`DisplayResolution.ResolveSectionLabel`) | Label в артефакте, Host читает готовое |
 | `ToolbarFilterVisibility` (пересечение с картами) | Спек-объявленные слоты + флаг `Bound`; рендер рисует disabled, не прячет (host/host/shell-composed-view) |
 | Fallback-ряд тулбара / `RecomputeToolbarPlacements` | Умолчание, записанное при сборке |
 

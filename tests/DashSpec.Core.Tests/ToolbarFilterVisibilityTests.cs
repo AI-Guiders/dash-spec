@@ -77,14 +77,14 @@ public class ToolbarFilterVisibilityTests
 
         var peakVisible = ToolbarFilterVisibility.ResolveVisibleFilters(
             doc,
-            activeTabId: "customer_reports",
+            activeSectionId: "customer_reports",
             activePageId: "peak_util",
             map);
         Assert.Contains("chart_top", peakVisible);
 
         var execVisible = ToolbarFilterVisibility.ResolveVisibleFilters(
             doc,
-            activeTabId: "customer_reports",
+            activeSectionId: "customer_reports",
             activePageId: "executive_summary",
             map);
         Assert.Contains("chart_top", execVisible);

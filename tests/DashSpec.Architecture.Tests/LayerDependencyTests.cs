@@ -269,7 +269,7 @@ public sealed class LayerDependencyTests
         Assert.Equal(radzenStackAsm, radzenStack.Controls.ViewSwitchComponent.Assembly);
         Assert.Equal(radzenStackAsm, radzenStack.Controls.ButtonComponent.Assembly);
         Assert.Equal(radzenStackAsm, radzenStack.Controls.SidebarComponent.Assembly);
-        Assert.Equal(radzenStackAsm, radzenStack.Controls.TabBarComponent.Assembly);
+        Assert.Equal(radzenStackAsm, radzenStack.Controls.SectionBarComponent.Assembly);
         Assert.Equal(radzenStackAsm, radzenStack.Controls.FilterSelectorComponent.Assembly);
         Assert.Equal(radzenStackAsm, radzenStack.Controls.FilterDateInputComponent.Assembly);
         Assert.Equal(radzenStackAsm, radzenStack.Controls.FilterRangeInputComponent.Assembly);

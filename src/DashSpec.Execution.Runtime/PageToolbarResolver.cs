@@ -5,7 +5,7 @@ public static class PageToolbarResolver
 {
     public static LayoutBoardDefinition? ResolveActiveToolbarBoard(
         DashboardDocument document,
-        string? activeTabId,
+        string? activeSectionId,
         string? activePageId)
     {
         if (string.IsNullOrWhiteSpace(activePageId) || document.Pages?.Value is null)
@@ -16,15 +16,15 @@ public static class PageToolbarResolver
         var page = document.Pages.Value.FirstOrDefault(p =>
             string.Equals(p.Id, activePageId, StringComparison.OrdinalIgnoreCase) &&
             (string.IsNullOrWhiteSpace(p.TabId?.Value) ||
-             string.IsNullOrWhiteSpace(activeTabId) ||
-             string.Equals(p.TabId?.Value, activeTabId, StringComparison.OrdinalIgnoreCase)));
+             string.IsNullOrWhiteSpace(activeSectionId) ||
+             string.Equals(p.TabId?.Value, activeSectionId, StringComparison.OrdinalIgnoreCase)));
 
         return page?.ToolbarBoard?.Value;
     }
 
     public static FilterDeriveDefinition? ResolveUsageDateDerive(
         DashboardDocument document,
-        string? activeTabId,
+        string? activeSectionId,
         string? activePageId)
     {
         if (string.IsNullOrWhiteSpace(activePageId) || document.Pages?.Value is null)
@@ -35,8 +35,8 @@ public static class PageToolbarResolver
         var page = document.Pages.Value.FirstOrDefault(p =>
             string.Equals(p.Id, activePageId, StringComparison.OrdinalIgnoreCase) &&
             (string.IsNullOrWhiteSpace(p.TabId?.Value) ||
-             string.IsNullOrWhiteSpace(activeTabId) ||
-             string.Equals(p.TabId?.Value, activeTabId, StringComparison.OrdinalIgnoreCase)));
+             string.IsNullOrWhiteSpace(activeSectionId) ||
+             string.Equals(p.TabId?.Value, activeSectionId, StringComparison.OrdinalIgnoreCase)));
 
         return page?.UsageDateDerive?.Value;
     }

@@ -116,7 +116,7 @@
           "rule": "ARCH-0077-CYRILLIC-INLINE"
         },
         {
-          "file": "src/DashSpec.Surface.Blazor/Components/Dashboard/DashboardTabBar.razor",
+          "file": "src/DashSpec.Surface.Blazor/Components/Dashboard/DashboardSectionBar.razor",
           "rule": "ARCH-0077-CYRILLIC-INLINE"
         },
         {

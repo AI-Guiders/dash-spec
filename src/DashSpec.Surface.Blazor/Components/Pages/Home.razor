@@ -57,32 +57,32 @@ else
                               Groups="Page.CatalogGroups"
                               ActiveEntryId="@Page.ActiveCatalogEntryId"
                               Busy="Page.Switching"
-                              Tabs="Page.VisibleTabs"
-                              ResolveTabLabel="Page.ResolveTabLabel"
-                              ActiveTabId="@Page.ActiveTabId"
-                              Pages="Page.ActiveTabPages()"
+                              Sections="Page.VisibleSections"
+                              ResolveSectionLabel="Page.ResolveSectionLabel"
+                              ActiveSectionId="@Page.ActiveSectionId"
+                              Pages="Page.ActiveSectionPages()"
                               ResolvePageLabel="Page.ResolvePageNavTitle"
                               ActivePageId="@Page.ActivePageId"
                               SectionsMode="HostShell.Menu.Sections"
                               CollapseDuplicateSection="HostShell.Menu.CollapseDuplicateSection"
                               OnSelectEntry="Page.SelectCatalogEntryAsync"
-                              OnSelectTab="Page.SelectTab"
+                              OnSelectSection="Page.SelectSection"
                               OnSelectPage="Page.SelectPageAsync" />
         }
         else
         {
-            @if (Page.VisibleTabs.Count > 1)
+            @if (Page.VisibleSections.Count > 1)
             {
-                <DashboardTabBar Tabs="Page.VisibleTabs"
-                                 ActiveTabId="Page.ActiveTabId"
-                                 ResolveLabel="Page.ResolveTabLabel"
+                <DashboardSectionBar Sections="Page.VisibleSections"
+                                 ActiveSectionId="Page.ActiveSectionId"
+                                 ResolveLabel="Page.ResolveSectionLabel"
                                  Sticky="chrome.IsSticky"
-                                 OnSelect="Page.SelectTab" />
+                                 OnSelect="Page.SelectSection" />
             }
 
             @if (Page.HasPages)
             {
-                <DashboardPagePicker Pages="Page.ActiveTabPages()"
+                <DashboardPagePicker Pages="Page.ActiveSectionPages()"
                                      ActivePageId="Page.ActivePageId"
                                      ResolveLabel="Page.ResolvePageNavTitle"
                                      OnSelect="Page.SelectPageAsync" />

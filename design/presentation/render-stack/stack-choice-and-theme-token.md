@@ -28,7 +28,7 @@ implementation: >-
   `plugins/stack` только Radzen). Не внедрено: theme-плагинов и отдельного реестра тем нет — словарь
   живёт в стеке; активация плагинов осталась в TOML `[[plugins.load]]`
   (`src/DashSpec.Composition/Plugins/DashSpecPluginsToml.cs`), томл не умер. Контролы стека —
-  `plugins/stack/DashSpec.Stack.Radzen/Components` (`RadzenSidebar`, `RadzenTabBar`,
+  `plugins/stack/DashSpec.Stack.Radzen/Components` (`RadzenSidebar`, `RadzenSectionBar`,
   `RadzenCardButton`, `RadzenCardViewSwitch`, `RadzenSelectorValues`, `RadzenDateInput` и другие).
 language: ru-RU
 tags: [dashspec, adr, render-stack]

@@ -59,11 +59,11 @@ public sealed class StackSidebarContext
 
     public string SidebarLabel { get; init; } = string.Empty;
 
-    public IReadOnlyList<SectionDefinition> Tabs { get; init; } = [];
+    public IReadOnlyList<SectionDefinition> Sections { get; init; } = [];
 
-    public Func<SectionDefinition, string>? ResolveTabLabel { get; init; }
+    public Func<SectionDefinition, string>? ResolveSectionLabel { get; init; }
 
-    public string? ActiveTabId { get; init; }
+    public string? ActiveSectionId { get; init; }
 
     /// <summary>Pages of the active section (section → page, language/report/author-navigation-surface); empty — no third level.</summary>
     public IReadOnlyList<ReportPageDefinition> Pages { get; init; } = [];
@@ -78,19 +78,19 @@ public sealed class StackSidebarContext
 
     public EventCallback<string> OnSelectEntry { get; init; }
 
-    public EventCallback<string> OnSelectTab { get; init; }
+    public EventCallback<string> OnSelectSection { get; init; }
 
     public EventCallback<string> OnSelectPage { get; init; }
 }
 
 /// <summary>Typed parameter contract for stack-bound horizontal tab bar (presentation/render-stack/stack-choice-and-theme-token, render-stack.one-owner-per-surface).</summary>
-public sealed class StackTabBarContext
+public sealed class StackSectionBarContext
 {
-    public IReadOnlyList<SectionDefinition> Tabs { get; init; } = [];
+    public IReadOnlyList<SectionDefinition> Sections { get; init; } = [];
 
     public Func<SectionDefinition, string>? ResolveLabel { get; init; }
 
-    public string? ActiveTabId { get; init; }
+    public string? ActiveSectionId { get; init; }
 
     public bool Sticky { get; init; }
 

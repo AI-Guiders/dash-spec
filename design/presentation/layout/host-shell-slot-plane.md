@@ -30,7 +30,7 @@ implementation: >-
   колонкой доски: левое меню рисует `Home.razor` (`DashboardSidebar`, контрол стека
   `SidebarComponent`), когда стек объявил `UsesSidebarNavigation`; резолвер читает только верхние
   ряды доски (`board.Rows`), блоки `nest` / `group` не читаются. Миграция не закончена:
-  `DashboardTabBar` (gate `Tabs.Count > 1`) и `DashboardPagePicker` остались в `Home.razor` и
+  `DashboardSectionBar` (gate `Tabs.Count > 1`) и `DashboardPagePicker` остались в `Home.razor` и
   `DashSpecEmbeddedReport.razor`, gate `Entries.Count > 1` — в `DashboardCatalogPicker.razor`;
   архитектурный guard (`architecture/host-source-guards.json`, тест
   `Host_sources_respect_architecture_guard_config`) запрещает новые `Count > 1`, а `Home.razor` и
@@ -51,7 +51,7 @@ boundaries:
     (`[ catalog ] [ nav ] [ external_links ] [ help settings spec_dev ]`), но
     `HostTopbarLayoutResolver` разворачивал board в плоский список для одной строки topbar —
     геометрия, заявленная в спеке, терялась. Полосы навигации внутри отчёта (вкладки/листы —
-    `DashboardTabBar`, `DashboardPagePicker`) рендерились в теле страницы отдельно и с
+    `DashboardSectionBar`, `DashboardPagePicker`) рендерились в теле страницы отдельно и с
     эвристиками `Count > 1` — первая строка таблицы противоречий `host/host/shell-composed-view`.
     Запрос оператора: выбор отчётов и навигация по отчёту — полноценное меню слева; навигационный
     рендер — плагин с первого дня; хост остаётся «тупым»: он даёт раскладку и слоты. Ранняя версия
@@ -111,7 +111,7 @@ decision:
     built-in рендеры (`catalog_dropdown`, топбарные ссылки, `content`, `brand`) плюс подключаемые
     дескрипторы плагинов, подмена вида слота — декларация. Миграция прямая и ломающая: удаляются
     `HostTopbarLayoutResolver` и плоский путь topbar-слотов, зашитые `<header class="topbar">` и
-    `<TopbarNav>` в `MainLayout`, `DashboardTabBar` / `DashboardPagePicker` в теле `Home.razor`
+    `<TopbarNav>` в `MainLayout`, `DashboardSectionBar` / `DashboardPagePicker` в теле `Home.razor`
     с gate `Count > 1`, gate `Entries.Count > 1` в `DashboardCatalogPicker`. Слот `content`, не
     объявленный в доске, неявно занимает следующую строку всей ширины; без доски — встроенный
     `host.ds`; неизвестный слот — громкая ошибка (изменено решением
@@ -331,12 +331,12 @@ end nest
 |-----------|--------|
 | `HostTopbarLayoutResolver` и плоский путь topbar-слотов | Резолвер грамматики оболочки |
 | Зашитые `<header class="topbar">` + `<TopbarNav>` в `MainLayout` | Грид оболочки из доски + реестр рендеров |
-| `DashboardTabBar` / `DashboardPagePicker` в теле `Home.razor` (gate `Count > 1`) | Полосы рисует рендер слота `nav` — единственное место навигации |
+| `DashboardSectionBar` / `DashboardPagePicker` в теле `Home.razor` (gate `Count > 1`) | Полосы рисует рендер слота `nav` — единственное место навигации |
 | Gate `Entries.Count > 1` в `DashboardCatalogPicker` | Дерево `nav_tree` рисует то, что объявлено; прятать — решение автора доски |
 | `samples/demo` host-части (`demo.ds`, `layouts/host-topbar.ds`) | Доска из примера выше (`layouts/host-shell.ds`) |
 
 Сейчас (по коду): `HostTopbarLayoutResolver`, `TopbarNav` и зашитый `<header class="topbar">` удалены;
-`DashboardTabBar` (gate `Tabs.Count > 1`) и `DashboardPagePicker` остались в `Home.razor` и
+`DashboardSectionBar` (gate `Tabs.Count > 1`) и `DashboardPagePicker` остались в `Home.razor` и
 `DashSpecEmbeddedReport.razor`, gate `Entries.Count > 1` — в `DashboardCatalogPicker.razor`; новые
 вхождения `Count > 1` запрещены архитектурным guard (`architecture/host-source-guards.json`),
 `Home.razor` и `DashboardPageController.cs` — в allowlist; сэмпл остался

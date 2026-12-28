@@ -6,14 +6,14 @@ public static class ToolbarFilterVisibility
 {
     public static IReadOnlyList<string> ResolveVisibleFilters(
         DashboardDocument document,
-        string? activeTabId,
+        string? activeSectionId,
         string? activePageId,
         FilterCardBindings filtersToCards)
     {
-        var activeCardIds = ResolveActiveCardIds(document, activeTabId, activePageId);
+        var activeCardIds = ResolveActiveCardIds(document, activeSectionId, activePageId);
         var pageToolbar = PageToolbarResolver.ResolveActiveToolbarBoard(
             document,
-            activeTabId,
+            activeSectionId,
             activePageId);
 
         var candidates = new List<string>();
@@ -54,15 +54,15 @@ public static class ToolbarFilterVisibility
 
     internal static HashSet<string> ResolveActiveCardIds(
         DashboardDocument document,
-        string? activeTabId,
+        string? activeSectionId,
         string? activePageId)
     {
         IEnumerable<CardDefinition> cards = document.Cards;
 
-        if (document.Tabs.Count > 0 && !string.IsNullOrWhiteSpace(activeTabId))
+        if (document.Tabs.Count > 0 && !string.IsNullOrWhiteSpace(activeSectionId))
         {
             var tab = document.Tabs.FirstOrDefault(t =>
-                string.Equals(t.Id, activeTabId, StringComparison.OrdinalIgnoreCase));
+                string.Equals(t.Id, activeSectionId, StringComparison.OrdinalIgnoreCase));
             if (tab is null)
             {
                 return new HashSet<string>(StringComparer.OrdinalIgnoreCase);

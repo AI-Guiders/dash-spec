@@ -12,10 +12,10 @@ internal static class DisplayResolutionHost
     public static ResolutionContext CreateContext(
         IDashboardSession session,
         CatalogBootstrap catalog,
-        string? activeTabId = null)
+        string? activeSectionId = null)
     {
         var document = session.Document;
-        var tab = ResolveTab(document, activeTabId);
+        var tab = ResolveSection(document, activeSectionId);
         var entry = ResolveCatalogEntry(session, catalog.Document);
         return DisplayResolution.InferContext(document, entry, tab);
     }
@@ -47,8 +47,8 @@ internal static class DisplayResolutionHost
         IReadOnlyDictionary<string, string>? displayBindings = null) =>
         DisplayTitleResolver.Resolve(template, displayBindings, filterDisplay);
 
-    public static string ResolveTabLabel(ResolutionContext context) =>
-        DisplayResolution.ResolveTabLabel(context);
+    public static string ResolveSectionLabel(ResolutionContext context) =>
+        DisplayResolution.ResolveSectionLabel(context);
 
     public static string ResolvePageNavTitle(ReportPageDefinition page) =>
         DisplayResolution.ResolvePageNavTitle(page);
@@ -75,17 +75,17 @@ internal static class DisplayResolutionHost
             string.Equals(entry.Id, session.ActiveCatalogEntryId, StringComparison.OrdinalIgnoreCase));
     }
 
-    private static SectionDefinition? ResolveTab(DashboardDocument document, string? activeTabId)
+    private static SectionDefinition? ResolveSection(DashboardDocument document, string? activeSectionId)
     {
         if (document.Tabs.Count == 0)
         {
             return null;
         }
 
-        if (!string.IsNullOrWhiteSpace(activeTabId))
+        if (!string.IsNullOrWhiteSpace(activeSectionId))
         {
             return document.Tabs.FirstOrDefault(tab =>
-                string.Equals(tab.Id, activeTabId, StringComparison.OrdinalIgnoreCase));
+                string.Equals(tab.Id, activeSectionId, StringComparison.OrdinalIgnoreCase));
         }
 
         return document.Tabs[0];

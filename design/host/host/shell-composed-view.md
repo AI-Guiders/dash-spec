@@ -261,7 +261,7 @@ entry → новый compose + новый `InitialRoute`.
 | Сейчас | Цель |
 |--------|------|
 | `DashboardPageController` + сырой `DashboardDocument` | Controller читает `ComposedDashboardView` |
-| `DashboardTabBar` / `DashboardPagePicker` if count>1 | Один `NavigationBandView` component: renders band from view |
+| `DashboardSectionBar` / `DashboardPagePicker` if count>1 | Один `NavigationBandView` component: renders band from view |
 | `TabLayoutCompactor` + active page inference | Composer выдаёт layout plane для `(section, page)` |
 | `MergeReferencedTabModules` в parse | Composer pipeline |
 | Synthetic tab for `@tab` | Composer emits real `section`/`page` tree or portal band |

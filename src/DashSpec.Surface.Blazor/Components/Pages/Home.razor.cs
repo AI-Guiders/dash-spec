@@ -24,12 +24,12 @@ public partial class Home : IDisposable
         Page.Changed += OnPageChanged;
         Navigation.LocationChanged += OnLocationChanged;
 
-        ParseQuery(Navigation.Uri, out var requestedEntry, out var requestedTab, out var requestedPage);
+        ParseQuery(Navigation.Uri, out var requestedEntry, out var requestedSection, out var requestedPage);
 
         await Page.InitializeAsync(requestedCatalogEntryId: requestedEntry);
-        if (!string.IsNullOrWhiteSpace(requestedTab) || !string.IsNullOrWhiteSpace(requestedPage))
+        if (!string.IsNullOrWhiteSpace(requestedSection) || !string.IsNullOrWhiteSpace(requestedPage))
         {
-            await Page.ApplyLocationQueryAsync(requestedEntry, requestedTab, requestedPage);
+            await Page.ApplyLocationQueryAsync(requestedEntry, requestedSection, requestedPage);
         }
 
         await InvokeAsync(StateHasChanged);
@@ -37,10 +37,10 @@ public partial class Home : IDisposable
 
     private void OnLocationChanged(object? sender, LocationChangedEventArgs e)
     {
-        ParseQuery(e.Location, out var requestedEntry, out var requestedTab, out var requestedPage);
+        ParseQuery(e.Location, out var requestedEntry, out var requestedSection, out var requestedPage);
         _ = InvokeAsync(async () =>
         {
-            await Page.ApplyLocationQueryAsync(requestedEntry, requestedTab, requestedPage);
+            await Page.ApplyLocationQueryAsync(requestedEntry, requestedSection, requestedPage);
             StateHasChanged();
         });
     }
@@ -60,11 +60,6 @@ public partial class Home : IDisposable
         if (query.TryGetValue("section", out var sVals))
         {
             section = sVals.ToString();
-        }
-        else if (query.TryGetValue("tab", out var legacyVals))
-        {
-            // Old links kept «?tab=…» before the section key was named after the model.
-            section = legacyVals.ToString();
         }
         if (query.TryGetValue("page", out var pVals)) { page = pVals.ToString(); }
     }

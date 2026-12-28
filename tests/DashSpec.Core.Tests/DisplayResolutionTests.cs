@@ -172,7 +172,7 @@ public sealed class DisplayResolutionTests
     public void Tab_label_catalog_prod_prefers_entry_title_for_single_tab()
     {
         var context = ResolutionContext.ForCatalog(SampleCatalogDoc, SampleCatalogEntry, SampleCatalogDoc.Tabs[0]);
-        Assert.Equal("Peak by app (catalog)", DisplayResolution.ResolveTabLabel(context));
+        Assert.Equal("Peak by app (catalog)", DisplayResolution.ResolveSectionLabel(context));
     }
 
     [Fact]
@@ -186,7 +186,7 @@ public sealed class DisplayResolutionTests
         var soakDoc = SampleCatalogDoc.WithTabs(soakTabs);
         var soakEntry = new CatalogEntryDefinition("soak", "Demo", "demo-soak.ds", null, null, null);
         var context = ResolutionContext.ForCatalog(soakDoc, soakEntry, soakTabs[0]);
-        Assert.Equal("Обзор", DisplayResolution.ResolveTabLabel(context));
+        Assert.Equal("Обзор", DisplayResolution.ResolveSectionLabel(context));
     }
 
     [Fact]

@@ -1,0 +1,47 @@
+@namespace DashSpec.Stack.Radzen.Components
+@using DashSpec.Viz
+@using global::Radzen
+@using global::Radzen.Blazor
+
+@* presentation/render-stack/stack-choice-and-theme-token, render-stack.one-owner-per-surface: Radzen stack's horizontal section bar (RadzenTabs). *@
+
+@if (Context.Sections is { Count: > 0 })
+{
+    <RadzenTabs SelectedIndex="@SelectedSectionIndex"
+                SelectedIndexChanged="@HandleSectionIndexChanged">
+        <Tabs>
+            @foreach (var section in Context.Sections)
+            {
+                <RadzenTabsItem Text="@(Context.ResolveLabel?.Invoke(section) ?? section.Label?.Value ?? section.Id)" />
+            }
+        </Tabs>
+    </RadzenTabs>
+}
+
+@code {
+    [Parameter, EditorRequired] public StackSectionBarContext Context { get; set; } = default!;
+
+    private int SelectedSectionIndex
+    {
+        get
+        {
+            for (var i = 0; i < Context.Sections.Count; i++)
+            {
+                if (string.Equals(Context.Sections[i].Id, Context.ActiveSectionId, StringComparison.OrdinalIgnoreCase))
+                {
+                    return i;
+                }
+            }
+
+            return 0;
+        }
+    }
+
+    private async Task HandleSectionIndexChanged(int index)
+    {
+        if (index >= 0 && index < Context.Sections.Count)
+        {
+            await Context.OnSelect.InvokeAsync(Context.Sections[index].Id);
+        }
+    }
+}

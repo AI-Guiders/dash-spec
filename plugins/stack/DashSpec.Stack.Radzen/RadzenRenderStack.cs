@@ -20,7 +20,7 @@ public sealed class RadzenStackControlsSpecification : IRenderStackControlsSpeci
 
     public Type SidebarComponent => typeof(RadzenSidebar);
 
-    public Type TabBarComponent => typeof(RadzenTabBar);
+    public Type SectionBarComponent => typeof(RadzenSectionBar);
 
     public bool UsesSidebarNavigation => true;
 
