@@ -26,7 +26,6 @@
     <div class="rviz-kpi rviz-kpi--tile @(TileClickEnabled ? "rviz-kpi--clickable" : null)"
          style="@TileHeightStyle"
          @onclick="OnTileClickAsync">
-        }
         <div class="rviz-kpi-value" data-testid="kpi-@Context.EffectiveCard.Id">@(string.IsNullOrWhiteSpace(NumberText) ? NoDataText : NumberText)</div>
     </div>
 }
