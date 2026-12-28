@@ -106,34 +106,36 @@
   --rz-grid-header-background-color: var(--rz-base-200);
 }
 
-/* The sidebar follows the light theme too: the stock default.css keeps the sidebar navy
-   (base-800) with white items — that is the stock dark chrome, not the marine pair's light
-   side. Here the sidebar is a white panel from the same sea-tinted scale, ink text, the
-   cyan primary for the selected item; hover and nesting use the base-200 / primary-lighter
-   tints of this theme. */
+/* The sidebar and panel menu read the light token the way Radzen's own light theme
+   (material.css) does — same Radzen variables, this palette: a light surface, title-colour
+   items, primary-lighter selection. The stock default.css paints the sidebar navy
+   (base-800) — that is the stock dark chrome, not this pair's light side. */
 :root {
-  --rz-sidebar-background-color: var(--rz-base-50);
+  --rz-sidebar-background-color: var(--rz-base-background-color);
   --rz-sidebar-color: var(--rz-text-color);
   --rz-sidebar-border-inline-end: var(--rz-border-base-200);
 
-  --rz-panel-menu-item-color: var(--rz-text-color);
-  --rz-panel-menu-item-background-color: transparent;
+  --rz-panel-menu-item-color: var(--rz-text-title-color);
+  --rz-panel-menu-item-background-color: var(--rz-base-background-color);
   --rz-panel-menu-item-border: var(--rz-border-base-200);
   --rz-panel-menu-item-hover-color: var(--rz-text-title-color);
-  --rz-panel-menu-item-hover-background-color: var(--rz-base-200);
-  --rz-panel-menu-item-active-color: var(--rz-primary-darker);
+  --rz-panel-menu-item-hover-background-color: rgba(0, 0, 0, 0.04);
+  --rz-panel-menu-item-active-color: var(--rz-on-primary-lighter);
   --rz-panel-menu-item-active-background-color: var(--rz-primary-lighter);
-  --rz-panel-menu-item-active-indicator: var(--rz-primary);
+  --rz-panel-menu-item-active-indicator: var(--rz-secondary);
 
-  --rz-panel-menu-item-2nd-level-background-color: transparent;
-  --rz-panel-menu-item-2nd-level-color: var(--rz-text-secondary-color);
-  --rz-panel-menu-item-2nd-level-hover-background-color: var(--rz-base-200);
+  --rz-panel-menu-item-2nd-level-color: var(--rz-text-tertiary-color);
+  --rz-panel-menu-item-2nd-level-background-color: var(--rz-base-background-color);
+  --rz-panel-menu-item-2nd-level-hover-color: var(--rz-text-title-color);
+  --rz-panel-menu-item-2nd-level-hover-background-color: var(--rz-base-100);
+  --rz-panel-menu-item-2nd-level-active-color: var(--rz-on-primary-lighter);
   --rz-panel-menu-item-2nd-level-active-background-color: var(--rz-primary-lighter);
-  --rz-panel-menu-item-2nd-level-active-color: var(--rz-primary-darker);
+  --rz-panel-menu-item-2nd-level-active-font-weight: 500;
 
-  --rz-panel-menu-item-3rd-level-background-color: transparent;
-  --rz-panel-menu-item-3rd-level-color: var(--rz-text-secondary-color);
-  --rz-panel-menu-item-3rd-level-hover-background-color: var(--rz-base-200);
+  --rz-panel-menu-item-3rd-level-color: var(--rz-text-tertiary-color);
+  --rz-panel-menu-item-3rd-level-background-color: var(--rz-base-background-color);
+  --rz-panel-menu-item-3rd-level-hover-color: var(--rz-text-title-color);
+  --rz-panel-menu-item-3rd-level-hover-background-color: var(--rz-base-100);
+  --rz-panel-menu-item-3rd-level-active-color: var(--rz-on-primary-lighter);
   --rz-panel-menu-item-3rd-level-active-background-color: var(--rz-primary-lighter);
-  --rz-panel-menu-item-3rd-level-active-color: var(--rz-primary-darker);
 }
