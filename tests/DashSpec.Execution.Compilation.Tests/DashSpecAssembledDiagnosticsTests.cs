@@ -274,6 +274,39 @@ public sealed class DashSpecAssembledDiagnosticsTests
         }
     }
 
+    [Fact]
+    public void Flow_type_check_diagnostics_reach_the_assembled_root()
+    {
+        var corpus = CreateCorpus(CleanSectionBody);
+        try
+        {
+            // The flow module declares TestRow on a summarize whose inferred output is
+            // {name, value} — DFLOW010 must surface in the assembled root validation too,
+            // not only in the editor's per-file flow validation.
+            var flowPath = Path.Combine(corpus, "flow.ds");
+            File.WriteAllText(
+                flowPath,
+                File.ReadAllText(flowPath).Replace(
+                    "transform use to_zone { zone = UTC+3 }",
+                    "transform use summarize { by = name }"));
+
+            var rootPath = Path.Combine(corpus, "root.ds");
+            File.WriteAllText(
+                rootPath,
+                File.ReadAllText(rootPath).Replace(
+                    "import sections from Test.Sections",
+                    "import sections from Test.Sections\nimport types from Test.Types\nimport flows from Test.Flows"));
+
+            var diagnostics = DashSpecDiagnosticService.ValidateFile(rootPath, corpus);
+
+            Assert.Contains(diagnostics, d => d.Message.Contains("[DFLOW010]", StringComparison.Ordinal));
+        }
+        finally
+        {
+            Cleanup(corpus);
+        }
+    }
+
     string CreateCorpus(string sectionBody)
     {
         var dir = Path.Combine(Path.GetTempPath(), "dspec-assembled-" + Path.GetRandomFileName());
