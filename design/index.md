@@ -50,7 +50,7 @@ language: ru-RU
 | [data/views/managed-views](data/views/managed-views.md) | DashSpec-managed views — публикация создаёт view в БД из флоу-графа (dsc build views) | accepted |
 | [host/catalog/dashcatalog](host/catalog/dashcatalog.md) | `.dashcatalog` and report catalog | accepted |
 | [host/control-center/plugin-owned-sections](host/control-center/plugin-owned-sections.md) | Control Center sections as plugin contributions | accepted |
-| [host/control-center/stack-menu](host/control-center/stack-menu.md) | Меню Control Center рисует роль меню активного рендер-стека | draft |
+| [host/control-center/stack-menu](host/control-center/stack-menu.md) | Меню Control Center — тот же SidebarComponent, что и в отчётах | draft |
 | [host/control-center/witdb-settings](host/control-center/witdb-settings.md) | Host Control Center + WitDB settings SSOT | accepted |
 | [host/dev-spec/resolve-and-dashboard-palette](host/dev-spec/resolve-and-dashboard-palette.md) | Dev spec resolve, dashboard palette | accepted |
 | [host/git-catalog/plugin-owned-module](host/git-catalog/plugin-owned-module.md) | Git catalog lifecycle as a built-in plugin | accepted |
@@ -181,8 +181,8 @@ language: ru-RU
 | [presentation/radzen/heatmap-feedback](presentation/radzen/heatmap-feedback.md) | Radzen-тепловая карта — паритет и размеры от контента | accepted |
 | [presentation/radzen/table-grid-extras](presentation/radzen/table-grid-extras.md) | Radzen-рендер — паритет фич с self-made | accepted |
 | [presentation/render-stack/effective-theme](presentation/render-stack/effective-theme.md) | Тема — домен стека: зрительский выбор и резолвер у стека, хост про стек не знает | draft |
-| [presentation/render-stack/menu-role-without-business](presentation/render-stack/menu-role-without-business.md) | Меню — граф пунктов без бизнес-нагрузки: хост строит, стек рисует | draft |
 | [presentation/render-stack/renderer-resolution](presentation/render-stack/renderer-resolution.md) | One family, one renderer; a kind nobody draws does not exist; SelfMade and Chart.js are removed | accepted |
+| [presentation/render-stack/sidebar-menu](presentation/render-stack/sidebar-menu.md) | Меню — это боковая навигация отчёта: SidebarComponent, без новой роли | draft |
 | [presentation/render-stack/stack-as-plugin-family](presentation/render-stack/stack-as-plugin-family.md) | Стек — семейство плагинов: spine-плагин визуального языка, рендереры — отдельные | draft |
 | [presentation/render-stack/stack-choice-and-theme-token](presentation/render-stack/stack-choice-and-theme-token.md) | Рендер-стек — выбор визуального фреймворка и тема как токен | accepted |
 | [presentation/tooltip/inspect-tooltip-presentation-split](presentation/tooltip/inspect-tooltip-presentation-split.md) | Tooltip as entity (content only) | accepted |
