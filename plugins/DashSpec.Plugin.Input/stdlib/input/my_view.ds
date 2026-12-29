@@ -1,5 +1,5 @@
 /// «My view» — the viewer's own look of diagrams (presentation/viewer/local-overrides). The Control Center
-/// shows this module as its section. One section per diagram kind the viewer can adjust: on the left the form over
+/// shows this module as its section. One page per diagram kind the viewer can adjust: on the left the form over
 /// the viewer's saved layer, drawn with the stack's controls and written back to the same sink; on the right the
 /// report's own card of that kind, so the effect of a setting is visible at once (plugins/input/input-module).
 module input my_view
@@ -14,11 +14,8 @@ connect
 end connect
 
 report "My view"
-  section bar
-    cards
-      bar_settings
-      bar_preview
-    end cards
+  page bar
+    title = "Столбчатая диаграмма"
     layout
       [ bar_settings:5 bar_preview:7 ]
       mid
@@ -26,13 +23,36 @@ report "My view"
         [ bar_preview ]
       end mid
     end layout
-  end section
 
-  section line
-    cards
-      line_settings
-      line_preview
-    end cards
+    card bar_settings
+      chrome
+        slot_expand = off
+      end chrome
+      diagram form
+        target = [bar]
+      end form
+      data flow
+        layer [rows] -> [rows] __diagram__
+      end data flow
+    end card
+
+    card bar_preview
+      chrome
+        title = hidden
+        slot_expand = off
+      end chrome
+      when
+        | state   | message                                                   |
+        | no data | В отчёте нет столбчатой диаграммы — показать нечего.      |
+      end when
+      diagram preview
+        kind = [bar]
+      end preview
+    end card
+  end page
+
+  page line
+    title = "Линейная диаграмма"
     layout
       [ line_settings:5 line_preview:7 ]
       mid
@@ -40,13 +60,36 @@ report "My view"
         [ line_preview ]
       end mid
     end layout
-  end section
 
-  section pie
-    cards
-      pie_settings
-      pie_preview
-    end cards
+    card line_settings
+      chrome
+        slot_expand = off
+      end chrome
+      diagram form
+        target = [line]
+      end form
+      data flow
+        layer [rows] -> [rows] __diagram__
+      end data flow
+    end card
+
+    card line_preview
+      chrome
+        title = hidden
+        slot_expand = off
+      end chrome
+      when
+        | state   | message                                                   |
+        | no data | В отчёте нет линейной диаграммы — показать нечего.        |
+      end when
+      diagram preview
+        kind = [line]
+      end preview
+    end card
+  end page
+
+  page pie
+    title = "Круговая диаграмма"
     layout
       [ pie_settings:5 pie_preview:7 ]
       mid
@@ -54,13 +97,36 @@ report "My view"
         [ pie_preview ]
       end mid
     end layout
-  end section
 
-  section area
-    cards
-      area_settings
-      area_preview
-    end cards
+    card pie_settings
+      chrome
+        slot_expand = off
+      end chrome
+      diagram form
+        target = [pie, donut, doughnut]
+      end form
+      data flow
+        layer [rows] -> [rows] __diagram__
+      end data flow
+    end card
+
+    card pie_preview
+      chrome
+        title = hidden
+        slot_expand = off
+      end chrome
+      when
+        | state   | message                                                   |
+        | no data | В отчёте нет круговой диаграммы — показать нечего.         |
+      end when
+      diagram preview
+        kind = [pie, donut, doughnut]
+      end preview
+    end card
+  end page
+
+  page area
+    title = "Диаграмма с областями"
     layout
       [ area_settings:5 area_preview:7 ]
       mid
@@ -68,13 +134,36 @@ report "My view"
         [ area_preview ]
       end mid
     end layout
-  end section
 
-  section scatter
-    cards
-      scatter_settings
-      scatter_preview
-    end cards
+    card area_settings
+      chrome
+        slot_expand = off
+      end chrome
+      diagram form
+        target = [area]
+      end form
+      data flow
+        layer [rows] -> [rows] __diagram__
+      end data flow
+    end card
+
+    card area_preview
+      chrome
+        title = hidden
+        slot_expand = off
+      end chrome
+      when
+        | state   | message                                                   |
+        | no data | В отчёте нет диаграммы с областями — показать нечего.      |
+      end when
+      diagram preview
+        kind = [area]
+      end preview
+    end card
+  end page
+
+  page scatter
+    title = "Точечная диаграмма"
     layout
       [ scatter_settings:5 scatter_preview:7 ]
       mid
@@ -82,13 +171,36 @@ report "My view"
         [ scatter_preview ]
       end mid
     end layout
-  end section
 
-  section histogram
-    cards
-      histogram_settings
-      histogram_preview
-    end cards
+    card scatter_settings
+      chrome
+        slot_expand = off
+      end chrome
+      diagram form
+        target = [scatter]
+      end form
+      data flow
+        layer [rows] -> [rows] __diagram__
+      end data flow
+    end card
+
+    card scatter_preview
+      chrome
+        title = hidden
+        slot_expand = off
+      end chrome
+      when
+        | state   | message                                                   |
+        | no data | В отчёте нет точечной диаграммы — показать нечего.         |
+      end when
+      diagram preview
+        kind = [scatter]
+      end preview
+    end card
+  end page
+
+  page histogram
+    title = "Гистограмма"
     layout
       [ histogram_settings:5 histogram_preview:7 ]
       mid
@@ -96,13 +208,36 @@ report "My view"
         [ histogram_preview ]
       end mid
     end layout
-  end section
 
-  section heatmap
-    cards
-      heatmap_settings
-      heatmap_preview
-    end cards
+    card histogram_settings
+      chrome
+        slot_expand = off
+      end chrome
+      diagram form
+        target = [histogram]
+      end form
+      data flow
+        layer [rows] -> [rows] __diagram__
+      end data flow
+    end card
+
+    card histogram_preview
+      chrome
+        title = hidden
+        slot_expand = off
+      end chrome
+      when
+        | state   | message                                                   |
+        | no data | В отчёте нет гистограммы — показать нечего.                |
+      end when
+      diagram preview
+        kind = [histogram]
+      end preview
+    end card
+  end page
+
+  page heatmap
+    title = "Тепловая карта"
     layout
       [ heatmap_settings:5 heatmap_preview:7 ]
       mid
@@ -110,13 +245,36 @@ report "My view"
         [ heatmap_preview ]
       end mid
     end layout
-  end section
 
-  section table
-    cards
-      table_settings
-      table_preview
-    end cards
+    card heatmap_settings
+      chrome
+        slot_expand = off
+      end chrome
+      diagram form
+        target = [heatmap]
+      end form
+      data flow
+        layer [rows] -> [rows] __diagram__
+      end data flow
+    end card
+
+    card heatmap_preview
+      chrome
+        title = hidden
+        slot_expand = off
+      end chrome
+      when
+        | state   | message                                                   |
+        | no data | В отчёте нет тепловой карты — показать нечего.             |
+      end when
+      diagram preview
+        kind = [heatmap]
+      end preview
+    end card
+  end page
+
+  page table
+    title = "Таблица"
     layout
       [ table_settings:5 table_preview:7 ]
       mid
@@ -124,13 +282,36 @@ report "My view"
         [ table_preview ]
       end mid
     end layout
-  end section
 
-  section slots
-    cards
-      drill_settings
-      detail_settings
-    end cards
+    card table_settings
+      chrome
+        slot_expand = off
+      end chrome
+      diagram form
+        target = [table]
+      end form
+      data flow
+        layer [rows] -> [rows] __diagram__
+      end data flow
+    end card
+
+    card table_preview
+      chrome
+        title = hidden
+        slot_expand = off
+      end chrome
+      when
+        | state   | message                                                   |
+        | no data | В отчёте нет таблицы — показать нечего.                    |
+      end when
+      diagram preview
+        kind = [table]
+      end preview
+    end card
+  end page
+
+  page slots
+    title = "Положение подробностей"
     layout
       [ drill_settings detail_settings ]
       mid
@@ -138,263 +319,51 @@ report "My view"
         [ detail_settings ]
       end mid
     end layout
-  end section
 
-  section interface
-    cards
-      interface_settings
-    end cards
+    card drill_settings
+      chrome
+        slot_expand = off
+      end chrome
+      diagram form
+        target = [slot_drill]
+      end form
+      data flow
+        layer [rows] -> [rows] __diagram__
+      end data flow
+    end card
+
+    card detail_settings
+      chrome
+        slot_expand = off
+      end chrome
+      diagram form
+        target = [slot_detail]
+      end form
+      data flow
+        layer [rows] -> [rows] __diagram__
+      end data flow
+    end card
+  end page
+
+  page interface
+    title = "Интерфейс"
     layout
       [ interface_settings:12 ]
       mid
         [ interface_settings ]
       end mid
     end layout
-  end section
 
-  card bar_settings
-    chrome
-      slot_expand = off
-    end chrome
-    diagram form
-      target = [bar]
-    end form
-    data flow
-      layer [rows] -> [rows] __diagram__
-    end data flow
-  end card
-
-  card bar_preview
-    chrome
-      title = hidden
-      slot_expand = off
-    end chrome
-    when
-      | state   | message                                                   |
-      | no data | В отчёте нет столбчатой диаграммы — показать нечего.      |
-    end when
-    diagram preview
-      kind = [bar]
-    end preview
-  end card
-
-  card line_settings
-    chrome
-      slot_expand = off
-    end chrome
-    diagram form
-      target = [line]
-    end form
-    data flow
-      layer [rows] -> [rows] __diagram__
-    end data flow
-  end card
-
-  card line_preview
-    chrome
-      title = hidden
-      slot_expand = off
-    end chrome
-    when
-      | state   | message                                                   |
-      | no data | В отчёте нет линейной диаграммы — показать нечего.        |
-    end when
-    diagram preview
-      kind = [line]
-    end preview
-  end card
-
-  card pie_settings
-    chrome
-      slot_expand = off
-    end chrome
-    diagram form
-      target = [pie, donut, doughnut]
-    end form
-    data flow
-      layer [rows] -> [rows] __diagram__
-    end data flow
-  end card
-
-  card pie_preview
-    chrome
-      title = hidden
-      slot_expand = off
-    end chrome
-    when
-      | state   | message                                                   |
-      | no data | В отчёте нет круговой диаграммы — показать нечего.         |
-    end when
-    diagram preview
-      kind = [pie, donut, doughnut]
-    end preview
-  end card
-
-  card area_settings
-    chrome
-      slot_expand = off
-    end chrome
-    diagram form
-      target = [area]
-    end form
-    data flow
-      layer [rows] -> [rows] __diagram__
-    end data flow
-  end card
-
-  card area_preview
-    chrome
-      title = hidden
-      slot_expand = off
-    end chrome
-    when
-      | state   | message                                                   |
-      | no data | В отчёте нет диаграммы с областями — показать нечего.      |
-    end when
-    diagram preview
-      kind = [area]
-    end preview
-  end card
-
-  card scatter_settings
-    chrome
-      slot_expand = off
-    end chrome
-    diagram form
-      target = [scatter]
-    end form
-    data flow
-      layer [rows] -> [rows] __diagram__
-    end data flow
-  end card
-
-  card scatter_preview
-    chrome
-      title = hidden
-      slot_expand = off
-    end chrome
-    when
-      | state   | message                                                   |
-      | no data | В отчёте нет точечной диаграммы — показать нечего.         |
-    end when
-    diagram preview
-      kind = [scatter]
-    end preview
-  end card
-
-  card histogram_settings
-    chrome
-      slot_expand = off
-    end chrome
-    diagram form
-      target = [histogram]
-    end form
-    data flow
-      layer [rows] -> [rows] __diagram__
-    end data flow
-  end card
-
-  card histogram_preview
-    chrome
-      title = hidden
-      slot_expand = off
-    end chrome
-    when
-      | state   | message                                                   |
-      | no data | В отчёте нет гистограммы — показать нечего.                |
-    end when
-    diagram preview
-      kind = [histogram]
-    end preview
-  end card
-
-  card heatmap_settings
-    chrome
-      slot_expand = off
-    end chrome
-    diagram form
-      target = [heatmap]
-    end form
-    data flow
-      layer [rows] -> [rows] __diagram__
-    end data flow
-  end card
-
-  card heatmap_preview
-    chrome
-      title = hidden
-      slot_expand = off
-    end chrome
-    when
-      | state   | message                                                   |
-      | no data | В отчёте нет тепловой карты — показать нечего.             |
-    end when
-    diagram preview
-      kind = [heatmap]
-    end preview
-  end card
-
-  card table_settings
-    chrome
-      slot_expand = off
-    end chrome
-    diagram form
-      target = [table]
-    end form
-    data flow
-      layer [rows] -> [rows] __diagram__
-    end data flow
-  end card
-
-  card table_preview
-    chrome
-      title = hidden
-      slot_expand = off
-    end chrome
-    when
-      | state   | message                                                   |
-      | no data | В отчёте нет таблицы — показать нечего.                    |
-    end when
-    diagram preview
-      kind = [table]
-    end preview
-  end card
-
-  card drill_settings
-    chrome
-      slot_expand = off
-    end chrome
-    diagram form
-      target = [slot_drill]
-    end form
-    data flow
-      layer [rows] -> [rows] __diagram__
-    end data flow
-  end card
-
-  card detail_settings
-    chrome
-      slot_expand = off
-    end chrome
-    diagram form
-      target = [slot_detail]
-    end form
-    data flow
-      layer [rows] -> [rows] __diagram__
-    end data flow
-  end card
-
-  card interface_settings
-    chrome
-      slot_expand = off
-    end chrome
-    diagram form
-      target = [app]
-    end form
-    data flow
-      layer [rows] -> [rows] __diagram__
-    end data flow
-  end card
-end report
-
-end input
+    card interface_settings
+      chrome
+        slot_expand = off
+      end chrome
+      diagram form
+        target = [app]
+      end form
+      data flow
+        layer [rows] -> [rows] __diagram__
+      end data flow
+    end card
+  end page
+  end report

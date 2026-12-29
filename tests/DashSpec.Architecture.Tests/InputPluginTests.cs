@@ -179,7 +179,7 @@ public sealed class InputPluginTests
         _ = new InputDashSpecPlugin();
 
         Assert.True(UnitProjector.isTrustedOnly(InputDashSpecPlugin.KindKeyword));
-        Assert.Equal(UnitShape.Dashboard, UnitProjector.shapeOf(InputDashSpecPlugin.KindKeyword));
+        Assert.Equal(UnitShape.Section, UnitProjector.shapeOf(InputDashSpecPlugin.KindKeyword));
     }
 
     [Fact]
@@ -514,11 +514,14 @@ public sealed class InputPluginTests
 
             Assert.True(ok);
 
-            // A section per diagram kind the viewer can adjust, each with a form and a preview of the report's card;
-            // plus the surface-wide theme section with its form (no preview card: the theme is not a diagram).
+            // One section (the module itself) with a page per diagram kind the viewer can adjust, each with a form
+            // and a preview of the report's card; plus the surface-wide theme page with its form (no preview card).
             var cards = compiled.Document.Cards;
             Assert.Equal(19, cards.Count);
-            Assert.Equal(10, compiled.Document.Sections.Count);
+            Assert.Single(compiled.Document.Sections);
+            Assert.NotNull(compiled.Document.Pages);
+            Assert.Equal(10, compiled.Document.Pages.Value.Count);
+            Assert.Equal("interface", compiled.Document.Pages.Value[^1].Id);
             Assert.Equal(11, cards.Count(c => c.Diagram.Kind == "form" && c.Diagram.Properties.ContainsKey("target")));
             Assert.Equal(8, cards.Count(c => c.Diagram.Kind == "preview" && c.Diagram.Properties.ContainsKey("kind")));
             Assert.Contains(cards, c => c.Diagram.Kind == "form"
@@ -559,7 +562,7 @@ public sealed class InputPluginTests
     }
 
     [Fact]
-    public void My_view_sections_lay_cards_out_with_boards_and_full_width_mid_rows()
+    public void My_view_pages_lay_cards_out_with_boards_and_full_width_mid_rows()
     {
         var (_, registry, _) = Compose();
         var controlCenterSection = Assert.Single(registry.ControlCenterSections);
@@ -581,17 +584,20 @@ public sealed class InputPluginTests
             var plane = SlotPlaneBuilder.Build(compiled.Document, compiled.Library);
             var midColumns = PlacementVariantsPlanning.MidColumns(compiled.Document.Layout.Columns);
 
-            foreach (var section in compiled.Document.Sections)
+            var section = Assert.Single(compiled.Document.Sections);
+            var pages = compiled.Document.Pages!.Value;
+            Assert.Equal(10, pages.Count);
+            foreach (var page in pages)
             {
                 var route = new DashSpec.Modeling.Parse.Layout.BoardRoute
                 {
                     SectionId = FSharpOption<string>.Some(section.Id),
-                    PageId = null,
+                    PageId = FSharpOption<string>.Some(page.Id),
                 };
                 var slots = plane.Boards[route];
-                if (string.Equals(section.Id, "interface", StringComparison.OrdinalIgnoreCase))
+                if (string.Equals(page.Id, "interface", StringComparison.OrdinalIgnoreCase))
                 {
-                    // The interface section holds the surface-wide viewer form (theme, tile density): one card, no preview.
+                    // The interface page holds the surface-wide viewer form (theme, tile density): one card, no preview.
                     var interfaceSlot = Assert.Single(slots);
                     Assert.Equal(midColumns, interfaceSlot.Placement.Mid.Span);
                     continue;

@@ -11,6 +11,7 @@
 @inject ViewerPreferences Preferences
 @inject ViewerPropertyAvailability Availability
 @inject IServiceProvider Services
+@inject DashSpec.Abstractions.Viz.IRenderStackControlsSpecification StackControls
 
 <div class="dash-embedded-report">
     @if (_page is null)
@@ -57,18 +58,24 @@
     {
         var chrome = _page.Session.Document.FiltersChrome;
 
-        <DashboardSectionBar Sections="_page.VisibleSections"
-                         ActiveSectionId="_page.ActiveSectionId"
-                         ResolveLabel="_page.ResolveSectionLabel"
-                         Sticky="chrome.IsSticky"
-                         OnSelect="_page.SelectSection" />
-
-        @if (_page.HasPages)
+        @if (!StackControls.UsesSidebarNavigation)
         {
-            <DashboardPagePicker Pages="_page.ActiveSectionPages()"
-                                 ActivePageId="_page.ActivePageId"
-                                 ResolveLabel="_page.ResolvePageNavTitle"
-                                 OnSelect="_page.SelectPageAsync" />
+            @* host/control-center/stack-menu, presentation/render-stack/sidebar-menu: when the active stack has a
+               sidebar, the host chrome carries sections and pages in it — the embedded report does not repeat
+               them inline. Without a sidebar the report keeps its own section bar and page picker. *@
+            <DashboardSectionBar Sections="_page.VisibleSections"
+                             ActiveSectionId="_page.ActiveSectionId"
+                             ResolveLabel="_page.ResolveSectionLabel"
+                             Sticky="chrome.IsSticky"
+                             OnSelect="_page.SelectSection" />
+
+            @if (_page.HasPages)
+            {
+                <DashboardPagePicker Pages="_page.ActiveSectionPages()"
+                                     ActivePageId="_page.ActivePageId"
+                                     ResolveLabel="_page.ResolvePageNavTitle"
+                                     OnSelect="_page.SelectPageAsync" />
+            }
         }
 
         @if (!string.IsNullOrEmpty(_page.CommandError))
@@ -142,6 +149,12 @@
     /// <summary>What to say when the report has no card of <see cref="CardKind"/>.</summary>
     [Parameter] public string? MissingCardMessage { get; set; }
 
+    /// <summary>Section requested by the host (Control Center): the embedded report opens it after load.</summary>
+    [Parameter] public string? SectionId { get; set; }
+
+    /// <summary>Page requested by the host (Control Center): the third navigation level — section → page.</summary>
+    [Parameter] public string? PageId { get; set; }
+
     [CascadingParameter] public DashboardPageController? ParentPage { get; set; }
 
     private bool _located;
@@ -157,6 +170,7 @@
 
         if (string.Equals(_loadedSpecKey, key, StringComparison.Ordinal))
         {
+            await ApplyRequestedLocationAsync();
             return;
         }
 
@@ -198,6 +212,42 @@
         }
 
         PublishAppSettings();
+        await ApplyRequestedLocationAsync();
+    }
+
+    /// <summary>Opens the section/page the host asked for (Control Center routes /admin/{section}/{page}).</summary>
+    private async Task ApplyRequestedLocationAsync()
+    {
+        if (_page is null || !_page.Loaded)
+        {
+            return;
+        }
+
+        if (string.IsNullOrWhiteSpace(SectionId) && string.IsNullOrWhiteSpace(PageId))
+        {
+            return;
+        }
+
+        var sameSection = string.IsNullOrWhiteSpace(SectionId)
+            || string.Equals(SectionId, _page.ActiveSectionId, StringComparison.OrdinalIgnoreCase);
+        var samePage = string.IsNullOrWhiteSpace(PageId)
+            || string.Equals(PageId, _page.ActivePageId, StringComparison.OrdinalIgnoreCase);
+        if (sameSection && samePage)
+        {
+            return;
+        }
+
+        // Select directly: ApplyLocationQueryAsync would also apply the default catalog entry, and the embedded
+        // report lives beside the host's catalog — the requested section/page is all it should follow.
+        if (!sameSection)
+        {
+            await _page.SelectSection(SectionId!);
+        }
+
+        if (!samePage)
+        {
+            await _page.SelectPageAsync(PageId!);
+        }
     }
 
     private CardRenderResult? PreviewCard

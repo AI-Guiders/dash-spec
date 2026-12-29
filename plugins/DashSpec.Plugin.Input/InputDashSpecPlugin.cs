@@ -76,7 +76,7 @@ public sealed class InputDashSpecPlugin : VizDashSpecPluginBase
         KindKeyword,
         FSharpOption<string>.None,
         UnitCompileRole.Consumer,
-        UnitShape.Dashboard,
+        UnitShape.Section,
         trustedOnly: true,
         FuncConvert.FromFunc<UnitGrammar.UnitEnvelope, string>(env => env.Id),
         FSharpList<Tuple<string, string>>.Empty);

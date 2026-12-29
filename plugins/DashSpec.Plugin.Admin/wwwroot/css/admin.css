@@ -1,0 +1,118 @@
+/* Control Center (host/control-center/stack-menu, host/control-center/witdb-settings): the page's own styles.
+   The left menu is the stack's SidebarComponent (RadzenSidebar, presentation/render-stack/sidebar-menu) — the page
+   only lays the sidebar column and the data column out. These rules were the stack's layout.css block; page content
+   is the Admin plugin's business, so the plugin mounts this file itself (AdminHead). */
+
+.admin {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.admin-header h1 {
+  margin: 0;
+  font-size: 1.45rem;
+}
+
+.admin-header .muted {
+  margin: 0.35rem 0 0;
+}
+
+.admin-shell {
+  display: flex;
+  gap: 0.75rem;
+  align-items: flex-start;
+}
+
+/* The stack's sidebar is position:fixed by default (it assumes a RadzenLayout shell). In reports it lives in
+   .dash-home-flow-sidebar and stays in flow; the Control Center lays it out the same way — under the toggle row. */
+.admin-shell .rz-sidebar {
+  position: static;
+  top: auto;
+  bottom: auto;
+  height: auto;
+  overflow: visible;
+}
+
+.admin-data {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+}
+
+.admin-data h2 {
+  margin: 0;
+  font-size: 1.1rem;
+}
+
+.admin-data-lead {
+  margin: 0;
+}
+
+.admin-ops {
+  margin-top: 0.75rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--border);
+}
+
+.admin .field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  margin: 0.45rem 0;
+}
+
+.admin .input {
+  padding: 0.42rem 0.62rem;
+  border: 1px solid var(--border);
+  border-radius: calc(var(--radius) - 2px);
+  background: var(--surface);
+  color: var(--text);
+}
+
+.admin .btn {
+  align-self: flex-start;
+  padding: 0.4rem 0.85rem;
+  border: 1px solid var(--border);
+  border-radius: calc(var(--radius) - 2px);
+  background: var(--surface-2);
+  color: var(--text);
+  cursor: pointer;
+}
+
+.admin .btn.secondary {
+  opacity: 0.9;
+}
+
+.admin .row {
+  display: flex;
+  gap: 0.75rem;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.admin .ok { color: var(--success); white-space: pre-wrap; }
+.admin .err { color: var(--danger); }
+.admin .mono { font-family: ui-monospace, Consolas, monospace; word-break: break-all; }
+.admin .check { display: flex; gap: 0.4rem; align-items: center; }
+
+.admin-links-list {
+  list-style: none;
+  padding: 0;
+  margin: 0.75rem 0 0;
+  display: grid;
+  gap: 0.75rem;
+}
+
+.admin-links-list li {
+  display: grid;
+  gap: 0.25rem;
+}
+
+@media (max-width: 720px) {
+  .admin-shell {
+    flex-direction: column;
+  }
+}

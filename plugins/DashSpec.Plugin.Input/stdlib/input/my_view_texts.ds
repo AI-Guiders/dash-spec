@@ -1,18 +1,10 @@
-/// Titles of «My view» the viewer reads: one section per diagram kind, and the two cards on each section.
+/// Titles of «My view» cards the viewer reads: the form and the preview on each page.
 module texts my_view_texts
 namespace DashSpec.Input.MyView.Texts
 
 language = "ru-RU"
 
 | target                  | label                   |
-| section.bar             | Столбчатая диаграмма    |
-| section.line            | Линейная диаграмма      |
-| section.pie             | Круговая диаграмма      |
-| section.area            | Диаграмма с областями   |
-| section.scatter         | Точечная диаграмма      |
-| section.histogram       | Гистограмма             |
-| section.heatmap         | Тепловая карта          |
-| section.table           | Таблица                 |
 | card.bar_settings       | Настройки               |
 | card.bar_preview        | Пример                  |
 | card.line_settings      | Настройки               |
@@ -29,8 +21,6 @@ language = "ru-RU"
 | card.heatmap_preview    | Пример                  |
 | card.table_settings     | Настройки               |
 | card.table_preview      | Пример                  |
-| section.slots             | Положение подробностей  |
 | card.drill_settings      | Подробности по клику    |
 | card.detail_settings     | Подробности             |
-| section.interface       | Интерфейс               |
 | card.interface_settings | Интерфейс               |

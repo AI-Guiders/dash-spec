@@ -1,8 +1,14 @@
 @page "/admin"
 @page "/admin/{SectionId}"
+@page "/admin/{SectionId}/{PageId}"
 @rendermode @(new InteractiveServerRenderMode(prerender: false))
+@using DashSpec.Abstractions.Viz
+@using DashSpec.Execution.Parsing
+@using DashSpec.Modeling.Parse.Document
+@using DashSpec.Viz
 @inject IDashSpecContributorRegistry Contributors
 @inject NavigationManager Nav
+@inject IRenderStackControlsSpecification StackControls
 
 <PageTitle>@(_activeSection is null ? "Settings" : $"{_activeSection.Title} — Settings")</PageTitle>
 
@@ -19,23 +25,11 @@
     else
     {
         <div class="admin-shell">
-            <nav class="admin-list" aria-label="Settings sections">
-                <p class="admin-list-heading">Settings</p>
-                <ul>
-                    @foreach (var item in Contributors.ControlCenterSections)
-                    {
-                        var active = string.Equals(item.Id, _activeSection?.Id, StringComparison.OrdinalIgnoreCase);
-                        <li>
-                            <a href="@SectionUrl(item.Id)"
-                               class="@(active ? "is-active" : null)"
-                               title="@item.Description">
-                                <span class="admin-list-title">@item.Title</span>
-                                <span class="admin-list-desc">@item.Description</span>
-                            </a>
-                        </li>
-                    }
-                </ul>
-            </nav>
+            @* Control Center menu (host/control-center/stack-menu, presentation/render-stack/sidebar-menu): the active
+               stack's SidebarComponent draws the same three levels as a report — entry (Settings) → sections
+               (ControlCenterSections) → pages (the section module's pages, e.g. My view). *@
+            <DynamicComponent Type="StackControls.SidebarComponent"
+                              Parameters="@(new Dictionary<string, object?> { ["Context"] = Sidebar })" />
 
             <div class="admin-data">
                 @if (_activeSection is { } section)
@@ -60,7 +54,14 @@
     [Parameter]
     public string? SectionId { get; set; }
 
+    [Parameter]
+    public string? PageId { get; set; }
+
     private ControlCenterSectionDescriptor? _activeSection;
+    private IReadOnlyList<ReportPageDefinition> _pages = [];
+    private StackSidebarContext _sidebar = new();
+
+    private StackSidebarContext Sidebar => _sidebar;
 
     protected override void OnParametersSet()
     {
@@ -68,23 +69,113 @@
         if (sections.Count == 0)
         {
             _activeSection = null;
+            _pages = [];
+            _sidebar = BuildSidebar(sections, null, [], null);
             return;
         }
 
         if (string.IsNullOrWhiteSpace(SectionId))
         {
             _activeSection = sections[0];
-            return;
         }
-
-        _activeSection = sections.FirstOrDefault(section =>
-            string.Equals(section.Id, SectionId, StringComparison.OrdinalIgnoreCase));
-
-        if (_activeSection is null)
+        else
         {
-            _activeSection = sections[0];
-            Nav.NavigateTo(SectionUrl(_activeSection.Id), replace: true);
+            _activeSection = sections.FirstOrDefault(section =>
+                string.Equals(section.Id, SectionId, StringComparison.OrdinalIgnoreCase));
+
+            if (_activeSection is null)
+            {
+                _activeSection = sections[0];
+                Nav.NavigateTo(SectionUrl(_activeSection.Id), replace: true);
+            }
         }
+
+        _pages = PagesOf(_activeSection);
+        _sidebar = BuildSidebar(sections, _activeSection, _pages, ResolveActivePageId());
+    }
+
+    /// <summary>The pages of a section module (My view): the third level of the sidebar — section → page.</summary>
+    private IReadOnlyList<ReportPageDefinition> PagesOf(ControlCenterSectionDescriptor? section)
+    {
+        if (section?.ModuleLogicalPath is not { Length: > 0 } module)
+        {
+            return [];
+        }
+
+        var text = Contributors.EmbeddedUnits
+            .FirstOrDefault(unit => string.Equals(unit.LogicalPath, module, StringComparison.Ordinal))
+            .Content;
+        if (string.IsNullOrWhiteSpace(text))
+        {
+            return [];
+        }
+
+        try
+        {
+            var document = DashSpecParser.Parse(text, module);
+            return document.Pages?.Value?.ToArray() ?? [];
+        }
+        catch (Exception)
+        {
+            // The embedded report shows the load error itself; the menu just has no third level then.
+            return [];
+        }
+    }
+
+    private string? ResolveActivePageId()
+    {
+        if (_pages.Count == 0)
+        {
+            return null;
+        }
+
+        if (!string.IsNullOrWhiteSpace(PageId))
+        {
+            var requested = _pages.FirstOrDefault(page =>
+                string.Equals(page.Id, PageId, StringComparison.OrdinalIgnoreCase));
+            if (requested is not null)
+            {
+                return requested.Id;
+            }
+        }
+
+        return _pages[0].Id;
+    }
+
+    private StackSidebarContext BuildSidebar(
+        IReadOnlyList<ControlCenterSectionDescriptor> sections,
+        ControlCenterSectionDescriptor? activeSection,
+        IReadOnlyList<ReportPageDefinition> pages,
+        string? activePageId) =>
+        ControlCenterSidebar.Create(
+            sections,
+            activeSection,
+            pages,
+            activePageId,
+            EventCallback.Factory.Create<string>(this, _ => OnSelectEntryAsync()),
+            EventCallback.Factory.Create<string>(this, OnSelectSectionAsync),
+            EventCallback.Factory.Create<string>(this, OnSelectPageAsync));
+
+    private Task OnSelectEntryAsync()
+    {
+        Nav.NavigateTo("/admin");
+        return Task.CompletedTask;
+    }
+
+    private Task OnSelectSectionAsync(string sectionId)
+    {
+        Nav.NavigateTo(SectionUrl(sectionId));
+        return Task.CompletedTask;
+    }
+
+    private Task OnSelectPageAsync(string pageId)
+    {
+        if (_activeSection is { } section)
+        {
+            Nav.NavigateTo($"{SectionUrl(section.Id)}/{Uri.EscapeDataString(pageId)}");
+        }
+
+        return Task.CompletedTask;
     }
 
     private static string SectionUrl(string id) => $"/admin/{Uri.EscapeDataString(id)}";
@@ -98,7 +189,7 @@
             ? type
             : throw new InvalidOperationException("No component is registered to show a Control Center section that is a built-in module.");
 
-    /// <summary>Parameters of <c>DashSpecEmbeddedReport</c>: the module's built-in text at its logical path.</summary>
+    /// <summary>Parameters of <c>DashSpecEmbeddedReport</c>: the module's built-in text at its logical path, the selected page.</summary>
     private IDictionary<string, object> ModuleParameters(string module)
     {
         var text = Contributors.EmbeddedUnits
@@ -110,11 +201,19 @@
             throw new InvalidOperationException($"Built-in module '{module}' of the Control Center is not registered.");
         }
 
-        return new Dictionary<string, object>
+        var parameters = new Dictionary<string, object>
         {
             ["SpecText"] = text,
             ["SpecFullPath"] = module,
             ["SourceLabel"] = $"control-center:{module}",
         };
+
+        if (_activeSection is { } section && _pages.Count > 0)
+        {
+            parameters["SectionId"] = section.Id;
+            parameters["PageId"] = ResolveActivePageId() ?? string.Empty;
+        }
+
+        return parameters;
     }
 }

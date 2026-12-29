@@ -1,4 +1,5 @@
 using DashSpec.Abstractions.Plugins;
+using DashSpec.Plugin.Admin.Components;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -12,6 +13,9 @@ public sealed class AdminPlugin : IDashSpecPlugin
     public string DisplayName => "Control Center";
 
     public PluginTier Tier => PluginTier.Product;
+
+    /// <summary>The page's own styles (host/control-center/stack-menu) — the stack's layout.css holds none of them.</summary>
+    public Type? HeadComponent => typeof(AdminHead);
 
     public void ConfigureServices(IServiceCollection services, IConfiguration configuration)
     {

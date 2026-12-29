@@ -67,6 +67,7 @@ public sealed class ControlCenterSectionRegistryTests
         var text = File.ReadAllText(pluginPage);
         Assert.Contains("@page \"/admin\"", text, StringComparison.Ordinal);
         Assert.Contains("@page \"/admin/{SectionId}\"", text, StringComparison.Ordinal);
+        Assert.Contains("@page \"/admin/{SectionId}/{PageId}\"", text, StringComparison.Ordinal);
     }
 
     private sealed class PluginSectionContributor(string id = "test_settings", string sectionId = "plugin-tools") : IDashSpecPlugin

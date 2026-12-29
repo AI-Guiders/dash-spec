@@ -129,7 +129,8 @@ public sealed class NavigationSidebarProbeTests(PlaywrightBrowserFixture playwri
 
             Assert.Equal("Settings", (await page.Locator(".admin-header h1").InnerTextAsync()).Trim());
             Assert.Equal("/admin", new Uri(page.Url).AbsolutePath.TrimEnd('/'));
-            Assert.True(await page.Locator(".admin-list li").CountAsync() > 0);
+            Assert.True(await page.Locator(".admin-shell .rz-sidebar .rz-panel-menu .rz-navigation-item").CountAsync() > 0);
+            Assert.True(await page.Locator(".admin-shell .rz-sidebar .rz-navigation-item-wrapper-active").CountAsync() > 0);
             Assert.True(await page.Locator(".admin-data-lead").CountAsync() > 0);
         }
         finally
