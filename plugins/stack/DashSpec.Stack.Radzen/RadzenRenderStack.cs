@@ -22,8 +22,6 @@ public sealed class RadzenStackControlsSpecification : IRenderStackControlsSpeci
 
     public Type SectionBarComponent => typeof(RadzenSectionBar);
 
-    public bool UsesSidebarNavigation => true;
-
     public Type FilterSelectorComponent => typeof(RadzenSelectorValues);
 
     public Type FilterDateInputComponent => typeof(RadzenDateInput);

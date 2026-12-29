@@ -35,5 +35,15 @@ public sealed class RadzenStackPlugin : IDashSpecPlugin
             Id,
             ViewerPropertyDeclaration.Choice("theme", [.. RadzenColorSchemes.All.Select(theme => theme.Token)])
                 .WithAppliesTo(ViewerAppTargets.Target));
+
+        // How the viewer navigates a report's sections is theirs to choose (presentation/render-stack/sidebar-menu):
+        // the stack owns both roles — SidebarComponent and SectionBarComponent — so the choice is a viewer property.
+        registry.AddViewerProperty(
+            Id,
+            ViewerPropertyDeclaration.Choice(
+                    ViewerSectionNavigation.Property,
+                    ViewerSectionNavigation.Sidebar,
+                    ViewerSectionNavigation.Bar)
+                .WithAppliesTo(ViewerAppTargets.Target));
     }
 }

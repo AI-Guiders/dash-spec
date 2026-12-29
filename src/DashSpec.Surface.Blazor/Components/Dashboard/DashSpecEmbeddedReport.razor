@@ -11,7 +11,6 @@
 @inject ViewerPreferences Preferences
 @inject ViewerPropertyAvailability Availability
 @inject IServiceProvider Services
-@inject DashSpec.Abstractions.Viz.IRenderStackControlsSpecification StackControls
 
 <div class="dash-embedded-report">
     @if (_page is null)
@@ -58,11 +57,11 @@
     {
         var chrome = _page.Session.Document.FiltersChrome;
 
-        @if (!StackControls.UsesSidebarNavigation)
+        @if (!HostProvidesNavigation)
         {
-            @* host/control-center/stack-menu, presentation/render-stack/sidebar-menu: when the active stack has a
-               sidebar, the host chrome carries sections and pages in it — the embedded report does not repeat
-               them inline. Without a sidebar the report keeps its own section bar and page picker. *@
+            @* host/control-center/stack-menu, presentation/render-stack/sidebar-menu: when the host page already
+               carries this report's navigation (Control Center's menu and routes), the embedded report does not
+               repeat sections and pages inline. Otherwise it keeps its own section bar and page picker. *@
             <DashboardSectionBar Sections="_page.VisibleSections"
                              ActiveSectionId="_page.ActiveSectionId"
                              ResolveLabel="_page.ResolveSectionLabel"
@@ -154,6 +153,10 @@
 
     /// <summary>Page requested by the host (Control Center): the third navigation level — section → page.</summary>
     [Parameter] public string? PageId { get; set; }
+
+    /// <summary>Whether the host page already carries this report's navigation (Control Center's menu and routes):
+    /// the embedded report then draws no section bar and no page picker of its own.</summary>
+    [Parameter] public bool HostProvidesNavigation { get; set; }
 
     [CascadingParameter] public DashboardPageController? ParentPage { get; set; }
 
@@ -355,12 +358,14 @@
             return;
         }
 
-        var token = Preferences.LayerFor(ViewerAppTargets.Target).TryGetValue("theme", out var saved) ? saved : null;
+        var appLayer = Preferences.LayerFor(ViewerAppTargets.Target);
+        var token = appLayer.TryGetValue("theme", out var saved) ? saved : null;
         Availability.SetCurrent(
             ViewerAppTargets.Target,
             new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
             {
                 ["theme"] = stack.ResolveTheme(token).Value,
+                [ViewerSectionNavigation.Property] = ViewerSectionNavigation.Resolve(appLayer),
             });
     }
 

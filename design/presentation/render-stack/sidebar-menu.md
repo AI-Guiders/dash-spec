@@ -16,7 +16,8 @@ dod:
 
 boundaries:
   why: >-
-    В отчётах левое меню уже работает: `Home.razor` при `UsesSidebarNavigation=true` рендерит
+    В отчётах левое меню уже работает: `Home.razor` при выбранной зрителю навигации по умолчанию
+    (`sections_nav = sidebar`) рендерит
     `DashboardSidebar` → `DynamicComponent Type="StackControls.SidebarComponent"` → `RadzenSidebar`
     (`RadzenPanelMenu`): группы каталога → записи → секции активной записи → страницы активной секции
     (`RadzenSidebar.razor`: `EntryNode`, `SectionsFor`, `PagesFor`). То есть три уровня у роли
@@ -30,18 +31,30 @@ boundaries:
     (`section → page`).
   when: >-
     Применяется к левому меню Control Center (`/admin`: разделы реестра `ControlCenterSections`) и к
-    навигации встроенного отчёта «My view» (его виды — страницы). Не применяется к полосе секций в
-    отчётах без sidebar и в `DashSpecEmbeddedReport` (`SectionBarComponent`, `DashboardSectionBar`,
-    `DashboardPagePicker`) — она остаётся как есть.
+    навигации отчётов: выбор хрома навигации — зрительская настройка `sections_nav` (`sidebar` по
+    умолчанию | `bar`). `sidebar` — левое меню (`DashboardSidebar` → `SidebarComponent`, каталог в
+    шапке скрыт), `bar` — полоса секций (`DashboardSectionBar` → `SectionBarComponent`), выбор
+    страниц и каталог в шапке. Control Center всегда несёт навигацию своим меню и маршрутами,
+    поэтому встроенный в него отчёт (`DashSpecEmbeddedReport` с `HostProvidesNavigation=true`) своих
+    полос не рисует.
   where:
     include:
       - plugins/DashSpec.Plugin.Admin/Components/Pages/Admin.razor
       - plugins/DashSpec.Plugin.Admin/AdminPlugin.cs
       - plugins/stack/DashSpec.Stack.Radzen/wwwroot/css/parts/layout.css
       - plugins/stack/DashSpec.Stack.Radzen/Components/RadzenSidebar.razor
+      - plugins/stack/DashSpec.Stack.Radzen/RadzenStackPlugin.cs
+      - src/DashSpec.Abstractions/Viewer/ViewerSectionNavigation.cs
       - src/DashSpec.Surface.Blazor/Components/Dashboard/DashboardSidebar.razor
+      - src/DashSpec.Surface.Blazor/Components/Dashboard/DashSpecEmbeddedReport.razor
+      - src/DashSpec.Surface.Blazor/Components/Pages/Home.razor.cs
+      - src/DashSpec.Surface.Blazor/Components/Layout/HostShellSlot.razor
+      - src/DashSpec.Host/Components/ControlCenter/HostAdminSection.razor
+      - src/DashSpec.Modeling.Core/stdlib/texts/presentation.ru.ds
+      - src/DashSpec.Modeling.Core/stdlib/texts/presentation.en.ds
       - plugins/DashSpec.Plugin.Input/stdlib/input/my_view.ds
       - plugins/DashSpec.Plugin.Input/stdlib/input/my_view_texts.ds
+      - tests/DashSpec.Architecture.Tests/SectionNavigationTests.cs
       - tests/DashSpec.Host.E2E/NavigationSidebarProbeTests.cs
     exclude: []
 
@@ -58,6 +71,13 @@ decision:
     `page line`, …, `page interface`) — тогда его виды показываются тем же sidebar'ом третьим
     уровнем, как страницы отчёта. `MenuComponent`/`MenuGraph`/`StackMenuContext` из черновика
     `menu-role-without-business` не вводятся; `SidebarComponent` и `SectionBarComponent` остаются.
+    Хром навигации выбирает зритель, а не стек: плагин стека объявляет app-target viewer-свойство
+    `sections_nav` (`sidebar` | `bar`), флаг `UsesSidebarNavigation` из
+    `IRenderStackControlsSpecification` убран; `Home.razor.cs` и `HostShellSlot.razor` читают выбор
+    из viewer-layer (`ViewerSectionNavigation`, по умолчанию `sidebar`), «My view» показывает
+    настройку на странице «Интерфейс» (подписи `app.sections_nav*` в `presentation.ru/en.ds`).
+    Control Center передаёт в `DashSpecEmbeddedReport` `HostProvidesNavigation=true` — и из
+    `Admin.razor`, и из `HostAdminSection.razor`: навигацию несёт меню Control Center в любом случае.
   trade_off: >-
     Стек остаётся знающим типы каталога/секций/страниц (`StackSidebarContext`), и политика
     `ViewerMenuPolicy` (SectionsMode, CollapseDuplicateSection) в `RadzenSidebar` не переезжает —
@@ -106,6 +126,14 @@ invariants:
       Активность пункта меню не хранится в пункте: пункт активен, когда его адрес совпал с текущим
       адресом (/admin/{раздел}, /admin/{раздел}/{страница}).
     enforcement: manual
+  - id: sidebar-menu.nav-choice-is-viewer-setting
+    rule: >-
+      Хром навигации секций выбирает зритель: `sections_nav` (`sidebar` по умолчанию | `bar`) —
+      app-target viewer-свойство, объявленное плагином стека; в `IRenderStackControlsSpecification`
+      нет флага `UsesSidebarNavigation`, оба контрола (`SidebarComponent`, `SectionBarComponent`)
+      остаются у стека; `Home.razor.cs` и `HostShellSlot.razor` читают выбор из viewer-layer;
+      встроенный в Control Center отчёт получает `HostProvidesNavigation=true` и своих полос не рисует.
+    enforcement: test
 
 supersedes: []
 superseded_by: []

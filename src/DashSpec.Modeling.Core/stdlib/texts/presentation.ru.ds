@@ -80,3 +80,6 @@ language = "ru-RU"
 | app.tile_density.compact | Компактно |
 | app.tile_density.large | Крупно |
 | app.tile_density.auto | из отчёта |
+| app.sections_nav | Секции |
+| app.sections_nav.sidebar | Боковое меню |
+| app.sections_nav.bar | Полоса |

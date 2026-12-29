@@ -32,7 +32,10 @@ boundaries:
     Применяется к странице /admin и /admin/{SectionId}: навигация по разделам Control Center
     (список ControlCenterSections из IDashSpecContributorRegistry), включая страницы встроенного
     модуля раздела (My view). Не применяется к содержимому раздела (компонент секции или
-    встроенный модуль) и к полосе секций в отчётах без sidebar.
+    встроенный модуль) и к выбору хрома навигации в отчётах (`sections_nav` — зрительская
+    настройка, см. presentation/render-stack/sidebar-menu): меню Control Center остаётся
+    боковым, а встроенный в него отчёт получает `HostProvidesNavigation=true` и своих полос не
+    рисует.
   where:
     include:
       - plugins/DashSpec.Plugin.Admin/Components/Pages/Admin.razor
@@ -41,6 +44,8 @@ boundaries:
       - plugins/DashSpec.Plugin.Admin/Components/AdminHead.razor
       - plugins/DashSpec.Plugin.Admin/wwwroot/**
       - plugins/stack/DashSpec.Stack.Radzen/wwwroot/css/parts/layout.css
+      - src/DashSpec.Surface.Blazor/Components/Dashboard/DashSpecEmbeddedReport.razor
+      - src/DashSpec.Host/Components/ControlCenter/HostAdminSection.razor
       - tests/DashSpec.Host.E2E/NavigationSidebarProbeTests.cs
     exclude: []
 
@@ -58,7 +63,10 @@ decision:
     head-компонент по образцу InputHead), блок «Control Center» из layout.css стека удаляется.
     Страница, маршруты /admin и /admin/{SectionId}, реестр секций, порядок пунктов по порядку
     регистрации и правило «первая секция — маршрут по умолчанию» остаются за
-    DashSpec.Plugin.Admin (host/control-center/plugin-owned-sections).
+    DashSpec.Plugin.Admin (host/control-center/plugin-owned-sections). Встроенный отчёт получает
+    `HostProvidesNavigation=true` (Admin.razor для модуля раздела, HostAdminSection.razor для
+    самодиагностики) и не рисует своих полос секций/страниц: навигацию несёт меню Control Center
+    независимо от зрительской настройки `sections_nav`.
   trade_off: >-
     Control Center получает отчётную навигацию: разделы — секции, страницы My view — страницы;
     стек рисует меню тем же `RadzenSidebar`. Плагин Admin строит `StackSidebarContext` вручную; вид
@@ -106,6 +114,12 @@ invariants:
     rule: >-
       Порядок разделов в меню совпадает с порядком регистрации секций в
       IDashSpecContributorRegistry; своего списка секций у страницы нет.
+    enforcement: test
+  - id: control-center.embedded-report-carries-host-navigation
+    rule: >-
+      Отчёт, встроенный в Control Center (модуль раздела или самодиагностика), получает
+      `HostProvidesNavigation=true` и не рисует собственных полос секций/страниц; меню Control Center
+      остаётся боковым при любом значении зрительской настройки `sections_nav`.
     enforcement: test
 
 supersedes: []

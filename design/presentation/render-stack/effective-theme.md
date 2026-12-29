@@ -169,7 +169,8 @@ invariants:
   - id: theme.viewer-property-in-my-view
     rule: >-
       Поверхностные зрительские настройки — viewer-свойства с целью `app` (`AddViewerProperty`):
-      `theme` (объявляет плагин стека) и `tile_density` (объявляет `ViewerPresentationBuiltinPlugin`);
+      `theme` и `sections_nav` (объявляет плагин стека) и `tile_density` (объявляет
+      `ViewerPresentationBuiltinPlugin`);
       их форма — вкладка «Интерфейс» встроенного модуля «My view», контрол — роль стека
       (`ChoiceInputComponent`); отдельной секции Control Center, `ThemePicker` и `TileDensityPicker`
       в шапке нет.

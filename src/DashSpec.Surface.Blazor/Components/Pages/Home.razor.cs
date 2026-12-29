@@ -1,3 +1,5 @@
+using DashSpec.Abstractions.Viewer;
+using DashSpec.Execution.Runtime;
 using DashSpec.Surface.Blazor.Components.Dashboard;
 using DashSpec.Surface.Blazor.Services.Presentation;
 using Microsoft.AspNetCore.Components;
@@ -10,11 +12,14 @@ public partial class Home : IDisposable
     [Inject] private DashboardPageController Page { get; set; } = default!;
     [Inject] private DashboardHostCommandCoordinator CommandCoordinator { get; set; } = default!;
     [Inject] private NavigationManager Navigation { get; set; } = default!;
-    [Inject] private DashSpec.Abstractions.Viz.IRenderStackControlsSpecification StackControls { get; set; } = default!;
+    [Inject] private ViewerPreferences Preferences { get; set; } = default!;
 
     [Inject] private DashSpec.Abstractions.Viewer.IViewerShellChrome HostShell { get; set; } = default!;
 
-    private bool HasSidebarChrome => StackControls.UsesSidebarNavigation;
+    /// <summary>presentation/render-stack/sidebar-menu: the viewer's choice «sections_nav» — the sidebar menu (default)
+    /// or the section bar + page picker; the stack declares the choice, the surface reads the viewer layer.</summary>
+    private bool HasSidebarChrome =>
+        ViewerSectionNavigation.UsesSidebar(Preferences.LayerFor(ViewerAppTargets.Target));
 
     protected override async Task OnInitializedAsync()
     {

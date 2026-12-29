@@ -80,3 +80,6 @@ language = "en-US"
 | app.tile_density.compact | Compact |
 | app.tile_density.large | Large |
 | app.tile_density.auto | report default |
+| app.sections_nav | Sections |
+| app.sections_nav.sidebar | Sidebar |
+| app.sections_nav.bar | Bar |

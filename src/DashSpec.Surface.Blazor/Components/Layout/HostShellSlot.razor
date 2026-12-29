@@ -1,18 +1,18 @@
 @using DashSpec.Abstractions.Plugins
 @using DashSpec.Abstractions.Viewer
-@using DashSpec.Abstractions.Viz
 @using DashSpec.Composition.Plugins
+@using DashSpec.Execution.Runtime
 @using DashSpec.Surface.Blazor.Components.Dashboard
 @using DashSpec.Surface.Blazor.Services.Presentation
 @using DashSpec.Modeling.Parse.Layout
 @using DashSpec.Viz
 @inject IWebHostEnvironment Environment
+@inject Microsoft.AspNetCore.Http.IHttpContextAccessor HttpContextAccessor
 @inject DashboardHostCommandCoordinator Coordinator
 @inject DashSpec.Surface.Blazor.Services.Localization.DashboardLocalizer Loc
 @inject HostPresentationSignals PresentationSignals
 @inject IViewerExternalLinksProvider ExternalLinks
 @inject IViewerShellChrome HostShell
-@inject IRenderStackControlsSpecification StackControls
 @inject DashSpecContributorRegistry Contributors
 @implements IDisposable
 
@@ -25,9 +25,10 @@
 }
 else if (Slot.SlotId == ViewerShellSlotIds.Catalog && Coordinator.HasCatalog)
 {
-    // presentation/render-stack/stack-choice-and-theme-token, render-stack.one-owner-per-surface: when the active stack provides a left sidebar menu, the topbar
-    // catalog combobox steps aside so it does not duplicate the sidebar.
-    if (!StackControls.UsesSidebarNavigation)
+    // presentation/render-stack/sidebar-menu, render-stack.one-owner-per-surface: when the viewer chose the sidebar
+    // for sections («sections_nav», the default), the topbar catalog combobox steps aside so it does not duplicate
+    // the sidebar; with the section bar the catalog lives in the topbar again.
+    if (!UsesSidebarNavigation)
     {
         <DashboardCatalogPicker Entries="Coordinator.CatalogEntries"
                                 Groups="Coordinator.CatalogGroups"
@@ -86,6 +87,24 @@ else if (Slot.SlotId == ViewerShellSlotIds.CommandBar &&
     public required ViewerShellSlot Slot { get; set; }
 
     IReadOnlyList<ViewerExternalLink> _topbarLinks = [];
+
+    /// <summary>The viewer's choice of section navigation (presentation/render-stack/sidebar-menu), read from the
+    /// request cookie — the shell renders per request, before any circuit scope exists.</summary>
+    private bool UsesSidebarNavigation
+    {
+        get
+        {
+            var cookies = HttpContextAccessor?.HttpContext?.Request.Cookies;
+            if (cookies is null)
+            {
+                return true;
+            }
+
+            var layers = ViewerPreferenceCookies.Collect(cookies);
+            return ViewerSectionNavigation.UsesSidebar(
+                layers.TryGetValue(ViewerAppTargets.Target, out var layer) ? layer : null);
+        }
+    }
 
     protected override void OnInitialized()
     {

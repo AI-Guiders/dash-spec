@@ -28,7 +28,8 @@ implementation: >-
   (оболочка в плоскость не входит — `SlotPlaneBuilder`), реестр рендеров слотов оболочки, полосы
   `NavBand` и плагин `DashSpec.Plugin.Nav.Tree` (`nav_tree`) — в коде их нет; сайдбар не является
   колонкой доски: левое меню рисует `Home.razor` (`DashboardSidebar`, контрол стека
-  `SidebarComponent`), когда стек объявил `UsesSidebarNavigation`; резолвер читает только верхние
+  `SidebarComponent`), когда зритель выбрал боковое меню (`sections_nav = sidebar`, по умолчанию);
+  резолвер читает только верхние
   ряды доски (`board.Rows`), блоки `nest` / `group` не читаются. Миграция не закончена:
   `DashboardSectionBar` (gate `Tabs.Count > 1`) и `DashboardPagePicker` остались в `Home.razor` и
   `DashSpecEmbeddedReport.razor`, gate `Entries.Count > 1` — в `DashboardCatalogPicker.razor`;
@@ -322,7 +323,8 @@ end nest
 Никаких «зон»: место навигации определяется placement'ом слота.
 
 Сейчас (по коду): левое меню рисует `Home.razor` (`DashboardSidebar`, контрол стека
-`SidebarComponent`), когда стек объявил `UsesSidebarNavigation`; резолвер оболочки читает только
+`SidebarComponent`), когда зритель выбрал боковое меню (`sections_nav = sidebar`, по умолчанию);
+резолвер оболочки читает только
 верхние ряды доски (`board.Rows`), колонка с `nest` из примера пока не собирается.
 
 ## Прямая миграция (ломающая; авторы спек — только мы)

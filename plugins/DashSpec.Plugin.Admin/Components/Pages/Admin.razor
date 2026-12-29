@@ -189,7 +189,8 @@
             ? type
             : throw new InvalidOperationException("No component is registered to show a Control Center section that is a built-in module.");
 
-    /// <summary>Parameters of <c>DashSpecEmbeddedReport</c>: the module's built-in text at its logical path, the selected page.</summary>
+    /// <summary>Parameters of <c>DashSpecEmbeddedReport</c>: the module's built-in text at its logical path, the selected page;
+    /// the Control Center menu carries the report's navigation, so the report draws no bars of its own.</summary>
     private IDictionary<string, object> ModuleParameters(string module)
     {
         var text = Contributors.EmbeddedUnits
@@ -206,6 +207,7 @@
             ["SpecText"] = text,
             ["SpecFullPath"] = module,
             ["SourceLabel"] = $"control-center:{module}",
+            ["HostProvidesNavigation"] = true,
         };
 
         if (_activeSection is { } section && _pages.Count > 0)
